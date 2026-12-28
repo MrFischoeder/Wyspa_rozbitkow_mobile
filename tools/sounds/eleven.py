@@ -1,0 +1,46 @@
+"""Robi próbki dżungli w ElevenLabs (text to sound effects). Uruchom: python3 tools/sounds/eleven.py <folder na próbki> [nazwa...]
+
+Klucz jest w ustawieniach środowiska jako sekret sieciowy dla api.elevenlabs.io, więc nie ma go ani tutaj, ani w zmiennych. Poza tym środowiskiem ustaw ELEVENLABS_API_KEY.
+Gotowych plików nie robi drugi raz, bo każda próbka zużywa kredyty. Koszty zapisuje w `koszt.json`."""
+import json, os, sys, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+END = ", close natural field recording, realistic, no music, no voices"
+# nazwa: (opis, sekundy, pętla, ile wersji)
+prompts = {
+    "wiatr": ("Soft steady breeze rustling through dense tropical jungle leaves and palm fronds, calm continuous ambience, no birds, no insects, no animals" + END, 22, True, 3),
+    "cykady": ("Tropical cicadas buzzing in jungle trees, soft pulsing shimmer, medium distance, only cicadas, no birds" + END, 16, True, 3),
+    "noc": ("Tropical jungle at night, gentle crickets and a few soft tree frogs, calm and relaxing, no birds" + END, 20, True, 2),
+    "ptak-spiew": ("Single small tropical songbird singing one short melodic phrase in the jungle, then silence" + END, 4, False, 3),
+    "ptak-gwizd": ("Single exotic rainforest bird, clear fluting whistle call, two notes, slight natural forest echo, then silence" + END, 4, False, 3),
+    "papugi": ("Two parrots squawking briefly as they fly past through the jungle, then silence" + END, 4, False, 3),
+    "tukan": ("Toucan croaking call, a few repeated hollow notes in the distance, rainforest echo, then silence" + END, 5, False, 2),
+    "malpy": ("Small jungle monkeys chattering and squeaking playfully in the treetops, short burst, medium distance, then silence" + END, 4, False, 3),
+    "wyjec": ("Howler monkey calling far away across the rainforest, deep distant howl with forest echo, then silence" + END, 7, False, 2),
+    "zaba": ("Single tropical tree frog croaking a few times near a jungle pond, then silence" + END, 4, False, 2),
+    "krzaki": ("Small animal scurrying through dry leaves and bushes for a moment, light rustling, then silence" + END, 3, False, 2),
+    "dzieciol": ("Woodpecker drumming on a hollow tree trunk, two short bursts, distant jungle echo, then silence" + END, 4, False, 2),
+}
+out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
+wanted = sys.argv[2:] or list(prompts)
+key = os.environ.get("ELEVENLABS_API_KEY")
+
+
+def make(job):
+    name, text, seconds, loop = job
+    path = out / f"{name}.mp3"
+    if path.exists(): return name, 0
+    body = json.dumps({"text": text, "duration_seconds": seconds, "loop": loop, "prompt_influence": .45, "model_id": "eleven_text_to_sound_v2"}).encode()
+    ask = urllib.request.Request("https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128", body, {"content-type": "application/json", **({"xi-api-key": key} if key else {})})
+    with urllib.request.urlopen(ask, timeout=120) as reply:
+        path.write_bytes(reply.read())
+        return name, int(reply.headers.get("character-cost") or 0)
+
+
+jobs = [(f"{name}-{'abcdef'[k]}", *prompts[name][:3]) for name in wanted for k in range(prompts[name][3])]
+with ThreadPoolExecutor(3) as pool: costs = {name: cost for name, cost in pool.map(make, jobs) if cost}
+book = out / "koszt.json"
+total = {**(json.loads(book.read_text()) if book.exists() else {}), **costs}
+book.write_text(json.dumps(total, indent=1) + "\n")
+print("teraz", sum(costs.values()), "razem", sum(total.values()), costs)

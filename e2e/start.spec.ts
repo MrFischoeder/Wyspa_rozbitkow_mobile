@@ -1981,10 +1981,15 @@ test("hodowla: kura trafia do kurnika, karmienie i zbieranie jednym przyciskiem"
   await carries(page, "corn", 0, 20_000);
   await expect.poll(async () => (await saved())?.fed).toBe(true);
   await page.goto("./?heks=1&x=95&z=128&kat=0&hodowla=0&stwor=hen&dalej=1.6&spokoj");
-  await expect(action).toContainText("Złap", { timeout: 20_000 });
+  await expect(action).toContainText("Złap", { timeout: 45_000 });
+  // Kura chodzi, więc trzeba ją łapać od razu, a gdy odejdzie, jeszcze raz obok niej stanąć.
+  await expect(async () => {
+    if (!(await action.isVisible())) await page.reload();
+    await expect(action).toContainText("Złap", { timeout: 20_000 });
+    await action.click({ timeout: 3000 });
+    await expect(page.locator("body")).toContainText("Kura złapana", { timeout: 10_000 });
+  }).toPass({ timeout: 120_000 });
   await page.screenshot({ path: `test-results/hodowla-${info.project.name}.png` });
-  await action.click();
-  await expect(page.locator("body")).toContainText("Kura złapana", { timeout: 20_000 });
   expect(errors).toEqual([]);
 });
 
