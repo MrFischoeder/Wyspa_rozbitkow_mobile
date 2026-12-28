@@ -8,6 +8,7 @@ import { attackAwake, moveClock } from "./day";
 import { dropLost } from "./hands";
 import { brand, sortMakes, canGrip, changeStat, countItem, damage, drain, isNight, removeItem, type Rejection, type TurnResult } from "./effects";
 import { recipes, type RecipeId } from "./data/recipes";
+import { irrigate } from "./gutters";
 import { seep } from "./wells";
 import { reachMilestones } from "./milestones";
 import type { GameState } from "./state";
@@ -97,6 +98,7 @@ export function passTime(turn: TurnResult, minutes: number, effort: Effort = "li
   ail(turn, minutes);
   burnHearths(turn, minutes);
   seep(state.buildings, minutes, state.weather === "rain" || state.weather === "storm");
+  irrigate(state.buildings);
   if (state.dropped.some(({ burns }) => burns)) state.dropped = state.dropped.flatMap((one) => (!one.burns ? [one] : one.burns > minutes ? [{ ...one, burns: one.burns - minutes }] : []));
   if (effort !== "sleep" && effort !== "sleepInShelter") attackAwake(turn, before, minutes);
   if (turn.state.status === "playing") moveClock(turn, minutes);

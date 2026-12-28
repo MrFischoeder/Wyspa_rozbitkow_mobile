@@ -194,6 +194,9 @@ export function describe(event: GameEvent, told = true): string | null {
     case "trapBaited": return `${items[event.bait].icon} Przynęta założona. Zajrzyj tu rano albo wieczorem.`;
     case "trapMended": return `${buildings[event.trap].icon} Naprawione: ${buildings[event.trap].name.toLowerCase()}.`;
     case "bedsWatered": return "💧 Grządki podlane do rana.";
+    case "gutterLaid": return "🎋 Rynienka gotowa. Woda ze studni sama podleje grządkę.";
+    case "gutterCleared": return "💦 Rynienka oczyszczona, woda znowu płynie.";
+    case "guttersClogged": return "🍂 Burza naniosła liści do rynienek. Oczyść je przy grządce.";
     case "drank": return event.thirst >= 1 ? `💧 Napojenie +${Math.round(event.thirst)}` : "Nie chce ci się pić.";
     case "moved": return event.firstVisit ? `Nowe miejsce: ${zoneAt(event.to).name}` : null;
     case "consumed": return `${items[event.itemId].restores?.hunger ? "Zjedzone" : "Użyte"}: ${items[event.itemId].name}`;

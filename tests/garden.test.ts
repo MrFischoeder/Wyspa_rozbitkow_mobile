@@ -4,11 +4,14 @@ import { craftSeconds } from "../src/game/turn";
 import { describe, expect, it } from "vitest";
 import { craft, wait } from "../src/game/actions";
 import { CLOCK, PER_HOUR } from "../src/game/data/balance";
-import { crops, GROWTH, sown, WELLS, type CropId } from "../src/game/data/crops";
+import { crops, GROWTH, GUTTER, sown, WELLS, type CropId } from "../src/game/data/crops";
 import { items, type ItemId } from "../src/game/data/items";
 import { buildings, recipes } from "../src/game/data/recipes";
 import { zones } from "../src/game/data/zones";
-import { canInHand, drinkFromWell, emptyBed, harvest, plant, waterBeds } from "../src/game/garden";
+import { gardenOffer } from "../src/game/chores";
+import { canLead, clogGutters, irrigate, runsOf } from "../src/game/gutters";
+import { barrelLevel, waterLevel, waterLook } from "../src/world/levels";
+import { canInHand, clearGutter, drinkFromWell, emptyBed, harvest, layGutter, plant, waterBeds } from "../src/game/garden";
 import { daysLeft, growGarden, isRipe, stageOf } from "../src/game/growth";
 import { loadGame, SAVE_KEY, SAVE_VERSION } from "../src/game/save";
 import type { Building, Crop } from "../src/game/state";
@@ -21,12 +24,12 @@ const bed = (crop?: Partial<Crop>): Building => ({ ...nearby("bed"), ...(crop &&
 const kinds = sown;
 
 describe("grządki", () => {
-  it("w obozie mieszczą się cztery, a piąta już nie", () => {
-    let state = game({ inventory: [...tools, slot("shovel"), slot("plank", 20), slot("leaf", 20)] });
+  it("w obozie mieści się osiem, a dziewiąta już nie", () => {
+    let state = game({ inventory: [...tools, slot("shovel"), slot("plank", 40), slot("leaf", 40)] });
     for (let i = 0; i < buildings.bed.many!; i++) state = craft(state, "bed").state;
-    expect(state.buildings).toHaveLength(4);
+    expect(state.buildings).toHaveLength(8);
     expect(rejection(craft(state, "bed"))).toBe("alreadyBuilt");
-    expect(craft({ ...state, position: { x: 80, z: 0 } }, "bed").state.buildings).toHaveLength(5);
+    expect(craft({ ...state, position: { x: 80, z: 0 } }, "bed").state.buildings).toHaveLength(9);
   });
   it("od sadzenia do zbiorów: podlewana roślina dojrzewa w podanym czasie", () => {
     for (const kind of kinds) {
@@ -72,13 +75,13 @@ describe("grządki", () => {
     const sowIn = (weather: "rain" | "storm" | "sunny") => plant(game({ weather, buildings: [bed()], inventory: [slot("corn")] }), 0, "corn").state.buildings[0]!.crop!.watered;
     expect([sowIn("rain"), sowIn("storm"), sowIn("sunny")]).toEqual([true, true, false]);
   });
-  it("rosną same o świcie, a pełny obóz nie zdejmuje z gracza całego szukania jedzenia", () => {
+  it("rosną same o świcie, a pełny ogród wykarmi rozbitka, ale nie dwóch", () => {
     const { state } = wait(game({ minute: 355, buildings: [bed({ watered: true })] }), 10);
     expect(state.buildings[0]!.crop!.grown).toBe(GROWTH.wet);
     const daily = (PER_HOUR.light.hunger * (CLOCK.dusk - CLOCK.dawn) + PER_HOUR.sleep.hunger * (24 * 60 - CLOCK.dusk + CLOCK.dawn)) / 60;
-    for (const [kind, meal] of [["sweetPotato", "bakedPotato"], ["corn", "roastedCorn"], ["pineapple", "pineapple"]] as const) {
+    for (const [kind, meal] of [["sweetPotato", "bakedPotato"], ["corn", "roastedCorn"], ["pineapple", "pineapple"], ["strawberry", "strawberry"], ["tomato", "tomato"], ["pumpkin", "pumpkin"], ["watermelon", "watermelon"], ["sunflower", "sunflower"]] as const) {
       const { days, yields } = crops[kind];
-      expect((buildings.bed.many! * (yields - 1) * items[meal].restores!.hunger!) / days, kind).toBeLessThan(daily * 1.05);
+      expect((buildings.bed.many! * (yields - 1) * items[meal].restores!.hunger!) / days, kind).toBeLessThan(daily * 2.1);
     }
   });
 });
@@ -96,7 +99,7 @@ describe("studnia", () => {
     const hole = dig(game({}), "waterHole").state, dug = dig(hole, "dugWell").state, deep = dig(dug, "well").state;
     expect(hole.buildings).toMatchObject([{ id: "waterHole", water: WELLS.waterHole.start }]);
     expect(dug.buildings).toMatchObject([{ id: "dugWell", water: WELLS.dugWell.start }]);
-    expect(deep.buildings.map(({ id, water }) => [id, water])).toEqual([["well", undefined]]);
+    expect(deep.buildings.map(({ id, water }) => [id, water])).toEqual([["well", WELLS.well.start]]);
     expect(80 - hole.hunger).toBeGreaterThan(8);
     expect(hole.hunger).toBeGreaterThan(dug.hunger);
     expect(dug.hunger).toBeGreaterThan(deep.hunger);
@@ -105,19 +108,67 @@ describe("studnia", () => {
     expect(rejection(dig(game({}), "dugWell"))).toBe("needsWaterHole");
     expect(rejection(dig(hole, "well"))).toBe("needsDugWell");
   });
-  it("dołek napełnia się godzinami, w deszcz szybciej, a studnia z wiadrem nie wysycha", () => {
-    for (const id of ["waterHole", "dugWell"] as const) {
+  it("dołek napełnia się godzinami, w deszcz szybciej, także ta z wiadrem", () => {
+    for (const id of ["waterHole", "dugWell", "well"] as const) {
       const { holds, fills } = WELLS[id], list: Building[] = [{ ...nearby(id), water: 0 }], wet: Building[] = [{ ...nearby(id), water: 0 }];
       expect(fills / 60).toBeGreaterThanOrEqual(6);
       for (let i = 0; i < fills / 20; i++) { seep(list, 10, false); seep(wet, 10, true); }
       expect([list[0]!.water! / holds, portionsIn(wet[0]!)]).toEqual([expect.closeTo(0.5, 5), holds]);
       expect(hoursToDrink({ ...nearby(id), water: 0 })).toBeCloseTo(fills / holds / 60);
     }
-    let state = game({ thirst: 20, buildings: [nearby("well")], inventory: [slot("pot")] });
-    for (let i = 0; i < 9; i++) state = drinkFromWell({ ...state, thirst: 20, inventory: [slot("pot")] }, 0).state;
-    expect([countItem(state, "water") > 0, state.thirst > 50, state.buildings[0]!.water]).toEqual([true, true, undefined]);
+    let state = game({ thirst: 20, buildings: [{ ...nearby("well"), water: WELLS.well.holds }], inventory: [slot("pot")] });
+    for (let i = 0; i < 9 && portionsIn(state.buildings[0]!); i++) state = drinkFromWell({ ...state, thirst: 20, inventory: [slot("pot")] }, 0).state;
+    expect([state.buildings[0]!.water! < 1, rejection(drinkFromWell(state, 0))]).toEqual([true, "wellEmpty"]);
     // Zegar sam napełnia dołek.
     expect(wait(game({ buildings: [{ ...nearby("waterHole"), water: 0 }] }), 60).state.buildings[0]!.water).toBeGreaterThan(0.2);
+  });
+});
+
+describe("rynienki", () => {
+  const at = (one: Building, x: number, more: Partial<Building> = {}): Building => ({ ...one, x, z: 0, ...more }), well = (x: number, water: number) => at(nearby("well"), x, { water });
+  it("prowadzą najkrótszą drogą od studni, także przez sąsiednią grządkę", () => {
+    const list = [well(0, 10), at(bed(), 8, { gutter: true }), at(bed(), 16, { gutter: true }), at(bed(), 40, { gutter: true }), at(bed(), 8)];
+    expect(runsOf(list)).toEqual([{ bed: 1, from: 0, well: 0 }, { bed: 2, from: 1, well: 0 }]);
+    expect([canLead(list, 4), canLead(list, 1), canLead(list, 3), canLead([well(0, 10), at(bed(), 30)], 1)]).toEqual([true, false, false, false]);
+  });
+  it("podlewają same, a woda w studni opada, aż jej zabraknie", () => {
+    const list = [well(0, 2), ...[4, 8, 12].map((x) => at(bed({}), x, { gutter: true }))];
+    irrigate(list);
+    expect([list.slice(1).map(({ crop }) => crop!.watered), list[0]!.water]).toEqual([[true, true, false], 0]);
+    irrigate(list);
+    expect(list[0]!.water).toBe(0);
+  });
+  it("zatkana nie puszcza wody dalej, a po oczyszczeniu znowu płynie", () => {
+    const state = game({ buildings: [well(4, 10), at(bed({}), 0, { gutter: true, clogged: true }), at(bed({}), -8, { gutter: true })] });
+    irrigate(state.buildings);
+    expect(state.buildings.map(({ crop }) => crop?.watered)).toEqual([undefined, false, false]);
+    expect(gardenOffer({ ...state, position: { x: 0, z: 0 } })?.chore).toEqual({ what: "unclog", index: 1 });
+    const { state: after } = clearGutter({ ...state, position: { x: 0, z: 0 } }, 1);
+    expect([after.buildings.map(({ crop }) => crop?.watered), after.buildings[0]!.water]).toEqual([[undefined, true, true], 8]);
+  });
+  it("jedno dotknięcie: bambus znika, a grządka dostaje wodę", () => {
+    const state = game({ position: { x: 0, z: 0 }, buildings: [well(5, 10), at(bed({}), 0)], inventory: [slot("bamboo", GUTTER.count)] });
+    expect(gardenOffer(state)?.chore).toEqual({ what: "gutter", index: 1 });
+    const { state: after, events } = layGutter(state, 1);
+    expect([countItem(after, "bamboo"), after.buildings[1]!.gutter, after.buildings[1]!.crop!.watered, events.some(({ type }) => type === "gutterLaid")]).toEqual([0, true, true, true]);
+    expect(rejection(layGutter({ ...state, inventory: [] }, 1))).toBe("missingMaterials");
+    expect(rejection(layGutter({ ...state, buildings: [at(bed({}), 0)] }, 0))).toBe("notHere");
+  });
+  it("burza czasem je zatyka", () => {
+    const clogged = seeds(60).filter((rng) => { const turn = { state: structuredClone(game({ rng, buildings: [at(bed(), 0, { gutter: true }), at(bed(), 3)] })), events: [] }; clogGutters(turn); expect(turn.state.buildings[1]!.clogged).toBeUndefined(); return turn.state.buildings[0]!.clogged; }).length / 60;
+    expect(clogged).toBeGreaterThan(0.15);
+    expect(clogged).toBeLessThan(0.6);
+  });
+});
+
+describe("poziom wody widać", () => {
+  it("opada razem z wodą, a pusta studnia i beczka jej nie pokazują", () => {
+    const levels = [0, 0.4, 1, 7, 14].map((water) => waterLevel({ ...nearby("well"), water }));
+    expect(levels).toEqual([0, 0, 0.1, 0.5, 1]);
+    const barrel = (items: { id: ItemId; quantity: number }[]) => barrelLevel({ kind: "woodBarrel", zone: 0, x: 0, z: 0, turn: 0, items });
+    expect([barrel([]), barrel([slot("water", 20)]), barrel([slot("dirtyWater", 10)])]).toEqual([{ level: 0, dirty: false }, { level: 1, dirty: false }, { level: 0.5, dirty: true }]);
+    const look = (water: number) => waterLook(game({ buildings: [{ ...nearby("dugWell"), water }] }));
+    expect([look(5) !== look(3), look(0.2) === look(0.9)]).toEqual([true, true]);
   });
 });
 
@@ -126,12 +177,16 @@ describe("świat i zapis", () => {
     const { itemsOf } = worldOf(seed);
     for (const zone of zones.keys()) for (const kind of ["wildPotato", "wildCorn"]) expect(itemsOf(zone).filter((o) => o.kind === kind).length, `${kind} ${zone}`).toBeGreaterThanOrEqual(2);
   }, 60_000);
+  it("stare ogródki stoją w dżungli, na wzgórzach i na sawannie, po jednym", () => {
+    const { itemsOf } = worldOf(7);
+    for (const zone of zones.keys()) expect(itemsOf(zone).filter((o) => o.kind === "wildGarden").length, zones[zone]!.name).toBe(["jungle", "hills", "savanna"].includes(zones[zone]!.biome) ? 1 : 0);
+  }, 60_000);
   it("zapis pamięta uprawy i odrzuca zepsute", () => {
     const load = (one: unknown) => { const store = memoryStore(); store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: game({ buildings: [one as Building] }) })); return loadGame(store); };
     const good = bed({ kind: "pineapple", grown: 2.4, watered: true, compost: true });
     expect(load(good)?.buildings).toEqual([good]);
     expect(load({ ...nearby("dugWell"), water: 3.7 })).not.toBeNull();
-    for (const bad of [bed({ kind: "wheat" as CropId }), bed({ grown: 99 }), bed({ grown: -1 }), bed({ watered: 1 as unknown as boolean }), { ...bed({}), id: "well" }, { ...nearby("waterHole"), water: 2.5 }]) expect(load(bad)).toBeNull();
+    for (const bad of [bed({ kind: "wheat" as CropId }), bed({ grown: 99 }), bed({ grown: -1 }), bed({ watered: 1 as unknown as boolean }), { ...bed({}), id: "well" }, { ...nearby("dugWell"), gutter: true }, { ...nearby("waterHole"), water: 2.5 }]) expect(load(bad)).toBeNull();
   });
   it("podlewanie i sadzenie niczego nie psują w podanym stanie", () => {
     for (const rng of seeds(3)) {

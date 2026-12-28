@@ -1,5 +1,6 @@
 import { growAgave } from "./agave";
 import { isStormProof } from "./armour";
+import { clogGutters } from "./gutters";
 import { ageHides, dryHides, rotCarcasses } from "./rot";
 import { CELLAR, CLOCK, COLLECTOR, SEA } from "./data/balance";
 import { animals, nightAnimals, PROTECTION, type AnimalId } from "./data/animals";
@@ -183,6 +184,7 @@ function dawn(turn: TurnResult): void {
   const rainy = roll.weather === "rain" || roll.weather === "storm";
   for (const one of next.buildings) if (one.id === "collector") one.water = Math.min(COLLECTOR.holds, (one.water ?? 0) + (rainy ? COLLECTOR.rain : COLLECTOR.dew));
   growGarden(next.buildings, rainy);
+  if (stormy) clogGutters(turn);
   dryHides(next.buildings, rainy);
   // Butle napełniają się przez noc same, bez sprężarki.
   for (const one of [...next.inventory, ...next.stores.flatMap(({ items: inside }) => inside), next.worn?.back, next.worn?.spare]) if (one?.id === "airTank") delete one.wear;

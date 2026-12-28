@@ -4,7 +4,7 @@ import type { ItemId } from "./items";
 import type { FoundBox, StoreKind } from "./stores";
 
 /** Rzeczy na mapie, które można zabrać. */
-export type NodeKind = "treeFungus" | "mooncapRing" | "gourdVine" | "palm" | "tree" | "mahogany" | "acacia" | "mangrove" | "copal" | "deadTree" | "giantMushroom" | "obsidianRock" | "fallenObsidian" | "oreVein" | "glowcap" | "driftwood" | "stone" | "shell" | "coconut" | "chest" | "berryBush" | "leafPlant" | "vine"
+export type NodeKind = "wildGarden" | "treeFungus" | "mooncapRing" | "gourdVine" | "palm" | "tree" | "mahogany" | "acacia" | "mangrove" | "copal" | "deadTree" | "giantMushroom" | "obsidianRock" | "fallenObsidian" | "oreVein" | "glowcap" | "driftwood" | "stone" | "shell" | "coconut" | "chest" | "berryBush" | "leafPlant" | "vine"
   // Tylko we wnętrzach.
   | "sailRoll" | "tar" | "urn" | "altar" | "barrel" | "strongbox" | "crate" | "locker" | "ironKey" | "captainKey" | "nest"
   // Fabuła: strony dziennika i sejf z Sercem Góry.
@@ -100,6 +100,8 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   redBerryBush: { name: "Czerwone jagody", action: "Zbierz", work: 12, effort: "light", gives: ["redBerries"], min: 2, max: 4, regrowDays: 7, roams: true },
   wolfBerryBush: { name: "Wilcze jagody", action: "Zbierz", work: 12, effort: "light", gives: ["darkBerries"], min: 2, max: 3, regrowDays: 7, roams: true },
   mintPatch: { name: "Mięta", action: "Zerwij", work: 8, effort: "light", gives: ["mint"], min: 2, max: 4, regrowDays: 5, roams: true },
+  /** Zdziczały ogródek po dawnych mieszkańcach: sadzonki, których nie ma nigdzie indziej. */
+  wildGarden: { name: "Stary ogródek", action: "Zbierz", work: 20, effort: "light", gives: ["strawberry", "tomato", "pumpkin", "watermelon", "sunflower"], all: true, min: 1, max: 1, regrowDays: 9 },
   gourdVine: { name: "Tykwy", action: "Zbierz", work: 12, effort: "light", gives: ["gourd"], min: 1, max: 2, regrowDays: 28 },
   plantainPatch: { name: "Babka", action: "Zerwij", work: 8, effort: "light", gives: ["plantain"], min: 2, max: 4, regrowDays: 5, roams: true },
   boleteRing: { name: "Brązowe grzyby", action: "Zbierz", work: 8, effort: "light", gives: ["bolete"], min: 1, max: 3, regrowDays: 6, roams: true },

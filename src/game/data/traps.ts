@@ -31,7 +31,7 @@ export interface Trap {
 }
 
 const everywhere = (list: readonly PreyId[]): Record<BiomeId, readonly PreyId[]> => ({ beach: list, jungle: list, swamp: list, savanna: list, hills: list, mountains: list, volcano: list, glowwood: list });
-const fruit = ["berries", "banana", "mango", "pineapple", "sweetPotato", "corn"] as const;
+const fruit = ["berries", "banana", "mango", "pineapple", "sweetPotato", "corn", "strawberry", "tomato"] as const;
 
 export const traps: Record<TrapId, Trap> = {
   snare: { uses: 3, chance: 25, baited: 50, baits: fruit, mend: { twine: 1, stick: 1 }, preys: { beach: ["monitor"], jungle: ["capybara", "monkey"], swamp: ["capybara", "monitor"], savanna: ["capybara", "monitor"], hills: ["capybara"], mountains: ["monitor"], volcano: ["monitor"], glowwood: ["monkey"] } },

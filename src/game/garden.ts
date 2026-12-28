@@ -1,12 +1,13 @@
 import type { ItemId } from "./data/items";
-import { crops, isSown, sown, WELL, type CropId } from "./data/crops";
+import { crops, GUTTER, isSown, sown, WELL, type CropId } from "./data/crops";
 import { DRINK_THIRST, WORK } from "./data/balance";
 import { fillPots } from "./actions";
 import { isRipe, isRainy } from "./growth";
+import { canLead, irrigate } from "./gutters";
 import { vessels } from "./data/liquids";
 import { drawFrom, isWell, portionsIn } from "./wells";
 import type { Building, GameState } from "./state";
-import { addItem, changeStat, countItem, isNear, portions, removeItem, takeTurn, waterIn, type TurnResult } from "./turn";
+import { addItem, changeStat, countItem, countOwned, isNear, portions, removeItem, spend, takeTurn, waterIn, type TurnResult } from "./turn";
 
 // Grządki i studnia. Rośliny rosną o świcie (`growGarden` w `growth.ts`), a podlewać trzeba je codziennie, chyba że pada.
 
@@ -56,7 +57,31 @@ export function harvest(state: GameState, index: number): TurnResult {
   });
 }
 
-/** Picie ze studni i napełnianie naczyń. W dołku ubywa wody, a studnia z wiadrem ma jej zawsze dość, tylko wiadro długo jedzie na dno. */
+/** Czego i ile trzeba na rynienkę. */
+export const gutterCost = (state: GameState) => ({ id: GUTTER.needs, has: countOwned(state, GUTTER.needs), wants: GUTTER.count });
+
+export function layGutter(state: GameState, index: number): TurnResult {
+  return takeTurn(state, { work: GUTTER.work }, (turn) => {
+    const bed = turn.state.buildings[index];
+    if (state.sailing !== null || state.site !== null || bed?.id !== "bed" || !isNear(state, bed) || !canLead(state.buildings, index)) return "notHere";
+    if (!spend(turn, GUTTER.needs, GUTTER.count)) return "missingMaterials";
+    bed.gutter = true;
+    irrigate(turn.state.buildings);
+    turn.events.push({ type: "gutterLaid" });
+  });
+}
+/** Wyjmuje liście, które naniosła burza. */
+export function clearGutter(state: GameState, index: number): TurnResult {
+  return takeTurn(state, { work: GUTTER.clear }, (turn) => {
+    const bed = turn.state.buildings[index];
+    if (state.sailing !== null || state.site !== null || !bed?.clogged || !isNear(state, bed)) return "notHere";
+    delete bed.clogged;
+    irrigate(turn.state.buildings);
+    turn.events.push({ type: "gutterCleared" });
+  });
+}
+
+/** Picie ze studni i napełnianie naczyń. W każdej studni ubywa wody, a potem powoli podchodzi nowa. */
 export function drinkFromWell(state: GameState, index: number): TurnResult {
   return takeTurn(state, { work: state.buildings[index]?.id === "well" ? WELL.bucket : WELL.scoop }, (turn) => {
     const well = turn.state.buildings[index];

@@ -449,6 +449,8 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
       grown++;
     }
   }
+  // Zdziczały ogródek z sadzonkami: jeden na heksie, trochę w głębi lądu.
+  if (GARDENS.has(field.biome)) late("wildGarden", 1, 0, 0, 2.6, (p) => shore(p) > 14 && dry(p) && open(p) && far(p, field.start, 14));
   for (const o of cleared) { o.kind = "hull"; o.radius = 0; }
   // Ładunek statków leży w ich wnętrzu. Przenosi się dopiero na końcu, więc numery i miejsca reszty się nie zmieniają.
   for (const { kind, at } of wrecked) if (isBeached(kind)) {
@@ -472,6 +474,8 @@ const BOUNTY = {
 } as const satisfies { start: number; vines: number; open: readonly (readonly [NodeKind, number, number])[]; lush: readonly (readonly [NodeKind, number, number])[] };
 /** Ile pędów z tykwami rośnie na heksie dżungli. */
 const GOURDS = 4;
+/** Na jakich terenach zostały stare ogródki. */
+const GARDENS: ReadonlySet<BiomeId> = new Set(["jungle", "hills", "savanna"]);
 /** Ile kauczukowców rośnie na heksie. */
 const RUBBER: Partial<Record<BiomeId, number>> = { jungle: 12, swamp: 4 };
 /** Ile razy na plaży leżą deski wyrzucone przez morze (po jednej albo dwie). */
@@ -542,7 +546,7 @@ const kinds: readonly ItemKind[] = [
   "coconut", "fish", "leafPlant", "berryBush", "vine", "snake", "urn", "barrel", "crate",
   "plane", "ship", "freighter", "container", "hull", "suitcase", "shipBox", "sailRoll", "stickPile", "fallenFrond", "fiberPlant", "bambooClump", "reedBed", "fallenLog", "resinStump", "clayPit", "boulder", "bananaPlant", "mangoTree", "pineapplePlant", "wildPotato", "wildCorn", "toolbox", "scrapPile", "plating", "tiki", "moai", "helenaCase", "fieldNotes", "station", "seismograph", "stationLog", "village", "villageFire", "treeSnake", "fallenObsidian", "agavePlant", "aloePlant", "guacoPlant", "firstAidBox", "compassCase", "mapCase", "oldSack", "vestCase", "armourStand", "washedPlank", "rubberTree",
   "redBerryBush", "wolfBerryBush", "mintPatch", "plantainPatch", "boleteRing", "amanitaRing", "bulrush", "lilyPads", "sewingBox",
-  "tornPlate", "cratePlate", "crateDoor", "seaCrate", "crateWall", "gourdVine", "treeFungus", "mooncapRing",
+  "tornPlate", "cratePlate", "crateDoor", "seaCrate", "crateWall", "gourdVine", "treeFungus", "mooncapRing", "wildGarden",
 ];
 /** Tyle liczb opisuje jedną rzecz po spakowaniu. */
 const SIZE = 10;

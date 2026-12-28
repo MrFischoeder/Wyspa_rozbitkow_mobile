@@ -1,3 +1,4 @@
+import { createWildGarden } from "../models/garden";
 import { createBoltedPlate, createCrateDoor, createCrateFrame, createCratePlate, createTornPlate } from "../models/crates";
 import { createFallenLeaf, createMooncaps, createTreeFungus } from "../models/plants";
 import { createArmourStand, createCompassCase, createSewingBox, createMapCase, createFirstAidBox, createVestCase } from "../models/armour";
@@ -80,6 +81,7 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   redBerryBush: () => [{ near: createForageBush({ seed: 41, berry: palette.toadRed }), range: 60 }],
   wolfBerryBush: () => [{ near: createForageBush({ seed: 43, berry: palette.wolfBerry }), range: 60 }],
   mintPatch: () => [{ near: createMint({ seed: 45 }), range: 50 }],
+  wildGarden: () => [{ near: createWildGarden(), range: 130 }],
   gourdVine: () => [{ near: createGourdVine({ seed: 53 }), range: 80 }],
   plantainPatch: () => [{ near: createPlantain({ seed: 47 }), range: 50 }],
   boleteRing: () => [{ near: createMushrooms({ seed: 49 }), range: 50 }],

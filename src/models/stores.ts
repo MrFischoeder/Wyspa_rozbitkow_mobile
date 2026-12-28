@@ -29,17 +29,22 @@ export function createBasket(): BufferGeometry {
   ]);
 }
 
-/** Beczka z klepek, spięta linami, z czerpakiem na wieku. */
-export function createWoodBarrel(): BufferGeometry {
-  const staves = Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return [-1, 1].map((half) => part(new BoxGeometry(0.25, 0.5, 0.06), i % 2 ? c.plank : c.plankDark, { at: [Math.sin(a) * 0.36, 0.48 + half * 0.23, Math.cos(a) * 0.36], rotate: [half * -0.13, a, 0] })); }).flat();
-  return merge([...staves, part(new CylinderGeometry(0.33, 0.33, 0.05, 10), c.plankLight, { at: [0, 0.9, 0] }), ...[0.2, 0.48, 0.76].map((y) => part(new CylinderGeometry(0.44, 0.44, 0.05, 10), c.palmLeaf, { at: [0, y, 0], rotate: [0, Math.PI / 10, 0] })),
-    part(new CylinderGeometry(0.08, 0.06, 0.1, 7), c.trunk, { at: [0.08, 0.97, 0.05] }), part(new BoxGeometry(0.3, 0.03, 0.04), c.trunkDark, { at: [-0.1, 0.99, 0.05] })]);
+/** Wnętrze otwartej beczki: ciemne ścianki, dno i płyn na wysokości, do której sięga. */
+const inside = (radius: number, top: number, level: number, color: number) => [part(new CylinderGeometry(radius, radius, top - 0.04, 10, 1, true).scale(-1, 1, 1), c.trunkDark, { at: [0, top / 2 + 0.02, 0] }), part(new CylinderGeometry(radius, radius, 0.02, 10), c.trunkDark, { at: [0, 0.06, 0] }), ...(level > 0 ? [part(new CylinderGeometry(radius, radius, 0.02, 10), color, { at: [0, 0.14 + (top - 0.2) * level, 0] })] : [])];
+/** Beczka z klepek, spięta linami. Niesiona ma wieko, a stojąca jest otwarta (`level` od 0 do 1), żeby było widać, ile w niej wody. */
+export function createWoodBarrel(level?: number, color: number = c.pond): BufferGeometry {
+  const staves = Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return [-1, 1].map((half) => part(new BoxGeometry(0.25, 0.5, 0.06), i % 2 ? c.plank : c.plankDark, { at: [Math.sin(a) * 0.36, 0.48 + half * 0.23, Math.cos(a) * 0.36], rotate: [half * -0.13, a, 0] })); }).flat(), open = level !== undefined;
+  return merge([...staves, ...[0.2, 0.48, 0.76].map((y) => part(new CylinderGeometry(0.44, 0.44, 0.05, 10, 1, open), c.palmLeaf, { at: [0, y, 0], rotate: [0, Math.PI / 10, 0] })),
+    ...(open ? inside(0.32, 0.94, level, color) : [part(new CylinderGeometry(0.33, 0.33, 0.05, 10), c.plankLight, { at: [0, 0.9, 0] }), part(new CylinderGeometry(0.08, 0.06, 0.1, 7), c.trunk, { at: [0.08, 0.97, 0.05] }), part(new BoxGeometry(0.3, 0.03, 0.04), c.trunkDark, { at: [-0.1, 0.99, 0.05] })])]);
 }
-/** Beczka z blachy z zakrętką i kranem. */
-export function createMetalBarrel(): BufferGeometry {
-  return merge([part(new CylinderGeometry(0.36, 0.36, 0.95, 11), c.army, { at: [0, 0.48, 0] }), ...[0.05, 0.34, 0.63, 0.93].map((y) => part(new CylinderGeometry(0.385, 0.385, 0.055, 11), c.armyDark, { at: [0, y, 0] })),
-    part(new CylinderGeometry(0.07, 0.07, 0.06, 7), c.gold, { at: [0.18, 0.98, 0.05] }), part(new BoxGeometry(0.06, 0.06, 0.16), c.iron, { at: [0, 0.2, 0.42] }), part(new BoxGeometry(0.12, 0.03, 0.03), c.flag, { at: [0, 0.26, 0.47] }), part(new BoxGeometry(0.28, 0.24, 0.03), c.pond, { at: [0, 0.49, 0.355] })]);
+/** Beczka z blachy z kranem. Tak samo: niesiona zamknięta, stojąca otwarta. */
+export function createMetalBarrel(level?: number, color: number = c.pond): BufferGeometry {
+  const open = level !== undefined;
+  return merge([part(new CylinderGeometry(0.36, 0.36, 0.95, 11, 1, open), c.army, { at: [0, 0.48, 0] }), ...[0.05, 0.34, 0.63, 0.93].map((y) => part(new CylinderGeometry(0.385, 0.385, 0.055, 11, 1, open), c.armyDark, { at: [0, y, 0] })),
+    ...(open ? inside(0.355, 0.95, level, color) : [part(new CylinderGeometry(0.07, 0.07, 0.06, 7), c.gold, { at: [0.18, 0.98, 0.05] })]), part(new BoxGeometry(0.06, 0.06, 0.16), c.iron, { at: [0, 0.2, 0.42] }), part(new BoxGeometry(0.12, 0.03, 0.03), c.flag, { at: [0, 0.26, 0.47] })]);
 }
+/** Stojąca beczka z tym, co w niej jest. */
+export const barrelModels: Partial<Record<StoreKind, (level: number, dirty: boolean) => BufferGeometry>> = { woodBarrel: (level, dirty) => createWoodBarrel(level, dirty ? c.bogPond : c.pond), metalBarrel: (level, dirty) => createMetalBarrel(level, dirty ? c.bogPond : c.pond) };
 
 /** Większa skrzynia okuta blachą. */
 export function createStrongChest(open = false): BufferGeometry {
@@ -118,7 +123,7 @@ export function createWoodshed(): BufferGeometry {
   return merge(parts);
 }
 
-export const storeModels: Record<StoreKind, () => BufferGeometry> = { basket: createBasket, chest: () => createStoreChest(), strongChest: () => createStrongChest(), bunk: createBunk, cot: createCot, cellar: createCellar, bundle: createBundle, woodBarrel: createWoodBarrel, metalBarrel: createMetalBarrel, woodshed: createWoodshed,
+export const storeModels: Record<StoreKind, () => BufferGeometry> = { basket: createBasket, chest: () => createStoreChest(), strongChest: () => createStrongChest(), bunk: createBunk, cot: createCot, cellar: createCellar, bundle: createBundle, woodBarrel: () => createWoodBarrel(), metalBarrel: () => createMetalBarrel(), woodshed: createWoodshed,
   oldChest: () => createChest(), suitcase: () => createSuitcase(), shipBox: () => createShipBox(), crate: () => createCrate(), strongbox: () => createStrongbox(), toolbox: () => createToolbox(), firstAidBox: createFirstAidBox,
   sack: createSack, palmBasket: () => createLaidPack("palmBasket"), backpack: () => createLaidPack("backpack"), bigSack: () => createLaidPack("bigSack"), hidePack: () => createLaidPack("hidePack"), diveBag: () => createDiveBag() };
 /** Pojemniki z wiekiem, otwarte i zamknięte. Zamknięte to te same modele co w `storeModels`. */

@@ -300,3 +300,8 @@
 🌚 mushrooms-cluster water
 🧫 round-potion leaf
 🔮 magic-potion purple
+🎃 pumpkin orange
+🍅 tomato red
+🍉 watermelon leaf
+🍓 strawberry red
+🌻 sunflower gold

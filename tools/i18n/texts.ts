@@ -58,4 +58,4 @@ export function translate(file: string, code: string, words: Words) {
 
 const polish = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/, shader = /\bvec[234]\b|gl_|\buniform\b|#include|\bfloat\b/;
 /** Czy tekst wygląda na taki, który czyta gracz. */
-export const readable = (text: string, isTemplate: boolean): boolean => /\p{L}{2}/u.test(text) && !shader.test(text) && text.length < 6000 && (polish.test(text) || /\p{L}[,.:]? \p{L}/u.test(text) || /^\P{L}*\p{Lu}\p{Ll}+/u.test(text) || (isTemplate && (/\s\p{Ll}{2}/u.test(text) || /(^|[ (>])\p{Ll}{3,}:? ?[ (+{]/u.test(text) && / /.test(text))));
+export const readable = (text: string, isTemplate: boolean): boolean => /\p{L}{2}/u.test(text) && !shader.test(text) && text.length < 12_000 && (polish.test(text) || /\p{L}[,.:]? \p{L}/u.test(text) || /^\P{L}*\p{Lu}\p{Ll}+/u.test(text) || (isTemplate && (/\s\p{Ll}{2}/u.test(text) || /(^|[ (>])\p{Ll}{3,}:? ?[ (+{]/u.test(text) && / /.test(text))));

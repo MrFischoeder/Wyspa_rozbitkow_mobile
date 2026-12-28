@@ -101,10 +101,11 @@ export interface Building extends Place {
   id: BuildingId;
   /** Porcje wody w zbieraczu albo studni. */
   water?: number;
-  /** Prąd w akumulatorze panelu, 0-100. */
-  power?: number;
   /** Co rośnie w grządce. */
   crop?: Crop;
+  /** Do grządki dochodzi rynienka i czy zatkały ją liście. */
+  gutter?: true;
+  clogged?: true;
   /** Ułożone, ale jeszcze nierozpalone ognisko, trójnóg albo kuchnia. */
   cold?: true;
   /** Ile drewna zostało w ognisku (`HEARTH`). Bez tej liczby jest pełne. */

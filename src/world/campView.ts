@@ -6,14 +6,17 @@ import type { GameState, Place, Position, Store } from "../game/state";
 import { createRaft } from "../models/boats";
 import { stageOf } from "../game/growth";
 import { createGate, createPalisade, defenceModels, fenceMarks } from "../models/defences";
-import { createCropRows, createRack, quenched, stationModels } from "../models/stations";
+import { createCropRows, createGutter } from "../models/garden";
+import { createRack, quenched, stationModels, waterModels } from "../models/stations";
+import { runsOf } from "../game/gutters";
+import { barrelLevel, waterLevel } from "./levels";
 import { isDry } from "../game/rot";
 import { isTrap } from "../game/data/traps";
 import { isSet } from "../game/trapping";
 import type { TrapState } from "../game/state";
 import { createBuoy, createTrap, SUNK, trapModels, type TrapLook } from "../models/traps";
 import type { StoreKind } from "../game/data/stores";
-import { openModels, storeModels } from "../models/stores";
+import { barrelModels, openModels, storeModels } from "../models/stores";
 import { merge, part } from "../models/mesh";
 import { createPier } from "../models/pier";
 import { HEARTH } from "../game/data/balance";
@@ -90,7 +93,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
     for (const [list, fine] of [[sorted.slice(0, CLOSE), true], [sorted.slice(CLOSE), false]] as const) {
       if (!list.length) continue;
       // Te z piętra są na końcu, więc wystarczy ich nie dorysować.
-      const parts = [...list].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).map((store) => ({ level: store.level ?? 0, shape: ((fine && store.open && (ajar[store.kind] ??= openModels[store.kind]?.())) || (fine ? boxes : crude)[store.kind]).clone().rotateY(store.turn).translate(store.x, store.y, store.z) }));
+      const parts = [...list].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).map((store) => ({ level: store.level ?? 0, shape: ((fine && (barrel(store) || (store.open && (ajar[store.kind] ??= openModels[store.kind]?.())))) || (fine ? boxes : crude)[store.kind]).clone().rotateY(store.turn).translate(store.x, store.y, store.z) }));
       const size = (some: typeof parts) => some.reduce((sum, { shape }) => sum + (shape.index?.count ?? shape.getAttribute("position").count), 0);
       const mesh = new Mesh(merge(parts.map(({ shape }) => shape)), material), ground = size(parts.filter(({ level }) => level === 0));
       for (const { shape } of parts) shape.dispose();
@@ -103,8 +106,23 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   };
   const shapes: Partial<Record<BuildingId, BufferGeometry>> = {}, rows: Record<string, BufferGeometry> = {}, boxes = Object.fromEntries(Object.entries(storeModels).map(([kind, model]) => [kind, model()])) as Record<StoreKind, BufferGeometry>;
   const ajar: Partial<Record<StoreKind, BufferGeometry>> = {};
+  /** Beczka stoi otwarta, więc widać, ile w niej zostało. */
+  const barrel = (store: Store) => { const model = barrelModels[store.kind]; if (!model) return null; const { level, dirty } = barrelLevel(store); return (rows[`${store.kind}-${level}-${dirty}`] ??= model(level, dirty)); };
   const crude = Object.fromEntries(Object.entries(boxes).map(([kind, shape]) => [kind, crateOf(shape)])) as typeof boxes;
 
+  /** Rynienki idą od brzegu studni albo grządki do brzegu następnej grządki. */
+  const gutters = (buildings: GameState["buildings"], ground: (x: number, z: number) => number): BufferGeometry[] => {
+    const dry = new Set<number>();
+    return runsOf(buildings).map(({ bed, from, well }) => {
+      const a = buildings[from]!, b = buildings[bed]!, away = Math.hypot(b.x - a.x, b.z - a.z) || 1, way = { x: (b.x - a.x) / away, z: (b.z - a.z) / away }, trim = Math.min(0.7, away * 0.3);
+      if (b.clogged || dry.has(from)) dry.add(bed);
+      const start = { x: a.x + way.x * trim, z: a.z + way.z * trim }, end = { x: b.x - way.x * trim, z: b.z - way.z * trim };
+      const low = ground(b.x, b.z) + 0.52, high = Math.max(ground(a.x, a.z) + (a.id === "well" ? 0.92 : a.id === "bed" ? 0.52 : 0.62), low + 0.1);
+      // Nad garbem terenu cała rynienka idzie wyżej.
+      const lift = Math.max(0, ...[0.25, 0.5, 0.75].map((t) => ground(start.x + (end.x - start.x) * t, start.z + (end.z - start.z) * t) + 0.25 - (high + (low - high) * t)));
+      return createGutter({ ...start, y: high + lift }, { ...end, y: low + lift }, !dry.has(bed) && (buildings[well]!.water ?? 0) >= 1, b.clogged === true, ground);
+    });
+  };
   const put = (geometry: BufferGeometry, place: Place, field: Ground, look: MeshLambertMaterial | MeshBasicMaterial = material) => {
     const mesh = new Mesh(geometry, look);
     mesh.position.set(place.x, Math.max(0, field.heightAt(place.x, place.z)), place.z);
@@ -154,11 +172,11 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
             if (building.pot && id !== "tripod") fire.userData.flat = 0.55;
             fires.push(fire);
           }
-          const look = isSet(building) ? lookOf(building.trap) : null, parts = [placed(id === "gate" ? (rows[`gate-${!!building.hurt}`] ??= createGate(!!building.hurt, false)) : building.hurt && id === "palisade" ? (rows["palisade-broken"] ??= createPalisade(true)) : look && isTrap(id) ? (rows[`${id}-${look}`] ??= createTrap(id, look)) : id === "rack" && building.hides ? (rows[`rack-${building.hides.count}-${isDry(building)}`] ??= createRack(building.hides.count, isDry(building))) : building.cold && isFurnace(id) ? (rows[`${id}-cold`] ??= quenched(buildingModels[id]())) : (shapes[id] ??= buildingModels[id]()), building, id === "pier" ? PIER.deck : id === "cage" && look !== "broken" ? -SUNK : undefined)];
+          const look = isSet(building) ? lookOf(building.trap) : null, parts = [placed(id === "gate" ? (rows[`gate-${!!building.hurt}`] ??= createGate(!!building.hurt, false)) : building.hurt && id === "palisade" ? (rows["palisade-broken"] ??= createPalisade(true)) : look && isTrap(id) ? (rows[`${id}-${look}`] ??= createTrap(id, look)) : id === "rack" && building.hides ? (rows[`rack-${building.hides.count}-${isDry(building)}`] ??= createRack(building.hides.count, isDry(building))) : id in waterModels ? (rows[`${id}-${waterLevel(building)}`] ??= waterModels[id as "well"](waterLevel(building))) : building.cold && isFurnace(id) ? (rows[`${id}-cold`] ??= quenched(buildingModels[id]())) : (shapes[id] ??= buildingModels[id]()), building, id === "pier" ? PIER.deck : id === "cage" && look !== "broken" ? -SUNK : undefined)];
           if (building.pot && holdsPot(id)) { const full = Boolean(building.pot.dish || building.pot.inside.length); parts.push(placed(rows[`kettle-${id}-${full}`] ??= createKettle(id as "tripod", full), building)); }
           if (crop) parts.push(placed(rows[`${crop.kind}${stageOf(crop)}`] ??= createCropRows(crop.kind, stageOf(crop)), building));
           return parts;
-        })), mesh = new Mesh(geometry, material);
+        }).concat(gutters(state.buildings, (x, z) => Math.max(0, field.heightAt(x, z))))), mesh = new Mesh(geometry, material);
         mesh.castShadow = mesh.receiveShadow = true;
         hulls.push(geometry);
         standing.add(mesh);

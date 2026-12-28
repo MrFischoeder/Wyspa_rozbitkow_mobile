@@ -1,3 +1,4 @@
+import { melonAt, pumpkinAt, sunflowerAt } from "./garden";
 import { BoxGeometry, type BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, TorusGeometry } from "three";
 import type { ItemId } from "../game/data/items";
 import { palette as c } from "../world/palette";
@@ -38,6 +39,7 @@ const shapes: Partial<Record<ItemId, () => Parts>> = {
   mango: () => [ball(0.08, c.mango, [0.9, 0.9, 1.25])], sweetPotato: () => [ball(0.065, c.rust, [0.8, 0.8, 1.7], [0, Y, 0.08])], bakedPotato: () => [ball(0.065, c.trunkDark, [0.8, 0.8, 1.7], [0, Y, 0.08])],
   pineapple: () => [ball(0.095, c.mango, [0.85, 0.85, 1.25], [0, Y, 0.1]), part(new ConeGeometry(0.06, 0.16, 5), c.nutGreen, { at: [0, Y, 0.29], rotate: FLAT })],
   corn: () => [rod(0.24, 0.032, c.banana), rod(0.12, 0.04, c.nutGreen, 0, 0, 0)], roastedCorn: () => [rod(0.24, 0.032, c.rust), rod(0.12, 0.012, c.trunk, 0, 0, -0.04)],
+  strawberry: () => dots(c.flag, 0.045), tomato: () => [ball(0.085, c.flag, [1, 0.9, 1]), ball(0.03, c.nutGreen, [1.4, 0.5, 1.4], [0, Y + 0.08, 0.1])], pumpkin: () => pumpkinAt(0, Y, 0.1, 0.55), watermelon: () => melonAt(0, Y, 0.12, 0.6), sunflower: () => [rod(0.2, 0.014, c.nutGreen, 0, 0, 0), ...sunflowerAt(0, Y, 0.2, 0.55)],
   berries: () => dots(c.berry), redBerries: () => dots(c.flag), darkBerries: () => dots(c.obsidian), driedFruit: () => dots(c.rust), pearl: () => [ball(0.035, c.sail)], salt: () => dots(c.sail, 0.03), gold: () => dots(c.tank, 0.028), nails: () => strips(c.iron),
   ...Object.fromEntries((["bolete", "amanita"] as const).map((id) => [id, () => [rod(0.12, 0.025, c.bone, 0, 0, 0.04), part(new ConeGeometry(0.08, 0.07, 8), id === "amanita" ? c.flag : c.trunkDark, { at: [0, Y, 0.13], rotate: FLAT })]])),
   reishi: () => [part(new CylinderGeometry(0.1, 0.07, 0.04, 9), c.rust, { at: [0, Y, 0.1] }), part(new CylinderGeometry(0.105, 0.1, 0.014, 9), c.bone, { at: [0, Y - 0.012, 0.1] })],

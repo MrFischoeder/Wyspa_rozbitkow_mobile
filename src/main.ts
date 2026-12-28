@@ -1,3 +1,4 @@
+import { waterLook } from "./world/levels";
 import { makeOf } from "./game/data/upkeep";
 import { tapLabel } from "./game/tapping";
 import { burnsFor, fuelIn, type Log } from "./game/hearth";
@@ -10,11 +11,11 @@ import { putOn, takeOff as takeArmour } from "./game/dressing";
 import { hone, mend } from "./game/upkeep";
 import { UPKEEP } from "./game/data/upkeep";
 import "./ui/style.css";
-import { crops, WELL } from "./game/data/crops";
+import { crops, sown, WELL, WELLS } from "./game/data/crops";
 import { emptyBed, plantable } from "./game/garden";
 import { daysLeft, isRipe } from "./game/growth";
 import { consume, craft, drink, drop, enterSite, enterZone, enterWater, gather, hold, jump, leaveSite, scoopBog, paddle, stepOn, wait, walk, sling } from "./game/actions";
-import { ARMS, BERTH, HANDS, CAMP_RANGE, CLOCK, COOKING, COUPLE, DIVE, ERUPTION, JUMP, LIGHT, PLACING, RUN, SLEEP, TIRED_SPEED, WORK } from "./game/data/balance";
+import { ARMS, BERTH, HANDS, CAMP_RANGE, CLOCK, COLLECTOR, COOKING, COUPLE, DIVE, ERUPTION, JUMP, LIGHT, PLACING, RUN, SLEEP, TIRED_SPEED, WORK } from "./game/data/balance";
 import { treeKinds, gatherNodes, type NodeKind } from "./game/data/nodes";
 import { isPack, stores, type StoreKind } from "./game/data/stores";
 import { insideKey, siteAt, sites } from "./game/data/sites";
@@ -356,6 +357,15 @@ function start(): void {
     const center = zoneCenter(state.zone);
     state = { ...state, inventory: [...state.inventory, { id: "knife", quantity: 1 }, { id: "agave", quantity: 12 }], milestones: ["knife", "workshop"], mastered: [...state.mastered, "crankedFiber", "agaveFiber", "needle", "thread"], buildings: [...state.buildings, { id: "decorticator", zone: state.zone, x: center.x + number("x", 0), z: center.z + number("z", 0) - 1.25, turn: 0 }] };
   }
+  // &ogrod=0.5 stawia przed graczem ogród: studnie i beczki pełne do połowy, grządki ze wszystkimi uprawami i rynienki. &lisc zatyka jedną z nich.
+  if (testing && params.has("ogrod")) {
+    const center = zoneCenter(state.zone), at = (dx: number, dz: number) => ({ zone: state.zone, x: center.x + dx, z: center.z + dz, turn: 0 }), full = number("ogrod", 1);
+    const bed = (dx: number, dz: number, i: number) => ({ id: "bed" as const, ...at(dx, dz), ...(i !== 4 && { gutter: true as const }), ...(i === 1 && params.has("lisc") && { clogged: true as const }), crop: { kind: sown[i % sown.length]!, grown: crops[sown[i % sown.length]!].days, watered: true, compost: false } });
+    const wells = (["waterHole", "dugWell", "well", "collector"] as const).map((id, i) => ({ id, ...at([-7, -4.4, 0, 4][i]!, -5.5), water: Math.floor(full * (id === "collector" ? COLLECTOR.holds : WELLS[id].holds)) }));
+    state = { ...state, buildings: [...state.buildings, ...wells, ...Array.from({ length: 10 }, (_, i) => bed((i % 5) * 2.6 - 5.2, i < 5 ? -9 : -11.8, i))],
+      stores: [...state.stores, ...(["woodBarrel", "metalBarrel", "woodBarrel"] as const).map((kind, i) => ({ kind, ...at(6 + i * 1.1, -4.5), items: full ? [{ id: i === 2 ? "dirtyWater" as const : "water" as const, quantity: Math.floor(full * stores[kind].holds!.water!) }] : [] }))],
+      inventory: [...state.inventory, { id: "bamboo", quantity: 6 }, { id: "strawberry", quantity: 3 }, { id: "pumpkin", quantity: 2 }] };
+  }
   // &rany daje krwawienie, jad i po jednym z każdego leku.
   // &ranne rani stworzenie z ?stwor, żeby było widać ślady krwi.
   const maimed = testing && params.has("ranne");
@@ -487,7 +497,10 @@ function start(): void {
   const isFolded = (one: { id: BuildingId; x: number; z: number }) => folded !== null && one.id === folded.id && one.x === folded.x && one.z === folded.z;
   /** Otwarte skrzynie. Zamykają się same, gdy gracz odejdzie na dłużej. */
   const lids = createLids(testing && params.has("wieko") ? number("wieko", 180) * 1000 : LID.shut);
+  /** Jak wyglądała woda w obozie, gdy był rysowany ostatni raz, i kiedy to sprawdzić. */
+  let waterSeen = "", waterAt = 0;
   const showCamp = () => {
+    waterSeen = waterLook(state);
     const blocks = structures();
     standUp();
     // Rzecz w rękach rysuje się osobno, bo co chwilę zmienia miejsce.
@@ -2728,7 +2741,7 @@ function start(): void {
   /** Czego brakuje do dokończenia domu albo tratwy, przy której stoi gracz. */
   const lacking = (): string | null => {
     const bed = state.buildings.find((o) => o.id === "bed" && distanceTo(o) < SIZE.bed + OPENING);
-    if (bed) return bed.crop ? `🌱 ${crops[bed.crop.kind].name}: ${isRipe(bed.crop) ? "można zbierać" : `${bed.crop.watered ? "podlane" : "sucho"}${tells(state) ? `, zbiory za ${daysLeft(bed.crop)} dni` : ""}`}.` : plantable(state).length ? null : "🌱 Pusta grządka. Poszukaj dzikich batatów, kukurydzy albo ananasów.";
+    if (bed) return bed.crop ? `🌱 ${crops[bed.crop.kind].name}: ${isRipe(bed.crop) ? "można zbierać" : `${bed.crop.watered ? "podlane" : "sucho"}${tells(state) ? `, zbiory za ${daysLeft(bed.crop)} dni` : ""}`}.` : plantable(state).length ? null : "🌱 Pusta grządka. Poszukaj dzikich warzyw albo starego ogródka.";
     return raftLack(state) ?? houseLack(state);
   };
   const directionTo = (o: Point) => directions[(Math.round(Math.atan2(o.z - player.z, o.x - player.x) / (Math.PI / 4)) + 8) % 8]!;
@@ -2844,6 +2857,7 @@ function start(): void {
     if (!faced) { const part = !busy && !placing && target && isAttached(target.kind) && !lacksTool(target.kind as NodeKind) ? target : null; view.setGlow(part); if (part) view.setTarget(null); view.setFolding(part || element("fold").hidden || (state.hand !== "hammer" && state.hand !== "crowbar") ? null : state.buildings[foldable()] ?? null); }
     if (picked && (busy || panel.isOpen() || (faced as Faced | null)?.key !== picked)) chooseBox(false);
     const now = performance.now();
+    if (now > waterAt) { waterAt = now + 400; if (waterSeen !== waterLook(state)) showCamp(); }
     if (now - lidsAt < 1000) return;
     lidsAt = now;
     if (lids.count() && lids.update(now, state.stores.filter((one) => distanceTo(one) < LID.near))) showCamp();

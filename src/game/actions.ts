@@ -15,6 +15,7 @@ import { takeHint, takeKey } from "./locks";
 import { knows } from "./milestones";
 import { DARK, DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, WORK, STAMINA } from "./data/balance";
 import { WELLS } from "./data/crops";
+import { isWell } from "./wells";
 import { BOTTLED, CUPS, husks, waters } from "./data/liquids";
 import { isTrap, traps } from "./data/traps";
 import { hazards, type HazardKind } from "./data/hazards";
@@ -229,6 +230,7 @@ export function gather(state: GameState, node: Thing<NodeKind>): TurnResult {
       // Wszystko albo nic: gdy nie ma miejsca na całość, skrzynka czeka.
       for (const id of gives) if (!addItem(turn, id, 1)) return "inventoryFull";
       turn.state.gathered[key] = [...taken, node.id];
+      if (regrowDays !== undefined) turn.state.regrowing.push({ zone: key, id: node.id, day: turn.state.day + regrowDays });
       return void turn.events.push(...gives.map((itemId) => ({ type: "itemFound" as const, itemId, quantity: 1 })));
     }
     const itemId = gives[randomInt(turn, 0, gives.length - 1)]!;
@@ -402,9 +404,8 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
       // Dobudowuje się do tego, co już stoi, więc ogień może się dalej palić.
       const one = turn.state.buildings[base]!;
       one.id = result.id;
-      // Pogłębiony dołek od razu ma więcej wody, a w studni z wiadrem nikt jej nie liczy.
-      if (result.id === "dugWell") one.water = Math.max(one.water ?? 0, WELLS.dugWell.start);
-      if (result.id === "well") delete one.water;
+      // Pogłębiona studnia od razu ma więcej wody.
+      if (isWell(result.id)) one.water = Math.max(one.water ?? 0, WELLS[result.id].start);
       turn.events.push({ type: "buildingBuilt", buildingId: result.id, zone: state.zone });
     } else if (result.kind === "building") {
       turn.state.buildings.push({ id: result.id, ...placeFor(state, spot), ...(fire && { cold: true as const, fuel: isFurnace(result.id) ? 0 : HEARTH.start }), ...(result.id === "kitchen" && { pot: { inside: [] } }), ...(result.id === "waterHole" && { water: WELLS.waterHole.start }), ...(isTrap(result.id) && { trap: { left: traps[result.id].uses } }) });

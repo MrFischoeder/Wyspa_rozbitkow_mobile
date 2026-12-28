@@ -17,11 +17,12 @@ Ustalenia właściciela z 28.12.2026. Pracujemy tylko nad tą grą. Duża wersja
 
 1. **Narzędzia z plecaka i pewny przycisk (0.1).** Zrobione.
 2. **Sprzątanie (0.2).** Zrobione. Zniknęły: panele, lampy, elektryczna pompa, radio, maszt, generator, latarka z bateriami, silniki, ropa z rafinerią, handel jeńcami i pomocnicy. Końcem gry jest powrót do domu własną łodzią.
-3. **Ogrody i woda (0.3).** Życzenie właściciela z 28.12.2026: gra ma być bajkowa i luźna. Więcej roślin do uprawy, hodowla zwierząt, rynienki ze studni do grządek. Poziom wody w studniach i beczkach naprawdę opada, a w pustych wody nie widać.
-4. **Wiatraczki (0.4).** Wiatr ma siłę i zmienia się w ciągu dnia. Wiatrak napędza pompę wody, młynek i tartak. Przy wichurze trzeba zwinąć skrzydła, bo się połamią, a w ciszy maszyny stoją.
-5. **Proste receptury (0.5).** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.
-6. **Domki i łodzie jednym przyciskiem (0.6).** Gotowe wzory zamiast rysowania planów.
-7. **Tubylcy (0.7).** Napady dopasowane do jednej osoby i proste sposoby obrony.
-8. **Szlif na telefon (0.8).** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.
+3. **Ogrody i woda (0.3).** Zrobione. Siedem nowych upraw, stare ogródki z sadzonkami, rynienki ze studni do grządek, które po burzy zatykają się liśćmi. Poziom wody w studniach i beczkach opada, a w pustych wody nie widać.
+4. **Hodowla (0.4).** Dzikie kury łapane jednym dotknięciem i kurnik z jajkami, kozy i mleko, ul z miodem przy kwitnących grządkach.
+5. **Wiatraczki (0.5).** Wiatr ma siłę i zmienia się w ciągu dnia. Wiatrak napędza pompę wody, młynek i tartak. Przy wichurze trzeba zwinąć skrzydła, bo się połamią, a w ciszy maszyny stoją.
+6. **Proste receptury (0.6).** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.
+7. **Domki i łodzie jednym przyciskiem (0.7).** Gotowe wzory zamiast rysowania planów.
+8. **Tubylcy (0.8).** Napady dopasowane do jednej osoby i proste sposoby obrony.
+9. **Szlif na telefon (0.9).** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.
 
 Kolejność i zakres może zmienić tylko właściciel.

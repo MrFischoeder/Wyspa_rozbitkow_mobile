@@ -104,6 +104,8 @@ export type GameEvent =
   /** Kanister wlany do baku. */
   | { type: "planted"; kind: CropId; compost: boolean }
   | { type: "bedsWatered"; count: number }
+  | { type: "gutterLaid" | "gutterCleared" }
+  | { type: "guttersClogged"; count: number }
   | { type: "trapSprung"; trap: TrapId; prey: PreyId }
   | { type: "trapBaited"; trap: TrapId; bait: ItemId }
   | { type: "trapMended"; trap: TrapId }

@@ -3,7 +3,7 @@ import type { NodeKind } from "./nodes";
 
 export type ItemId =
   | "crowbar" | "gourd" | "gourdFlask" | "waterskin" | "sealedSkin" | "coconut" | "fish" | "berries" | "water" | "dirtyWater" | "cookedFish" | "skewers" | "meat" | "roastMeat" | "cannedFood" | "medkit" | "aloe" | "guaco" | "redBerries" | "darkBerries" | "mint" | "plantain" | "bolete" | "amanita" | "reishi" | "mooncap" | "strongAntidote" | "moonElixir" | "herbBandage" | "mintTea" | "toadDrops" | "strongBrew" | "nightSalve" | "elixir" | "bandage" | "poultice" | "salve" | "antidote" | "pills" | "balm"
-  | "banana" | "mango" | "pineapple" | "driedFruit" | "smokedFish" | "smokedMeat" | "cornBread" | "roast" | "fruitSalad" | "stew" | "compote" | "bakedPotato" | "roastedCorn" | "soup"
+  | "strawberry" | "tomato" | "pumpkin" | "watermelon" | "sunflower" | "banana" | "mango" | "pineapple" | "driedFruit" | "smokedFish" | "smokedMeat" | "cornBread" | "roast" | "fruitSalad" | "stew" | "compote" | "bakedPotato" | "roastedCorn" | "soup"
   | "trunk" | "sledge" | "wood" | "stick" | "branch" | "plank" | "fiber" | "twine" | "vine" | "weave" | "blade" | "obsidianBlade" | "bamboo" | "reed" | "bark" | "resin" | "latex" | "rawRubber" | "rubber" | "clay" | "brick" | "canvas" | "charcoal" | "compost" | "sweetPotato" | "corn" | "scrap" | "metal" | "nails" | "sheet" | "salt" | "jar" | "saltedFish" | "saltedMeat" | "jam" | "pickles" | "fishSoup" | "hunterStew" | "pottedMeal" | "mush" | "burntMeal" | "stone" | "rope" | "leaf" | "shell" | "tar" | "obsidian" | "hardwood" | "sailcloth" | "gold" | "pearl"
   | "axe" | "hammer" | "woodShield" | "fishingRod" | "castNet" | "knife" | "torch" | "lighter" | "matches" | "fireSteel" | "tinder" | "shellBlade" | "sharpStick" | "fishOnStick" | "lobsterOnStick" | "meatOnStick" | "potatoOnStick" | "cornOnStick" | "rawSkewer" | "shavings" | "spear" | "stickSpear" | "bambooSpear" | "bow" | "arrow" | "obsidianArrow" | "obsidianClub" | "crossbow" | "bolt" | "harpoon" | "speargun" | "compass"
   | "snorkel" | "airTank" | "fins" | "backpack" | "hideJacket" | "pocketVest" | "kevlar" | "cuirass" | "morion" | "sandals" | "hideBoots" | "sack" | "palmBasket" | "bigSack" | "hidePack" | "shovel" | "pickaxe" | "needle" | "sewingKit" | "pot" | "lobster" | "cookedLobster" | "coconutCup" | "bottle" | "bucket" | "coat" | "saw" | "pliers" | "wrench" | "map"
@@ -84,6 +84,11 @@ export const items: Record<ItemId, Item> = {
   banana: { name: "Banan", icon: "🍌", category: "food", stack: 12, restores: { hunger: 12 }, spoils: true },
   mango: { name: "Mango", icon: "🥭", category: "food", stack: 12, restores: { hunger: 8, thirst: 15 }, spoils: true },
   pineapple: { name: "Ananas", icon: "🍍", category: "food", stack: 8, restores: { hunger: 10, thirst: 20 }, spoils: true },
+  strawberry: { name: "Truskawki", icon: "🍓", category: "food", stack: 12, restores: { hunger: 8, thirst: 5, health: 1 }, spoils: true, purpose: "Zjedz albo posadź w grządce. Dojrzewają najszybciej." },
+  tomato: { name: "Pomidor", icon: "🍅", category: "food", stack: 12, restores: { hunger: 8, thirst: 10 }, spoils: true, purpose: "Zjedz albo posadź w grządce." },
+  pumpkin: { name: "Dynia", icon: "🎃", category: "food", stack: 6, restores: { hunger: 26 }, purpose: "Długo się nie psuje. Możesz ją też posadzić." },
+  watermelon: { name: "Arbuz", icon: "🍉", category: "food", stack: 6, restores: { hunger: 12, thirst: 34 }, purpose: "Pełen wody i długo się nie psuje. Możesz go też posadzić." },
+  sunflower: { name: "Słonecznik", icon: "🌻", category: "food", stack: 12, restores: { hunger: 14 }, purpose: "Pestki to dobry zapas na drogę. Możesz go też posadzić." },
   driedFruit: { name: "Suszone owoce", icon: "🌰", category: "food", stack: 16, restores: { hunger: 14 }, purpose: "Lekki zapas, nie psuje się." },
   smokedFish: { name: "Wędzona ryba", icon: "🥓", category: "food", stack: 12, restores: { hunger: 70, health: 5 }, purpose: "Najlepszy zapas na drogę." },
   smokedMeat: { name: "Wędzone mięso", icon: "🍢", category: "food", stack: 12, restores: { hunger: 46, health: 5 }, purpose: "Dobry zapas na drogę, nie psuje się." },

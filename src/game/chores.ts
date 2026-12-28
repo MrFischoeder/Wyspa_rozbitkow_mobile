@@ -1,14 +1,15 @@
 import { drawWater } from "./actions";
 import { COLLECTOR, WORK } from "./data/balance";
-import { crops, WELL, WELLS } from "./data/crops";
+import { crops, GUTTER, WELL, WELLS } from "./data/crops";
 import { items, type ItemId } from "./data/items";
 import { HIDES } from "./data/carcasses";
 import { buildings } from "./data/recipes";
 import { SIZE } from "./data/sizes";
 import { isTrap, preys, TRAPPING, traps } from "./data/traps";
 import { planCraft } from "./crafting";
-import { canInHand, drinkFromWell, harvest, isThirsty, plant, plantable, waterBeds } from "./garden";
+import { canInHand, clearGutter, drinkFromWell, gutterCost, harvest, isThirsty, layGutter, plant, plantable, waterBeds } from "./garden";
 import { isRipe } from "./growth";
+import { canLead } from "./gutters";
 import { hangable, hangHides, takeHides } from "./hides";
 import { needsList } from "./parts";
 import { isDry as isCured } from "./rot";
@@ -20,7 +21,7 @@ import { hoursToDrink, isWell, portionsIn } from "./wells";
 
 // Codzienne prace przy budowlach obozu: co proponuje duży przycisk i co z tego wynika. To samo w zwykłej grze i na wspólnej wyspie.
 
-export const choreIds = ["sow", "water", "harvest", "well", "rain", "hang", "unhang", "haul", "mendTrap", "bait"] as const;
+export const choreIds = ["sow", "water", "harvest", "well", "rain", "hang", "unhang", "haul", "mendTrap", "bait", "gutter", "unclog"] as const;
 export interface Chore { what: (typeof choreIds)[number]; index: number; /** Co posadzić. */ kind?: ItemId }
 /** `dig` to kopanie studni, czyli zwykła receptura. Bez niczego gracz wybiera nasiona w plecaku. */
 export interface Offer { verb: string; detail: string; chore?: Chore; dig?: "waterHole" | "dugWell" | "well" }
@@ -38,12 +39,19 @@ export function gardenOffer(state: GameState): Offer | null {
   const near = nearest(state, ({ id }) => id === "bed");
   if (!near) return null;
   const { one: bed, index } = near, { crop } = bed;
+  if (bed.clogged) return { verb: "Oczyść", detail: "Liście w rynience", chore: { what: "unclog", index } };
   if (!crop) {
     const seeds = plantable(state), [first] = seeds;
-    return first ? { verb: "Posadź", detail: seeds.length > 1 ? "Wybierz, co ma rosnąć" : crops[first].name, ...(seeds.length === 1 && { chore: { what: "sow", index, kind: first } }) } : null;
+    return first ? { verb: "Posadź", detail: seeds.length > 1 ? "Wybierz, co ma rosnąć" : crops[first].name, ...(seeds.length === 1 && { chore: { what: "sow", index, kind: first } }) } : gutterOffer(state, index);
   }
   if (isRipe(crop)) return { verb: "Zbierz", detail: `${crops[crop.kind].name} × ${crops[crop.kind].yields}`, chore: { what: "harvest", index } };
-  return isThirsty(bed) && canInHand(state) ? { verb: "Podlej", detail: "Wszystkie grządki obok", chore: { what: "water", index } } : null;
+  return isThirsty(bed) && canInHand(state) ? { verb: "Podlej", detail: "Wszystkie grządki obok", chore: { what: "water", index } } : gutterOffer(state, index);
+}
+/** Rynienka od studni albo od sąsiedniej grządki, gdy przy grządce nie ma nic pilniejszego do zrobienia. */
+function gutterOffer(state: GameState, index: number): Offer | null {
+  if (!canLead(state.buildings, index)) return null;
+  const { id, has, wants } = gutterCost(state);
+  return { verb: "Rynienka", detail: `${items[id].icon} ${items[id].name.toLowerCase()} ${Math.min(has, wants)}/${wants}`, chore: { what: "gutter", index } };
 }
 
 /** Kopanie z łopatą w ręce: nowy dołek, a przy gotowym następna, głębsza studnia. */
@@ -57,9 +65,9 @@ export function wellOffer(state: GameState): Offer | null {
   if (!near) return null;
   const { one, index } = near, deeper = countItem(state, "shovel") > 0 && one.id !== "well" ? digOffer(state, one.id === "waterHole" ? "dugWell" : "well") : null, left = portionsIn(one);
   // Najpierw picie i nabieranie. Pogłębia ten, kto nie potrzebuje wody, a sam dołek także ten, kto wziął łopatę do ręki.
-  const deep = one.id === "well", drinks = state.thirst < 95 || waterRoom(state) > 0;
-  if (deeper && ((one.id === "waterHole" && state.hand === "shovel") || !((left > 0 || deep) && drinks))) return deeper;
-  return { verb: waterRoom(state) ? "Nabierz" : "Pij", detail: `${buildings[one.id].name}${deep ? "" : left ? ` ${left}/${WELLS[one.id as "dugWell"].holds}` : `: pusto, woda za ${Math.max(1, Math.ceil(hoursToDrink(one)))} godz.`}`, chore: { what: "well", index } };
+  const drinks = state.thirst < 95 || waterRoom(state) > 0;
+  if (deeper && ((one.id === "waterHole" && state.hand === "shovel") || !(left > 0 && drinks))) return deeper;
+  return { verb: waterRoom(state) ? "Nabierz" : "Pij", detail: `${buildings[one.id].name}${left ? ` ${left}/${WELLS[one.id as "well"].holds}` : `: pusto, woda za ${Math.max(1, Math.ceil(hoursToDrink(one)))} godz.`}`, chore: { what: "well", index } };
 }
 /** Zbieracz, w którym jest deszczówka. */
 export function rainOffer(state: GameState): Offer | null {
@@ -100,6 +108,8 @@ export function choreWork(state: GameState, { what, index }: Chore): { text: str
     case "haul": return { text: "Zabierasz zdobycz", work: TRAPPING.work };
     case "mendTrap": return { text: "Naprawiasz pułapkę", work: TRAPPING.work };
     case "bait": return { text: "Zakładasz przynętę", work: TRAPPING.work };
+    case "gutter": return { text: "Układasz rynienkę", work: GUTTER.work };
+    case "unclog": return { text: "Wyjmujesz liście", work: GUTTER.clear };
   }
 }
 export function doChore(state: GameState, { what, index, kind }: Chore): TurnResult {
@@ -114,5 +124,7 @@ export function doChore(state: GameState, { what, index, kind }: Chore): TurnRes
     case "haul": return emptyTrap(state, index);
     case "mendTrap": return mendTrap(state, index);
     case "bait": return baitTrap(state, index);
+    case "gutter": return layGutter(state, index);
+    case "unclog": return clearGutter(state, index);
   }
 }
