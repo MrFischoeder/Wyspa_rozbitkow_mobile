@@ -1,6 +1,5 @@
 import { stirFlames } from "../models/flames";
 import type { LockId } from "../game/data/locks";
-import { createHelicopter, createRotor } from "../models/helicopter";
 import { AmbientLight, BackSide, BufferGeometry, CircleGeometry, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Material, PCFShadowMap, PerspectiveCamera, RingGeometry, Scene, InstancedMesh, Matrix4, Vector3, WebGLRenderer, BufferAttribute, Points, PointsMaterial } from "three";
 import type { LookId } from "../game/data/looks";
 import { loadBody } from "./bodies";
@@ -143,7 +142,6 @@ export interface FieldView {
   /** Obraca kamerę w stronę punktu. */
   lookAt(from: Point, to: Point): void;
   /** Helikopter ratunkowy nadlatuje nad podane miejsce. `time` idzie od 0 do 1. */
-  setRescue(at: Point & { y: number }, from: Point, time: number): void;
   /** Wulkan i spadające kamienie, wołane co klatkę. `gloom` od 0 do 1 mówi, jak bardzo popiół zasłania słońce. */
   setVolcano(phase: VolcanoPhase, rocks: readonly Rock[], gloom: number): void;
   /** Łodzie kanibali: płynące albo wyciągnięte na brzeg. */
@@ -263,7 +261,6 @@ const NIGHT_SIGHT = { land: 120, sea: 600 };
 /** Światło we wnętrzu: siła, zasięg i odległość, z której nic już nie widać. Bez niego widać tylko najbliższe kroki. */
 const GLOW = {
   torch: { color: palette.torchLight, power: 18, reach: 26, sight: 26 },
-  flashlight: { color: palette.flashlight, power: 19, reach: 34, sight: 34 },
   none: { color: palette.moonlight, power: 3, reach: 8, sight: 9 },
 };
 
@@ -317,10 +314,10 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
   let aboard: Position | null = null, strolled: Position | null = null;
   /** Miejsce pasażera na własnej łodzi. */
   let seated: { x: number; z: number } | null = null;
+  let load: { mesh: Mesh; at: Place; /** Połowy boków, wysokość i czy to beczka albo kosz. */ shape?: { x: number; z: number; height: number; round: boolean } } | null = null;
   let crewed: readonly CrewedShip[] = [];
   const hulls = new Map<number, { shape: string; mesh: Mesh }>();
   let ship: { raft: Raft; helm: ReturnType<typeof helmOf>; size: number; mesh: Mesh; voyage: Voyage; lean: number; spray: Spray } | null = null;
-  let copter: Group | null = null, load: { mesh: Mesh; at: Place; /** Połowy boków, wysokość i czy to beczka albo kosz. */ shape?: { x: number; z: number; height: number; round: boolean } } | null = null;
   let shade: { kind: StoreKind | BuildingId; mesh: Mesh } | null = null, trod = 0, tread = 0;
   const shadeMaterial = new MeshBasicMaterial({ transparent: true, opacity: 0.6, depthWrite: false }), hauledWay: [number, number] = [0, 1];
   /** Ile jest od gracza do ściany pchanego pojemnika na wprost, a z `aside` tyle metrów w lewo. */
@@ -622,12 +619,12 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
     setSlung: (id) => castaway.sling(id),
     setClothes: (worn) => castaway.dress(worn),
     swapTorch() { swapped = 0; },
-    setHand(id, left, lit, fuel = LIGHT.torch, lamp = false) {
+    setHand(id, left, lit, fuel = LIGHT.torch) {
       ebb = Math.min(1, fuel / LIGHT.low);
-      const now = `${id} ${left} ${lit} ${lamp}`;
+      const now = `${id} ${left} ${lit}`;
       if (now === inHand) return;
       inHand = now;
-      carried = !lit ? null : left === "torch" && fuel > 0 ? "torch" : lamp || left === "flashlight" ? "flashlight" : null;
+      carried = !lit ? null : left === "torch" && fuel > 0 ? "torch" : null;
       castaway.hold(id, left, lit);
     },
     onDoor(heard) { doors.onMove = heard; },
@@ -743,21 +740,6 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
     },
     setDiving(gear) { gearOn = gear; },
     setDry(on) { dry = on; },
-    setRescue(at, from, time) {
-      if (!copter) {
-        copter = new Group();
-        const rotor = new Mesh(createRotor(), hullMaterial), hull = new Mesh(createHelicopter(), hullMaterial);
-        rotor.position.y = 1.85;
-        hull.castShadow = true;
-        copter.add(hull, rotor);
-        scene.add(copter);
-      }
-      const left = (1 - time) ** 2, dx = at.x - from.x, dz = at.z - from.z, away = Math.hypot(dx, dz) || 1;
-      // Na końcu staje bokiem, z drabinką od strony gracza.
-      copter.position.set(at.x + (dx / away) * left * 110, at.y + 5.2 + left * 34 + (reducedMotion() ? 0 : Math.sin(waterTime.value * 2) * 0.12), at.z + (dz / away) * left * 110);
-      copter.rotation.set(-left * 0.2, Math.atan2(-dx, -dz) + (1 - left) ** 6 * 1.35, 0, "YXZ");
-      copter.children[1]!.rotation.y = reducedMotion() ? 0.4 : time * 160;
-    },
     setShips(list) {
       crewed = list;
       for (const [key, { shape, mesh }] of hulls) if (!list.some((one) => one.key === key && !one.mine && one.raft.built.join() === shape)) { scene.remove(mesh); mesh.geometry.dispose(); hulls.delete(key); }
@@ -808,7 +790,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       aboard = onDeck;
       seated = seat;
       // Stan gry kopiuje się przy każdej zmianie, a na morzu części nie przybywa.
-      if (!ship || (ship.raft !== raft && (ship.raft.built.join() !== raft.built.join() || ship.raft.tow !== raft.tow))) {
+      if (!ship || (ship.raft !== raft && (ship.raft.built.join() !== raft.built.join()))) {
         leaveShip();
         ship = { raft, helm: helmOf(raft), size: builtTraits(raft).radius, mesh: new Mesh(createRaft(raft), hullMaterial), voyage, lean: 0, spray: createSpray() };
         ship.mesh.castShadow = ship.mesh.receiveShadow = true;
@@ -884,7 +866,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       stood = y;
       {
         const home = !first && houses.find(({ home }) => home.cellAt(player) >= 0 && home.floorAt(player) !== null)?.home;
-        doors.update(dt, under ? null : player, [...animals.filter(({ spawn, hidden }) => !hidden && (spawn.captive !== undefined || spawn.base)), ...others], yaw, home ? (leaf) => home.cellAt(leaf.middle) >= 0 || home.distance(leaf.middle) < 0.2 : null, reducedMotion());
+        doors.update(dt, under ? null : player, [...others], yaw, home ? (leaf) => home.cellAt(leaf.middle) >= 0 || home.distance(leaf.middle) < 0.2 : null, reducedMotion());
       }
       // Na głębokiej wodzie postać płynie po powierzchni.
       const cave = field.place === "site" ? field : null, water = field.waterAt?.(player.x, player.z) ?? 0;
@@ -944,12 +926,10 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
         dome.intensity = (1.45 - down * 0.7) * light.ambient;
         ambient.intensity = 0.3;
         camp.light.color.set(palette.flashlight);
-        // Z latarką w ręce albo na głowie widać dużo dalej.
-        const beam = carried === "flashlight";
-        camp.light.distance = beam ? 19 : 12;
-        // Pod niskim sufitem statku pełna latarka prześwietlałaby ściany.
+        camp.light.distance = 12;
+        // Pod niskim sufitem statku światło prześwietlałoby ściany.
         const indoors = [1.2, 1.7, 2.2, 2.6].some((up) => under?.solid(player.x, y + up, player.z) ?? false);
-        camp.light.intensity = (5 + down * 13) * (indoors ? 0.3 : 1) * (beam ? 1.2 : 0.6);
+        camp.light.intensity = (5 + down * 13) * (indoors ? 0.3 : 1) * 0.6;
         camp.light.position.set(player.x + Math.sin(yaw) * 1.2, y + 1, player.z + Math.cos(yaw) * 1.2);
       } else if (field.place === "site") {
         const glow = GLOW[carried ?? "none"], flicker = carried === "torch" && !reducedMotion() ? 1 + Math.sin(now * 11) * 0.06 + Math.sin(now * 7.3) * 0.05 : 1;

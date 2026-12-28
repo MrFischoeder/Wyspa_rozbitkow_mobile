@@ -1,11 +1,10 @@
-import { COUPLE, VOYAGE, SEA } from "./data/balance";
+import { COUPLE, VOYAGE } from "./data/balance";
 import { craftWear } from "./crafting";
 import { cellUnderDeck, COLS, column, DECK, deckAt, deckCenter, builtPlan, extent, raftPieces, raftProblem, rowOf, ROWS, tidyRaft, traitsOf, type TopKind } from "./raftPlan";
 import { fromPlan, toPlan } from "./plan";
 import { boatNearby, salvage } from "./sailing";
 import { isCanoe } from "./raftPlan";
 import type { GameState, Position, Raft, RaftPlan } from "./state";
-import { towLimit } from "./towing";
 import { spend, takeTurn, useTool, type TurnResult } from "./turn";
 
 // Łączenie dwóch tratw w jedną większą: druga dosuwa się burtą do pierwszej i obie mają odtąd jeden plan.
@@ -41,8 +40,7 @@ export function couple(first: Raft, second: Raft): Coupled | null {
     const ids = new Set(raftPieces(plan).map(({ id }) => id)), all = [...renamed(first, moveFirst), ...renamed(second, moveSecond)], built = all.filter((id) => ids.has(id));
     // Pierwsza tratwa nie rusza się z miejsca.
     const cell = first.plan.deck[0]!, was = deckCenter(first.plan, cell), now = deckCenter(plan, moveFirst(cell)), spot = fromPlan(first, { x: was.x - now.x, z: was.z - now.z });
-    const { fuel: _, tow: _tow, ...rest } = first, fuel = first.fuel === undefined && second.fuel === undefined ? undefined : Math.min(SEA.tank, (first.fuel ?? 0) + (second.fuel ?? 0)), tow = (first.tow ?? 0) + (second.tow ?? 0);
-    const raft: Raft = { ...rest, ...spot, plan, built, hull: first.hull + second.hull, food: Math.min(VOYAGE.food, first.food + second.food), cargo: [...first.cargo, ...second.cargo], ...((first.packs || second.packs) && { packs: [...(first.packs ?? []), ...(second.packs ?? [])] }), ...(fuel !== undefined && { fuel }), ...(tow && { tow }) };
+    const raft: Raft = { ...first, ...spot, plan, built, hull: first.hull + second.hull, food: Math.min(VOYAGE.food, first.food + second.food), cargo: [...first.cargo, ...second.cargo], ...((first.packs || second.packs) && { packs: [...(first.packs ?? []), ...(second.packs ?? [])] }) };
     return raftProblem(plan) ? null : { raft, lost: all.filter((id) => !ids.has(id)) };
   }
   return null;
@@ -59,7 +57,6 @@ export function joinRafts(state: GameState): TurnResult {
     if (!near.boat.built.length || !second.built.length) return "raftUnfinished";
     const made = couple(near.boat, second);
     if (!made) return "raftTooWide";
-    if (made.raft.tow && made.raft.tow > towLimit(made.raft)) return "towFull";
     if (!spend(turn, "rope", COUPLE.rope)) return "needsRope";
     if (!useTool(turn, "hammer", craftWear("hammer", 2))) return "needsHammer";
     turn.state.boats[near.index] = structuredClone(made.raft);
@@ -72,7 +69,7 @@ export function joinRafts(state: GameState): TurnResult {
 // Chodzenie po pokładzie na morzu. Położenie jest w metrach względem środka tratwy, więc nie zależy od fal i kursu.
 
 /** Tak blisko krawędzi można stanąć i tyle miejsca zajmują rzeczy na pokładzie razem z postacią. */
-const EDGE = 0.3, ROOMY: Partial<Record<TopKind, number>> = { sail: 0.5, palmSail: 0.5, cabin: 1.02, engine: 0.85, chest: 0.8 };
+const EDGE = 0.3, ROOMY: Partial<Record<TopKind, number>> = { sail: 0.5, palmSail: 0.5, cabin: 1.02, chest: 0.8 };
 /** Czy gotowy pokład jest na tyle duży, że jest po czym chodzić. */
 export function walkable(raft: Pick<Raft, "plan" | "built">): boolean {
   const deck = builtPlan(raft), { width, length } = extent(deck);

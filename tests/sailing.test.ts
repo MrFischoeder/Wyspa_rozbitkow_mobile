@@ -29,7 +29,7 @@ describe("archipelag", () => {
   });
 });
 
-const stock = (quantity = 60) => (["wood", "plank", "stick", "twine", "rope", "leaf", "hardwood", "tar", "sailcloth", "engine"] as const).map((id) => ({ id, quantity }));
+const stock = (quantity = 60) => (["wood", "plank", "stick", "twine", "rope", "leaf", "hardwood", "tar", "sailcloth"] as const).map((id) => ({ id, quantity }));
 const count = (state: GameState, id: ItemId) => state.inventory.find((slot) => slot.id === id)?.quantity ?? 0;
 /** Buduje do końca i zwraca wszystkie wyniki po kolei. */
 const finish = (state: GameState) => { const all: TurnResult[] = []; while (missingRaftPieces(state.boats[0]!).length && all.length < 40) { const result = buildRaft({ ...state, stamina: 100, minute: 600, hunger: 100, thirst: 100 }); all.push(result); state = result.state; } return all; };
@@ -53,7 +53,7 @@ describe("plan tratwy", () => {
   it("wiosła są przy burtach, a ster i silnik na rufie", () => {
     let plan = Array.from({ length: 9 }, (_, i) => deckAt(1 + (i % 3), Math.floor(i / 3))).reduce((one, cell) => setDeck(one, cell, true), emptyRaft());
     const middle = deckAt(2, 1);
-    for (const kind of ["oar", "rudder", "engine"] as const) expect(toggleTop(plan, middle, kind)).toEqual(plan);
+    for (const kind of ["oar", "rudder"] as const) expect(toggleTop(plan, middle, kind)).toEqual(plan);
     plan = toggleTop(toggleTop(plan, deckAt(2, 2), "rudder"), deckAt(1, 1), "oar");
     expect(plan.tops).toEqual({ [deckAt(2, 2)]: "rudder", [deckAt(1, 1)]: "oar" });
     // Dobudowany pokład zabiera im miejsce.
@@ -61,17 +61,16 @@ describe("plan tratwy", () => {
     expect(setDeck(plan, deckAt(0, 1), true).tops).toEqual({ [deckAt(2, 2)]: "rudder" });
     expect(toggleTop(plan, deckAt(1, 1), "oar").tops).toEqual({ [deckAt(2, 2)]: "rudder" });
   });
-  it("żagiel i silnik rozpędzają, pokład spowalnia i wzmacnia, a ster pomaga skręcać", () => {
+  it("żagiel rozpędza, pokład spowalnia i wzmacnia, a ster pomaga skręcać", () => {
     const { small: { plan: small }, big: { plan: big } } = raftTemplates, base = traitsOf(small), free = deckAt(1, 4);
     expect(base.hull).toBe(60);
     expect(base.speed).toBeGreaterThan(4.5);
-    const sail = traitsOf(toggleTop(small, free, "sail")), engine = traitsOf(toggleTop(small, free, "engine")), rudder = traitsOf(toggleTop(small, free, "rudder")), wide = traitsOf(setDeck(small, deckAt(1, 2), true)), strong = traitsOf(setStrong(small, free, true));
+    const sail = traitsOf(toggleTop(small, free, "sail")), rudder = traitsOf(toggleTop(small, free, "rudder")), wide = traitsOf(setDeck(small, deckAt(1, 2), true)), strong = traitsOf(setStrong(small, free, true));
     expect(sail.speed).toBeGreaterThan(base.speed + 1.5);
-    expect(engine.speed).toBeGreaterThan(sail.speed);
     expect(rudder.turning).toBeGreaterThan(base.turning * 1.4);
     expect(wide.speed).toBeLessThan(base.speed);
     expect([wide.hull, strong.hull]).toEqual([75, 80]);
-    for (const { speed, turning } of [traitsOf(big), engine]) { expect(speed).toBeLessThanOrEqual(MAX_SPEED); expect(turning).toBeGreaterThan(0.5); }
+    for (const { speed, turning } of [traitsOf(big), sail]) { expect(speed).toBeLessThanOrEqual(MAX_SPEED); expect(turning).toBeGreaterThan(0.5); }
   });
   it("sternik stoi przy sterze, a bez niego na wolnym polu z tyłu", () => {
     expect(helmCell(raftTemplates.home.plan)).toBe(deckAt(2, 4));
@@ -118,11 +117,11 @@ describe("budowa tratwy", () => {
     // Stare pola nie ruszają się z miejsca.
     const spots = (state: GameState) => deckSpots(state.boats[0]!.plan, state.boats[0]!), old = spots(rich);
     for (const p of old) expect(spots(grown).some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1e-6)).toBe(true);
-    const big = game({ inventory: tools, boats: [raftOf("big", { fuel: 0 })] }), apart = dismantleRaft(big);
+    const big = game({ inventory: tools, boats: [raftOf("big")] }), apart = dismantleRaft(big);
     expect(apart.state.boats).toEqual([]);
-    expect([count(apart.state, "engine"), count(apart.state, "sailcloth")]).toEqual([1, 2]);
+    expect(count(apart.state, "sailcloth")).toBe(2);
     expect(count(apart.state, "hardwood")).toBe(12);
-    // Silnik nie może przepaść.
+    // Rzadka część nie może przepaść.
     const full = { ...big, inventory: Array.from({ length: SLOTS.pockets }, () => ({ id: "axe" as const, quantity: 1 })) };
     expect(rejection(dismantleRaft(full))).toBe("inventoryFull");
   });

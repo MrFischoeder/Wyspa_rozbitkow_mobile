@@ -5,9 +5,8 @@ import type { BuildingId } from "../game/data/recipes";
 import type { GameState, Place, Position, Store } from "../game/state";
 import { createRaft } from "../models/boats";
 import { stageOf } from "../game/growth";
-import { sourceFor } from "../game/power";
 import { createGate, createPalisade, defenceModels, fenceMarks } from "../models/defences";
-import { createBulb, createCropRows, createRack, quenched, stationModels } from "../models/stations";
+import { createCropRows, createRack, quenched, stationModels } from "../models/stations";
 import { isDry } from "../game/rot";
 import { isTrap } from "../game/data/traps";
 import { isSet } from "../game/trapping";
@@ -65,8 +64,8 @@ function crateOf(shape: BufferGeometry): BufferGeometry {
 
 export function createCampView(hearths: readonly { x: number; y: number; z: number }[] = []): CampView {
   const object = new Group(), standing = new Group();
-  const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true }), glow = new MeshBasicMaterial({ vertexColors: true }), blazing = flameMaterial();
-  const flames = createFlames(), bulb = createBulb();
+  const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true }), blazing = flameMaterial();
+  const flames = createFlames();
   // Światło istnieje cały czas, bo dodanie go później zmusiłoby telefon do przebudowy shaderów.
   const light = new PointLight(palette.flame, 0, 22, 1.4);
   object.add(standing, light);
@@ -76,7 +75,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   buoys.frustumCulled = false;
   buoys.count = 0;
   object.add(buoys);
-  let fires: Object3D[] = [], bulbs: Object3D[] = [], outdoors = true;
+  let fires: Object3D[] = [], outdoors = true;
   /** Ogniska, które palą się zawsze, na przykład w osadzie. Rysuje je mapa, a stąd biorą tylko światło. */
   const steady = hearths.map(({ x, y, z }) => { const spot = new Object3D(); spot.position.set(x, y, z); return spot; });
   /** Siatki łodzi zależą od gry, więc powstają na nowo przy każdej zmianie. */
@@ -129,7 +128,6 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
       standing.clear();
       for (const old of hulls.splice(0)) old.dispose();
       fires = [];
-      bulbs = [];
       outdoors = field.place === "land";
       floats = outdoors ? state.buildings.filter((one) => one.id === "cage" && isSet(one)).slice(0, BUOYS).map((one) => {
         const x = one.x + Math.cos(one.turn) * 0.7, z = one.z - Math.sin(one.turn) * 0.7;
@@ -156,8 +154,6 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
             if (building.pot && id !== "tripod") fire.userData.flat = 0.55;
             fires.push(fire);
           }
-          // Żarówka świeci tylko w nocy, a widać ją, dopóki lampa ma prąd.
-          if (id === "lamp" && sourceFor(state.buildings, building)) bulbs.push(put(bulb, building, field, glow));
           const look = isSet(building) ? lookOf(building.trap) : null, parts = [placed(id === "gate" ? (rows[`gate-${!!building.hurt}`] ??= createGate(!!building.hurt, false)) : building.hurt && id === "palisade" ? (rows["palisade-broken"] ??= createPalisade(true)) : look && isTrap(id) ? (rows[`${id}-${look}`] ??= createTrap(id, look)) : id === "rack" && building.hides ? (rows[`rack-${building.hides.count}-${isDry(building)}`] ??= createRack(building.hides.count, isDry(building))) : building.cold && isFurnace(id) ? (rows[`${id}-cold`] ??= quenched(buildingModels[id]())) : (shapes[id] ??= buildingModels[id]()), building, id === "pier" ? PIER.deck : id === "cage" && look !== "broken" ? -SUNK : undefined)];
           if (building.pot && holdsPot(id)) { const full = Boolean(building.pot.dish || building.pot.inside.length); parts.push(placed(rows[`kettle-${id}-${full}`] ??= createKettle(id as "tripod", full), building)); }
           if (crop) parts.push(placed(rows[`${crop.kind}${stageOf(crop)}`] ??= createCropRows(crop.kind, stageOf(crop)), building));
@@ -188,16 +184,14 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
         buoys.setMatrixAt(i, bob.matrix);
       }
       if (floats.length) buoys.instanceMatrix.needsUpdate = true;
-      for (const one of bulbs) one.visible = darkness > 0.35;
-      const nearest = [...fires, ...(outdoors ? steady : []), ...bulbs.filter((one) => one.visible)].reduce<Object3D | null>((best, fire) => (!best || distance(fire) < distance(best) ? fire : best), null);
+      const nearest = [...fires, ...(outdoors ? steady : [])].reduce<Object3D | null>((best, fire) => (!best || distance(fire) < distance(best) ? fire : best), null);
       const flicker = still ? 0 : Math.sin(now * 11) * 0.08 + Math.sin(now * 7.3) * 0.06;
       for (const fire of fires) fire.scale.set(1 - flicker * 0.5, (1 + flicker) * ((fire.userData.flat as number | undefined) ?? 1), 1 - flicker * 0.5).multiplyScalar((fire.userData.low as number | undefined) ?? 1);
       light.intensity = 0;
       if (!nearest) return;
       const dark = Math.max(0.12, darkness);
-      const electric = bulbs.includes(nearest);
-      light.position.copy(nearest.position).y += electric ? 2.4 : 1.3;
-      light.intensity = electric ? 40 * dark : 26 * dark * (1 + flicker);
+      light.position.copy(nearest.position).y += 1.3;
+      light.intensity = 26 * dark * (1 + flicker);
     },
   };
 }

@@ -3,7 +3,6 @@ import { craft } from "../src/game/actions";
 import { HEARTH } from "../src/game/data/balance";
 import { feedHearth, lightHearth } from "../src/game/fire";
 import { burnsFor, fuelIn, mostLogs, pileIn } from "../src/game/hearth";
-import { assign } from "../src/game/hiring";
 import { loadGame, SAVE_KEY, SAVE_VERSION } from "../src/game/save";
 import type { Building, GameState } from "../src/game/state";
 import type { ItemId } from "../src/game/data/items";
@@ -58,10 +57,8 @@ describe("ognisko, do którego się dokłada", () => {
     const spit = craft(ring, "spit").state;
     expect(craft(spit, "skewers").state.inventory).toContainEqual({ id: "skewers", quantity: 2 });
   });
-  it("dawne ognisko z zapisu ma już kamienie i ruszt", () => {
+  it("zapis pamięta drewno w ognisku, a zepsutej liczby nie przyjmuje", () => {
     const store = memoryStore(), old = game({ buildings: [lit("campfire")] });
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 58, state: old }));
-    expect(loadGame(store)!.buildings[0]!.id).toBe("spit");
     for (const [fuel, good] of [[300, true], [-1, false], [9999, false]] as const) {
       store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: { ...old, buildings: [lit("campfire", { fuel })] } }));
       expect(loadGame(store) !== null).toBe(good);
@@ -69,24 +66,3 @@ describe("ognisko, do którego się dokłada", () => {
   });
 });
 
-describe("pomocnik od ognia", () => {
-  const at = { zone: 0, x: 0, z: 0, turn: 0 }, base = (sticks: number, fire: Partial<Building>): GameState => game({
-    minute: 9 * 60, position: { x: 0, z: 0 }, freed: [0], crew: [{ who: 0, job: null, from: 1, sulk: 0, made: [] }],
-    stores: [{ kind: "granary", items: [slot("cannedFood", 8)], ...at }, { kind: "woodshed", items: sticks ? [slot("stick", sticks)] : [], ...at, x: 4 }, { kind: "cot", items: [], owner: 0, ...at, x: -4 }],
-    buildings: [{ id: "shelter", ...at, x: -4 }, { id: "fireRing", ...at, z: 4, ...fire }],
-  });
-  const hours = (state: GameState, minutes: number): GameState => { let now = state; for (let i = 0; i < minutes / 30; i++) now = wait(now, 30).state; return now; };
-  it("od razu dokłada patyki ze składziku i rozpala zgaszony ogień", () => {
-    const { state, events } = assign(base(20, { cold: true, fuel: 0 }), 0, "fire");
-    expect(events.some(({ type }) => type === "fireTended")).toBe(true);
-    expect(state.buildings[1]!.cold).toBeUndefined();
-    expect(fuelIn(state.buildings[1]!)).toBe(HEARTH.holds);
-    expect(countIn(state.stores[1]!.items, "stick")).toBe(10);
-  });
-  it("utrzymuje ogień przez całą noc, a bez drewna mówi, czego brakuje", () => {
-    const kept = hours(assign(base(24, {}), 0, "fire").state, 20 * 60);
-    expect(kept.buildings[1]!.cold).toBeUndefined();
-    expect(hours(base(24, {}), 20 * 60).buildings[1]!.cold).toBe(true);
-    expect(assign(base(0, { cold: true, fuel: 0 }), 0, "fire").state.crew[0]!.idle).toBe("noFuel");
-  });
-});

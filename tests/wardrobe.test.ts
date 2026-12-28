@@ -4,9 +4,7 @@ import { hold } from "../src/game/actions";
 import { pouches, stash } from "../src/game/bins";
 import { DIVE, SLOTS } from "../src/game/data/balance";
 import { putOn, takeOff } from "../src/game/dressing";
-import { hasLight } from "../src/game/effects";
 import { deckPacks, putOnPack } from "../src/game/packs";
-import { burnLight } from "../src/game/turn";
 import { loadGame, saveGame } from "../src/game/save";
 import type { GameState, InventorySlot } from "../src/game/state";
 import { bagSlots, bagUsed, countItem, wornPack } from "../src/game/turn";
@@ -79,14 +77,5 @@ describe("ubranie", () => {
     saveGame(disk, diver);
     expect(loadGame(disk)).toEqual(diver);
     expect(bagUsed(diver)).toBeLessThanOrEqual(bagSlots(diver));
-  });
-  it("latarka na głowie świeci bez zajmowania ręki i zużywa baterie", () => {
-    const start = game({ minute: 1320, charge: 60, inventory: [slot("headlamp")] });
-    expect(hasLight(start)).toBe(false);
-    const lit = wear(start, "headlamp").state;
-    expect([hasLight(lit), lit.offhand]).toEqual([true, null]);
-    const turn = { state: structuredClone(lit), events: [] };
-    burnLight(turn as never, 10);
-    expect(turn.state.charge).toBe(50);
   });
 });

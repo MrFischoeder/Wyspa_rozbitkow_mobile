@@ -52,8 +52,8 @@ export interface Isle {
 
 export const NEAR = 75;
 /** Budowle, które na wspólnej wyspie czekają na swój etap: razem z morzem, najazdami i ratunkiem. */
-const later: ReadonlySet<BuildingId> = new Set(["cage", "net", "compressor", "tower", "radio", "spikes", "bell"]);
-export const isTogether = (id: RecipeId): boolean => { const { result } = recipes[id]; return result.kind === "item" || (result.kind === "building" && !later.has(result.id)) || (result.kind === "store" && result.id !== "girder"); };
+const later: ReadonlySet<BuildingId> = new Set(["cage", "net", "spikes", "bell"]);
+export const isTogether = (id: RecipeId): boolean => { const { result } = recipes[id]; return result.kind === "item" || (result.kind === "building" && !later.has(result.id)) || result.kind === "store"; };
 /** Promień tego, co się stawia: budowli albo pojemnika. */
 export const sizeOf = (id: BuildingId | StoreKind): number => (id in stores ? stores[id as StoreKind].size : SIZE[id as BuildingId]);
 /** Wszystko, co zagradza drogę: pojemniki, budowle i łodzie, którymi nikt teraz nie płynie. Po pomoście się chodzi. */

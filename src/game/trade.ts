@@ -1,4 +1,3 @@
-import { captives, CAPTIVES } from "./data/captives";
 import type { ItemId } from "./data/items";
 import { MARKET, wanted, wares } from "./data/market";
 import { TRIBE } from "./data/tribe";
@@ -6,7 +5,7 @@ import { isFriend, inVillage } from "./tribe";
 import { countItem, removeItem, stow, takeTurn, type Rejection, type TurnResult } from "./turn";
 import type { GameState } from "./state";
 
-// Handel z osadą i wykup jeńców. Płaci się monetami i perłami, które gracz ma przy sobie.
+// Handel z osadą. Płaci się monetami i perłami, które gracz ma przy sobie.
 
 /** Majątek gracza w monetach. */
 export const wealth = (state: GameState) => countItem(state, "gold") + countItem(state, "pearl") * MARKET.pearl;
@@ -60,16 +59,3 @@ export function sell(state: GameState, id: ItemId): TurnResult {
   });
 }
 
-/** Jeńcy, którzy są teraz w zagrodzie. */
-export const heldNow = (state: Pick<GameState, "day" | "freed">): number[] => captives.flatMap(({ price }, who) => (price && who < CAPTIVES.first + Math.floor((state.day - 1) / CAPTIVES.every) && !state.freed.includes(who) ? [who] : []));
-/** Wykupiony jest od razu wolny. Zostaje w osadzie jako gość, dopóki gracz nie ma dla niego miejsca u siebie. */
-export function ransom(state: GameState, who: number): TurnResult {
-  return takeTurn(state, { work: TRIBE.work }, (turn) => {
-    const no = unwilling(state);
-    if (no || !heldNow(state).includes(who)) return no ?? "notHere";
-    if (!isFriend(state)) return "notFriend";
-    if (!pay(turn, captives[who]!.price)) return "tooPoor";
-    turn.state.freed.push(who);
-    turn.events.push({ type: "captiveFreed", who });
-  });
-}

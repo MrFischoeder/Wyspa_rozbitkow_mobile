@@ -24,8 +24,8 @@ describe("przenoszenie budowli", () => {
     expect(setUp(game({ hand: "hammer", buildings: [rack], inventory: [] }), 0, { x: 5, z: 5, turn: 0 }).state.inventory).toEqual([]);
   });
   it("studni, pieca i wieży nie da się złożyć, a ognia dopóki się pali", () => {
-    for (const id of ["dugWell", "well", "oven", "watchtower", "pier", "tower"] as BuildingId[]) expect(canFold(id)).toBe(false);
-    for (const id of ["rack", "collector", "shelter", "workshop", "loom", "solar"] as BuildingId[]) expect(canFold(id)).toBe(true);
+    for (const id of ["dugWell", "well", "oven", "watchtower", "pier"] as BuildingId[]) expect(canFold(id)).toBe(false);
+    for (const id of ["rack", "collector", "shelter", "workshop", "loom"] as BuildingId[]) expect(canFold(id)).toBe(true);
     const fire = { id: "campfire", zone: 0, x: 2, z: 0, turn: 0 } as Building;
     expect(rejection(foldUp(game({ hand: "hammer", buildings: [fire] }), 0))).toBe("stillBurning");
     expect(rejection(foldUp(game({ hand: "hammer", buildings: [{ ...fire, cold: true }] }), 0))).toBeUndefined();
@@ -56,10 +56,10 @@ describe("łom", () => {
     expect((["crowbar", "hammer", null] as const).map((hand) => breaksNow(at(near("workshop"), hand), "workshop"))).toEqual([true, false, false]);
     expect(breaksNow(game({ inventory: [{ id: "crowbar", quantity: 1 }] }), "workshop")).toBe(true);
   });
-  it("nie rusza ognia, który się pali, pełnego stojaka, dołów ani masztu", () => {
+  it("nie rusza ognia, który się pali, pełnego stojaka, ani dołów", () => {
     expect(rejection(breakDown(at(near("campfire")), 0))).toBe("stillBurning");
     expect(rejection(breakDown(at(near("rack", { hides: { count: 1, dried: 0 } })), 0))).toBe("storeNotEmpty");
-    for (const id of ["waterHole", "dugWell", "pit", "tower"] as BuildingId[]) expect(rejection(breakDown(at(near(id)), 0))).toBe("missingTools");
+    for (const id of ["waterHole", "dugWell", "pit"] as BuildingId[]) expect(rejection(breakDown(at(near(id)), 0))).toBe("missingTools");
   });
 });
 

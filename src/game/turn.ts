@@ -56,13 +56,10 @@ export function takeTurn(state: GameState, { minutes = 0, work = 0, effort = "li
 
 export const canHold = canGrip;
 
-/** Światło w ręce zużywa się tylko w ciemności: we wnętrzach i nocą na lądzie. Od gasnącej pochodni od razu zapala się następna, ale pierwszą trzeba czymś zapalić (`fire.ts`), a do latarki sama trafia nowa bateria. Latarka świeci też w wodzie. */
+/** Światło w ręce zużywa się tylko w ciemności: we wnętrzach i nocą na lądzie. Od gasnącej pochodni od razu zapala się następna, ale pierwszą trzeba czymś zapalić (`fire.ts`). */
 export function burnLight(turn: TurnResult, minutes: number): void {
   const { state } = turn, before = state.light;
   if (state.site === null && (!isNight(state) || state.sailing !== null)) return;
-  // Latarka na głowie i ta w ręce świecą z tej samej baterii.
-  if (state.offhand === "flashlight" || state.worn?.head?.id === "headlamp") drainBattery(turn, minutes);
-  if (state.offhand === "flashlight") return;
   if (state.offhand !== "torch" || state.swimming) return;
   if (before <= 0) return;
   state.light -= minutes;
@@ -73,18 +70,6 @@ export function burnLight(turn: TurnResult, minutes: number): void {
   state.light = Math.max(0, state.light);
   if (before > 0 && state.light === 0) turn.events.push({ type: "lightOut" });
   else if (before > LIGHT.low && state.light <= LIGHT.low && countItem(state, "torch") === 0) turn.events.push({ type: "lightLow", minutes: Math.ceil(state.light) });
-}
-
-function drainBattery(turn: TurnResult, minutes: number): void {
-  const { state } = turn, before = state.charge;
-  state.charge -= minutes;
-  while (state.charge <= 0 && removeItem(turn, "battery", 1)) {
-    state.charge += LIGHT.battery;
-    turn.events.push({ type: "batteryLoaded", left: countItem(state, "battery") });
-  }
-  state.charge = Math.max(0, state.charge);
-  if (state.charge === 0) { if (before > 0 || minutes === 0) turn.events.push({ type: "flashlightDead" }); }
-  else if (before > LIGHT.low && state.charge <= LIGHT.low && countItem(state, "battery") === 0) turn.events.push({ type: "lightLow", minutes: Math.ceil(state.charge), flashlight: true });
 }
 
 /** Zabiera sytość i napojenie za tyle minut wysiłku. */

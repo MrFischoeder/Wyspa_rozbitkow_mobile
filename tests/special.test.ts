@@ -25,7 +25,6 @@ describe("surowce rozdzielone między wyspy", () => {
     zones.forEach(({ island }, zone) => { for (const { kind } of scatterField(land, zone)) counts[island]![kind] = (counts[island]![kind] ?? 0) + 1; });
     const on = (kind: string) => counts.map((one) => one[kind] ?? 0), only = (kind: string, island: number, least: number) => on(kind).forEach((count, i) => (i === island ? expect(count, kind).toBeGreaterThanOrEqual(least) : expect(count, `${kind} ${i}`).toBe(0)));
     only("clayPit", SPECIAL.clay, 20);
-    only("oilSeep", SPECIAL.oil, 6);
     only("obsidianRock", SPECIAL.obsidian, 5);
     only("oreVein", SPECIAL.ore, 20);
     const rubber = on("rubberTree");

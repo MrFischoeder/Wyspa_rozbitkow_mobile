@@ -49,7 +49,6 @@ export const trousers: Record<"hidePants", Sleeve> = {
 };
 export const caps = {
   /** Latarka na skórzanym pasku wokół głowy. */
-  headlamp: () => [part(new CylinderGeometry(0.315, 0.325, 0.075, 10), palette.hideDark, { at: [0, 1.76, -0.02] }), part(new CylinderGeometry(0.07, 0.075, 0.13, 8), palette.armyDark, { at: [0, 1.77, 0.34], rotate: [Math.PI / 2, 0, 0] }), part(new CylinderGeometry(0.058, 0.058, 0.02, 8), palette.flashlight, { at: [0, 1.77, 0.415], rotate: [Math.PI / 2, 0, 0] })],
   hideCap: () => [part(new IcosahedronGeometry(0.31, 1), palette.hide, { at: [0, 1.72, -0.02], scale: [1, 0.72, 1.02] }), part(new CylinderGeometry(0.31, 0.32, 0.08, 8), palette.hideDark, { at: [0, 1.7, -0.01] }), ...[-0.27, 0.27].map((x) => part(new BoxGeometry(0.06, 0.22, 0.16), palette.hideDark, { at: [x, 1.6, -0.02] }))],
   helmet: () => [part(new IcosahedronGeometry(0.33, 1), palette.plate, { at: [0, 1.74, -0.02], scale: [1, 0.82, 1.05] }), part(new CylinderGeometry(0.36, 0.4, 0.06, 8), palette.plateDark, { at: [0, 1.7, 0] }), part(new BoxGeometry(0.05, 0.12, 0.5), palette.plateDark, { at: [0, 1.98, -0.02] })],
   // Hełm z wysokim grzebieniem i rondem zadartym z przodu i z tyłu.

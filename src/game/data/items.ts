@@ -4,11 +4,11 @@ import type { NodeKind } from "./nodes";
 export type ItemId =
   | "crowbar" | "gourd" | "gourdFlask" | "waterskin" | "sealedSkin" | "coconut" | "fish" | "berries" | "water" | "dirtyWater" | "cookedFish" | "skewers" | "meat" | "roastMeat" | "cannedFood" | "medkit" | "aloe" | "guaco" | "redBerries" | "darkBerries" | "mint" | "plantain" | "bolete" | "amanita" | "reishi" | "mooncap" | "strongAntidote" | "moonElixir" | "herbBandage" | "mintTea" | "toadDrops" | "strongBrew" | "nightSalve" | "elixir" | "bandage" | "poultice" | "salve" | "antidote" | "pills" | "balm"
   | "banana" | "mango" | "pineapple" | "driedFruit" | "smokedFish" | "smokedMeat" | "cornBread" | "roast" | "fruitSalad" | "stew" | "compote" | "bakedPotato" | "roastedCorn" | "soup"
-  | "crude" | "trunk" | "sledge" | "wood" | "stick" | "branch" | "plank" | "fiber" | "twine" | "vine" | "weave" | "blade" | "obsidianBlade" | "bamboo" | "reed" | "bark" | "resin" | "latex" | "rawRubber" | "rubber" | "clay" | "brick" | "canvas" | "charcoal" | "compost" | "sweetPotato" | "corn" | "scrap" | "metal" | "nails" | "sheet" | "brokenEngine" | "fuel" | "salt" | "jar" | "saltedFish" | "saltedMeat" | "jam" | "pickles" | "fishSoup" | "hunterStew" | "pottedMeal" | "mush" | "burntMeal" | "wire" | "cable" | "electronics" | "brokenPanel" | "brokenRadio" | "stone" | "rope" | "leaf" | "shell" | "tar" | "obsidian" | "hardwood" | "sailcloth" | "gold" | "pearl" | "engine"
-  | "axe" | "hammer" | "woodShield" | "fishingRod" | "castNet" | "knife" | "torch" | "lighter" | "matches" | "fireSteel" | "tinder" | "shellBlade" | "sharpStick" | "fishOnStick" | "lobsterOnStick" | "meatOnStick" | "potatoOnStick" | "cornOnStick" | "rawSkewer" | "shavings" | "spear" | "stickSpear" | "bambooSpear" | "bow" | "arrow" | "obsidianArrow" | "obsidianClub" | "crossbow" | "bolt" | "harpoon" | "speargun" | "flashlight" | "compass"
-  | "snorkel" | "airTank" | "brokenCompressor" | "fins" | "backpack" | "hideJacket" | "pocketVest" | "kevlar" | "cuirass" | "morion" | "sandals" | "hideBoots" | "sack" | "palmBasket" | "bigSack" | "hidePack" | "battery" | "shovel" | "pickaxe" | "needle" | "sewingKit" | "pot" | "lobster" | "cookedLobster" | "coconutCup" | "bottle" | "bucket" | "canister" | "coat" | "saw" | "pliers" | "wrench" | "map"
+  | "trunk" | "sledge" | "wood" | "stick" | "branch" | "plank" | "fiber" | "twine" | "vine" | "weave" | "blade" | "obsidianBlade" | "bamboo" | "reed" | "bark" | "resin" | "latex" | "rawRubber" | "rubber" | "clay" | "brick" | "canvas" | "charcoal" | "compost" | "sweetPotato" | "corn" | "scrap" | "metal" | "nails" | "sheet" | "salt" | "jar" | "saltedFish" | "saltedMeat" | "jam" | "pickles" | "fishSoup" | "hunterStew" | "pottedMeal" | "mush" | "burntMeal" | "stone" | "rope" | "leaf" | "shell" | "tar" | "obsidian" | "hardwood" | "sailcloth" | "gold" | "pearl"
+  | "axe" | "hammer" | "woodShield" | "fishingRod" | "castNet" | "knife" | "torch" | "lighter" | "matches" | "fireSteel" | "tinder" | "shellBlade" | "sharpStick" | "fishOnStick" | "lobsterOnStick" | "meatOnStick" | "potatoOnStick" | "cornOnStick" | "rawSkewer" | "shavings" | "spear" | "stickSpear" | "bambooSpear" | "bow" | "arrow" | "obsidianArrow" | "obsidianClub" | "crossbow" | "bolt" | "harpoon" | "speargun" | "compass"
+  | "snorkel" | "airTank" | "fins" | "backpack" | "hideJacket" | "pocketVest" | "kevlar" | "cuirass" | "morion" | "sandals" | "hideBoots" | "sack" | "palmBasket" | "bigSack" | "hidePack" | "shovel" | "pickaxe" | "needle" | "sewingKit" | "pot" | "lobster" | "cookedLobster" | "coconutCup" | "bottle" | "bucket" | "coat" | "saw" | "pliers" | "wrench" | "map"
   | "hide" | "boarCarcass" | "jaguarCarcass" | "crocodileCarcass" | "monitorCarcass" | "capybaraCarcass" | "monkeyCarcass" | "turtleCarcass" | "rawHide" | "oldHide" | "scrapedHide" | "bone" | "sinew" | "thread" | "agave" | "barkArmor" | "hideArmor" | "plateArmor" | "hideCap" | "helmet"
-  | "hideGloves" | "hidePants" | "pocketJacket" | "headlamp" | "diveBag"
+  | "hideGloves" | "hidePants" | "pocketJacket" | "diveBag"
   | "ropeBelt" | "belt" | "knifeBelt" | "pouchBelt" | "pouchKnifeBelt" | "bigBelt" | "bigKnifeBelt" | "sheath" | "beltPouch";
 
 /** Miejsca na ciele. `back` i `spare` to dwa uchwyty na butle: na plecach jest albo plecak, albo butle. */
@@ -150,7 +150,7 @@ export const items: Record<ItemId, Item> = {
   clay: { name: "Glina", icon: "🟠", category: "material", stack: 12, purpose: "Na piec, cegły i naczynia. Kopie się ją łopatą na Wyspie Żółwia." },
   brick: { name: "Cegła", icon: "🧱", category: "material", stack: 20, purpose: "Na murowany dom, w którym najlepiej się śpi." },
   canvas: { name: "Płótno", icon: "⬜", category: "material", stack: 10, purpose: "Prosto z krosna. Na żagiel, płaszcz i apteczkę." },
-  charcoal: { name: "Węgiel drzewny", icon: "⚫", category: "material", stack: 20, purpose: "Na paliwo i mapę." },
+  charcoal: { name: "Węgiel drzewny", icon: "⚫", category: "material", stack: 20, purpose: "Na długi ogień i mapę." },
   compost: { name: "Kompost", icon: "🌑", category: "material", stack: 10, purpose: "Trafia do grządki przy sadzeniu, a rośliny rosną o połowę szybciej." },
   sweetPotato: { name: "Batat", icon: "🍠", category: "material", stack: 12, purpose: "Upiecz go albo posadź w grządce. Nie psuje się." },
   corn: { name: "Kukurydza", icon: "🌽", category: "material", stack: 12, purpose: "Upiecz ją albo posadź w grządce. Nie psuje się." },
@@ -158,17 +158,8 @@ export const items: Record<ItemId, Item> = {
   metal: { name: "Metal", icon: "⬛", category: "material", stack: 12, purpose: "Na gwoździe, blachę i mocne narzędzia." },
   nails: { name: "Gwoździe", icon: "📌", category: "material", stack: 40, purpose: "Na kadłub łodzi, wzmocnioną skrzynię i łóżko." },
   sheet: { name: "Blacha", icon: "🪟", category: "material", stack: 10, purpose: "Na wzmocnioną skrzynię." },
-  brokenEngine: { name: "Uszkodzony silnik", icon: "🛞", category: "material", stack: 1, purpose: "Da się go naprawić w kuźni." },
-  fuel: { name: "Kanister paliwa", icon: "⛽", category: "material", stack: 4, purpose: "Do silnika tratwy i do generatora w bunkrze. Do silnika wlewa się sam, gdy bak jest pusty." },
-  crude: { name: "Ropa naftowa", icon: "🖤", category: "material", stack: 8, purpose: "W rafinerii robi się z niej paliwo." },
-  wire: { name: "Przewód", icon: "🔌", category: "material", stack: 20, purpose: "Na panel słoneczny, lampę, pompę, maszt i radiostację." },
-  cable: { name: "Gruby kabel", icon: "🔗", category: "material", stack: 6, purpose: "Na maszt radiowy. Skręcisz go z przewodów w warsztacie." },
   salt: { name: "Sól", icon: "🧂", category: "material", stack: 20, purpose: "Z wody morskiej. Solone ryby i mięso się nie psują." },
   jar: { name: "Gliniany słoik", icon: "🫙", category: "material", stack: 10, purpose: "Na dżem, warzywa i gotowe dania na zapas." },
-  electronics: { name: "Elektronika", icon: "💾", category: "material", stack: 6, purpose: "Do urządzeń na prąd. Jest w konsolach przy wrakach. Na panel, maszt i radiostację razem trzeba 4." },
-  brokenPanel: { name: "Uszkodzony panel", icon: "🔲", category: "material", stack: 1, purpose: "Po naprawie ładuje akumulator w obozie." },
-  brokenCompressor: { name: "Uszkodzona sprężarka", icon: "🎛️", category: "material", stack: 1, purpose: "Po naprawie będzie napełniać butle tlenowe." },
-  brokenRadio: { name: "Uszkodzone radio", icon: "📻", category: "material", stack: 1, purpose: "Po naprawie stanie się radiostacją i wezwie ratunek." },
   stone: { name: "Kamień", icon: "🪨", category: "material", stack: 10, hold: 1, strike: 9, purpose: "Na narzędzia i budowę. Wzięty do ręki nadaje się do rzucania." },
   rope: { name: "Lina", icon: "🪢", category: "material", stack: 10 },
   leaf: { name: "Liść palmowy", icon: "🌿", category: "material", stack: 20, purpose: "Podpałka pod ognisko, pochodnie, dachy i plecionki. Leży pod palmami, a co kilka dni spadają nowe." },
@@ -194,7 +185,6 @@ export const items: Record<ItemId, Item> = {
   sailcloth: { name: "Płótno żaglowe", icon: "🏳️", category: "material", stack: 4, purpose: "Na żagle tratwy." },
   gold: { name: "Złote monety", icon: "🪙", category: "material", stack: 50, purpose: "Skarb z zatopionych statków. Zabierz go do domu." },
   pearl: { name: "Perła", icon: "⚪", category: "material", stack: 20, purpose: "Skarb z małży na dnie morza. Zabierz go do domu." },
-  engine: { name: "Silnik", icon: "⚙️", category: "material", stack: 1, purpose: "Napędza tratwę mocniej niż żagle, ale potrzebuje paliwa." },
   axe: { name: "Siekiera", icon: "🪓", category: "tool", stack: 1, hold: 0.85, strike: 24, swing: 0.8, purpose: "Ścina drzewa i robi deski. Wystarczy mieć ją w plecaku.", wear: { gather: 4, craft: 8, hit: 5 } },
   hammer: { name: "Młotek", icon: "🔨", category: "tool", stack: 1, hold: 0.9, strike: 16, purpose: "Potrzebny do budowania domu, tratwy, schronienia i skrzyń.", wear: { craft: 2 } },
   woodShield: { name: "Drewniana tarcza", icon: "🛡️", category: "tool", stack: 1, hold: 1, block: 0.55, wear: { hit: 5 }, purpose: "Trzyma się ją w lewej ręce. Zatrzymuje prawie połowę ciosu, a prawa ręka dalej walczy." },
@@ -226,7 +216,6 @@ export const items: Record<ItemId, Item> = {
   bolt: { name: "Bełt", icon: "🧷", category: "tool", stack: 20, purpose: "Do kuszy. Podnieś go i użyj znowu, wytrzyma kilka strzałów." },
   harpoon: { name: "Harpun", icon: "🪝", category: "tool", stack: 1, hold: 0.6, strike: 28, swing: 0.85, lunge: 0.5, wear: { hit: 6 }, purpose: "Działa też w wodzie. Jest na linie, więc po rzucie zawsze wraca." },
   speargun: { name: "Podwodna kusza", icon: "🤿", category: "tool", stack: 1, hold: 0.8, both: true, wear: { hit: 4 }, purpose: "Strzela w wodzie dalej i mocniej niż harpun, ale długo się ładuje. Grot jest na lince." },
-  flashlight: { name: "Latarka", icon: "🔦", category: "tool", stack: 1, hold: "light", purpose: "Trzymana w ręce świeci w ciemności, także pod wodą. Potrzebuje baterii." },
   map: { name: "Mapa archipelagu", icon: "🗺️", category: "tool", stack: 1, purpose: "Zaznacza jaskinie, ruiny i wraki na odkrytych terenach. Zobaczysz je w zakładce Tratwa." },
   compass: { name: "Kompas", icon: "🧭", category: "tool", stack: 1, purpose: "Pokazuje na ekranie strony świata i drogę do domu, dopóki masz go w plecaku. Na drogę tratwą wystarczy też mniej jedzenia." },
   snorkel: { name: "Rurka do nurkowania", icon: "🤿", category: "tool", stack: 1, on: "face", purpose: "Załóż na twarz: oddychasz przez nią do 3 metrów pod wodą." },
@@ -250,7 +239,6 @@ export const items: Record<ItemId, Item> = {
   waterskin: { name: "Skórzany worek na wodę", icon: "🫗", category: "tool", stack: 2, purpose: "Mieści 3 porcje wody. Szwy trochę puszczają: wysmaruj je żywicą, a zmieści 6." },
   sealedSkin: { name: "Uszczelniony worek na wodę", icon: "👝", category: "tool", stack: 2, purpose: "Mieści 6 porcji wody, najwięcej ze wszystkich naczyń." },
   bucket: { name: "Wiadro", icon: "🪣", category: "tool", stack: 2, purpose: "Mieści 5 porcji wody." },
-  canister: { name: "Pusty kanister", icon: "🧴", category: "tool", stack: 4, purpose: "Mieści 4 porcje wody, a rafineria naleje do niego paliwo." },
   barkArmor: { name: "Pancerz z kory", icon: "🦺", category: "tool", stack: 1, guard: { slot: "body", blocks: 12, wear: 9 } },
   hideArmor: { name: "Pancerz ze skóry", icon: "🥋", category: "tool", stack: 1, guard: { slot: "body", blocks: 22, wear: 5 } },
   plateArmor: { name: "Pancerz z blachy", icon: "🥋", category: "tool", stack: 1, guard: { slot: "body", blocks: 35, wear: 3, heavy: true } },
@@ -271,7 +259,6 @@ export const items: Record<ItemId, Item> = {
   beltPouch: { name: "Kieszonka do pasa", icon: "👛", category: "material", stack: 6, purpose: "Doszyj po dwie do pasa." },
   hideGloves: { name: "Rękawice ze skóry", icon: "✋", category: "tool", stack: 1, guard: { slot: "hands", blocks: 4, wear: 6 }, purpose: "Osłaniają dłonie i przedramiona." },
   hidePants: { name: "Spodnie ze skóry", icon: "🐮", category: "tool", stack: 1, guard: { slot: "legs", blocks: 8, wear: 5, snakes: 0.75 }, purpose: "Osłaniają nogi. Ukąszenia węży i pająków są trochę słabsze." },
-  headlamp: { name: "Latarka na głowę", icon: "🔦", category: "tool", stack: 1, on: "head", purpose: "Świeci z czoła, więc obie ręce są wolne. Działa też pod wodą i bierze te same baterie co latarka." },
   sandals: { name: "Sandały z plecionki", icon: "🐾", category: "tool", stack: 1, guard: { slot: "feet", blocks: 2, wear: 8, snakes: 0.75 }, purpose: "Ukąszenia węży i pająków są trochę słabsze." },
   hideBoots: { name: "Buty ze skóry", icon: "🐾", category: "tool", stack: 1, guard: { slot: "feet", blocks: 5, wear: 5, snakes: 0.4 }, purpose: "Węże i pająki prawie nie przegryzają ich skóry." },
   hideCap: { name: "Czapka ze skóry", icon: "🧢", category: "tool", stack: 1, guard: { slot: "head", blocks: 7, wear: 5 } },
@@ -281,13 +268,12 @@ export const items: Record<ItemId, Item> = {
   pliers: { name: "Szczypce", icon: "🗜️", category: "tool", stack: 1, purpose: "Do obróbki złomu i metalu.", wear: { craft: 3 } },
   crowbar: { name: "Łom", icon: "🪝", category: "tool", stack: 1, hold: 0.7, strike: 20, swing: 0.95, lunge: 0.1, purpose: "Rozbiera rzeczy na części: skrzynie, meble, budowle, domy i łodzie. Wraca połowa materiałów.", wear: { hit: 2, craft: 3 } },
   wrench: { name: "Klucz", icon: "🔧", category: "tool", stack: 1, purpose: "Odkręcisz nim blachę z wraków.", wear: { gather: 5, craft: 4 } },
-  battery: { name: "Bateria", icon: "🔋", category: "material", stack: 6, purpose: "Do latarki. Wymienia się sama, gdy poprzednia się wyczerpie." },
 };
 
 /** Krwawienie po głębokiej ranie i jad po ukąszeniu. */
 export type Ailment = "bleeding" | "venom" | "poison";
 /** Lek: przywraca tylko zdrowie. Nie je się go i nie wrzuca do garnka. */
 /** Małe rzeczy, które da się przypiąć do pasa, poza lekami. */
-const trinkets: ReadonlySet<ItemId> = new Set(["compass", "map", "needle", "thread", "sewingKit", "lighter", "matches", "fireSteel", "tinder", "battery", "pearl", "gold"]);
+const trinkets: ReadonlySet<ItemId> = new Set(["compass", "map", "needle", "thread", "sewingKit", "lighter", "matches", "fireSteel", "tinder", "pearl", "gold"]);
 export const isSmall = (id: ItemId) => trinkets.has(id) || isMedicine(id);
 export const isMedicine = (id: ItemId) => { const { restores } = items[id]; return restores?.health !== undefined && !restores.hunger && !restores.thirst; };

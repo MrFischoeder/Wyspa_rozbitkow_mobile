@@ -72,8 +72,6 @@ export function putAway(state: GameState, ref: ContainerRef, id: ItemId, quantit
     if (!pourAlong(turn.state.inventory, along, intoBox(box))) return "storeFull";
     taint(box);
     if (wetHand) shift(turn.state, false);
-    // Paliwo wlewa się do beczki, a kanistry wracają puste.
-    if (box.holds && id === "fuel" && !addItem(turn, "canister", moved)) return "inventoryFull";
     turn.events.push({ type: "itemsMoved", into: "store", moved: [{ id, quantity: moved }] });
   });
 }
@@ -86,11 +84,10 @@ export function takeOut(state: GameState, ref: ContainerRef, id: ItemId, quantit
     if (had === 0) return "missingItem";
     // Z beczki nalewa się do naczyń, a paliwo do pustych kanistrów.
     if (box.holds && waters.includes(id) && !heldVessel(state)) return "holdVessel";
-    const limit = waters.includes(id) ? (box.holds ? inHeld(state, id as Water).room : waterRoom(turn.state, id as Water)) : box.holds && id === "fuel" ? countIn(turn.state.inventory, "canister") : Infinity;
-    if (limit === 0) return id === "fuel" ? "needsCanister" : "needsVessel";
+    const limit = waters.includes(id) ? (box.holds ? inHeld(state, id as Water).room : waterRoom(turn.state, id as Water)) : Infinity;
+    if (limit === 0) return "needsVessel";
     const moved = Math.min(quantity, had, limit, bagRoom(turn.state, id));
     if (moved <= 0) return "inventoryFull";
-    if (box.holds && id === "fuel") takeFrom(turn.state.inventory, "canister", moved);
     const along = waterAlong(box.items, id, moved, wet);
     // Z półki bierze się pełniejsze butle, a odkłada puste.
     if (id === "airTank" && !only) sortTanks(box.items, "full");
@@ -195,7 +192,7 @@ export function dismantleStore(state: GameState, index: number): TurnResult {
     if (!box) return "farFromStore";
     if (box.items.length > 0) return "storeNotEmpty";
     const { kind } = turn.state.stores[index]!, returned: { id: ItemId; quantity: number }[] = [];
-    if (kind === "girder" || isPack(kind)) return "farFromStore";
+    if (isPack(kind)) return "farFromStore";
     turn.state.stores.splice(index, 1);
     if (kind === "bundle") return void turn.events.push({ type: "storeTaken", kind, returned });
     const parts = isFound(kind) ? Object.entries(boxParts[kind]) : Object.entries(recipes[kind].requirements).map(([id, count]) => [id, Math.floor(count / 2)]);

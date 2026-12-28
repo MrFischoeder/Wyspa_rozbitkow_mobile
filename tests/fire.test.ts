@@ -6,7 +6,7 @@ import { LIGHT } from "../src/game/data/balance";
 import { hitCreature } from "../src/game/fight";
 import { crackShell, fireSource, isCold, KINDLE, kindling, lightHearth, lightTorch, type Kindling } from "../src/game/fire";
 import type { GameState } from "../src/game/state";
-import { loadGame, SAVE_KEY, saveGame } from "../src/game/save";
+import { loadGame, saveGame } from "../src/game/save";
 import { dropFinds, FINDS } from "../src/game/tides";
 import { countItem, hasNearby } from "../src/game/turn";
 import { findsOn } from "../src/world/finds";
@@ -77,16 +77,6 @@ describe("rozpalanie ognia", () => {
     expect(loadGame(store)).toEqual(state);
     saveGame(store, { ...state, buildings: [{ ...state.buildings[0]!, id: "workshop" }] });
     expect(loadGame(store)).toBeNull();
-  });
-  it("suche liście ze starego zapisu stają się zwykłymi", () => {
-    const store = memoryStore(), state = game({ inventory: [slot("leaf", 3)], stores: [{ kind: "chest", zone: 0, x: 3, z: 0, turn: 0, items: [slot("stone", 2)] }] });
-    const old = JSON.parse(JSON.stringify(state)) as { inventory: { id: string; quantity: number }[]; stores: { items: { id: string; quantity: number }[] }[] };
-    old.inventory.push({ id: "dryFrond", quantity: 4 });
-    old.stores[0]!.items.push({ id: "dryFrond", quantity: 2 });
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 61, state: old }));
-    const loaded = loadGame(store)!;
-    expect(loaded.inventory).toEqual([slot("leaf", 7)]);
-    expect(loaded.stores[0]!.items).toEqual([slot("stone", 2), slot("leaf", 2)]);
   });
   it("bez siekiery przycisk wybiera liść, a nie palmę obok", () => {
     const { land, itemsOf } = worldOf(7), items = [...itemsOf(0), ...findsOn(land, 0, itemsOf(0), { storms: 0, day: 1 })], walker = createWalker(land, items);

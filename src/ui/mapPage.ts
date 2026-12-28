@@ -26,7 +26,7 @@ export interface MapTools {
 }
 
 export function createLegend(s: GameState): HTMLElement {
-  const seen = new Set(zones.filter((zone) => s.charted || zones.some((one, id) => one.island === zone.island && s.discovered[id])).map(({ biome }) => biome)), list = make("div", "legend");
+  const seen = new Set(zones.filter((zone) => zones.some((one, id) => one.island === zone.island && s.discovered[id])).map(({ biome }) => biome)), list = make("div", "legend");
   for (const biome of Object.keys(biomes) as BiomeId[]) if (seen.has(biome)) list.append(make("span", biome, biomes[biome].name));
   return list;
 }
@@ -70,7 +70,7 @@ export function createMapPage(tools: MapTools) {
       }))] : []),
     ];
   };
-  const signs = (s: GameState) => (countItem(s, "map") || s.charted ? "🕳️ to jaskinie, 🏛️ ruiny, a 🔩 wraki." : "Zwinięta mapa ze statku zaznaczy też jaskinie, ruiny i wraki.");
+  const signs = (s: GameState) => (countItem(s, "map") ? "🕳️ to jaskinie, 🏛️ ruiny, a 🔩 wraki." : "Zwinięta mapa ze statku zaznaczy też jaskinie, ruiny i wraki.");
   return {
     /** Czy gracz właśnie pisze podpis. Okna nie wolno wtedy układać od nowa, bo schowałaby się klawiatura. */
     typing: () => document.activeElement === label,

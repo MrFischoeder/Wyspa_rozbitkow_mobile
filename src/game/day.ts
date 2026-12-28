@@ -1,7 +1,7 @@
 import { growAgave } from "./agave";
 import { isStormProof } from "./armour";
 import { ageHides, dryHides, rotCarcasses } from "./rot";
-import { CELLAR, CLOCK, COLLECTOR, GRANARY, SEA } from "./data/balance";
+import { CELLAR, CLOCK, COLLECTOR, SEA } from "./data/balance";
 import { animals, nightAnimals, PROTECTION, type AnimalId } from "./data/animals";
 import { items, type ItemId } from "./data/items";
 import { insideKey } from "./data/sites";
@@ -9,10 +9,8 @@ import { weathers } from "./data/weather";
 import { zoneAt } from "./data/zones";
 import { isStuck } from "./cooking";
 import { armor, chance, changeStat, countItem, damage, hasLight, hasNearby, houseCover, isNight, isSheltered, put, randomInt, softened, useTool, type TurnResult } from "./effects";
-import { crewMorning, crewWorks } from "./crew";
 import { stirVolcano } from "./eruption";
 import { growGarden } from "./growth";
-import { byLamp, flow, runPumps } from "./power";
 import type { GameState, InventorySlot } from "./state";
 import { stirRaid } from "./raid";
 import { springTraps } from "./trapping";
@@ -41,8 +39,6 @@ export interface NightRisk {
   chance: number;
   shelter: boolean;
   campfire: boolean;
-  /** Gracz jest w świetle lampy, do której nic nie podejdzie. */
-  lamp: boolean;
   /** Broń, która osłabi atak: śpiący sięga po najlepszą, jaką ma. */
   weapon: ItemId | null;
   /** Gracz jest w zamkniętym domu, do którego nic nie wejdzie. */
@@ -55,9 +51,9 @@ const bestWeapon = (state: GameState): ItemId | null => state.inventory.map(({ i
 
 /** Co grozi nocą graczowi tam, gdzie teraz stoi. */
 export function nightRisk(state: GameState): NightRisk {
-  const animal = nightAnimals[zoneAt(state.zone).biome], shelter = isSheltered(state), cover = houseCover(state), indoors = cover === "closed", frail = cover === "frail", campfire = (["campfire", "fireRing", "spit", "tripod"] as const).some((id) => hasNearby(state, id)), lamp = byLamp(state);
-  const atSea = state.sailing !== null, factor = atSea || indoors || lamp ? 0 : shelter && campfire ? 0 : frail ? PROTECTION.palmHouseChance : (shelter ? PROTECTION.shelterChance : 1) * (campfire ? PROTECTION.campfireChance : 1);
-  return { animal, atSea, chance: Math.round(animals[animal].chance * factor), shelter, campfire, lamp, weapon: bestWeapon(state), indoors, frail };
+  const animal = nightAnimals[zoneAt(state.zone).biome], shelter = isSheltered(state), cover = houseCover(state), indoors = cover === "closed", frail = cover === "frail", campfire = (["campfire", "fireRing", "spit", "tripod"] as const).some((id) => hasNearby(state, id));
+  const atSea = state.sailing !== null, factor = atSea || indoors ? 0 : shelter && campfire ? 0 : frail ? PROTECTION.palmHouseChance : (shelter ? PROTECTION.shelterChance : 1) * (campfire ? PROTECTION.campfireChance : 1);
+  return { animal, atSea, chance: Math.round(animals[animal].chance * factor), shelter, campfire, weapon: bestWeapon(state), indoors, frail };
 }
 
 function strike(turn: TurnResult, { animal, shelter, weapon }: NightRisk): void {
@@ -112,8 +108,8 @@ function spoilFood(turn: TurnResult): void {
     if (sticks) put(list, "sharpStick", sticks);
   };
   age(turn.state.inventory, 0);
-  // Skrzynia nie chłodzi. W piwniczce i w spichlerzu psuje się tylko część.
-  for (const { kind, items: list } of turn.state.stores) age(list, 1, kind === "cellar" ? CELLAR : kind === "granary" ? GRANARY : undefined);
+  // Skrzynia nie chłodzi. W piwniczce psuje się tylko część.
+  for (const { kind, items: list } of turn.state.stores) age(list, 1, kind === "cellar" ? CELLAR : undefined);
   for (const boat of turn.state.boats) for (const list of [boat.cargo, ...(boat.packs ?? []).map((pack) => pack.items)]) age(list, 1);
   for (const itemId of Object.keys(items) as ItemId[]) {
     const [carried, stored] = gone.get(itemId) ?? [0, 0];
@@ -164,7 +160,6 @@ function dawn(turn: TurnResult): void {
   if (next.status !== "playing") return;
   next.day++;
   next.bitten = false;
-  crewMorning(turn);
   spoilFood(turn);
   rotOnGround(turn);
   rotCarcasses(turn);
@@ -178,8 +173,7 @@ function dawn(turn: TurnResult): void {
     if (left.length) next.hunted[Number(key)] = left;
     else delete next.hunted[Number(key)];
   }
-  const stormy = next.weather === "storm", roll = next.forecast ? { weather: next.forecast, rng: next.rng } : nextWeather({ ...next, day: next.day - 1 });
-  delete next.forecast;
+  const stormy = next.weather === "storm", roll = nextWeather({ ...next, day: next.day - 1 });
   next.rng = roll.rng;
   next.weather = roll.weather;
   dropFinds(turn, stormy);
@@ -190,8 +184,9 @@ function dawn(turn: TurnResult): void {
   for (const one of next.buildings) if (one.id === "collector") one.water = Math.min(COLLECTOR.holds, (one.water ?? 0) + (rainy ? COLLECTOR.rain : COLLECTOR.dew));
   growGarden(next.buildings, rainy);
   dryHides(next.buildings, rainy);
+  // Butle napełniają się przez noc same, bez sprężarki.
+  for (const one of [...next.inventory, ...next.stores.flatMap(({ items: inside }) => inside), next.worn?.back, next.worn?.spare]) if (one?.id === "airTank") delete one.wear;
   springTraps(turn, stormy);
-  runPumps(next);
   const thirst = changeStat(turn, "thirst", weathers[roll.weather].thirstBonus);
   turn.events.push({ type: "dayStarted", day: next.day, weather: roll.weather, thirst });
   if (isBrewing(next)) turn.events.push({ type: "stormBrewing" });
@@ -201,12 +196,9 @@ function dawn(turn: TurnResult): void {
 export function moveClock(turn: TurnResult, minutes: number): void {
   const { state } = turn, dark = isNight(state), left = untilDawn(state);
   // Ułamki minut się zaokrąglają, więc po świcie liczymy od równej godziny. Inaczej ten sam świt mógłby przyjść dwa razy.
-  const morning = minutes >= left - 1e-6, night = nightMinutes(state, minutes);
-  flow(state, minutes - night, night);
-  const before = state.minute;
+  const morning = minutes >= left - 1e-6;
   state.minute = morning ? (CLOCK.dawn + Math.max(0, minutes - left)) % DAY : (state.minute + minutes) % DAY;
   if (morning) dawn(turn);
-  if (state.status === "playing") crewWorks(turn, morning ? CLOCK.dawn : before, state.minute < before && !morning ? DAY : state.minute);
   if (!dark && isNight(state) && state.status === "playing") {
     turn.events.push({ type: "nightFell" });
     springTraps(turn);

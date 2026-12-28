@@ -5,14 +5,14 @@ import type { NodeKind } from "../src/game/data/nodes";
 import { insideKey, sites } from "../src/game/data/sites";
 import { HEART, pageIds, pages, type PageId } from "../src/game/data/story";
 import { isAtRest, readPage, returnHeart, truth } from "../src/game/journal";
-import { loadGame, SAVE_KEY, saveGame } from "../src/game/save";
+import { loadGame, SAVE_KEY, SAVE_VERSION, saveGame } from "../src/game/save";
 import type { GameState } from "../src/game/state";
 import { createLand } from "../src/world/field";
 import { scatterField } from "../src/world/fieldItems";
 import { createInterior, furnish } from "../src/world/interior";
 import { eventsOf, game, memoryStore, rejection, seeds } from "./helpers";
 
-const lit = { offhand: "flashlight", charge: 500, inventory: [{ id: "flashlight", quantity: 1 }] } satisfies Partial<GameState>;
+const lit = { offhand: "torch", light: 500, inventory: [{ id: "torch", quantity: 1 }] } satisfies Partial<GameState>;
 const at = (site: number, changes: Partial<GameState> = {}) => game({ site, zone: sites[site]!.zone, ...lit, ...changes });
 
 describe("dziennik", () => {
@@ -38,10 +38,7 @@ describe("dziennik", () => {
     expect(nextCastaway(state, { zone: 0, x: 0, z: 0, turn: 0 })).toMatchObject({ journal: ["report1"], heart: "carried" });
     saveGame(store, state);
     expect(loadGame(store)).toEqual(state);
-    const { journal: _, heart: _heart, ...old } = state;
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 38, state: old }));
-    expect(loadGame(store)?.journal).toEqual([]);
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 39, state: { ...state, journal: ["nieznana"] } }));
+    store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: { ...state, journal: ["nieznana"] } }));
     expect(loadGame(store)).toBeNull();
   });
 });

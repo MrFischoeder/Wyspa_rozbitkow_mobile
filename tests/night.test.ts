@@ -7,7 +7,6 @@ import { weathers } from "../src/game/data/weather";
 import { berthOf, claimBed, doze, nightRisk, sleepQuality, sleepMinutes, sleepsPastDawn, wakesUp, canDoze } from "../src/game/night";
 import { pickUp } from "../src/game/shooting";
 import type { GameState, Store } from "../src/game/state";
-import { freeBeds } from "../src/game/crew";
 import { loadGame, saveGame } from "../src/game/save";
 import { newGame } from "../src/game/state";
 import { hasLight } from "../src/game/turn";
@@ -231,9 +230,9 @@ describe("nocny łowca przy czuwającym", () => {
     }
   });
   it("światło w ręce pomaga, a pełny obóz chroni całkowicie", () => {
-    expect(Math.abs(awake({ offhand: "flashlight", charge: 600, inventory: [{ id: "flashlight", quantity: 1 }] }) - expected(animals.panther.chance * PROTECTION.lightChance))).toBeLessThan(7);
-    // Latarka w plecaku nie pomaga.
-    expect(Math.abs(awake({ inventory: [{ id: "flashlight", quantity: 1 }] }) - expected(animals.panther.chance))).toBeLessThan(7);
+    expect(Math.abs(awake({ offhand: "torch", light: 600, inventory: [{ id: "torch", quantity: 1 }] }) - expected(animals.panther.chance * PROTECTION.lightChance))).toBeLessThan(7);
+    // Pochodnia w plecaku nie pomaga.
+    expect(Math.abs(awake({ inventory: [{ id: "torch", quantity: 1 }] }) - expected(animals.panther.chance))).toBeLessThan(7);
     // Samo ognisko z patyków zgasłoby przed świtem, a w kamieniach pali się całą noc.
     expect(awake({ buildings: placed(1, "both").map((one) => (one.id === "campfire" ? { ...one, id: "fireRing" as const } : one)) })).toBe(0);
   });
@@ -289,19 +288,12 @@ describe("własne łóżko", () => {
     expect(berthOf(at({ stores: [bed("cot", 1.5, { level: 1 })] }))).toBeNull();
     expect(berthOf(at({ stores: [bed("cot", 1.5)], sailing: 0 }))).toBeNull();
   });
-  it("nie zajmuje łóżka pracownika, a swoje ma tylko jedno", () => {
-    const worker = { who: 2, job: null, from: 1, sulk: 0, made: [] };
-    expect(berthOf(at({ crew: [worker], stores: [bed("cot", 1, { owner: 2 })] }))).toBeNull();
-    const state = claimBed(at({ stores: [bed("cot", 1, { mine: true }), bed("bunk", -1, { owner: 7 })] }), 1);
-    expect(state.stores.map(({ mine, owner }) => [mine, owner])).toEqual([[undefined, undefined], [true, undefined]]);
+  it("swoje łóżko ma się tylko jedno", () => {
+    const state = claimBed(at({ stores: [bed("cot", 1, { mine: true }), bed("bunk", -1)] }), 1);
+    expect(state.stores.map(({ mine }) => mine)).toEqual([undefined, true]);
     const store = memoryStore();
     saveGame(store, state);
     expect(loadGame(store)!.stores[1]!.mine).toBe(true);
-  });
-  it("łóżka gracza nie dostanie żaden pracownik", () => {
-    const base = at({ buildings: [{ id: "shelter", zone: 0, x: 1, z: 0, turn: 0 }], stores: [bed("cot", 1), { kind: "granary", items: [], zone: 0, x: 3, z: 0, turn: 0 }] });
-    expect(freeBeds(base)).toHaveLength(1);
-    expect(freeBeds(claimBed(base, 0))).toHaveLength(0);
   });
   it("na posłaniu pod dachem śpi się lepiej niż na ziemi, a na łóżku najlepiej", () => {
     const rest = (stores: Store[]) => sleepQuality(at({ buildings: [{ id: "shelter", zone: 0, x: 1, z: 0, turn: 0 }], stores })).health;

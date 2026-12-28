@@ -7,14 +7,13 @@ import { lightInDark } from "./fire";
 import { fits, setBack, setHand, sideOf, slings, type Side } from "./hands";
 import { cure, fallIll } from "./ailments";
 import { layDown, handOver, type Feet } from "./shooting";
-import { granaryOf } from "./crew";
 import { isTribal } from "./data/tribe";
 import { isFence } from "./data/raid";
 import { isHeavy } from "./armour";
 import { safeProblem, takeHeart, takePage } from "./journal";
 import { takeHint, takeKey } from "./locks";
 import { knows } from "./milestones";
-import { DARK, DIVE, HEARTH, JUMP, DRINK_THIRST, LIGHT, PADDLE, WORK, STAMINA } from "./data/balance";
+import { DARK, DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, WORK, STAMINA } from "./data/balance";
 import { WELLS } from "./data/crops";
 import { BOTTLED, CUPS, husks, waters } from "./data/liquids";
 import { isTrap, traps } from "./data/traps";
@@ -30,7 +29,7 @@ import { sites } from "./data/sites";
 import { weathers } from "./data/weather";
 import { isCoastal, hasFreshWater, isMurky, zones } from "./data/zones";
 import { placeKey, type GameState, type Place } from "./state";
-import { isFurnace, apartIn, pieceOf, oldAmong, portions, waterAlong, pourAlong, fillings, type Wet, put, addItem, atStation, spills, waterRoom, girdersNearby, isNear, slungOf, bagRoom, burnLight, canHold, holdable, canPower, chance, changeStat, countItem, damage, hasLight, keepsBackpack, randomInt, removeItem, spend, stow, takeTurn, useTool, type Rejection, type TurnResult } from "./turn";
+import { isFurnace, apartIn, pieceOf, oldAmong, portions, waterAlong, pourAlong, fillings, type Wet, put, addItem, atStation, spills, waterRoom, isNear, slungOf, bagRoom, burnLight, canHold, holdable, chance, changeStat, countItem, damage, hasLight, keepsBackpack, randomInt, removeItem, spend, stow, takeTurn, useTool, type Rejection, type TurnResult } from "./turn";
 
 /** Czas mijający podczas chodzenia. Bez światła łatwo się we wnętrzu potknąć. */
 export function walk(state: GameState, minutes: number, running = false): TurnResult {
@@ -51,8 +50,8 @@ export function wait(state: GameState, minutes: number, working = false): TurnRe
 
 /** Bierze rzecz do właściwej ręki: broń do prawej, a światło i tarczę do lewej. Z kilku takich samych `index` wskazuje sztukę w ekwipunku. Null opróżnia podaną rękę. Pochodnia sama zapala się w ciemności. */
 export function hold(state: GameState, itemId: ItemId | null, side: Side = itemId ? sideOf(itemId) : "right", apart?: number, fromBack = false, index?: number): TurnResult {
-  // W wodzie da się sięgnąć tylko po broń, która tam działa, po latarkę i po worek.
-  return takeTurn(state, { underwater: itemId !== null && (shooters[itemId]?.water === true || items[itemId].handy === true || itemId === "flashlight") }, (turn) => {
+  // W wodzie da się sięgnąć tylko po broń, która tam działa, i po worek.
+  return takeTurn(state, { underwater: itemId !== null && (shooters[itemId]?.water === true || items[itemId].handy === true) }, (turn) => {
     if (itemId && !holdable(itemId)) return "cantHold";
     if (itemId && state.carrying) return "handsFull";
     if (itemId && !canHold(state, itemId)) return "missingItem";
@@ -118,7 +117,7 @@ export function enterSite(state: GameState, site: number): TurnResult {
     turn.state.site = site;
     turn.events.push({ type: "siteEntered", site });
     // Do ciemnego wnętrza gracz sam bierze światło. Potem może je zamienić na broń.
-    const light = hasLight(state) ? undefined : (["flashlight", "torch"] as const).find((id) => canHold(state, id) && (id === "torch" || canPower(state)));
+    const light = hasLight(state) ? undefined : canHold(state, "torch") ? "torch" as const : undefined;
     if (light) setHand(turn.state, "left", light);
     burnLight(turn, 0);
     lightInDark(turn);
@@ -153,7 +152,7 @@ interface Thing<Kind> { id: number; kind: Kind; zone?: number; /** Gdzie leży. 
 const keyOf = (state: GameState, { zone }: Thing<unknown>) => (state.site !== null ? placeKey(state) : zone ?? placeKey(state));
 
 const lacks: Partial<Record<ItemId, Rejection>> = { axe: "needsAxe", knife: "needsKnife", shovel: "needsShovel", pickaxe: "needsPickaxe", wrench: "needsWrench", pliers: "needsPliers", spear: "needsSpear", pot: "needsPot" };
-const awayFrom: Partial<Record<BuildingId, Rejection>> = { campfire: "needsCampfire", fireRing: "needsRing", spit: "needsSpit", workshop: "needsWorkshop", loom: "needsLoom", decorticator: "needsDecorticator", tailor: "needsTailor", kiln: "needsKiln", kitchen: "needsKitchen", dryer: "needsDryer", tripod: "needsTripod", oven: "needsOven", composter: "needsComposter", forge: "needsForge", refinery: "needsRefinery", waterHole: "needsWaterHole", dugWell: "needsDugWell" };
+const awayFrom: Partial<Record<BuildingId, Rejection>> = { campfire: "needsCampfire", fireRing: "needsRing", spit: "needsSpit", workshop: "needsWorkshop", loom: "needsLoom", decorticator: "needsDecorticator", tailor: "needsTailor", kiln: "needsKiln", kitchen: "needsKitchen", dryer: "needsDryer", tripod: "needsTripod", oven: "needsOven", composter: "needsComposter", forge: "needsForge", waterHole: "needsWaterHole", dugWell: "needsDugWell" };
 
 /** W znalezionych butlach jest różnie: jedna na kilka jest pełna, a w reszcie ktoś już oddychał. */
 function partlyUsed(turn: TurnResult, found: readonly GameState["inventory"][number][]): void {
@@ -183,7 +182,7 @@ export function gather(state: GameState, node: Thing<NodeKind>): TurnResult {
     }
     // Ropę da się nabrać do glinianego naczynia, wiadra albo kanistra.
     const tool = orNeeds && countItem(state, orNeeds) > 0 ? orNeeds : needs === "knife" && countItem(state, "knife") === 0 && countItem(state, "shellBlade") > 0 ? "shellBlade" : needs;
-    if (tool && needs && countItem(state, tool) === 0 && !(needs === "pot" && (countItem(state, "bucket") > 0 || countItem(state, "canister") > 0))) return lacks[needs] ?? "missingTools";
+    if (tool && needs && countItem(state, tool) === 0 && !(needs === "pot" && countItem(state, "bucket") > 0)) return lacks[needs] ?? "missingTools";
     const helpers = (Object.keys(items) as ItemId[]).filter((id) => countItem(state, id) > 0 && (items[id].gatherBonus?.quantity?.[node.kind] || (percent !== undefined && items[id].gatherBonus?.chance?.[gives[0]!])));
     const tools = helpers.map((id) => items[id].gatherBonus);
     for (const id of tool && countItem(state, tool) > 0 ? [tool, ...helpers.filter((one) => one !== tool)] : helpers) useTool(turn, id === "shellBlade" ? "knife" : id, items[id].wear?.gather ?? 0);
@@ -260,8 +259,6 @@ export function gather(state: GameState, node: Thing<NodeKind>): TurnResult {
     }
     partlyUsed(turn, tanksIn(turn.state.inventory).slice(carried));
     if (itemId === "bottle" && bagRoom(turn.state, "water") >= BOTTLED && addItem(turn, "water", BOTTLED)) turn.events.push({ type: "itemFound", itemId: "water", quantity: BOTTLED });
-    // Znaleziona latarka ma w środku świeżą baterię.
-    if (itemId === "flashlight") turn.state.charge = LIGHT.battery;
     turn.state.gathered[key] = [...taken, node.id];
     if (isBush(node.kind)) sowBush(turn, key, node.id, node.kind, returns!);
     else if (roams) {
@@ -381,7 +378,7 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
   const plan = planCraft(state, recipeId, times, set);
   return takeTurn(state, { work: plan.work, effort: recipes[recipeId].dig ? "hard" : "light" }, (turn) => {
     if (!knows(state, recipeId)) return "unknownRecipe";
-    const { station, result, count = 1, wear: spare, girders = 0, fire, upgrades } = recipes[recipeId];
+    const { station, result, count = 1, wear: spare, fire, upgrades } = recipes[recipeId];
     if (result.kind !== "item" && state.sailing !== null) return "atSea";
     if (result.kind !== "item" && state.site !== null) return "insideSite";
     if (result.kind !== "item" && isTribal(state.zone)) return "tribalLand";
@@ -392,8 +389,6 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
     if (!Number.isInteger(times) || times < 1 || times > (inBulk(recipeId) ? AT_ONCE : 1)) return "missingMaterials";
     if (plan.tools.length > 0) return "missingTools";
     if (plan.steps.some(({ id }) => recipes[id].sea) && !isCoastal(state.zone)) return "needsSeaWater";
-    const steel = girdersNearby(state).slice(0, girders);
-    if (steel.length < girders) return "needsGirders";
     if (needsList(plan.missing).length > 0) return "missingMaterials";
     for (const [id, quantity] of needsList(plan.spent)) if (!spend(turn, id, quantity)) return "missingMaterials";
     // Narzędzie może się złamać dopiero na końcu, więc zaczętą robotę zawsze da się skończyć.
@@ -403,7 +398,6 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
     // Przy struganiu patyka zostają wióry.
     for (const { id, times: done } of plan.steps) for (const [left, quantity] of needsList(recipes[id].also ?? {})) { const kept = stow(turn, left, quantity * done); if (kept < quantity * done) handOver(turn, left, quantity * done - kept, feet); }
     for (const [id, quantity] of needsList(plan.spare)) { const kept = stow(turn, id, quantity); if (kept < quantity && !handOver(turn, id, quantity - kept, feet)) return "inventoryFull"; }
-    turn.state.stores = turn.state.stores.filter((_, index) => !steel.includes(index));
     if (result.kind === "building" && upgrades) {
       // Dobudowuje się do tego, co już stoi, więc ogień może się dalej palić.
       const one = turn.state.buildings[base]!;
@@ -418,7 +412,6 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
       if (state.fencePlan && isFence(result.id)) { const at = turn.state.buildings.at(-1)!; turn.state.fencePlan = state.fencePlan.filter((one) => Math.hypot(one.x - at.x, one.z - at.z) > 0.6); }
       turn.events.push({ type: "buildingBuilt", buildingId: result.id, zone: state.zone });
     } else if (result.kind === "store") {
-      if (result.id === "granary" && granaryOf(state)) return "oneGranary";
       turn.state.stores.push({ kind: result.id, items: [], ...placeFor(state, spot) });
       turn.events.push({ type: "storeBuilt", kind: result.id });
     } else {

@@ -230,12 +230,12 @@ export const cargo: readonly { treasure: NodeKind; loot: readonly NodeKind[]; je
   { treasure: "goldChest", loot: ["airRack", "goldChest", "timber", "sailRoll", "barrel", "timber"], jellyfish: 5, sharks: 1, barracudas: 2, morays: 2 },
   { treasure: "strongbox", loot: ["airRack", "goldChest", "barrel"], jellyfish: 5, sharks: 0, barracudas: 1, morays: 2 },
   { treasure: "goldChest", loot: ["airRack", "scrapPile", "crate", "goldChest", "airRack", "barrel"], jellyfish: 6, sharks: 2, barracudas: 2, morays: 2 },
-  { treasure: "tankChest", loot: ["sledgeChest", "barrel", "hangingWire", "crate", "sailRoll"], jellyfish: 3, sharks: 0, barracudas: 1, morays: 1 },
-  { treasure: "tankChest", loot: ["goldChest", "scrapPile", "hangingWire", "tornPlate", "crate"], jellyfish: 4, sharks: 1, barracudas: 1, morays: 1 },
-  { treasure: "sledgeChest", loot: ["tankChest", "hangingWire", "crate", "tornPlate", "goldChest", "airRack", "barrel", "timber"], jellyfish: 5, sharks: 1, barracudas: 2, morays: 2 },
-  { treasure: "tankChest", loot: ["harpoonChest", "hangingWire", "goldChest", "tornPlate", "crate", "airRack", "scrapPile", "barrel"], jellyfish: 5, sharks: 1, barracudas: 2, morays: 2 },
-  { treasure: "navyChest", loot: ["harpoonChest", "sledgeChest", "tankChest", "hangingWire", "hangingWire", "tornPlate", "tornPlate", "goldChest", "airRack", "strongbox", "crate", "scrapPile"], jellyfish: 6, sharks: 2, barracudas: 2, morays: 2 },
-  { treasure: "navyChest", loot: ["tankChest", "goldChest", "airRack", "hangingWire", "hangingWire", "tornPlate", "tornPlate", "crate", "crate", "scrapPile", "goldChest"], jellyfish: 6, sharks: 2, barracudas: 3, morays: 2 },
+  { treasure: "tankChest", loot: ["sledgeChest", "barrel", "crate", "sailRoll"], jellyfish: 3, sharks: 0, barracudas: 1, morays: 1 },
+  { treasure: "tankChest", loot: ["goldChest", "scrapPile", "tornPlate", "crate"], jellyfish: 4, sharks: 1, barracudas: 1, morays: 1 },
+  { treasure: "sledgeChest", loot: ["tankChest", "crate", "tornPlate", "goldChest", "airRack", "barrel", "timber"], jellyfish: 5, sharks: 1, barracudas: 2, morays: 2 },
+  { treasure: "tankChest", loot: ["harpoonChest", "goldChest", "tornPlate", "crate", "airRack", "scrapPile", "barrel"], jellyfish: 5, sharks: 1, barracudas: 2, morays: 2 },
+  { treasure: "navyChest", loot: ["harpoonChest", "sledgeChest", "tankChest", "tornPlate", "tornPlate", "goldChest", "airRack", "strongbox", "crate", "scrapPile"], jellyfish: 6, sharks: 2, barracudas: 2, morays: 2 },
+  { treasure: "navyChest", loot: ["tankChest", "goldChest", "airRack", "tornPlate", "tornPlate", "crate", "crate", "scrapPile", "goldChest"], jellyfish: 6, sharks: 2, barracudas: 3, morays: 2 },
 ];
 
 /** Głębokość na otwartym morzu: od brzegu dno schodzi coraz niżej. `shore` jak w `shoreAt`. */

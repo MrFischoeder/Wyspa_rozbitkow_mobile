@@ -13,7 +13,7 @@ export const heirsAllowed = (state: GameState) => state.heirs !== undefined;
  * a tratwa, którą płynął, wraca tam, skąd wypłynęła.
  */
 export function nextCastaway(state: GameState, spot: Place): GameState {
-  const { hearty: _hearty, ailments: _ailments, forecast: _forecast, look: _look, worn, ...kept } = state, left = [...Object.values(worn ?? {}), ...state.inventory].slice(0, stores.bundle.slots).map(({ back: _back, ...slot }) => slot);
+  const { hearty: _hearty, ailments: _ailments, look: _look, worn, ...kept } = state, left = [...Object.values(worn ?? {}), ...state.inventory].slice(0, stores.bundle.slots).map(({ back: _back, ...slot }) => slot);
   return {
     ...kept,
     status: "playing",
@@ -23,7 +23,7 @@ export function nextCastaway(state: GameState, spot: Place): GameState {
     zone: START.zone,
     site: null, sailing: null, dive: null, tunnel: null, position: null, hand: null, offhand: null,
     swimming: false, bitten: false,
-    air: 0, light: 0, charge: 0,
+    air: 0, light: 0,
     health: MAX_STAT, hunger: MAX_STAT, thirst: MAX_STAT, stamina: MAX_STAT,
     inventory: START.items.map((slot) => ({ ...slot })),
     stores: left.length ? [...state.stores, { kind: "bundle", items: left, ...spot }] : state.stores,

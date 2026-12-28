@@ -146,10 +146,7 @@ describe("dwie ręce", () => {
     expect(rejection(pickUp({ ...state, hand: "knife", inventory: [...inventory, slot("knife")] }, 0))).toBe("inventoryFull");
   });
 
-  it("w starym zapisie światło przechodzi do lewej ręki", () => {
-    const { offhand: _gone, ...old } = game({ hand: "torch" as ItemId, light: 20 });
-    expect(load(old, 62)).toMatchObject({ hand: null, offhand: "torch" });
-    expect(load({ ...old, hand: "axe", inventory: [slot("axe")] }, 62)).toMatchObject({ hand: "axe", offhand: null });
+  it("zapis pilnuje, w której ręce co jest", () => {
     expect(load(game({ hand: "torch", light: 20 }))).toBeNull();
     expect(load(game({ offhand: "axe", inventory: [slot("axe")] }))).toBeNull();
   });

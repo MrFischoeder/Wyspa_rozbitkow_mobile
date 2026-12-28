@@ -2,11 +2,10 @@ import { GRID, hasPattern, layoutOf, layoutsOf, readGrid, settledAt, type Layout
 import { atWindow, ownedNow as countOwned } from "../game/crafting";
 import { items, type ItemId } from "../game/data/items";
 import { buildings, recipes, type RecipeId } from "../game/data/recipes";
-import { stores } from "../game/data/stores";
 import { knows } from "../game/milestones";
 import { needsList } from "../game/parts";
 import type { GameState } from "../game/state";
-import { atStation, girdersNearby, hasTool, standIn, type Rejection } from "../game/turn";
+import { atStation, hasTool, standIn, type Rejection } from "../game/turn";
 import { madeBy, recipeName, rejections } from "./hud";
 
 // Siatka craftingu w panelu, ta sama w zwykłej grze i na wspólnej wyspie.
@@ -32,7 +31,6 @@ export const partChip = (button: GridView["button"], id: ItemId, have: number, w
   return made;
 };
 export const reason = (problem: Rejection | null) => (problem === null || problem === "missingMaterials" || problem === "missingItem" ? "" : rejections[problem] ?? "");
-export const steelChip = (s: GameState, wanted: number) => { const have = girdersNearby(s).length; return make("span", have >= wanted ? "need ok" : "need", `${stores.girder.icon} ${stores.girder.name} ${have}/${wanted}`); };
 /** Mały rysunek układu w księdze. */
 export const sketch = (layout: Layout) => {
   const made = make("div", "sketch", ...layout.cells.map((id) => make("i", "", id ? items[id].icon : "")));
@@ -123,9 +121,8 @@ export function createGrid({ body, button, redraw: draw, problemOf, craft, book,
     const text = { empty: "Połóż coś na siatce.", nothing: "Z tego nic nie wyjdzie.", order: "To dobre rzeczy, ale ułóż je inaczej.", tools: "Układ się zgadza. Zmień narzędzia.", match: "" }[reading.kind];
     body.append(make("p", "outcome", match ? (known ? `${madeBy(match.id).icon} Wyjdzie: ${recipeName(match.id)}${recipes[match.id].count ? ` × ${recipes[match.id].count}` : ""}` : "🤔 Coś z tego będzie, ale jeszcze nie umiesz tego zrobić. Zajrzyj do kroków w księdze.") : text));
     if (match && known) {
-      const { station, girders } = recipes[match.id], chips = needsList(match.needs).map(([id, count]) => need(id, countOwned(s, id), count));
+      const { station } = recipes[match.id], chips = needsList(match.needs).map(([id, count]) => need(id, countOwned(s, id), count));
       if (station) chips.push(make("span", atStation(s, station) ? "need ok" : "need", `${buildings[station].icon} ${buildings[station].name}`));
-      if (girders) chips.push(steelChip(s, girders));
       body.append(make("div", "needs", ...chips));
       if (reason(problem)) body.append(make("p", "note", reason(problem)));
     }

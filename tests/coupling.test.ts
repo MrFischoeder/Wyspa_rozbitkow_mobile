@@ -60,11 +60,6 @@ describe("łączenie tratw", () => {
     expect(twice.plan.deck).toHaveLength(27);
     expect(couple(twice, raftOf("home", beside(12)))).toBeNull();
   });
-  it("holowane segmenty zostają przy połączonej tratwie, o ile je uciągnie", () => {
-    const state = game({ position: { x: 0, z: -3 }, inventory: bag, boats: [{ ...raftOf("home", base), tow: 1 }, { ...raftOf("home", beside(4.8)), tow: 1 }] });
-    expect(joinRafts(state).state.boats[0]!.tow).toBe(2);
-    expect(rejection(joinRafts({ ...state, boats: [{ ...state.boats[0]!, tow: 2 }, state.boats[1]!] }))).toBe("towFull");
-  });
   it("połączona tratwa dalej pływa z rozsądną prędkością", () => {
     const { raft } = couple(raftOf("home", base), raftOf("home", beside(4.8)))!, one = traitsOf(raftOf("home", base).plan), both = traitsOf(raft.plan);
     expect(both.speed).toBeGreaterThan(one.speed * 0.8);

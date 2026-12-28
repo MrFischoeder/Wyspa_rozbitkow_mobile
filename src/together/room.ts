@@ -579,7 +579,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
     if (!cellar || !found) return;
     const still = (run: () => TurnResult) => (): TurnResult => (one.own.site === cellar.site ? run() : { state: now(), events: [{ type: "actionRejected", reason: "notHere" }] });
     if (task === "gate" && found.do === "gate") return begin(one, said("Otwierasz bramę"), UNLOCK_WORK, null, found.at, still(() => unlock(now(), found.lock, found.inside)));
-    if (task === "generator" && found.do === "generator") return begin(one, said("Uruchamiasz generator"), BUNKER_WORK.generator, null, found.at, still(() => startGenerator(now())));
+    if (task === "generator" && found.do === "generator") return begin(one, said("Kręcisz korbą"), BUNKER_WORK.generator, null, found.at, still(() => startGenerator(now())));
     if (task === "hatch" && found.do === "hatch" && found.below && !goesDown(now(), "hatch")) return begin(one, said("Odsuwasz rygiel"), BUNKER_WORK.hatch, null, found.at, still(() => openHatch(now())));
     const what = task === "ladder" ? "hatch" : task;
     if ((what !== "lift" && what !== "hatch") || found.do !== what) return;

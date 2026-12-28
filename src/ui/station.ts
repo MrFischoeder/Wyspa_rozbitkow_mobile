@@ -13,14 +13,14 @@ import type { GameState } from "../game/state";
 import { hasTool, isFurnace, isHearth, standIn, type Rejection } from "../game/turn";
 import { createFuel } from "./fuel";
 import { createHearthPage } from "./hearthPage";
-import { make, need, reason, steelChip } from "./grid";
+import { make, need, reason } from "./grid";
 import { atHand, byMake, createStrip } from "./strip";
 import { madeBy, recipeName } from "./hud";
 
 // Okno stanowiska: otwiera się przy piecu, warsztacie czy krośnie i pokazuje tylko to, co się przy nim robi. To samo w zwykłej grze i na wspólnej wyspie.
 
 /** Jak się nazywa praca przy danym stanowisku. */
-const works: Partial<Record<BuildingId, string>> = { kiln: "Wypal", oven: "Upiecz", forge: "Wykuj", loom: "Utkaj", tailor: "Uszyj", dryer: "Ususz", refinery: "Przerób" };
+const works: Partial<Record<BuildingId, string>> = { kiln: "Wypal", oven: "Upiecz", forge: "Wykuj", loom: "Utkaj", tailor: "Uszyj", dryer: "Ususz" };
 
 export interface StationView {
   body: HTMLElement;
@@ -128,8 +128,7 @@ export function createStation({ body, button, redraw, problemOf, craft, allowed,
       other.setAttribute("aria-pressed", String(i === set));
       return other;
     })));
-    const tools = toolChips(s, id), { girders } = recipes[id];
-    if (girders) tools.push(steelChip(s, girders));
+    const tools = toolChips(s, id);
     if (tools.length) body.append(make("div", "needs", ...tools));
     body.append(make("p", full && !problem ? "note fine" : "note", lacks.length ? `Brakuje: ${lacks.map(([item, wanted]) => `${items[item].icon} ${items[item].name.toLowerCase()} ${wanted - countOwned(s, item)}`).join(", ")}.` : problem === "missingTools" ? "Brakuje narzędzia." : problem ? reason(problem) : full ? "Wszystko jest na miejscu." : "Przeciągnij rzeczy z plecaka na ich miejsca albo ich dotknij."));
   };
@@ -159,7 +158,7 @@ export function createStation({ body, button, redraw, problemOf, craft, allowed,
     list.sort((a, b) => Number(a.problem !== null) - Number(b.problem !== null));
     for (const { id, best, problem } of list) {
       const learnt = isMastered(s, id), ready = problem === null, needs = needsList(setsOf(id)[best]!), owned = ownedOf(s, id);
-      const about = make("div", "about", make("h4", "", `${titleOf(id)}${owned ? ` (masz ${owned})` : ""}`), make("div", "needs", ...needs.map(([item, wanted]) => need(item, countOwned(s, item), wanted)), ...toolChips(s, id), ...(recipes[id].girders ? [steelChip(s, recipes[id].girders!)] : [])));
+      const about = make("div", "about", make("h4", "", `${titleOf(id)}${owned ? ` (masz ${owned})` : ""}`), make("div", "needs", ...needs.map(([item, wanted]) => need(item, countOwned(s, item), wanted)), ...toolChips(s, id)));
       const side: HTMLElement[] = [], most = learnt && ready && inBulk(id) ? mostTimes(s, id, AT_ONCE) : 0;
       // Co gracz raz tu zrobił, robi potem jednym dotknięciem.
       if (learnt && ready) side.push(button(`station-${id}`, works[at] ?? "Zrób", () => craft(id, best, 1)));

@@ -1,7 +1,7 @@
 import { items, type ItemId } from "./items";
 
 /** Pojemniki, które gracz stawia na ziemi albo w domu. */
-export type StoreKind = "basket" | "chest" | "strongChest" | "bunk" | "cot" | "girder" | "cellar" | "bundle" | "woodBarrel" | "metalBarrel" | "granary" | "woodshed" | PackKind | FoundBox;
+export type StoreKind = "basket" | "chest" | "strongChest" | "bunk" | "cot" | "cellar" | "bundle" | "woodBarrel" | "metalBarrel" | "woodshed" | PackKind | FoundBox;
 /** Zdjęte plecaki. Nazywają się tak samo jak rzeczy, które nosi się na plecach. */
 export type PackKind = "sack" | "palmBasket" | "backpack" | "bigSack" | "hidePack" | "diveBag";
 const pack = (id: PackKind, size: number) => ({ name: items[id].name, icon: items[id].icon, slots: items[id].carry!, size });
@@ -13,7 +13,7 @@ export const stores: Record<StoreKind, { name: string; icon: string; slots: numb
   chest: { name: "Skrzynia", icon: "📦", slots: 16, size: 0.6 },
   strongChest: { name: "Wzmocniona skrzynia", icon: "🧳", slots: 28, size: 0.7 },
   woodBarrel: { name: "Drewniana beczka", icon: "🍶", slots: 1, holds: { water: 20, dirtyWater: 20 }, size: 0.45 },
-  metalBarrel: { name: "Metalowa beczka", icon: "🛢️", slots: 1, holds: { water: 40, dirtyWater: 40, fuel: 12, crude: 24 }, size: 0.45 },
+  metalBarrel: { name: "Metalowa beczka", icon: "🛢️", slots: 1, holds: { water: 40, dirtyWater: 40 }, size: 0.45 },
   /** Mebel, w którym nic się nie trzyma. */
   bunk: { name: "Łóżko", icon: "🛏️", slots: 0, size: 0.75 },
   /** Najprostsze łóżko, dla pracownika. */
@@ -21,7 +21,6 @@ export const stores: Record<StoreKind, { name: string; icon: string; slots: numb
   /** Dół wyłożony kamieniami. Chłodzi, ale nie da się go przesunąć. */
   cellar: { name: "Piwniczka", icon: "🧊", slots: 12, size: 0.8 },
   /** Wspólne pojemniki: biorą z nich i odkładają do nich pracownicy. */
-  granary: { name: "Spichlerz", icon: "🌾", slots: 24, size: 1.15 },
   woodshed: { name: "Składzik", icon: "🪵", slots: 24, size: 1 },
   /** To, co miał przy sobie poprzedni rozbitek. */
   bundle: { name: "Rzeczy rozbitka", icon: "🎒", slots: 40, size: 0.45 },
@@ -35,7 +34,6 @@ export const stores: Record<StoreKind, { name: string; icon: string; slots: numb
   toolbox: { name: "Skrzynka na narzędzia", icon: "🧰", slots: 6, size: 0.4 },
   firstAidBox: { name: "Apteczka", icon: "🧰", slots: 4, size: 0.35 },
   /** Stalowa kratownica z wraku. Nie da się jej nosić, tylko pchać i holować. */
-  girder: { name: "Segment masztu", icon: "🏗️", slots: 0, size: 0.8 },
 };
 /** Co zostaje ze znalezionej skrzyni po rozebraniu łomem. */
 export const boxParts: Record<FoundBox, Partial<Record<ItemId, number>>> = {

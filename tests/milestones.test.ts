@@ -48,7 +48,7 @@ test("kroki dają budowle i zrobione narzędzia, ale nie znaleziska", () => {
   expect(reached({ buildings: [nearby("campfire")] })).toEqual(["fire"]);
   expect(reached({ buildings: [nearby("forge"), nearby("tailor")] })).toEqual(["tailor", "forge"]);
   expect(reached({ site: 0, light: 60 })).toEqual([]);
-  expect(reached({ inventory: [...tools, slot("scrap"), slot("hide"), slot("electronics"), slot("crude")] })).toEqual([]);
+  expect(reached({ inventory: [...tools, slot("scrap"), slot("hide")] })).toEqual([]);
   expect(milestoneIds.filter((id) => { const { made, built, house } = milestones[id]; return !made && !built && !house; })).toEqual([]);
 });
 
@@ -71,21 +71,11 @@ test("od nowej gry da się dojść do każdego kroku bez znalezionych narzędzi"
   expect((Object.keys(items) as ItemId[]).filter((id) => !has.has(id))).toEqual([]);
 });
 
-test("zapis z dawnymi krokami zachowuje poznane receptury", () => {
-  TECH_TREE.on = true;
-  onTestFinished(() => { TECH_TREE.on = false; });
-  const store = memoryStore();
-  store.setItem(SAVE_KEY, JSON.stringify({ version: 41, state: { ...newGame(3), milestones: ["knife", "axe", "explorer", "loom", "scrap", "oil"] } }));
-  const state = loadGame(store)!;
-  for (const id of ["spear", "snorkel", "map", "coat", "metal", "wire", "pliers", "forge", "refinery", "fuel"] as const) expect(knows(state, id), id).toBe(true);
-  expect(knows(state, "solar")).toBe(false);
-});
 
-test("zapis sprzed kroków zna wszystkie receptury, a nowa gra żadnego kroku", () => {
-  const { milestones: _, ...old } = { ...newGame(3), position: { x: 0, z: 0 } }, store = memoryStore();
+
+test("nowa gra nie zna żadnego kroku, a nieznanego zapis nie przyjmuje", () => {
+  const store = memoryStore();
   expect(newGame(3).milestones).toEqual([]);
-  store.setItem(SAVE_KEY, JSON.stringify({ version: 27, state: old }));
-  expect(loadGame(store)?.milestones).toEqual(milestoneIds);
   store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: { ...newGame(3), milestones: ["nic"] } }));
   expect(loadGame(store)).toBeNull();
 });

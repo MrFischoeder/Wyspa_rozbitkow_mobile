@@ -79,7 +79,7 @@ export function createWild(isle: Isle, seed: number) {
         if (peopled.has(zone) || !hunters.some(({ at }) => depthInZone(zone, at) > -SPAWN_NEAR)) continue;
         peopled.add(zone);
         // Osada czeka na swój etap, razem z żeglugą.
-        herd.add(spawnLand(land, zone).filter(({ person, captive }) => person === undefined && captive === undefined));
+        herd.add(spawnLand(land, zone).filter(({ person }) => person === undefined));
         pack.forget();
       }
       const havens = havensOf(state);

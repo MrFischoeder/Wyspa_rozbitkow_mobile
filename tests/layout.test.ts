@@ -1,9 +1,9 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { ERUPTION } from "../src/game/data/balance";
-import { archipelago, everyZone, isAdjacent, islands, OLD_ZONES, placeIslands, zoneCenter, zoneUnder, zones } from "../src/game/data/zones";
+import { archipelago, isAdjacent, islands, OLD_ZONES, placeIslands, zoneCenter, zoneUnder, zones } from "../src/game/data/zones";
 import { crater, houseRisk } from "../src/game/eruption";
 import { GAP, rollLayout } from "../src/game/layout";
-import { loadGame, SAVE_KEY, saveGame } from "../src/game/save";
+import { loadGame, saveGame } from "../src/game/save";
 import { newGame } from "../src/game/state";
 import { createLand } from "../src/world/field";
 import { createOcean, launchPoint, nearestShore } from "../src/world/ocean";
@@ -90,17 +90,10 @@ describe("większe wyspy", () => {
 });
 
 describe("zapis", () => {
-  it("nowa gra pamięta układ, a dawna zostaje przy swoim", () => {
+  it("nowa gra pamięta układ", () => {
     const store = memoryStore(), fresh = { ...newGame(9), position: { x: 0, z: 0 } };
     placeIslands(null);
     saveGame(store, fresh);
     expect(loadGame(store)?.scattered).toBe(true);
-    const { scattered: _, wide: _wide, split: _split, deep: _deep, ...old } = fresh, spot = zoneCenter(20);
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 42, state: { ...old, discovered: old.discovered.slice(0, 20), swimming: true, position: { x: spot.x + 5, z: spot.z } } }));
-    const back = loadGame(store)!;
-    expect([back.scattered, back.discovered.length]).toEqual([undefined, everyZone.length]);
-    expect(back.wide).toBeUndefined();
-    expect(loadGame({ ...store, getItem: () => JSON.stringify({ version: 64, state: { ...old, scattered: true, discovered: old.discovered.slice(0, 24) } }) })?.wide).toBeUndefined();
-    for (const id of [20, 21]) expect(Math.hypot(back.position!.x - zoneCenter(id).x, back.position!.z - zoneCenter(id).z)).toBeGreaterThan(400);
   });
 });

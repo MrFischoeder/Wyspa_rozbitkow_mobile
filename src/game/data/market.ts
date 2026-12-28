@@ -31,4 +31,4 @@ export const wares: readonly { id: ItemId; count: number; price: number; daily: 
   { id: "metal", count: 2, price: 9, daily: 1 },
 ];
 /** Co osada kupuje od gracza i ile monet daje za sztukę. */
-export const wanted: Partial<Record<ItemId, number>> = { cookedLobster: 2, smokedMeat: 2, roast: 2, jam: 2, compote: 2, hide: 2, canvas: 2, nails: 1, metal: 3, medkit: 4, flashlight: 6 };
+export const wanted: Partial<Record<ItemId, number>> = { cookedLobster: 2, smokedMeat: 2, roast: 2, jam: 2, compote: 2, hide: 2, canvas: 2, nails: 1, metal: 3, medkit: 4 };

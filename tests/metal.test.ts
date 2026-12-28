@@ -25,7 +25,7 @@ describe("odzysk z wraków", () => {
     const { state } = gather(game(), { id: 5, kind: "toolbox" });
     expect((["saw", "pliers", "wrench"] as const).map((id) => countItem(state, id))).toEqual([1, 1, 1]);
     expect(rejection(gather(state, { id: 5, kind: "toolbox" }))).toBe("alreadyGathered");
-    const full = game({ inventory: Array.from({ length: 10 }, () => slot("engine")) }), refused = gather(full, { id: 5, kind: "toolbox" });
+    const full = game({ inventory: Array.from({ length: 10 }, () => slot("axe")) }), refused = gather(full, { id: 5, kind: "toolbox" });
     expect(rejection(refused)).toBe("inventoryFull");
     expect(refused.state).toEqual(full);
     expect(rejection(gather(game(), { id: 5, kind: "plating" }))).toBe("needsWrench");
@@ -35,7 +35,7 @@ describe("odzysk z wraków", () => {
     const { land, itemsOf } = worldOf(seed);
     for (const zone of new Set(standing.map((hulk) => hulk.zone))) {
       const things = itemsOf(zone), wrecks = standing.filter((hulk) => hulk.zone === zone).length, count = (kind: string) => things.filter((o) => o.kind === kind).length;
-      expect(count("toolbox"), `skrzynki ${zone}`).toBe(wrecks);
+      expect(count("toolbox"), `skrzynki ${zone}`).toBe(wrecks + standing.filter((hulk) => hulk.zone === zone).flatMap(({ spare = [] }) => spare).filter((kind) => kind === "toolbox").length);
       expect(count("tornPlate"), `złom ${zone}`).toBeGreaterThanOrEqual(3 * wrecks);
       expect(count("plating"), `blachy ${zone}`).toBeGreaterThanOrEqual(2 * wrecks);
       const walker = createWalker(land, things);

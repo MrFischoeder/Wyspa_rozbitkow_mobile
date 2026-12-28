@@ -106,12 +106,10 @@ describe("strzelanie i rzucanie", () => {
     expect(held.hand).toBe("stone");
     expect(hitCreature(held, boar).state.inventory).toEqual([{ id: "stone", quantity: 3 }]);
   });
-  it("zapis pamięta leżące rzeczy, a stary zapis zaczyna bez nich", () => {
+  it("zapis pamięta leżące rzeczy", () => {
     const store = memoryStore(), state = game({ dropped: [{ ...spot, itemId: "spear", wear: 12 }, { ...spot, itemId: "torch", burns: 5 }] });
     saveGame(store, state);
     expect(loadGame(store)?.dropped).toEqual(state.dropped);
-    const { dropped: _, ...old } = game();
-    expect(load(32, old)?.dropped).toEqual([]);
     for (const broken of [{ itemId: "wood" }, { x: null }, { site: 99 }, { burns: 1e6 }]) expect(load(SAVE_VERSION, { ...state, dropped: [{ ...spot, itemId: "arrow", ...broken }] })).toBeNull();
   });
 });

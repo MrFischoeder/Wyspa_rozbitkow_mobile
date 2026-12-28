@@ -13,7 +13,7 @@
  "<a href=\"#przepis-{0}\">{1}</a>",
  "<a href=\"#strona-{0}\">{1}</a>",
  "<a href=\"#{0}\">{1}</a>",
- "<article class=\"recipe\" id=\"przepis-{0}\" data-group=\"{1}\" data-find=\"{2}\">\n<h3><i>{3}</i>{4}{5}</h3><p>{6}</p>\n<div class=\"chips\">{7}{8}</div>{9}\n{10}\n<p class=\"meta\">{11}.</p></article>",
+ "<article class=\"recipe\" id=\"przepis-{0}\" data-group=\"{1}\" data-find=\"{2}\">\n<h3><i>{3}</i>{4}{5}</h3><p>{6}</p>\n<div class=\"chips\">{7}</div>{8}\n{9}\n<p class=\"meta\">{10}.</p></article>",
  "<article class=\"zone\" id=\"teren-{0}\"><h4>{1}</h4><p>{2}, {3}</p><dl>{4}{5}{6}{7}{8}{9}</dl></article>",
  "<button type=\"button\" data-group=\"{0}\" aria-pressed=\"false\">{1}</button>",
  "<button type=\"button\" data-layer=\"{0}\" aria-pressed=\"{1}\">{2} {3}</button>",

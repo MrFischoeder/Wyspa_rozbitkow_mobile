@@ -3,7 +3,7 @@ import { builtPlan, cellUnderDeck, column, COLS, DECK, deckAt, deckCenter, helmC
 import type { Position, Raft } from "../game/state";
 import { palette as c } from "../world/palette";
 import { merge, part } from "./mesh";
-import { createGirder, createStoreChest } from "./stores";
+import { createStoreChest } from "./stores";
 import { createPaddle } from "./tools";
 import { roofShape, roofTriangles } from "./roof";
 
@@ -62,21 +62,12 @@ function createCanoe(built: readonly string[], stakes: boolean): BufferGeometry[
 }
 
 /** Tratwa z gotowych części. Z `stakes` widać też paliki tam, gdzie brakuje pokładu. */
-export function createRaft({ plan, built, tow = 0 }: Pick<Raft, "plan" | "built" | "tow">, stakes = false): BufferGeometry {
+export function createRaft({ plan, built }: Pick<Raft, "plan" | "built">, stakes = false): BufferGeometry {
   if (plan.canoe) { const parts = createCanoe(built, stakes); return parts.length ? merge(parts) : new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(0), 3)); }
   const parts: BufferGeometry[] = [], done = builtPlan({ plan, built }), { deck, strong, tops, bamboo = [], shell = [] } = done;
   // Pola liczymy od środka całego planu, żeby tratwa nie przesuwała się w trakcie budowy.
   const at = (cell: number) => deckCenter(plan, cell), floor = (cell: number) => (strong.includes(cell) || shell.includes(cell) ? BOARDS : LOG_TOP);
 
-  // Na brzegu segmenty leżą przy burtach, a na wodzie płyną za rufą na pniach.
-  const cells = plan.deck.map(at), edge = Math.max(...cells.map(({ x }) => Math.abs(x))) + HALF, stern = Math.min(...cells.map(({ z }) => z)) - HALF;
-  for (let i = 0; i < tow; i++) {
-    const side = i ? -1 : 1, x = stakes ? side * (edge + 0.55) : tow > 1 ? side * 0.75 : 0, z = stakes ? 0 : stern - 3.4, y = stakes ? LOG_TOP - 0.55 : 0.1;
-    parts.push(createGirder().rotateY(Math.PI / 2).translate(x, y, z));
-    if (stakes) continue;
-    for (const dx of [-0.42, 0.42]) parts.push(part(new CylinderGeometry(0.2, 0.2, 3.2, 6), c.trunk, { at: [x + dx, 0.05, z], rotate: [Math.PI / 2, 0, 0] }));
-    parts.push(part(new CylinderGeometry(0.03, 0.03, 1.95, 4), c.vine, { at: [x, 0.35, stern - 0.95], rotate: [Math.PI / 2, 0, 0] }));
-  }
   for (let col = 0; col < COLS; col++) {
     // Bale ciągną się przez wszystkie kolejne pola w kolumnie.
     for (let row = 0; row < ROWS; row++) {
@@ -153,11 +144,6 @@ export function createRaft({ plan, built, tow = 0 }: Pick<Raft, "plan" | "built"
     }
     if (kind === "rudder") {
       parts.push(pole(0.07, 1.5, c.trunkDark, [x, y + 0.2, z - HALF - 0.1]), box(0.08, 0.75, 0.62, c.plankDark, [x, 0.02, z - HALF - 0.42]), pole(0.045, 1.15, c.plankLight, [x, y + 0.9, z - HALF + 0.42], [1.45, 0, 0]));
-    }
-    if (kind === "engine") {
-      parts.push(box(0.95, 0.16, 0.95, c.plankDark, [x, y + 0.08, z]), box(0.55, 0.5, 0.85, c.iron, [x, y + 0.42, z]), box(0.36, 0.16, 0.72, c.rust, [x, y + 0.74, z]), pole(0.07, 1.05, c.concreteDark, [x + 0.34, y + 0.85, z + 0.15]), box(0.2, 0.24, 0.16, c.gold, [x - 0.33, y + 0.4, z + 0.1]));
-      parts.push(pole(0.05, 1.2, c.iron, [x, y - 0.05, z - HALF - 0.1], [Math.PI / 2 - 0.45, 0, 0]));
-      for (const turn of [0, Math.PI / 2]) parts.push(box(0.62, 0.14, 0.05, c.gold, [x, y - 0.36, z - HALF - 0.68], [0, 0, turn]));
     }
     if (kind === "chest") parts.push(createStoreChest().rotateY(Math.PI).scale(1.15, 1.15, 1.15).translate(x, y, z));
     if (kind === "cabin") {

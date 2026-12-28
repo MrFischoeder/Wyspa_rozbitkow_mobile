@@ -61,7 +61,7 @@ describe("obsługa pułapek", () => {
     expect(rejection(emptyTrap(game({ position: { x: 90, z: 0 }, buildings: [set("pit", { prey: "wildBoar", since: 1 })] }), 0))).toBe("notHere");
   });
   it("gdy plecak jest pełny, zwierzę czeka", () => {
-    const full = game({ inventory: Array.from({ length: 12 }, () => slot("engine")), buildings: [set("cage", { prey: "lobster", since: 1 })] });
+    const full = game({ inventory: Array.from({ length: 12 }, () => slot("axe")), buildings: [set("cage", { prey: "lobster", since: 1 })] });
     expect(rejection(emptyTrap(full, 0))).toBe("inventoryFull");
   });
   it("na przynętę idzie to, czego najmniej szkoda, i tylko właściwa rzecz", () => {

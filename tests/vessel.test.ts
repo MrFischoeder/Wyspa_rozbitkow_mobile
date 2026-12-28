@@ -40,7 +40,7 @@ describe("statki do zwiedzania", () => {
   });
   it.each(ships.flatMap(([name, id]) => [7, 21].map((seed) => [name, id, seed] as const)))("%s (%i, seed %i): do każdej rzeczy jest droga, a w suchym pokoju się oddycha", (_, id, seed) => {
     const sea = createUnderwater(seed, id), loot = sea.items.filter((o) => isNode(o) && Math.abs(o.x - sea.center.x) < sea.length / 2 && Math.abs(o.z - sea.center.z) < sea.width / 2), kind = wrecks[id]!.kind as VesselKind, spots = explore(sea, vessels[kind].decks[0]!.length * CELL), near = new Map<number, number>();
-    expect(loot.length).toBeGreaterThan(5);
+    expect(loot.length).toBeGreaterThan(4);
     const divers = loot.map((item) => ({ item, diver: createDiver({ ...sea, items: [item] }) }));
     for (const { p, t } of spots) for (const { item, diver } of divers) if (!near.has(item.id) && Math.hypot(item.x - p.x, item.z - p.z) < 2.7 && diver.nearest(p)) near.set(item.id, t);
     expect(loot.filter((o) => !near.has(o.id)).map(({ kind, x, y, z }) => ({ kind, x, y, z }))).toEqual([]);

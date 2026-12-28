@@ -29,7 +29,7 @@ describe("woda", () => {
     expect(rejection(drawWater(state, 0))).toBe("collectorEmpty");
     expect(rejection(drawWater(game({ buildings: [barrel], position: { x: 50, z: 0 } }), 0))).toBe("notHere");
     expect(rejection(drawWater(game({ buildings: at("campfire") }), 0))).toBe("notHere");
-    const full = game({ buildings: [barrel], inventory: [slot("bucket"), ...Array.from({ length: 12 }, () => slot("engine"))] });
+    const full = game({ buildings: [barrel], inventory: [slot("bucket"), ...Array.from({ length: 12 }, () => slot("axe"))] });
     // Woda idzie do wiadra, więc pełny plecak nie przeszkadza.
     expect(countItem(drawWater(full, 0).state, "water")).toBe(3);
   });
@@ -70,12 +70,6 @@ describe("kuchnia i zapasy", () => {
     expect(countItem(run("roast", slot("meat", 2), slot("sweetPotato", 2)), "roast")).toBe(4);
     for (const id of ["smokedMeat", "cornBread"] as const) expect(items[id].spoils, id).toBeUndefined();
     expect(items.roast.hearty).toBeGreaterThan(0);
-  });
-  it("dawny zapis: wędzarnia staje się piecem, a znane receptury zostają", () => {
-    const store = memoryStore();
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 43, state: { ...game({ milestones: ["workshop", "kiln"] }), buildings: [{ ...nearby("campfire"), id: "smokehouse" }] } }));
-    const back = loadGame(store)!;
-    expect([back.buildings[0]!.id, back.milestones]).toEqual(["oven", ["workshop", "kiln", "tripod", "oven"]]);
   });
   it("gotowanie się opłaca, a zapasy doczekają rana", () => {
     const food = (id: ItemId) => items[id].restores!.hunger ?? 0;

@@ -31,7 +31,7 @@ export const PINS = { most: 8, text: 20 } as const;
 /** Znak na mapie: miejsce w metrach od środka mapy i podpis. */
 export interface Pin { x: number; z: number; text: string }
 /** Czy to miejsce jest już narysowane na mapie. */
-export const isSeen = (state: GameState, { x, z }: { x: number; z: number }): boolean => Boolean(state.charted) || (state.seen ?? []).includes(cellKey(Math.floor(x / SURVEY.cell), Math.floor(z / SURVEY.cell)));
+export const isSeen = (state: GameState, { x, z }: { x: number; z: number }): boolean => (state.seen ?? []).includes(cellKey(Math.floor(x / SURVEY.cell), Math.floor(z / SURVEY.cell)));
 export const isPin = (one: unknown): one is Pin => {
   const { x, z, text } = (typeof one === "object" && one !== null ? one : {}) as Record<string, unknown>;
   return [x, z].every((n) => typeof n === "number" && Math.abs(n) <= 20_000) && typeof text === "string" && text.length <= PINS.text;

@@ -6,16 +6,15 @@ import type { FoundBox, StoreKind } from "./stores";
 /** Rzeczy na mapie, które można zabrać. */
 export type NodeKind = "treeFungus" | "mooncapRing" | "gourdVine" | "palm" | "tree" | "mahogany" | "acacia" | "mangrove" | "copal" | "deadTree" | "giantMushroom" | "obsidianRock" | "fallenObsidian" | "oreVein" | "glowcap" | "driftwood" | "stone" | "shell" | "coconut" | "chest" | "berryBush" | "leafPlant" | "vine"
   // Tylko we wnętrzach.
-  | "sailRoll" | "tar" | "urn" | "altar" | "barrel" | "strongbox" | "crate" | "locker" | "motor" | "batteryBox" | "cableDrum" | "ironKey" | "captainKey" | "nest" | "oilSeep" | "washedCan" | "fuelDrum"
+  | "sailRoll" | "tar" | "urn" | "altar" | "barrel" | "strongbox" | "crate" | "locker" | "ironKey" | "captainKey" | "nest"
   // Fabuła: strony dziennika i sejf z Sercem Góry.
   | "helenaCase" | "tablet" | "friarBook" | "letter" | "report" | "fieldNotes" | "stationLog" | "heartSafe"
   // Przy wrakach na lądzie.
   | "suitcase" | "shipBox"
   // Leżą i rosną na ziemi.
-  | "wreckCompressor" | "washedPlank" | "rubberTree" | "stickPile" | "bush" | "fallenFrond" | "fiberPlant" | "bambooClump" | "agavePlant" | "aloePlant" | "guacoPlant" | "redBerryBush" | "wolfBerryBush" | "mintPatch" | "plantainPatch" | "boleteRing" | "amanitaRing" | "firstAidBox" | "sewingBox" | "compassCase" | "mapCase" | "vestCase" | "armourStand" | "oldSack" | "reedBed" | "fallenLog" | "resinStump" | "clayPit" | "boulder" | "bananaPlant" | "mangoTree" | "pineapplePlant" | "wildPotato" | "wildCorn" | "toolbox" | "scrapPile" | "plating" | "fuelCan" | "wreckEngine" | "wiring" | "console" | "wreckPanel" | "wreckRadio"
-  | "mastPart"
+  | "washedPlank" | "rubberTree" | "stickPile" | "bush" | "fallenFrond" | "fiberPlant" | "bambooClump" | "agavePlant" | "aloePlant" | "guacoPlant" | "redBerryBush" | "wolfBerryBush" | "mintPatch" | "plantainPatch" | "boleteRing" | "amanitaRing" | "firstAidBox" | "sewingBox" | "compassCase" | "mapCase" | "vestCase" | "armourStand" | "oldSack" | "reedBed" | "fallenLog" | "resinStump" | "clayPit" | "boulder" | "bananaPlant" | "mangoTree" | "pineapplePlant" | "wildPotato" | "wildCorn" | "toolbox" | "scrapPile" | "plating"
   // Przyczepione do wraków i kontenerów.
-  | "tornPlate" | "hangingWire" | "cratePlate" | "crateDoor"
+  | "tornPlate" | "cratePlate" | "crateDoor"
   // Tylko na dnie morza.
   | "goldChest" | "airRack" | "divingGear" | "timber" | "grouper" | "clam"
   | "sledgeChest" | "tankChest" | "harpoonChest" | "navyChest";
@@ -135,28 +134,15 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   tornPlate: { name: "Naderwana blacha", action: "Oderwij", work: 15, effort: "light", gives: ["scrap"], min: 3, max: 4 },
   cratePlate: { name: "Ściana kontenera", action: "Odkręć", work: 25, effort: "hard", gives: ["scrap"], min: 1, max: 1, needs: "wrench" },
   crateDoor: { name: "Drzwi kontenera", action: "Odkręć", work: 30, effort: "hard", gives: ["scrap"], min: 2, max: 2, needs: "wrench" },
-  hangingWire: { name: "Kable we wraku", action: "Wytnij", work: 15, effort: "light", gives: ["wire"], min: 3, max: 5, needs: "pliers" },
   plating: { name: "Blacha z wraku", action: "Odkręć", work: 30, effort: "hard", gives: ["sheet"], min: 1, max: 2, needs: "wrench" },
-  fuelCan: { name: "Kanister", action: "Zabierz", work: 5, effort: "light", gives: ["fuel"], min: 1, max: 2 },
-  oilSeep: { name: "Złoże ropy", action: "Nabierz", work: 30, effort: "light", gives: ["crude"], min: 3, max: 4, needs: "pot", regrowDays: 4 },
-  washedCan: { name: "Kanister z morza", action: "Zabierz", work: 5, effort: "light", gives: ["fuel"], min: 1, max: 1 },
-  fuelDrum: { name: "Beczka paliwa", action: "Przelej", work: 15, effort: "light", gives: ["fuel"], min: 2, max: 3 },
-  wreckEngine: { name: "Silnik z wraku", action: "Odkręć", work: 60, effort: "hard", gives: ["brokenEngine"], min: 1, max: 1, needs: "wrench" },
-  wiring: { name: "Przewody z wraku", action: "Wytnij", work: 15, effort: "light", gives: ["wire"], min: 3, max: 5, needs: "pliers" },
-  console: { name: "Konsola", action: "Rozbierz", work: 25, effort: "light", gives: ["electronics"], min: 2, max: 2, needs: "pliers" },
-  wreckPanel: { name: "Panel słoneczny z wraku", action: "Odkręć", work: 30, effort: "hard", gives: ["brokenPanel"], min: 1, max: 1, needs: "wrench" },
-  wreckCompressor: { name: "Sprężarka nurków", action: "Odkręć", work: 50, effort: "hard", gives: ["brokenCompressor"], min: 1, max: 1, needs: "wrench" },
-  wreckRadio: { name: "Radio pokładowe", action: "Zabierz", work: 20, effort: "light", gives: ["brokenRadio"], min: 1, max: 1 },
-  mastPart: { name: "Segment masztu", action: "Odkręć", work: 70, effort: "hard", gives: [], leaves: "girder", min: 1, max: 1, needs: "wrench" },
   sailRoll: { name: "Zwój płótna", action: "Zabierz", work: 5, effort: "light", gives: ["sailcloth"], min: 1, max: 1 },
   tar: { name: "Smoła", action: "Zbierz", work: 15, effort: "light", gives: ["tar"], min: 1, max: 1 },
   urn: { name: "Urna", action: "Zajrzyj", work: 5, effort: "light", gives: ["rope", "tar", "torch"], min: 1, max: 1 },
   altar: { name: "Ołtarz", action: "Zabierz", work: 10, effort: "light", gives: ["obsidian"], min: 1, max: 1 },
   barrel: { name: "Beczka", action: "Otwórz", work: 5, effort: "light", gives: ["rope", "tar", "bottle"], min: 1, max: 1 },
   strongbox: { name: "Skrzynia kapitana", action: "Otwórz", work: 10, effort: "light", gives: ["compass"], min: 1, max: 1, box: "strongbox" },
-  crate: { name: "Skrzynka wojskowa", action: "Otwórz", work: 5, effort: "light", gives: ["cannedFood", "cannedFood", "medkit", "battery"], min: 1, max: 1, box: "crate" },
-  locker: { name: "Szafka oficera", action: "Otwórz", work: 10, effort: "light", gives: ["flashlight"], min: 1, max: 1, extra: { id: "lighter", min: 1, max: 1 } },
-  motor: { name: "Silnik z ciężarówki", action: "Odkręć", work: 45, effort: "hard", gives: ["engine"], min: 1, max: 1 },
+  crate: { name: "Skrzynka wojskowa", action: "Otwórz", work: 5, effort: "light", gives: ["cannedFood", "cannedFood", "medkit", "bandage"], min: 1, max: 1, box: "crate" },
+  locker: { name: "Szafka oficera", action: "Otwórz", work: 10, effort: "light", gives: ["gold"], min: 4, max: 6, extra: { id: "lighter", min: 1, max: 1 } },
   nest: { name: "Gniazdo", action: "Przeszukaj", work: 12, effort: "light", gives: [], hint: true, min: 1, max: 1 },
   ironKey: { name: "Gniazdo", action: "Przeszukaj", work: 12, effort: "light", gives: [], key: 0, min: 1, max: 1 },
   captainKey: { name: "Klucz kapitana", action: "Weź", work: 3, effort: "light", gives: [], key: 1, min: 1, max: 1 },
@@ -168,8 +154,6 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   stationLog: { name: "Papiery ze stacji", action: "Zabierz", work: 8, effort: "light", gives: [], page: true, min: 1, max: 1 },
   fieldNotes: { name: "Obóz Heleny", action: "Przeszukaj", work: 12, effort: "light", gives: [], page: true, min: 1, max: 1 },
   heartSafe: { name: "Sejf", action: "Otwórz", work: 20, effort: "light", gives: [], heart: true, min: 1, max: 1 },
-  cableDrum: { name: "Bęben z kablem", action: "Odwiń", work: 25, effort: "light", gives: ["cable"], min: 2, max: 2 },
-  batteryBox: { name: "Pudło baterii", action: "Otwórz", work: 5, effort: "light", gives: ["battery"], min: 2, max: 3 },
   suitcase: { name: "Walizka", action: "Przeszukaj", work: 10, effort: "light", gives: ["medkit", "torch", "rope", "bottle", "sewingKit"], min: 1, max: 1, extra: { id: "matches", min: 0, max: 3 }, box: "suitcase" },
   shipBox: { name: "Skrzynia ładunkowa", action: "Otwórz", work: 10, effort: "light", gives: ["rope", "cannedFood", "tar", "stone"], min: 1, max: 2, extra: { id: "matches", min: 1, max: 4 }, box: "shipBox" },
   goldChest: { name: "Skrzynia ze skarbem", action: "Otwórz", work: 5, effort: "light", gives: ["gold"], min: 8, max: 15 },

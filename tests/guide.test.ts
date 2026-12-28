@@ -4,7 +4,7 @@ import { ERUPTION } from "../src/game/data/balance";
 import { creatures } from "../src/game/data/creatures";
 import { items } from "../src/game/data/items";
 import { gatherNodes } from "../src/game/data/nodes";
-import { buildings, recipes } from "../src/game/data/recipes";
+import { buildings } from "../src/game/data/recipes";
 import { sites } from "../src/game/data/sites";
 import { pages } from "../src/game/data/story";
 import { mends } from "../src/game/data/upkeep";
@@ -54,7 +54,6 @@ describe("poradnik", () => {
   it("rozkłada koszt na surowce, licząc całe partie", () => {
     expect(rawNeeds({ nails: 12, rope: 1 })).toEqual({ scrap: 4, fiber: 9 });
     expect(rawNeeds({ nails: 7 })).toEqual(rawNeeds({ nails: 12 }));
-    expect(rawNeeds(recipes.radio.requirements)).toMatchObject({ brokenRadio: 1, electronics: 2 });
   });
   it("strona ma miejsce na poradnik, a gra do niej prowadzi", () => {
     expect(readFileSync("poradnik/index.html", "utf8")).toContain("<!--poradnik-->");

@@ -30,16 +30,12 @@ export const RAID = {
   stays: 220,
   /** Ilu ich jest i co tyle punktów bazy przybywa jeden. */
   size: [3, 7], grows: 10,
-  /** Szansa w procentach, że zamiast napadać, kogoś gonią, i ilu ich wtedy jest. */
-  chase: 40, chasers: 3,
   /** Gdy ubędzie taka część, reszta ucieka. */
   rout: 0.5,
   /** Tak blisko bazy gracz broni jej sam. */
   near: 75,
   /** Rana od zaostrzonych pali. */
   spikes: 16,
-  /** Trafienie z wieży i co ile sekund. */
-  tower: { power: 15, pause: 3.6, reach: 26 },
   /** Ile porcji zabiera jeden napastnik. */
   grabs: 5,
   /** Co zostaje w porzuconych łodziach po wygranej. */
@@ -49,4 +45,4 @@ export const RAID = {
 /** Kto przypływa: co trzeci ma maczugę i idzie na wprost, a reszta rzuca oszczepami zza osłony. */
 export const raiderKind = (nth: number): Extract<CreatureId, "cannibal" | "cannibalBrute"> => (nth % 3 === 1 ? "cannibalBrute" : "cannibal");
 /** Tych rzeczy nie da się unieść w biegu. */
-export const tooHeavy: readonly ItemId[] = ["wood", "hardwood", "stone", "engine", "brokenEngine", "brokenPanel", "brokenRadio", "brokenCompressor"];
+export const tooHeavy: readonly ItemId[] = ["wood", "hardwood", "stone"];

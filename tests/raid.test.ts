@@ -1,21 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { CLOCK } from "../src/game/data/balance";
-import { captives, runaways } from "../src/game/data/captives";
 import { creatures } from "../src/game/data/creatures";
 import { fences, RAID, raiderKind, toughness } from "../src/game/data/raid";
-import { batter, catchRunaway, endRaid, joinRaid, markFence, mendFence, pillage, wing } from "../src/game/defence";
+import { batter, endRaid, joinRaid, markFence, mendFence, pillage, wing } from "../src/game/defence";
 import { hitCreature } from "../src/game/fight";
 import { baseHeart, baseWorth, fallen, isRouted, isWarned, raiderId, raidSize } from "../src/game/raid";
 import { loadGame, saveGame } from "../src/game/save";
 import type { GameState, Raid, Store } from "../src/game/state";
 import { craft, wait } from "../src/game/actions";
-import { game, memoryStore, seeds } from "./helpers";
+import { game, memoryStore } from "./helpers";
 
 const box = (kind: Store["kind"], x: number, items: [string, number][]): Store => ({ kind, zone: 1, x, z: 0, turn: 0, items: items.map(([id, quantity]) => ({ id: id as "fish", quantity })) });
 const thing = (id: GameState["buildings"][number]["id"], x: number, z = 4) => ({ id, zone: 1, x, z, turn: 0 });
 const base = (more: Partial<GameState> = {}): GameState => game({
   day: 20, minute: 10 * 60, zone: 1, position: { x: 0, z: 0 },
-  stores: [box("granary", 3, [["smokedFish", 12], ["corn", 6]]), box("woodshed", -3, [["wood", 10]]), { ...box("cot", 8, []), z: 2 }],
+  stores: [box("chest", 3, [["smokedFish", 12], ["corn", 6]]), box("woodshed", -3, [["wood", 10]]), { ...box("cot", 8, []), z: 2 }],
   buildings: ["campfire", "workshop", "bed", "bed", "bed", "bed", "loom", "kiln", "shelter"].map((id, i) => thing(id as "bed", i * 2 - 8)), ...more,
 });
 const raid = (more: Partial<Raid> = {}): Raid => ({ day: 20, zone: 1, phase: "ashore", left: 100, size: 4, loot: [], ...more });
@@ -52,7 +51,7 @@ describe("kiedy przypływają", () => {
   });
   it("większa baza przyciąga więcej ludzi, ale nie bez końca", () => {
     expect(raidSize(base())).toBe(RAID.size[0]);
-    expect(raidSize(base({ buildings: Array.from({ length: 90 }, () => thing("bed", 0)) }))).toBe(RAID.size[1]);
+    expect(raidSize(base({ buildings: [thing("shelter", 0), ...Array.from({ length: 90 }, () => thing("bed", 0))] }))).toBe(RAID.size[1]);
   });
 });
 
@@ -96,8 +95,8 @@ describe("walka o bazę", () => {
   });
   it("pale ranią tylko napastników", () => {
     const state = base({ raid: raid() }), id = raiderId(state.raid!, 0);
-    expect(wing(state, { id, kind: raiderKind(0), zone: 1 }, "spikes").state.hunted[1]).toMatchObject([{ id, hurt: RAID.spikes }]);
-    expect(types(wing(state, { id: 3, kind: "wildBoar", zone: 1 }, "tower"))).toContain("actionRejected");
+    expect(wing(state, { id, kind: raiderKind(0), zone: 1 }).state.hunted[1]).toMatchObject([{ id, hurt: RAID.spikes }]);
+    expect(types(wing(state, { id: 3, kind: "wildBoar", zone: 1 }))).toContain("actionRejected");
   });
   it("dobrej obrony nikt nie sforsuje pod nieobecność gracza", () => {
     const away = { position: { x: 400, z: 0 }, raid: raid({ left: 1 }) }, bare = wait(base(away), 2), walls = Array.from({ length: 24 }, (_, i) => thing("palisade", i - 12, 9));
@@ -106,21 +105,6 @@ describe("walka o bazę", () => {
     expect(types(guarded)).toContain("raidReport");
     expect(stolen(bare)).toBeGreaterThan(stolen(guarded) + 4);
     expect(bare.state.raid).toBeUndefined();
-  });
-  it("uratowany zostaje w bazie, gdy jest dla niego miejsce, a złapany może uciec innym razem", () => {
-    const state = base({ raid: raid({ size: 3, seen: true, runaway: runaways[0]! }) }), saved = endRaid(state), roofless = endRaid({ ...state, buildings: [thing("workshop", 0)] }), lost = endRaid(catchRunaway(state).state);
-    expect(saved.state.crew).toMatchObject([{ who: runaways[0], job: captives[runaways[0]!]!.skill, from: 20 }]);
-    expect(roofless.state).toMatchObject({ freed: [runaways[0]], crew: [] });
-    expect(lost.state).toMatchObject({ freed: [], crew: [] });
-    expect(lost.events).toContainEqual({ type: "raidOver", won: false, stolen: [] });
-  });
-  it("część najazdów to pogoń, a uwolnionych nikt już nie goni", () => {
-    const chases = seeds(60).map((rng) => wait(base({ raidIn: 5, rng }), 6).state.raid!), free = seeds(20).map((rng) => wait(base({ raidIn: 5, rng, freed: [...runaways] }), 6).state.raid!);
-    const chased = chases.filter(({ runaway }) => runaway !== undefined);
-    expect(chased.length).toBeGreaterThan(12);
-    expect(chased.length).toBeLessThan(40);
-    expect(chased.every(({ size, runaway }) => size <= RAID.chasers && runaways.includes(runaway!))).toBe(true);
-    expect(free.every(({ runaway }) => runaway === undefined)).toBe(true);
   });
   it("najazd zapisuje się i wczytuje", () => {
     const store = memoryStore(), state = { ...pillage(base({ raid: raid(), raidIn: 0 }), 0).state };

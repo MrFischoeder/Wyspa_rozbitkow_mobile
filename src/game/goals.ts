@@ -1,7 +1,9 @@
 import { milestones, type MilestoneId } from "./data/milestones";
+import { oceanGoing } from "./raftPlan";
+import { provisionsNeeded } from "./sailing";
 import type { GameState } from "./state";
 
-// Cele w dzienniku: droga od pierwszego noża do ratunku. Wynikają ze stanu gry, więc nie ma ich w zapisie.
+// Cele w dzienniku: droga od pierwszego noża do domu. Wynikają ze stanu gry, więc nie ma ich w zapisie.
 
 export interface Goal { icon: string; text: string; how: string; done: boolean }
 
@@ -15,17 +17,16 @@ const way: readonly [MilestoneId, string][] = [
   ["workshop", "W warsztacie zrobisz kilof, łóżka i palisadę."],
   ["kiln", "Piec wypala cegły i gliniane naczynia. Włóż do niego drewno i rozpal go. Potem zbudujesz kuźnię."],
   ["forge", "Kuźnia topi złom z wraków na metal."],
-  ["electrics", "Uczy elektryki: kabli, panelu, radiostacji i masztu."],
 ];
 
 export function goalsOf(state: GameState): Goal[] {
   const has = (id: GameState["buildings"][number]["id"]) => state.buildings.some((one) => one.id === id);
   return [
     ...way.map(([id, how]) => ({ icon: milestones[id].icon, text: milestones[id].goal, how, done: state.milestones.includes(id) })),
-    { icon: "☀️", text: "Zbuduj zasilanie.", how: "Panel słoneczny z akumulatorem, najwyżej 25 m od radiostacji.", done: has("solar") },
-    { icon: "📻", text: "Napraw radio i postaw radiostację.", how: "Części leżą przy wrakach i w bunkrach.", done: has("radio") },
-    { icon: "📡", text: "Postaw maszt radiowy.", how: "Trzy stalowe segmenty są przy wrakach na innych wyspach. Przyholujesz je tratwą.", done: has("tower") },
-    { icon: "🏁", text: "Wezwij pomoc przez radio.", how: "Potrzeba naładowanego akumulatora. Możesz też wrócić do domu własną tratwą.", done: state.status === "won" },
+    { icon: "📐", text: "Postaw stół projektowy.", how: "Przy nim narysujesz dom i łódź.", done: has("drafting") },
+    { icon: "🛶", text: "Zbuduj tratwę na ocean.", how: "Potrzeba mocnego pokładu, żagla, steru i kabiny. Twarde drewno i płótno są na innych wyspach, a dopłyniesz tam dłubanką.", done: state.boats.some(oceanGoing) },
+    { icon: "🧺", text: "Zapakuj jedzenie na drogę.", how: "Weź to, co się nie psuje: wędzone ryby, konserwy i kokosy.", done: state.boats.some((raft) => oceanGoing(raft) && raft.food >= provisionsNeeded(state)) },
+    { icon: "🏁", text: "Wróć do domu.", how: "Stań przy gotowej tratwie, otwórz „Łodzie” i dotknij „Wróć do domu”.", done: state.status === "won" },
   ];
 }
 /** Pierwszy cel, którego gracz jeszcze nie zrobił. */

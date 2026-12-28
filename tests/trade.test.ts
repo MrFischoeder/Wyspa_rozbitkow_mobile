@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { captives, CAPTIVES, runaways } from "../src/game/data/captives";
 import { items, type ItemId } from "../src/game/data/items";
 import { MARKET, wanted, wares } from "../src/game/data/market";
 import { TRIBE, VILLAGE_ZONE } from "../src/game/data/tribe";
-import { loadGame, SAVE_KEY, saveGame } from "../src/game/save";
-import { buy, heldNow, leftOf, priceFor, purseOf, ransom, sell, wealth } from "../src/game/trade";
+import { buy, leftOf, priceFor, purseOf, sell } from "../src/game/trade";
 import { countItem } from "../src/game/turn";
-import { game, memoryStore, rejection } from "./helpers";
+import { game, rejection } from "./helpers";
 
 const bag = (...list: [ItemId, number][]) => list.map(([id, quantity]) => ({ id, quantity }));
 const visit = (trust: number, inventory: ReturnType<typeof bag>, changes = {}) => game({ zone: VILLAGE_ZONE, tribe: { trust, met: true, angry: false }, inventory, ...changes });
@@ -47,31 +45,3 @@ describe("handel z osadą", () => {
   });
 });
 
-describe("wykup jeńców", () => {
-  it("wymaga przyjaźni i okupu, a wykupiony jest wolny", () => {
-    const [first] = heldNow({ day: 1, freed: [] }), price = captives[first!]!.price;
-    expect(rejection(ransom(visit(TRIBE.friend - 1, bag(["gold", 50])), first!))).toBe("notFriend");
-    expect(rejection(ransom(visit(TRIBE.friend, bag(["gold", price - 1])), first!))).toBe("tooPoor");
-    const { state, events } = ransom(visit(TRIBE.friend, bag(["pearl", 20])), first!);
-    expect(state.freed).toEqual([first]);
-    expect(wealth(state)).toBe(20 * MARKET.pearl - price);
-    expect(events).toContainEqual({ type: "captiveFreed", who: first });
-    expect(heldNow(state)).not.toContain(first);
-    expect(rejection(ransom(state, first!))).toBe("notHere");
-  });
-  it("następni pojawiają się z czasem", () => {
-    expect(heldNow({ day: 1, freed: [] })).toHaveLength(CAPTIVES.first);
-    expect(heldNow({ day: 1 + CAPTIVES.every, freed: [0] })).toHaveLength(CAPTIVES.first);
-    expect(heldNow({ day: 200, freed: [] })).toHaveLength(captives.length - runaways.length);
-  });
-  it("zostaje w zapisie", () => {
-    const store = memoryStore(), state = buy(visit(50, bag(["gold", 50]), { freed: [1] }), 0).state;
-    saveGame(store, state);
-    expect(loadGame(store)).toMatchObject({ freed: [1], tribe: state.tribe });
-    const { freed: _, ...old } = state;
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 46, state: old }));
-    expect(loadGame(store)?.freed).toEqual([]);
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 47, state: { ...state, freed: [9] } }));
-    expect(loadGame(store)).toBeNull();
-  });
-});

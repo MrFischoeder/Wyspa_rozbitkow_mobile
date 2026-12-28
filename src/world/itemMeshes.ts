@@ -1,18 +1,17 @@
-import { createBoltedPlate, createCrateDoor, createCrateFrame, createCratePlate, createHangingWire, createTornPlate } from "../models/crates";
+import { createBoltedPlate, createCrateDoor, createCrateFrame, createCratePlate, createTornPlate } from "../models/crates";
 import { createFallenLeaf, createMooncaps, createTreeFungus } from "../models/plants";
 import { createArmourStand, createCompassCase, createSewingBox, createMapCase, createFirstAidBox, createVestCase } from "../models/armour";
 import { createSack } from "../models/packs";
 import { createCamp, createHeartSafe, createLetter, createOldBook, createReport, createSeismograph, createStationLog, createStoryCase, createTablet } from "../models/story";
-import { createCableDrum, createKeyStand, createNest } from "../models/machines";
+import { createKeyStand, createNest } from "../models/machines";
 import { BufferAttribute, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, Vector3, type BufferGeometry } from "three";
 import { createBoulder, createChest, createClayPit, createCoconut, createDriftwood, createWashedPlank, createStickPile, createFishSchool, createRock, createFarRock, createFarSpire, createClam, createShell, createSpire, createStone, createWreck } from "../models/objects";
 import { createBamboo, createAgave, createAloe, createForageBush, createMint, createMushrooms, createPlantain, createGourdVine, createGuaco, createCornPlant, createPotatoPlant, createBananaPlant, createMangoTree, createPineapple, createBerryBush, createBush, createFallenPalm, createReeds, createResinStump, createRubberTree, createFarRubberTree, createFarPalm, createFarTree, createMidTree, createFlowers, createGrass, createJungleTree, createFiberPlant, createLeafPlant, createMahogany, createPalm, createStump, createVine } from "../models/plants";
-import { createAltar, createBarrel, createBones, createBrokenFloor, createCannon, createCaveMouth, createBatteryBox, createCrate, createDartTrap, createLocker, createMotor, createMine, createPipes, createSpider, createStalagmite, createStalactite, createCaveRock, createStatue, createStrongbox, createTar, createUrn } from "../models/sites";
-import { createConsole, createWiring, createWreckPanel, createWreckRadio, createWreckCompressor, createFuelCan, createFuelDrum, createOilSeep, createWashedCan, createWreckEngine, createScrapPile, createToolbox, createContainer, createFreighter, createPlane, createShip, createShipBox, createSuitcase } from "../models/hulks";
+import { createAltar, createBarrel, createBones, createBrokenFloor, createCannon, createCaveMouth, createCrate, createDartTrap, createLocker, createMine, createPipes, createSpider, createStalagmite, createStalactite, createCaveRock, createStatue, createStrongbox, createTar, createUrn } from "../models/sites";
+import { createScrapPile, createToolbox, createContainer, createFreighter, createPlane, createShip, createShipBox, createSuitcase } from "../models/hulks";
 import { createRuinModel } from "../models/ruins";
 import { createVillageFlames } from "../models/village";
 import { createSailRoll } from "../models/boats";
-import { createGirder } from "../models/stores";
 import { createAirRack, createBuoy, createCoral, createDivingGear, createFunnel, createGoldChest, createSeaLocker, createKelp, createMast, createTimber, createGrouper, createSeaBoulder, createOctopus, createReefRock, createSeaFan, createSeaGrass, createStarfish, createTubeSponge, createUrchin } from "../models/sea";
 import { TRUNK, VINE_ARM } from "./boughs";
 import type { FieldItem, ItemKind } from "./fieldItems";
@@ -38,7 +37,7 @@ export const NEAR = 55;
 /** Bliżej niż tyle metrów rzecz może rzucać cień w kadr, nawet gdy sama jest poza nim. */
 export const SHADED = 40;
 /** Te są za małe albo za płaskie, żeby ich cień było widać. */
-export const shadowless: ReadonlySet<ItemKind> = new Set(["grass", "bulrush", "lilyPads", "fallenFrond", "flowers", "leafPlant", "berryBush", "redBerryBush", "wolfBerryBush", "mintPatch", "plantainPatch", "gourdVine", "boleteRing", "amanitaRing", "treeFungus", "mooncapRing", "stalactite", "caveRock", "vent", "resinStump", "treeSnake", "kelp", "coral", "seaFan", "tubeSponge", "seaGrass", "starfish", "urchin", "shell", "stone", "coconut", "snake", "fish", "urn", "crate", "batteryBox", "suitcase", "stickPile", "fiberPlant", "reedBed", "clayPit", "pineapplePlant", "wildPotato", "wildCorn", "toolbox", "scrapPile", "plating", "fuelCan", "washedCan", "oilSeep", "wiring", "console", "wreckRadio", "wreckPanel", "tornPlate", "hangingWire", "shipBox"]);
+export const shadowless: ReadonlySet<ItemKind> = new Set(["grass", "bulrush", "lilyPads", "fallenFrond", "flowers", "leafPlant", "berryBush", "redBerryBush", "wolfBerryBush", "mintPatch", "plantainPatch", "gourdVine", "boleteRing", "amanitaRing", "treeFungus", "mooncapRing", "stalactite", "caveRock", "vent", "resinStump", "treeSnake", "kelp", "coral", "seaFan", "tubeSponge", "seaGrass", "starfish", "urchin", "shell", "stone", "coconut", "snake", "fish", "urn", "crate", "suitcase", "stickPile", "fiberPlant", "reedBed", "clayPit", "pineapplePlant", "wildPotato", "wildCorn", "toolbox", "scrapPile", "plating", "tornPlate", "shipBox"]);
 
 /** Modele powstają dopiero, gdy na mapie jest dana rzecz. */
 export const itemModels: Record<ItemKind, () => Model[]> = {
@@ -111,17 +110,6 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   lilyPads: () => [0, 1].map((look) => ({ near: createLilyPads({ seed: 63 + look, bloom: look === 1 }), range: 85 })),
   tiki: () => [{ near: createTiki(), range: 220 }],
   moai: () => [{ near: createMoai(), range: 220 }],
-  oilSeep: () => [{ near: createOilSeep(), range: 110 }],
-  washedCan: () => [{ near: createWashedCan(), range: 80 }],
-  fuelDrum: () => [{ near: createFuelDrum(), range: 80 }],
-  fuelCan: () => [{ near: createFuelCan(), range: 80 }],
-  wreckEngine: () => [{ near: createWreckEngine(), range: 90 }],
-  mastPart: () => [{ near: createGirder(), range: 160 }],
-  wiring: () => [{ near: createWiring(), range: 70 }],
-  console: () => [{ near: createConsole(), range: 80 }],
-  wreckPanel: () => [{ near: createWreckPanel(), range: 90 }],
-  wreckCompressor: () => [{ near: createWreckCompressor(), range: 80 }],
-  wreckRadio: () => [{ near: createWreckRadio(), range: 70 }],
   vine: () => [{ near: createVine(VINE_ARM), range: 85 }],
   fish: () => [{ near: createFishSchool({ seed: 16 }), range: 110 }],
   snake: () => [{ near: createSnake(), range: 60 }],
@@ -156,10 +144,7 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   nest: () => [{ near: createNest(null), range: 45 }],
   ironKey: () => [{ near: createNest(palette.concrete), range: 45 }],
   captainKey: () => [{ near: createKeyStand(palette.gold), range: 45 }],
-  cableDrum: () => [{ near: createCableDrum(), range: 45 }],
-  batteryBox: () => [{ near: createBatteryBox(), range: 40 }],
   locker: () => [{ near: createLocker(), range: 60 }],
-  motor: () => [{ near: createMotor(), range: 60 }],
   plane: () => [{ near: createPlane(), range: 420 }],
   ship: () => [{ near: createShip(), range: 900 }],
   freighter: () => [{ near: createFreighter(), range: 1200 }],
@@ -170,7 +155,6 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   cratePlate: () => [{ near: createCratePlate(), range: 330 }],
   crateDoor: () => [{ near: createCrateDoor(), range: 330 }],
   tornPlate: () => [{ near: createTornPlate(), range: 90 }],
-  hangingWire: () => [{ near: createHangingWire(), range: 70 }],
   suitcase: () => [{ near: createSuitcase(), range: 60 }],
   shipBox: () => [{ near: createShipBox(), range: 70 }],
   spider: () => [{ near: createSpider(), range: 60 }],

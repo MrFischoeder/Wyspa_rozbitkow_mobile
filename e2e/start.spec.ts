@@ -1,4 +1,3 @@
-import { wares } from "../src/game/data/market";
 import { TRAPPING } from "../src/game/data/traps";
 import { VILLAGE_ZONE } from "../src/game/data/tribe";
 import { milestoneIds } from "../src/game/data/milestones";
@@ -6,7 +5,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { placeIslands, zoneCenter, zones } from "../src/game/data/zones";
 import { wrecks } from "../src/game/data/wrecks";
 import { insideKey, OLD_SITES, sites } from "../src/game/data/sites";
-import { recipes, type BuildingId, type RecipeId } from "../src/game/data/recipes";
+import { recipes, type RecipeId } from "../src/game/data/recipes";
 import { placeHouse } from "../src/game/house";
 import { piecesOf, templates } from "../src/game/plan";
 import { SAVE_KEY, SAVE_VERSION } from "../src/game/save";
@@ -29,11 +28,11 @@ import { spawnInside } from "../src/world/creatures";
 import { doorwaysOf, interiorBelow } from "../src/world/doors";
 import { createInterior, furnish } from "../src/world/interior";
 import { CRATER_ZONE } from "../src/game/eruption";
-import { gaugeOf, PEN } from "../src/world/ruins";
+import { gaugeOf } from "../src/world/ruins";
 import { placeMurals } from "../src/world/murals";
 
 import { couple } from "../src/game/coupling";
-import { finished, raftTemplates, setDeck, toggleTop, traitsOf } from "../src/game/raftPlan";
+import { raftTemplates, traitsOf } from "../src/game/raftPlan";
 import { wetSpot, shoreProblem } from "../src/world/shore";
 import { raftOf, sleep as sleepThrough } from "../tests/helpers";
 import { collectErrors } from "./helpers";
@@ -2338,118 +2337,12 @@ test("pomost: idąc na krawędź, schodzi się do wody", async ({ page }, info) 
   await page.screenshot({ path: `test-results/pomost-woda-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });
-test("beczka: przelewanie paliwa i picie wody", async ({ page }) => {
-  const near = (dx: number) => ({ zone: 0, x: slipway.x + dx, z: slipway.z + 1.4, turn: 0 });
-  await resume(page, { position: slipway, thirst: 30, inventory: [{ id: "fuel", quantity: 2 }], stores: [{ kind: "metalBarrel", items: [], ...near(0) }, { kind: "woodBarrel", items: [{ id: "water", quantity: 9 }], ...near(1.6) }] });
-  await page.getByRole("button", { name: /Plecak/ }).first().click();
-  await page.locator("[data-key=mode-move]").click();
-  await page.locator("[data-key=box-store0]").click();
-  await page.locator("[data-key=in-fuel-0]").click();
-  await expect(page.locator("[data-key=box-store0]")).toContainText("2/12");
-  await carries(page, "canister", 2);
-  await page.locator("[data-key=box-store1]").click();
-  await page.locator("[data-key=sip]").click();
-  await expect(page.locator("[data-key=box-store1]")).toContainText("8/20");
-});
 
-test("rafineria robi paliwo z ropy", async ({ page }, info) => {
-  const errors = collectErrors(page), panel = page.locator("#panel");
-  await resume(page, { position: slipway, inventory: [{ id: "crude", quantity: 3 }, { id: "charcoal", quantity: 1 }, { id: "canister", quantity: 2 }], buildings: [{ id: "refinery", zone: 0, x: slipway.x + 0.2, z: slipway.z + 2.3, turn: 3.4 }] });
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: `test-results/rafineria-${info.project.name}.png` });
-  await page.locator("#action").click();
-  await page.getByRole("button", { name: "Przerób: Kanister paliwa" }).click();
-  await carries(page, "fuel", undefined, 45_000);
-  if (!(await panel.isVisible())) await page.locator("#bag-open").click();
-  await page.locator("#tab-bag").click();
-  await expect(panel).toContainText("Kanister paliwa");
-  expect(errors).toEqual([]);
-});
 
-test("kadłub łodzi i silnik z paliwem", async ({ page }, info) => {
-  const errors = collectErrors(page), panel = page.locator("#panel"), { plan: small } = raftTemplates.small;
-  const plan = toggleTop(small.deck.reduce((made, cell) => setDeck(made, cell, true, "shell"), small), small.deck.at(-1)!, "engine");
-  const raft = { zone: 0, x: slipway.x, z: slipway.z, turn: 0, ...finished(plan), fuel: 0 };
-  const back = toLand(4);
-  await resume(page, { position: slipway, buildings: [desk(slipway, back.x, back.z)], inventory: [{ id: "fuel", quantity: 2 }, { id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }], boats: [raft] });
-  await design(page);
-  await page.getByRole("button", { name: "Przebuduj" }).click();
-  await expect(page.locator("#plan-board .shell")).toHaveCount(4);
-  await page.screenshot({ path: `test-results/kadlub-plan-${info.project.name}.png` });
-  await page.locator("#plan-close").click();
-  if (await panel.isVisible()) await page.locator("#panel-close").click();
-  await page.locator("#boat-open").click();
-  await expect(panel).toContainText("Bak jest pusty");
-  await setSail(page, undefined, page.getByRole("button", { name: "Wypłyń" }));
-  await expect(page.locator("#notice")).toContainText("⛽", { timeout: 45_000 });
-  await page.screenshot({ path: `test-results/kadlub-${info.project.name}.png` });
-  expect(errors).toEqual([]);
-});
 
 /** Punkt o tyle metrów od miejsca na tratwę w głąb lądu. */
 const toLand = (away: number) => { const angle = seaward(ocean, slipway) + Math.PI; return { x: Math.sin(angle) * away, z: Math.cos(angle) * away }; };
-test("segment masztu: przywiązanie do tratwy, rejs i odwiązanie", async ({ page }, info) => {
-  const errors = collectErrors(page), body = page.locator("body"), action = page.locator("#action"), panel = page.locator("#panel"), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  const near = toLand(4.5), me = toLand(6.5), turn = seaward(ocean, slipway);
-  const steel = { kind: "girder" as const, zone: 0, x: slipway.x + near.x, z: slipway.z + near.z, turn, items: [] };
-  await resume(page, { position: { x: slipway.x + me.x, z: slipway.z + me.z }, inventory: [{ id: "rope", quantity: 2 }], boats: [raftOf("small", { ...slipway, turn })], stores: [steel] });
-  await expect(action).toContainText("Przywiąż", { timeout: 45_000 });
-  await shot("segment");
-  await action.click();
-  await expect(page.locator("#log")).toContainText("Segment przywiązany", { timeout: 45_000 });
-  await page.waitForTimeout(600);
-  await shot("segment-przy-tratwie");
-  await page.locator("#boat-open").click();
-  await expect(panel).toContainText("Ciągnie segmenty masztu: 1");
-  await page.getByRole("button", { name: "Odwiąż" }).click();
-  await expect(page.locator("#log")).toContainText("Segment odwiązany", { timeout: 45_000 });
-  // Na morzu segment płynie za rufą.
-  await resume(page, { sailing: 0, position: launchPoint(ocean, slipway), boats: [raftOf("small", { tow: 1 })] });
-  await expect(body).toHaveAttribute("data-sailing", "0", { timeout: 45_000 });
-  await page.waitForTimeout(1200);
-  await shot("holowanie");
-  expect(errors).toEqual([]);
-});
-test("radiostacja, maszt i prąd wzywają ratunek", async ({ page }, info) => {
-  const errors = collectErrors(page), panel = page.locator("#panel"), near = (id: BuildingId, x: number, z: number) => ({ id, zone: 0, x: slipway.x + x, z: slipway.z + z, turn: 0 });
-  const { x, z } = toLand(6);
-  await resume(page, { position: slipway, minute: 700, buildings: [near("radio", x * 0.42, z * 0.42), near("tower", x + 4, z), { ...near("solar", x - 3, z), power: 90 }] });
-  await expect(page.locator("#action")).toContainText("Możesz wezwać pomoc");
-  await page.locator("#action").click();
-  await expect(panel.locator(".need.ok")).toHaveCount(4);
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
-  expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await page.screenshot({ path: `test-results/ratunek-panel-${info.project.name}.png` });
-  await page.getByRole("button", { name: "Wezwij pomoc" }).click();
-  await page.getByRole("button", { name: "To zakończy grę" }).click();
-  await expect(page.locator("body")).toHaveClass(/cinematic/, { timeout: 60_000 });
-  await page.waitForTimeout(5500);
-  await page.screenshot({ path: `test-results/ratunek-${info.project.name}.png` });
-  await expect(page.locator("#end-title")).toHaveText("Ratunek! Wracasz do domu", { timeout: 60_000 });
-  await expect(page.locator("#end-text")).toContainText("Helikopter");
-  await page.screenshot({ path: `test-results/ratunek-koniec-${info.project.name}.png` });
-  expect(errors).toEqual([]);
-});
 
-test("panel, lampa w nocy i radio z wieży", async ({ page }, info) => {
-  const errors = collectErrors(page), panel = page.locator("#panel"), near = (id: BuildingId, x: number, z: number) => ({ id, zone: 0, x: slipway.x + x, z: slipway.z + z, turn: 0 });
-  const { x, z } = toLand(6);
-  await resume(page, { position: slipway, minute: 1290, inventory: [{ id: "map", quantity: 1 }], buildings: [near("radio", x * 0.42, z * 0.42), near("tower", x + 4, z), near("lamp", x * -0.2 + 3, z * 0.3), { ...near("solar", x - 3, z), power: 70 }] });
-  await page.locator("#action").click();
-  await page.getByRole("button", { name: "Posłuchaj pogody" }).click();
-  await expect(page.locator("#log")).toContainText("Jutro:", { timeout: 45_000 });
-  await expect(page.locator("#action")).toContainText("Jutro");
-  await page.screenshot({ path: `test-results/radio-${info.project.name}.png` });
-  await page.locator("#sleep").click();
-  await expect(page.locator("#bed-text")).toContainText("Lampa odstrasza zwierzęta");
-  await page.locator("#bed-close").click();
-  await page.locator("#map-open").click();
-  await page.locator("[data-key=sea-map]").click();
-  await expect(panel.locator(".marks text")).not.toHaveCount(0);
-  await panel.locator(".chart").scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `test-results/mapa-${info.project.name}.png` });
-  expect(errors).toEqual([]);
-});
 
 test("dzik goni gracza, a szkielet pada od ciosów", async ({ page }, info) => {
   const errors = collectErrors(page);
@@ -2798,47 +2691,13 @@ test("osada: przywitanie, dar i zakaz budowania", async ({ page }, info) => {
   expect(errors).toEqual([]);
 });
 
-test("osada: handel i wykup jeńca", async ({ page }, info) => {
-  const errors = collectErrors(page), action = page.locator("#action"), village = field.stations.find(({ kind }) => kind === "village")!, panel = page.locator("#panel");
-  await resume(page, { zone: VILLAGE_ZONE, position: village.toWorld(PEN.x - 0.9, PEN.z + PEN.half + 0.7), minute: 600, tribe: { met: true, trust: 60, angry: false }, inventory: [{ id: "gold", quantity: 40 }] });
-  await expect(action).toContainText("Tomasz");
-  await action.click();
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: `test-results/jeniec-${info.project.name}.png` });
-  await page.locator("[data-key=ransom]").click();
-  await page.locator("[data-key=ransom]").click();
-  await carries(page, "gold", 10);
-  await expect(panel).toContainText("wolny człowiek", { ignoreCase: true });
-  await page.locator(`[data-key=buy-${wares.findIndex(({ id }) => id === "rope")}]`).click();
-  await carries(page, "rope", 2);
-  expect(errors).toEqual([]);
-});
 
-test("baza: pracownik dostaje zajęcie i chodzi po obozie", async ({ page }, info) => {
-  const errors = collectErrors(page), at = { x: zoneCenter(3).x + 66, z: zoneCenter(3).z - 30 }, spot = (dx: number, dz: number) => ({ zone: 3, x: at.x + dx, z: at.z + dz, turn: 0 }), panel = page.locator("#panel");
-  await resume(page, {
-    zone: 3, position: at, minute: 9 * 60, freed: [0], crew: [{ who: 0, job: null, from: 1, sulk: 0, made: [] }],
-    stores: [{ kind: "granary", items: [{ id: "smokedFish", quantity: 6 }], ...spot(0, -3) }, { kind: "woodshed", items: [], ...spot(4, -4) }, { kind: "cot", items: [], ...spot(-6, 1.6) }], buildings: [{ id: "shelter", ...spot(-6, 4) }],
-  });
-  await page.locator("#bag-open").click();
-  await page.locator("[data-key=crew]").click();
-  await expect(panel).toContainText("Tomasz");
-  await expect(panel).toContainText("Odpoczywa");
-  await page.locator("[data-key=bed-0]").click();
-  await expect(page.locator("[data-key=bed-0]")).toContainText("Inne łóżko");
-  await page.locator("[data-key=job-0-wood]").click();
-  await expect(page.locator("[data-key=job-0-wood]")).toHaveAttribute("aria-pressed", "true");
-  await page.screenshot({ path: `test-results/baza-${info.project.name}.png` });
-  await page.locator("#panel-close").click();
-  await expect(page.locator("body")).toHaveAttribute("data-beasts", /worker/);
-  expect(errors).toEqual([]);
-});
 
 test("najazd: kanibale lądują, a palisadę dostawia się przyciskiem", async ({ page }, info) => {
   const errors = collectErrors(page), at = { x: zoneCenter(3).x + 66, z: zoneCenter(3).z - 30 }, spot = (dx: number, dz: number) => ({ zone: 3, x: at.x + dx, z: at.z + dz, turn: 0 }), body = page.locator("body"), action = page.locator("#action");
   await resume(page, {
     zone: 3, position: at, day: 20, minute: 10 * 60, inventory: [{ id: "axe", quantity: 1 }, { id: "wood", quantity: 4 }, { id: "twine", quantity: 2 }],
-    stores: [{ kind: "granary", items: [{ id: "smokedFish", quantity: 6 }], ...spot(8, -8) }], buildings: [{ id: "palisade", ...spot(0, -1.4) }],
+    stores: [{ kind: "chest", items: [{ id: "smokedFish", quantity: 6 }], ...spot(8, -8) }], buildings: [{ id: "palisade", ...spot(0, -1.4) }],
     raid: { day: 20, zone: 3, phase: "coming", left: 24, size: 3, loot: [] },
   });
   await expect(page.locator("#raid")).toContainText("Kanibale za");
@@ -2851,19 +2710,6 @@ test("najazd: kanibale lądują, a palisadę dostawia się przyciskiem", async (
   expect(errors).toEqual([]);
 });
 
-test("najazd: ścigany uciekinier dobiega do bazy i zostaje w niej", async ({ page }, info) => {
-  const errors = collectErrors(page), at = { x: zoneCenter(3).x + 66, z: zoneCenter(3).z - 30 }, spot = (dx: number, dz: number) => ({ zone: 3, x: at.x + dx, z: at.z + dz, turn: 0 });
-  await resume(page, {
-    zone: 3, position: at, day: 20, minute: 10 * 60, health: 100, stores: [{ kind: "granary", items: [{ id: "smokedFish", quantity: 12 }], ...spot(0, -5) }, { kind: "cot", items: [], ...spot(-6, 1.6) }], buildings: [{ id: "shelter", ...spot(-6, 4) }],
-    raid: { day: 20, zone: 3, phase: "ashore", left: 12, size: 2, loot: [], runaway: 5 },
-  });
-  await expect(page.locator("#raid")).toContainText("🆘");
-  await expect(page.locator("body")).toHaveAttribute("data-beasts", /villagerWoman/);
-  await page.screenshot({ path: `test-results/uciekinier-${info.project.name}.png` });
-  // Łodzie odpływają po chwili, zanim ktokolwiek zdąży go złapać.
-  await expect.poll(() => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).crew.map(({ who }) => who), SAVE_KEY), { timeout: 40_000 }).toEqual([5]);
-  expect(errors).toEqual([]);
-});
 
 test("kompas z plecaka sam pokazuje się na ekranie i obraca z kamerą", async ({ page }, info) => {
   const errors = collectErrors(page), compass = page.locator("#compass");
@@ -3222,7 +3068,7 @@ test("wyrzucanie: ze stosu wybiera się, ile sztuk zostawić na ziemi", async ({
 });
 
 test("pełny plecak: zrobiona siekiera leży przed graczem i da się ją podnieść", async ({ page }, info) => {
-  const errors = collectErrors(page), junk = Array.from({ length: 24 }, (_, i) => ({ id: i ? ("engine" as const) : ("knife" as const), quantity: i ? 20 : 1 }));
+  const errors = collectErrors(page), junk = Array.from({ length: 24 }, (_, i) => ({ id: i ? ("pliers" as const) : ("knife" as const), quantity: i ? 20 : 1 }));
   await resume(page, { inventory: [{ id: "stick", quantity: 9 }, { id: "stone", quantity: 9 }, { id: "twine", quantity: 9 }, ...junk] });
   await book(page);
   await page.getByRole("button", { name: "Zrób: Siekiera" }).click();
@@ -3581,22 +3427,6 @@ test("gwiazdy: nad morzem Orion i Gwiazda Polarna mają podpisy, a po opuszczeni
   expect(errors).toEqual([]);
 });
 
-test("sprężarka: puste butle napełnia się prądem z panelu, a plecak pokazuje, ile mają powietrza", async ({ page }, info) => {
-  const errors = collectErrors(page), action = page.locator("#action"), [x, z] = [slipway.x, slipway.z];
-  // Kamień z plaży obok byłby bliżej niż sprężarka.
-  const picked = lying.filter((one) => Math.hypot(one.x - x, one.z - z) < 6).map(({ id }) => idInZone(id));
-  await resume(page, { position: slipway, minute: 700, gathered: { 0: picked }, inventory: [{ id: "airTank", quantity: 1, wear: 100 }, { id: "airTank", quantity: 1, wear: 40 }], buildings: [{ id: "compressor", zone: 0, x: x + 1.2, z, turn: 0.4 }, { id: "solar", zone: 0, x: x - 4, z, turn: 0, power: 80 }] });
-  await expect(action).toContainText("Napełnij", { timeout: 45_000 });
-  await expect(action).toContainText("Butle: 2");
-  await page.screenshot({ path: `test-results/sprezarka-${info.project.name}.png` });
-  await action.click();
-  await expect(page.locator("#log")).toContainText("Napełnione butle: 2", { timeout: 45_000 });
-  await page.locator("#bag-open").click();
-  await page.locator(`#panel [data-key="pick-airTank"]`).click();
-  await expect(page.locator(".picked")).toContainText("Powietrze: 120 s, 120 s");
-  await page.screenshot({ path: `test-results/butle-${info.project.name}.png` });
-  expect(errors).toEqual([]);
-});
 
 test("dźwięki: kroki słychać, a głośność zmienia się w menu i zostaje", async ({ page }) => {
   const errors = collectErrors(page), body = page.locator("body");

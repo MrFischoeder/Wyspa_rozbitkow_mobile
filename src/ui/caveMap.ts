@@ -47,7 +47,7 @@ export function createCaveMap() {
         text(interior.door, "🚪", 58),
         ...met.flatMap((gate) => (gate.lock === null ? [] : [text(gate, unlocked(gate.lock) ? "🔓" : "🔒", 40)])),
         ...(basement ? [[basement.lift, "Winda"] as const, [basement.hatch, "Drabina"] as const].filter(([shaft]) => has(shaft.upper) || has(shaft.lower) || [1, -1].some((i) => known.has((i + 500) * 1000 + shaft.cell.j + 500))).map(([shaft, name]) => text(shaft.middle, name, 32)) : []),
-        ...(basement && has(basement.generator) ? [text(basement.generator, "⚡", 44)] : []),
+        ...(basement && has(basement.generator) ? [text(basement.generator, "⚙️", 44)] : []),
         ...(near ? [] : under.flatMap((at, n) => (at ? [text(at, n === 0 || interior.levels.length === 1 ? "Dolny poziom" : `Poziom ${n + 1}`, 34)] : []))),
       );
       arrow.style.display = here ? "" : "none";

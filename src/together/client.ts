@@ -61,11 +61,10 @@ import { createFieldView } from "../world/fieldView";
 import { createOcean, DIVE_RANGE, DOCK, nearestShore, seaward, type Voyage } from "../world/ocean";
 import { mooring, offEdge, ontoPier, PIER, pierSpot, piersOf, pierUnder } from "../world/pier";
 import { shoreProblem } from "../world/shore";
-import { builtTraits, canoePlan, finished, hasEngine, isCanoe, movedPlace, seaworthy } from "../game/raftPlan";
+import { builtTraits, canoePlan, finished, isCanoe, movedPlace, seaworthy } from "../game/raftPlan";
 import { boatNearby } from "../game/sailing";
 import { craft } from "../game/actions";
 import { planCraft } from "../game/crafting";
-import { SEA } from "../game/data/balance";
 import { raftSheets } from "../ui/raftSheet";
 import { raftLack, raftOffer } from "../ui/rafts";
 import { BOARDING, cruise, follow, fromHull, seatOf, type ShipRow } from "./ships";
@@ -111,7 +110,7 @@ import { createCellars, machineAt, rideNow, startRide, type Cellar, type Ride } 
 import { insideKey } from "../game/data/sites";
 import { isRunning, isUnbolted } from "../game/bunker";
 import { isUnlocked } from "../game/locks";
-import { hasLight, lampOn } from "../game/effects";
+import { hasLight } from "../game/effects";
 import { DENS } from "./key";
 import { atSurface, DIVE_LOOK, SHOAL, swimWay, wreckMiddle, type Point3 } from "../world/underwater";
 import { dive } from "../game/diving";;
@@ -613,7 +612,7 @@ function play(first: ToPhone & { t: "room" }): void {
     hud.update(state);
     view.setTime(state.minute, state.day);
     view.setWeather(state.weather, roofed = isRoofed());
-    view.setHand(state.hand, state.offhand, !asleep && (cellar !== null || isNight(state) || state.dive !== null || state.offhand === "torch") && hasLight(state), state.light, lampOn(state));
+    view.setHand(state.hand, state.offhand, !asleep && (cellar !== null || isNight(state) || state.dive !== null || state.offhand === "torch") && hasLight(state), state.light);
     document.body.classList.toggle("in-tunnel", state.tunnel !== null);
     view.setSlung(slungOf(state)?.id ?? null);
     view.setClothes(wornIds(state));
@@ -1021,7 +1020,7 @@ function play(first: ToPhone & { t: "room" }): void {
     const ship = myShip(), raft = ship && state.boats[ship.row.i];
     if (!raft) return null;
     if (!atHelm()) { const pilot = mates.find(({ id }) => id === ship.row.crew[0]); return pilot ? `🛶 Steruje ${looks[pilot.look].name}. Gdy łódź stanie, przejmiesz ster joystickiem.` : null; }
-    return `${hasEngine(raft) ? `⛽ ${Math.ceil(((raft.fuel ?? 0) / SEA.tank) * 100)}% · ` : ""}Kadłub ${Math.ceil(raft.hull)}/${builtTraits(raft).hull}${state.weather === "storm" ? ` · ⛈️ ${isCanoe(raft) ? "trzymaj się, łatwo wypaść!" : "burza niszczy tratwę!"}` : ""}`;
+    return `Kadłub ${Math.ceil(raft.hull)}/${builtTraits(raft).hull}${state.weather === "storm" ? ` · ⛈️ ${isCanoe(raft) ? "trzymaj się, łatwo wypaść!" : "burza niszczy tratwę!"}` : ""}`;
   };
   /** Z wody na pomost. */
   const climbPier = () => { const piers = piersOf(state.buildings); return !pierUnder(piers, player) && PIER.deck - walker.footing(player) >= 0.5 ? ontoPier(piers, player, 2.4) : null; };

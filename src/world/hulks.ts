@@ -36,9 +36,9 @@ export const hulkShapes: Record<HulkKind, HulkShape> = {
     hull: [...along(-6.5, 2.2, 5, 1.35), { x: -1.2, z: 2.6, radius: 0.8 }, { x: -1.2, z: 4.2, radius: 0.8 }, { x: 7.4, z: 1.2, radius: 1.1 }, { x: 9.3, z: 1.9, radius: 0.9 }],
     spots: [at(5.2, -2.4), at(3.4, -3.2), at(1.6, -3.4), at(-0.2, -3.4), at(-2, -3.4), at(-3.8, -3.4)],
     salvage: {
-      toolbox: [at(-3.4, 2.8)], fuelCan: [at(-3.4, 4.6)], console: [at(-5.2, 2.8), at(-6.9, 2.8)], wreckRadio: [at(-8.7, 2.2)],
+      toolbox: [at(-3.4, 2.8)],
     },
-    parts: { tornPlate: onSide([-5.4, -4, -2.6, -1.2, 0.2], 1.1, -1, planeSide), plating: [...onSide([1.7], 1.1, -1, planeSide), ...onSide([0.7, 2.2], 1.1, 1, planeSide)], hangingWire: [{ x: 3.55, y: 0.35, z: 0.2, turn: Math.PI / 2 }] },
+    parts: { tornPlate: onSide([-5.4, -4, -2.6, -1.2, 0.2], 1.1, -1, planeSide), plating: [...onSide([1.7], 1.1, -1, planeSide), ...onSide([0.7, 2.2], 1.1, 1, planeSide)] },
     trail: [12.5, 16, 19.5, 23].map((x) => ({ x, z: 2, radius: 2.4 })),
     room: 14,
   },
@@ -47,10 +47,9 @@ export const hulkShapes: Record<HulkKind, HulkShape> = {
     hull: along(-10, 7.8, 8, 2.5).map((o, i) => (i === 0 ? { ...o, radius: 1.6 } : o)),
     spots: [at(-2.4, 4.6), at(-0.4, 4.6), at(1.6, 4.4), at(3.2, 4.4), at(-1.4, 6.4)],
     salvage: {
-      toolbox: [at(0.8, 6.4)], console: [at(5, 4.5)], wreckPanel: [at(9.8, 6)], wreckEngine: [at(11, 2)],
-      fuelCan: [at(6.9, 4.4), at(8.1, 4.4), at(7.5, 5.7)],
+      toolbox: [at(0.8, 6.4)],
     },
-    parts: { tornPlate: onSide([-8.2, -5, 0.4, 3.6, 6.8, -3.5], 1.35, 1, shipSide), plating: onSide([-6.6, 2, 5.2], 1.35, 1, shipSide), hangingWire: [{ x: -3.22, y: 1.05, z: 1.7, turn: Math.PI / 2 }, { x: 3.22, y: 1.05, z: 1, turn: -Math.PI / 2 }] },
+    parts: { tornPlate: onSide([-8.2, -5, 0.4, 3.6, 6.8, -3.5], 1.35, 1, shipSide), plating: onSide([-6.6, 2, 5.2], 1.35, 1, shipSide) },
     room: 16,
   },
   // Kadłub pękł na pół, więc ładunek leży przy przełomie.
@@ -58,17 +57,16 @@ export const hulkShapes: Record<HulkKind, HulkShape> = {
     hull: [{ x: -16, z: 0, radius: 1.8 }, ...along(-13.5, -4.6, 5, 3.3), { x: 0, z: -0.4, radius: 1.7 }, ...along(5, 12.5, 4, 3.3)],
     spots: [at(-1.6, 4.4), at(0.6, 3.8), at(-0.6, 6.2), at(2.4, 5.2), at(1.4, 7)],
     salvage: {
-      toolbox: [at(4.6, 5.4)], console: [at(6.6, 5.4)], wreckPanel: [at(8.8, 5.6)], wreckEngine: [at(16.8, 1.6)],
-      fuelCan: [at(10.8, 5.2), at(12, 5.2), at(11.4, 6.5)],
+      toolbox: [at(4.6, 5.4)],
     },
-    parts: { tornPlate: [...onSide([-12.4, -9.2, -6, -2.9], 1.45, 1, bowSide), ...onSide([4.4, 7.6], 1.45, 1, sternSide)], plating: [...onSide([-10.8, -7.6], 1.45, 1, bowSide), ...onSide([6], 1.45, 1, sternSide)], hangingWire: [{ x: -4.82, y: 1.05, z: -1.2, turn: Math.PI / 2 }, { x: 6.82, y: 1.05, z: 1.2, turn: -Math.PI / 2 }] },
+    parts: { tornPlate: [...onSide([-12.4, -9.2, -6, -2.9], 1.45, 1, bowSide), ...onSide([4.4, 7.6], 1.45, 1, sternSide)], plating: [...onSide([-10.8, -7.6], 1.45, 1, bowSide), ...onSide([6], 1.45, 1, sternSide)] },
     room: 21,
   },
   // Dawne kontenery już nie leżą na wyspach, ale ich miejsca trzymają numery reszty rzeczy.
   container: {
     hull: along(-1.95, 1.95, 3, 1.35),
     spots: [at(4.7, 0.4), at(5.6, -1.8)],
-    salvage: { toolbox: [at(4.6, 2.7)], scrapPile: [at(-1.8, 2.8), at(0, 2.9), at(1.8, 2.8)], plating: [at(-1.8, -2.9), at(0, -2.9)], fuelCan: [at(1.7, -2.8)], wiring: [at(3.4, -3.4)], wreckPanel: [at(-4.5, 0)] },
+    salvage: { toolbox: [at(4.6, 2.7)], scrapPile: [at(-1.8, 2.8), at(0, 2.9), at(1.8, 2.8)], plating: [at(-1.8, -2.9), at(0, -2.9)] },
     room: 9,
   },
 };

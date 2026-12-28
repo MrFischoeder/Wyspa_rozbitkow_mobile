@@ -10,7 +10,7 @@ import { takeTurn, type TurnResult } from "./turn";
 // Dopóki rzecz nie stanie na nowo, w stanie gry jest na dawnym miejscu, więc zapis nigdy jej nie gubi.
 
 /** Tego nie da się złożyć: dziury w ziemi, murowane piece, wieże i pomost. */
-const rooted: ReadonlySet<BuildingId> = new Set(["pier", "waterHole", "dugWell", "well", "pit", "bed", "kiln", "oven", "kitchen", "forge", "refinery", "tower", "watchtower"]);
+const rooted: ReadonlySet<BuildingId> = new Set(["pier", "waterHole", "dugWell", "well", "pit", "bed", "kiln", "oven", "kitchen", "forge", "watchtower"]);
 export const canFold = (id: BuildingId) => !rooted.has(id);
 /** Składa się młotkiem. Bez niego nie ma nawet przycisku. */
 export const canFoldNow = (state: GameState, id: BuildingId) => canFold(id) && holdsHammer(state);
@@ -28,8 +28,8 @@ export function foldUp(state: GameState, index: number): TurnResult {
   const thing = one(state, index);
   return takeTurn(state, { work: thing ? foldWork(thing.id) : 0, effort: "light" }, (turn) => refusal(state, index) ?? (canFoldNow(state, thing!.id) ? null : "missingTools" as const) ?? void turn.events.push({ type: "buildingFolded", buildingId: thing!.id }));
 }
-/** Tego nie rozbiera łom: dziury w ziemi zostają, a maszt trzymają trzy stalowe segmenty. */
-const whole: ReadonlySet<BuildingId> = new Set(["waterHole", "dugWell", "pit", "tower"]);
+/** Tego nie rozbiera łom: dziury w ziemi zostają. */
+const whole: ReadonlySet<BuildingId> = new Set(["waterHole", "dugWell", "pit"]);
 export const canBreak = (state: GameState, id: BuildingId) => !whole.has(id) && holdsCrowbar(state);
 /** Kto ma i młotek, i łom, ten składa. Rozbiera dopiero z łomem w ręce, żeby nic nie zniszczyć przypadkiem. */
 export const breaksNow = (state: GameState, id: BuildingId) => canBreak(state, id) && (state.hand === "crowbar" || !canFoldNow(state, id));

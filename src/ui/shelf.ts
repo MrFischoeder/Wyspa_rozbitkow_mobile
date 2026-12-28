@@ -25,8 +25,6 @@ export interface ShelfActions {
   packOn(index: number): void;
   /** Uchyla wieko skrzyni, do której gracz zagląda. */
   peek(index: number): void;
-  /** Podział pracy przy spichlerzu. Na wspólnej wyspie jeszcze go nie ma. */
-  crew?(): void;
   /** Pojemnik, do którego gracz zaglądał, zniknął: ktoś go zabrał. */
   gone?(): void;
 }
@@ -96,7 +94,6 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
     if (box.holds?.water && !vessel && !box.items.some(({ id }) => !waters.includes(id))) body.push(make("p", "note", "Przynieś naczynie na wodę: pełne wlejesz do beczki, a puste z niej napełnisz."));
     else if (vessel) body.push(make("p", "lead", `✋ ${pileName({ id: vessel, inside: heldWater(s, vessel) })}`));
     const end = make("div", "ends", ...(box.holds ? [...pours, gulp] : [everything]));
-    if (!raft && actions.crew && ["granary", "woodshed"].includes(s.stores[ref.index]!.kind)) end.append(button("crew", "👥 Ludzie", actions.crew));
     if (!raft && box.items.length === 0 && !isPack(s.stores[ref.index]!.kind) && (holdsCrowbar(s) || s.stores[ref.index]!.kind === "bundle")) end.append(careful("store-raze", "Rozbierz", "Na pewno?", () => actions.dismantleStore(ref.index)));
     if (!raft && isPack(s.stores[ref.index]!.kind)) end.append(button("pack-on", wornPack(s) ? "🎒 Zamień z tym na plecach" : "🎒 Załóż na plecy", () => actions.packOn(ref.index)));
     body.push(end);
@@ -126,7 +123,7 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
       if (!box) return { nodes: body, busy: false };
       const mode = (key: string, label: string, on: boolean) => { const made = button(key, label, () => { shifting = on; redraw(); }); made.setAttribute("aria-pressed", String(on === moving)); return made; };
       if (boxes.some(({ slots }) => slots > 0)) body.push(make("div", "boxes", mode("mode-use", "Używaj", false), mode("mode-move", "Przekładaj", true),
-        ...(!moving && actions.crew && boxes.some(({ ref }) => ref.kind === "store" && ["granary", "woodshed"].includes(s.stores[ref.index]!.kind)) ? [button("crew", "👥 Ludzie", actions.crew)] : [])));
+        ));
       if (boxes.length > 1 && !moving && box.slots === 0) body.push(boxChips(boxes, box));
       if (!moving) return { nodes: body, busy: false };
       // U góry plecak albo inny pojemnik, na dole wybrany pojemnik. Dotknięta rzecz przechodzi na drugą stronę.

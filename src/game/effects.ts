@@ -27,14 +27,14 @@ import type { Bin, GameState, InventorySlot, Place } from "./state";
 // Zdarzenia i drobne zmiany stanu, z których składają się akcje.
 
 export type Rejection =
-  | "tribalLand" | "tribeAngry" | "giftToday" | "fedToday" | "noTrust" | "notFriend" | "tooPoor" | "soldOut" | "emptyPurse" | "needsGranary" | "needsRoof" | "needsBed" | "needsStock" | "oneGranary"
+  | "tribalLand" | "tribeAngry" | "giftToday" | "fedToday" | "noTrust" | "tooPoor" | "soldOut" | "emptyPurse"
   | "gameOver" | "notWorn" | "tooHungry" | "tooThirsty" | "tooTired" | "noFreshWater" | "missingItem" | "notFood"
-  | "missingMaterials" | "furnaceCold" | "stillBurning" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsRefinery" | "needsPot" | "needsVessel" | "needsCanister" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "noPower" | "weakPower" | "needsMast" | "needsGirders" | "raftTooWide" | "needsSeaWater" | "needsRope" | "towFull" | "stillTowing" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
+  | "missingMaterials" | "furnaceCold" | "stillBurning" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsPot" | "needsVessel" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "raftTooWide" | "needsSeaWater" | "needsRope" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
   | "foodWouldSpoil" | "notOnBeach" | "farFromBoat" | "alreadyGathered" | "boatHasEnough"
   | "needsFire" | "needsKindling" | "tooWetForFire"
   | "canoeAlone" | "needsCup" | "sapSlow" | "missingTools" | "needsAxe" | "needsKnife" | "needsShovel" | "needsPickaxe" | "needsHammer" | "raftUnfinished" | "notOceanGoing" | "needsProvisions" | "boatDamaged" | "atSea" | "notAtSea"
   | "underwater" | "tooDeep" | "roughSea"
-  | "notHere" | "badPlan" | "farFromHouse" | "insideSite" | "tooDark" | "noFuel" | "noTanks" | "tanksFull" | "compressorDry" | "liftDead" | "hatchBolted" | "needsKey" | "needsCode" | "swimming" | "cantHold" | "unknownRecipe"
+  | "notHere" | "badPlan" | "farFromHouse" | "insideSite" | "tooDark" | "liftDead" | "hatchBolted" | "needsKey" | "needsCode" | "swimming" | "cantHold" | "unknownRecipe"
   | "farFromStore" | "storeFull" | "storeNotEmpty" | "backpackInUse" | "tooMuchLying" | "handsFull" | "wrongHand" | "cantSling" | "packInTheWay" | "tanksOnBack" | "tooMuchForTank" | "binFull";
 
 export type DamageCause = HazardKind | CreatureId | "dark" | "sea" | "drowning" | "worn" | "eruption" | "animal" | "storm" | "hunger" | "thirst";
@@ -45,18 +45,12 @@ export type GameEvent =
   | { type: "tribeTrust"; why: "greeting" | "gift"; gained: number }
   | { type: "bought"; itemId: ItemId; quantity: number }
   | { type: "sold"; itemId: ItemId; coins: number }
-  | { type: "captiveFreed" | "crewJoined"; who: number }
-  | { type: "crewLeft"; who: number; asked?: true }
-  | { type: "raidSighted"; size: number; minutes: number; runaway?: number }
-  | { type: "raidLanded"; size: number; runaway?: number }
-  | { type: "runawaySaved"; who: number; stays: boolean }
-  | { type: "runawayLost"; who: number }
+  | { type: "raidSighted"; size: number; minutes: number }
+  | { type: "raidLanded"; size: number }
   | { type: "raidLoot"; itemId: ItemId; quantity: number }
   | { type: "raidOver"; won: boolean; stolen: InventorySlot[] }
   | { type: "raidReport"; stolen: InventorySlot[] }
   | { type: "fenceBroken" | "fenceMended"; id: "palisade" | "gate" }
-  | { type: "bedGiven"; who: number }
-  | { type: "crewSulks"; who: number; why: "food" | "roof" | "bed"; left: number }
   | { type: "tribeFriend" | "tribeFed" | "tribeAngered" | "tribePeace" }
   /** Gracz przeszedł na inny heks. Nic to nie kosztuje. */
   | { type: "moved"; from: number; to: number; firstVisit: boolean }
@@ -69,7 +63,6 @@ export type GameEvent =
   | { type: "torchLit"; left: number; source?: FireSource }
   | { type: "fireLit"; source: FireSource }
   | { type: "torchCold" }
-  | { type: "batteryLoaded"; left: number }
   /** Woda zgasiła pochodnię. */
   | { type: "torchSoaked" }
   /** Drewno się wypaliło albo dogasa. `near`: gracz jest obok. */
@@ -82,10 +75,9 @@ export type GameEvent =
   | { type: "shot"; itemId: ItemId; wear?: number; make?: Make; burns?: number }
   | { type: "shotLost" | "shotBroke"; itemId: ItemId }
   | { type: "hazardSlain"; kind: HazardKind }
-  | { type: "lightLow"; minutes: number; flashlight?: true }
+  | { type: "lightLow"; minutes: number }
   | { type: "lightOut" }
   /** Latarka bez baterii. */
-  | { type: "flashlightDead" }
   | { type: "itemFound"; itemId: ItemId; quantity: number; regrowDays?: number; /** Nowa wyrośnie gdzie indziej. */ roams?: true }
   | { type: "nothingFound" }
   | { type: "ambushed"; kind: CreatureId }
@@ -110,9 +102,6 @@ export type GameEvent =
   | { type: "crateGone"; /** Ile rzeczy i pojemników leżało w strefie kontenera. */ lost: number }
   | { type: "drank"; thirst: number }
   /** Kanister wlany do baku. */
-  | { type: "refueled"; left: number }
-  | { type: "fuelOut" }
-  | { type: "radioHeard"; weather: WeatherId; first: boolean }
   | { type: "planted"; kind: CropId; compost: boolean }
   | { type: "bedsWatered"; count: number }
   | { type: "trapSprung"; trap: TrapId; prey: PreyId }
@@ -154,7 +143,7 @@ export type GameEvent =
   | { type: "boatRepaired"; hull: number }
   | { type: "boatHit"; amount: number; hull: number }
   | { type: "boatSunk" }
-  | { type: "treeTapped" | "girderFreed" | "unhitched" }
+  | { type: "treeTapped" | "girderFreed" }
   /** Znaleziona skrzynia zostaje na miejscu jako pojemnik. `left` mówi, czy coś jeszcze w niej jest. */
   | { type: "boxOpened"; kind: StoreKind }
   | { type: "hitched"; tow: number }
@@ -163,7 +152,6 @@ export type GameEvent =
   | { type: "dived"; wreck: number }
   | { type: "surfaced" }
   | { type: "tankOpened"; seconds: number; left: number }
-  | { type: "tanksFilled"; count: number; seconds: number; by: "power" | "fuel" }
   | { type: "airLow"; seconds: number }
   | { type: "ailing" | "cured"; kind: Ailment }
   | { type: "damaged"; cause: DamageCause; amount: number }
@@ -221,7 +209,7 @@ export const isHearth = (id: BuildingId): boolean => id === "campfire" || (bette
 /** Ognisko, trójnóg albo kuchnia, w których naprawdę się pali. */
 export const burns = ({ id, cold }: { id: BuildingId; cold?: true }): boolean => isHearth(id) && !cold;
 /** Piece: ogień jest w środku, więc zwierząt nie odstrasza i nie piecze się nad nim, ale bez niego nic się nie wypali. */
-export const isFurnace = (id: BuildingId): boolean => id === "kiln" || id === "oven" || id === "forge" || id === "refinery";
+export const isFurnace = (id: BuildingId): boolean => id === "kiln" || id === "oven" || id === "forge";
 /** Wszystko, co pali drewno. */
 export const takesWood = (id: BuildingId): boolean => isHearth(id) || isFurnace(id);
 /** Ognisko albo piec, w którym teraz się pali. */
@@ -321,12 +309,8 @@ export const armor = (id: ItemId) => { const { hold } = items[id]; return typeof
 export const countIn = (list: readonly InventorySlot[], id: ItemId) => list.reduce((sum, slot) => (slot.id === id ? sum + slot.quantity : sum), 0);
 /** Ile sztuk gracz ma przy sobie. */
 export const countItem = (state: GameState, id: ItemId) => countIn(state.inventory, id);
-/** Czy latarka ma jeszcze prąd albo zapasową baterię. */
-export const canPower = (state: GameState) => state.charge > 0 || countItem(state, "battery") > 0;
-/** Latarka na głowie ma prąd. Świeci sama, gdy jest ciemno. */
-export const lampOn = (state: GameState) => state.worn?.head?.id === "headlamp" && state.charge > 0;
 /** Czy gracz ma w ręce albo na głowie coś, co świeci. */
-export const hasLight = (state: GameState) => lampOn(state) || (state.offhand === "flashlight" && state.charge > 0) || (state.offhand === "torch" && state.light > 0);
+export const hasLight = (state: GameState) => state.offhand === "torch" && state.light > 0;
 /** Czy gracz ma tę rzecz i może ją trzymać. Zapalonej pochodni nie ma już w ekwipunku. */
 /** Czy tę rzecz w ogóle da się trzymać w jednej dłoni. Pień niesie się w obu, plecak nosi na plecach, a woda jest w naczyniu. */
 export const holdable = (id: ItemId) => !items[id].heavy && (items[id].carry === undefined || items[id].handy === true) && !waters.includes(id);
@@ -553,13 +537,11 @@ export const spills = (before: GameState, after: GameState) => countItem(after, 
 export function containersNearby(state: GameState): Container[] {
   const { position } = state, away = (place: Place) => (position ? Math.hypot(place.x - position.x, place.z - position.z) : 0);
   const found = [
-    ...state.stores.flatMap((store, index) => (store.kind !== "girder" && isNear(state, store) ? [{ away: away(store), ref: { kind: "store" as const, index }, name: stores[store.kind].name, icon: stores[store.kind].icon, slots: stores[store.kind].slots, ...(stores[store.kind].holds && { holds: stores[store.kind].holds }), items: store.items }] : [])),
+    ...state.stores.flatMap((store, index) => (isNear(state, store) ? [{ away: away(store), ref: { kind: "store" as const, index }, name: stores[store.kind].name, icon: stores[store.kind].icon, slots: stores[store.kind].slots, ...(stores[store.kind].holds && { holds: stores[store.kind].holds }), items: store.items }] : [])),
     ...state.boats.flatMap((boat, index) => (cargoSlots(boat) > 0 && (state.sailing !== null ? index === state.sailing : !state.dive && isNear(state, boat)) ? [{ away: away(boat), ref: { kind: "raft" as const, index }, name: "Skrzynia na tratwie", icon: "🛶", slots: cargoSlots(boat), items: boat.cargo }] : [])),
   ];
   return found.sort((a, b) => a.away - b.away).map(({ away: _, ...one }) => one);
 }
-/** Segmenty masztu leżące obok gracza, jako numery w `stores`. */
-export const girdersNearby = (state: GameState): number[] => state.stores.flatMap((one, index) => (one.kind === "girder" && isNear(state, one) ? [index] : []));
 /** Ciężkie rzeczy leżące na ziemi w zasięgu rąk, od najbliższej, jako numery w `dropped`. */
 export function heavyNearby({ position, dropped, site }: GameState, id: ItemId): number[] {
   if (!items[id].heavy || !position) return [];

@@ -6,9 +6,9 @@ Gra o przetrwaniu na bezludnej wyspie, w przeglądarce, w 3D low-poly. Wszystkie
 
 **Zagraj:** https://mrfischoeder.github.io/Wyspa_rozbitkow_mobile/
 
-**Poradnik** (receptury, zasoby, mapa, fabuła, droga do masztu radiowego): https://mrfischoeder.github.io/Wyspa_rozbitkow_mobile/poradnik/
+**Poradnik** (receptury, zasoby, mapa, fabuła, droga do domu): https://mrfischoeder.github.io/Wyspa_rozbitkow_mobile/poradnik/
 
-Gra jest w budowie. Plan etapów: [PROMPT_WYSPA_ROZBITKOW.md](PROMPT_WYSPA_ROZBITKOW.md).
+Gra jest w budowie. Plan etapów: [PLAN_MOBILNY.md](PLAN_MOBILNY.md).
 
 Sterowanie na telefonie: lewy kciuk chodzi, prawy obraca kamerę. Na komputerze: WASD, mysz i klawisz E.
 

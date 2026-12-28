@@ -101,32 +101,12 @@ export const JUMP = { speed: 5, gravity: 11, stamina: 4 };
  * ścięcie drzewa (45) 10 sekund, a najdłuższa robota 15.
  */
 export const JOB = { perSecond: 4.5, longest: 15 };
-export const WORK = { listen: 20, call: 45, drink: 5, packFood: 2, repair: 15, embark: 5, land: 5, dive: 5, climbAboard: 5, stakeOut: 10, demolish: 30, takeApart: 10, garden: 8, fillTanks: 30 };
+export const WORK = { drink: 5, packFood: 2, repair: 15, embark: 5, land: 5, dive: 5, climbAboard: 5, stakeOut: 10, demolish: 30, takeApart: 10, garden: 8 };
 
-/** Prąd w procentach akumulatora. */
-export const POWER = {
-  holds: 100,
-  /** Tyle ładuje panel przez godzinę dnia. */
-  perHour: { sunny: 10, cloudy: 5, rain: 2.5, storm: 1 },
-  /** Zużycie: lampa na godzinę nocy, jedno podlewanie, jeden nasłuch, wezwanie pomocy i pełna latarka. */
-  lamp: 4,
-  pump: 12,
-  /** Napełnienie jednej pustej butli. */
-  compressor: 15,
-  radio: 15,
-  call: 60,
-  flashlight: 25,
-  /** Tyle minut światła latarki przybywa na minutę przy panelu. */
-  charging: 10,
-  /** Długość przewodów w metrach. */
-  reach: 25,
-};
 /** Światło w jaskiniach i ruinach. */
 export const LIGHT = {
   /** Tyle minut pali się jedna pochodnia, czyli trochę ponad dwie minuty marszu. W dzień na zewnątrz jest zgaszona. */
   torch: 150,
-  /** Bateria w latarce starcza na cztery pochodnie. */
-  battery: 600,
   /** Od tylu minut gra ostrzega, że światło się kończy. */
   low: 30,
 };
@@ -179,9 +159,6 @@ export const SEA = {
   stormNight: 20,
   /** Obrażenia rozbitka, któremu zatonęła łódź. */
   wreckDamage: 25,
-  /** Bak i jeden kanister, w minutach zegara z włączonym silnikiem. Kanister to około trzech minut rejsu. */
-  tank: 480,
-  can: 240,
   /** Tyle kadłuba naprawia jedna kłoda. */
   repairPerWood: 15,
 };
@@ -216,17 +193,13 @@ export const DIVE = {
 };
 
 /** Pchanie: ciężar pojemnika, jednego zajętego miejsca, tratwy i jednej jej części. Stamina jest za metr. */
-export const HAUL = { store: 2.4, girder: 3.6, slot: 0.12, raft: 1, piece: 0.12, slows: 0.35, stamina: 1.1, most: 9 };
+export const HAUL = { store: 2.4, slot: 0.12, raft: 1, piece: 0.12, slows: 0.35, stamina: 1.1, most: 9 };
 /** Ustawianie budowli cieniem: ile metrów przed graczem stoi jej brzeg i jak daleko serwer wspólnej wyspy pozwala ją postawić. */
 export const PLACING = { gap: 1.4, reach: 3.5 };
 /** Pojemnik niesiony w rękach: najszybszy i najwolniejszy chód, część siły w porównaniu z pchaniem co ile metrów męczy i jak daleko od gracza stanie. */
 export const ARMS = { quick: 0.78, slow: 0.42, stamina: 0.35, every: 3, gap: 1 };
-/** Holowanie: `reach` od tratwy do segmentu, `bigDeck` to pola pokładu, od których tratwa ciągnie dwa segmenty, a `speed` i `turning` to strata na każdym. */
-export const TOW = { reach: 9, bigDeck: 8, speed: 0.78, turning: 0.8, work: 30 };
 /** Szansa, że sztuka świeżego jedzenia zepsuje się w piwniczce przez noc, w procentach. */
 export const CELLAR = 25;
-/** To samo w spichlerzu: chłodniej niż w skrzyni, ale to nie piwniczka. */
-export const GRANARY = 50;
 /** Łączenie tratw: tyle metrów może je dzielić, tyle lin to kosztuje, i od ilu pól po pokładzie da się chodzić na morzu. */
 export const COUPLE = { reach: 6, rope: 2, work: 60, walk: 9 };
 

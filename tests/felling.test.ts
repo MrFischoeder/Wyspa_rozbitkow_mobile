@@ -5,7 +5,7 @@ import { HANDS } from "../src/game/data/balance";
 import { gatherNodes, treeKinds, type NodeKind } from "../src/game/data/nodes";
 import { recipes, type RecipeId } from "../src/game/data/recipes";
 import { bagRoom, countOwned, roomInBox } from "../src/game/effects";
-import { loadGame, SAVE_KEY, saveGame } from "../src/game/save";
+import { loadGame, saveGame } from "../src/game/save";
 import { knockNut, laidNear, pickUp, putDown } from "../src/game/shooting";
 import type { Dropped, GameState } from "../src/game/state";
 import { FINDS, nutFall, NUTS, nutState, nutTurn } from "../src/game/tides";
@@ -79,13 +79,10 @@ describe("pień", () => {
     for (const id of ["trunk", "wood", "plank", "stick"] as const) expect(uses(id).length, id).toBeGreaterThanOrEqual(4);
   });
   it("deski z pnia powstają też od razu przy innej recepturze", () => expect(planCraft(game({ inventory: [slot("saw"), slot("axe")], dropped: [trunk()] }), "trunkPlank").missing).toEqual({}));
-  it("przechodzi przez zapis, a w dawnym zapisie ręce są wolne", () => {
+  it("przechodzi przez zapis", () => {
     const data = new Map<string, string>(), store = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value), removeItem: (key: string) => void data.delete(key) };
     saveGame(store, game({ carrying: "trunk", dropped: [trunk()] }));
     expect(loadGame(store)).toMatchObject({ carrying: "trunk", dropped: [trunk()] });
-    const old = JSON.parse(data.get(SAVE_KEY)!); old.version = 51; delete old.state.carrying;
-    data.set(SAVE_KEY, JSON.stringify(old));
-    expect(loadGame(store)?.carrying).toBeNull();
   });
 });
 

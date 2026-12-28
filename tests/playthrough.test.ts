@@ -160,7 +160,7 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
 
   const goals: RecipeId[] = (["knife", "axe", "hammer", "backpack"] as const).filter((id) => !has(id) && (id !== "backpack" || bagUsed(state) >= SLOTS.pockets - 2));
   const wantsCloth = afloat && missing("sailcloth") > 0;
-  if (!goals.includes("axe") && (missing("tar") > 0 || missing("sailcloth") > 0) && has("torch") < 3 && (has("flashlight") === 0 || (state.charge < 200 && has("battery") === 0))) goals.push("torch");
+  if (!goals.includes("axe") && (missing("tar") > 0 || missing("sailcloth") > 0) && has("torch") < 3) goals.push("torch");
   if (wantsCamp && !afloat && !state.buildings.some((b) => b.id === "shelter")) goals.push("shelter");
   if (wantsCamp && !afloat && !state.buildings.some((b) => b.id === "campfire")) goals.push("campfire");
   // Ułożone ognisko trzeba jeszcze rozpalić: na podpałkę bot struga patyk.
@@ -227,7 +227,7 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
     const { zone } = sites[door.site]!;
     if (zone !== state.zone) return travel(zone);
     // Pochodnię trzeba od czegoś zapalić, więc przed zejściem bot zbiera patyki.
-    const pile = has("flashlight") === 0 && !fireSource({ ...state, weather: "sunny", light: 0 }) ? find("stickPile") ?? find("driftwood") : undefined;
+    const pile = !fireSource({ ...state, weather: "sunny", light: 0 }) ? find("stickPile") ?? find("driftwood") : undefined;
     if (pile) return take(pile);
     const arrived = goTo(doorstep({ ...door, radius: ENTRANCE })), entered = enterSite(arrived.state, door.site), result = canKindle(entered.state) ? lightTorch(entered.state) : entered;
     return rejection(entered) ? arrived : at(result, mazes[door.site]!.maze.start);
@@ -340,7 +340,6 @@ describe("ile jedzenia daje wyspa", () => {
     expect(has("sailRoll")).toEqual([3]);
     expect(has("altar")).toEqual([2]);
     expect(has("locker")).toEqual([4]);
-    expect(has("motor")).toEqual([4]);
     // Na tratwę wystarcza to, co jest na pierwszej wyspie.
     for (const kind of ["tree", "leafPlant", "stone", "stickPile", "fiberPlant", "vine", "tar"] as const) expect(has(kind)).toContain(0);
   });
@@ -407,7 +406,7 @@ it("przypadkowe klikanie nigdy nie psuje stanu", () => {
         () => drink(state),
         () => walk(state, random() * 40),
         () => wait(state, random() * 40),
-        () => hold(state, pick(["torch", "flashlight", "spear", "axe", null] as const)),
+        () => hold(state, pick(["torch", "spear", "axe", null] as const)),
         () => enterWater(state, random() < 0.3),
         () => paddle(state, random() * 20, random() < 0.5),
         () => consume(state, pick(Object.keys(items) as ItemId[])),

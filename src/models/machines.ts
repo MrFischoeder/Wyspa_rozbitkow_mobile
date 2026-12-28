@@ -6,13 +6,15 @@ import { merge, part } from "./mesh";
 
 const box = (w: number, h: number, d: number, color: number, at: [number, number, number], rotate: [number, number, number] = [0, 0, 0]) => part(new BoxGeometry(w, h, d), color, { at, rotate });
 
-/** Generator na ramie, zwrócony przodem w stronę +x. */
+/** Korba windy: kołowrót z liną na kozłach, zębate koło i drewniany uchwyt. Przodem w stronę +x. */
 export const createGenerator = (): BufferGeometry => merge([
-  ...[-0.42, 0.42].map((x) => box(0.12, 0.14, 1.9, c.iron, [x, 0.07, 0])),
-  box(0.8, 0.62, 0.85, c.armyDark, [0, 0.48, -0.42]), box(0.62, 0.16, 0.7, c.iron, [0, 0.86, -0.42]), ...[-0.65, -0.42, -0.19].map((z) => box(0.7, 0.08, 0.08, c.rust, [0, 0.96, z])),
-  part(new CylinderGeometry(0.36, 0.36, 0.75, 10), c.army, { at: [0, 0.52, 0.42], rotate: [Math.PI / 2, 0, 0] }), part(new CylinderGeometry(0.24, 0.24, 0.08, 10), c.concreteDark, { at: [0, 0.52, 0.83], rotate: [Math.PI / 2, 0, 0] }),
-  box(0.5, 0.26, 0.5, c.rust, [0, 1.05, 0.4]), part(new CylinderGeometry(0.07, 0.07, 0.08, 8), c.iron, { at: [0, 1.22, 0.4] }),
-  part(new CylinderGeometry(0.07, 0.07, 1.7, 7), c.iron, { at: [-0.3, 1.75, -0.6] }), box(0.06, 0.34, 0.3, c.concrete, [0.42, 0.62, -0.4]),
+  ...[-0.6, 0.6].flatMap((z) => [box(0.12, 1.15, 0.12, c.trunkDark, [-0.2, 0.55, z], [0, 0, -0.32]), box(0.12, 1.15, 0.12, c.trunkDark, [0.2, 0.55, z], [0, 0, 0.32]), box(1, 0.12, 0.16, c.plank, [0, 0.06, z])]),
+  box(0.14, 0.1, 1.3, c.plank, [0, 0.16, 0]),
+  part(new CylinderGeometry(0.07, 0.07, 1.75, 8), c.iron, { at: [0, 1.02, 0.12], rotate: [Math.PI / 2, 0, 0] }),
+  part(new CylinderGeometry(0.24, 0.24, 0.8, 10), c.hat, { at: [0, 1.02, -0.1], rotate: [Math.PI / 2, 0, 0] }),
+  ...[-0.54, 0.34].map((z) => part(new CylinderGeometry(0.36, 0.36, 0.05, 12), c.plankLight, { at: [0, 1.02, z], rotate: [Math.PI / 2, 0, 0] })),
+  part(new TorusGeometry(0.4, 0.05, 5, 14), c.rust, { at: [0, 1.02, 0.78] }), ...[0, 1, 2].map((i) => box(0.8, 0.06, 0.05, c.rust, [0, 1.02, 0.78], [0, 0, (i * Math.PI) / 3])),
+  box(0.07, 0.42, 0.06, c.iron, [0, 1.22, 0.98]), part(new CylinderGeometry(0.05, 0.05, 0.3, 7), c.plankLight, { at: [0, 1.4, 1.14], rotate: [Math.PI / 2, 0, 0] }),
 ]);
 
 /** Klatka windy. Podłoga jest na wysokości zero, a wejścia ma z obu stron, wzdłuż osi x. */

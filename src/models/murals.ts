@@ -157,7 +157,7 @@ const art: Record<string, (pen: Pen, dice: Dice) => void> = {
   // Bunkry: farba z szablonu i to, co dopisali ostatni żołnierze.
   lift(pen) { stencil(pen, "#e8e2cf", "WINDA", 400, 74); },
   ladder(pen) { stencil(pen, "#e8e2cf", "DRABINA", 400, 70); },
-  generator(pen) { stencil(pen, "#e6b93a", "GENERATOR", 400, 66); },
+  generator(pen) { stencil(pen, "#e6b93a", "KORBA", 400, 74); },
   sector(pen) { stencil(pen, "#2a3330", "SEKTOR B-14"); },
   entry(pen) { stencil(pen, "#a32a1e", "WSTĘP WZBRONIONY"); },
   store(pen) { stencil(pen, "#2a3330", "MAGAZYN NR 3"); },

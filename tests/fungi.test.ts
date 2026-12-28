@@ -4,7 +4,6 @@ import { insideKey, sites } from "../src/game/data/sites";
 import { creatures } from "../src/game/data/creatures";
 import { zones } from "../src/game/data/zones";
 import { CAVE_BACK, NEVER, wound } from "../src/game/fight";
-import { loadGame, SAVE_KEY } from "../src/game/save";
 import type { GameState } from "../src/game/state";
 import { takeTurn } from "../src/game/turn";
 import { spawnInside } from "../src/world/creatures";
@@ -12,7 +11,7 @@ import { fungiOn, hostOf, idInZone, isDamp } from "../src/world/fieldItems";
 import { findsOn } from "../src/world/finds";
 import { createInterior, furnish } from "../src/world/interior";
 import { FINDS } from "../src/game/tides";
-import { eventsOf, game, memoryStore } from "./helpers";
+import { eventsOf, game } from "./helpers";
 import { countItem } from "../src/game/effects";
 import { worldOf } from "./world";
 
@@ -85,12 +84,6 @@ describe("jaskinie", () => {
     const { state } = gather(inside(cave), { id: 400, kind: "mooncapRing" });
     expect(countItem(state, "mooncap")).toBeGreaterThan(0);
     expect(dawn(state, 6).gathered[insideKey(cave)] ?? []).not.toContain(400);
-  });
-  it("stary zapis: pokonane potwory z jaskiń wrócą, a z fortów nie", () => {
-    const store = memoryStore(), slain = [{ id: 1, hurt: 99, day: NEVER }];
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 73, state: game({ day: 20, hunted: { [insideKey(cave)]: slain, [insideKey(fort)]: slain } }) }));
-    const { hunted } = loadGame(store)!;
-    expect([hunted[insideKey(cave)]![0]!.day, hunted[insideKey(fort)]![0]!.day]).toEqual([20 + CAVE_BACK[0], NEVER]);
   });
   it("skały urozmaicają korytarze, ale nie zagradzają drogi do niczego", () => {
     const STEP = 0.25, BODY = 0.35;

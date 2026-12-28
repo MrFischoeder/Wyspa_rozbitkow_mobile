@@ -14,7 +14,7 @@ import { crops, WELL } from "./game/data/crops";
 import { emptyBed, plantable } from "./game/garden";
 import { daysLeft, isRipe } from "./game/growth";
 import { consume, craft, drink, drop, enterSite, enterZone, enterWater, gather, hold, jump, leaveSite, scoopBog, paddle, stepOn, wait, walk, sling } from "./game/actions";
-import { ARMS, BERTH, HANDS, POWER, CAMP_RANGE, CLOCK, COOKING, COUPLE, DIVE, ERUPTION, JUMP, LIGHT, PLACING, RUN, SEA, SLEEP, TIRED_SPEED, WORK, TOW } from "./game/data/balance";
+import { ARMS, BERTH, HANDS, CAMP_RANGE, CLOCK, COOKING, COUPLE, DIVE, ERUPTION, JUMP, LIGHT, PLACING, RUN, SLEEP, TIRED_SPEED, WORK } from "./game/data/balance";
 import { treeKinds, gatherNodes, type NodeKind } from "./game/data/nodes";
 import { isPack, stores, type StoreKind } from "./game/data/stores";
 import { insideKey, siteAt, sites } from "./game/data/sites";
@@ -43,12 +43,12 @@ import { createBedside } from "./ui/bed";
 import { digOffer, choreWork, doChore, gardenOffer, rackOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
 import { loadGame, saveGame, startNewGame, type SaveStore } from "./game/save";
 import { boatNearby, buildRaft, changeRaft, dismantleRaft, embark, hitRock, land, nextRaftPieces, packFood, placeRaft, repairBoat, sail, sailHome } from "./game/sailing";
-import { boatName, canoePlan, isCanoe, cellUnderDeck, DECK, deckCenter, deckSpots, hasEngine, helmCell, builtPlan, builtTraits, finished, movedPlace, raftCost, raftParts, raftTemplates, seaworthy, type RaftTemplate } from "./game/raftPlan";
+import { boatName, canoePlan, isCanoe, cellUnderDeck, DECK, deckCenter, deckSpots, helmCell, builtPlan, builtTraits, finished, movedPlace, raftCost, raftParts, raftTemplates, seaworthy, type RaftTemplate } from "./game/raftPlan";
 import { joinPile, splitPile, moveBetween, dismantleStore, putAway, putMaterials, pourHeld, fillHeld, barrelWork, heldVessel, sip, takeOut } from "./game/storage";
 import { buildHouse, changePlan, demolishHouse, houseNearby, placeHouse, refit } from "./game/house";
 import { edgeEnds, templates, materialOf, fromPlan, toPlan, piecesOf, pieceType, STOREY, wallsOf } from "./game/plan";
 import { newGame, placeKey, type Building, type GameState, type HousePlan, type Place, type Position, type Raft, type RaftPlan, type Store } from "./game/state";
-import { containersNearby, countItem, countOwned, hasTool, wornPack, hasLight, lampOn, houseCover, burns, isHearth, isHot, takesWood, isNight, craftSeconds, jobSeconds, fullness, waterRoom, type Rejection, type TurnResult } from "./game/turn";
+import { containersNearby, countItem, countOwned, hasTool, wornPack, hasLight, houseCover, burns, isHearth, isHot, takesWood, isNight, craftSeconds, jobSeconds, fullness, waterRoom, type Rejection, type TurnResult } from "./game/turn";
 import { outlineIsland } from "./world/outline";
 import { carve } from "./ui/carving";
 import { createChart } from "./ui/chart";
@@ -56,7 +56,7 @@ import { createControls } from "./ui/controls";
 import { BLOODY, creatures, lifeOf, FIGHT, SNEAK, type CreatureId } from "./game/data/creatures";
 import type { HazardKind } from "./game/data/hazards";
 import { shooterFor, shooters, type Shooter, spears } from "./game/data/ranged";
-import { canPower, holdable, holdsCrowbar, slungOf } from "./game/effects";
+import { holdable, holdsCrowbar, slungOf } from "./game/effects";
 import { canHold } from "./game/turn";
 import { atBog, atSpring, heldWater, pileName } from "./ui/piles";
 import { ignores, inHand, sideOf, weaponOf } from "./game/hands";
@@ -67,10 +67,7 @@ import type { FishingTool } from "./game/fishing";
 import { castSpot } from "./world/angling";
 import { createAnglingBar } from "./ui/angling";
 import { dodge, hitCreature, hurtOf, lungeOf, swingOf, isSlain, sufferBite, vigor, type Beast } from "./game/fight";
-import { captives } from "./game/data/captives";
-import { assign, assignBed, invite as hire, sendAway } from "./game/hiring";
-import { isAtBase } from "./game/crew";
-import { createCrew } from "./world/crew";
+import { createRoute } from "./world/routes";
 import { canoes, createRaiders, landingFor, type Landing } from "./world/raiders";
 import { putOnPack, takeOffPack } from "./game/packs";
 import { stash } from "./game/bins";
@@ -84,11 +81,10 @@ import { lookOf } from "./world/campView";
 import type { TrapLook } from "./models/traps";
 import { mooring, offEdge, ontoPier, PIER, pierBlocks, pierEnds, pierSpot, piersOf, isPier, pierUnder } from "./world/pier";
 import { isFence, RAID } from "./game/data/raid";
-import { hiringProblem, present } from "./game/crew";
 import { knows } from "./game/milestones";
 import { baseHeart, fallen, isWarned, raiderId } from "./game/raid";
-import { batter, catchRunaway, endRaid, joinRaid, markFence, mendFence, pillage, wing } from "./game/defence";
-import { buy, heldNow, ransom, sell } from "./game/trade";
+import { batter, endRaid, joinRaid, markFence, mendFence, pillage, wing } from "./game/defence";
+import { buy, sell } from "./game/trade";
 import { amendsFor, apologize, feast, greet, isArmed, isFriend, lineOf, give } from "./game/tribe";
 import { isTribal, people, roles, TRIBE, VILLAGE_ZONE, welcome } from "./game/data/tribe";
 import { createFolk } from "./world/folk";
@@ -99,8 +95,6 @@ import { createSeaLife, visitorsOf } from "./world/seaLife";
 import { GULLS } from "./world/seabirds";
 import { waterTime, waveAt } from "./world/water";
 import type { AnimalId } from "./game/data/animals";
-import { fillPlan, fillTanks } from "./game/tanks";
-import { callRescue, listen, rescueState } from "./game/radio";
 import { weathers, type WeatherId } from "./game/data/weather";
 import { findsOn, keepsOff, hangingOn, type HangingNut } from "./world/finds";
 import { landingsOf, type Landing as Fallen } from "./world/felling";
@@ -150,7 +144,6 @@ import { atSurface, SHALLOW, wreckMiddle, DIVE_LOOK, swimWay, createDiver, type 
 import { createOcean, galeAt, DIVE_RANGE, DOCK, islandCenters, launchPoint, nearestShore, besideBoat, seaward, steer, type Voyage } from "./world/ocean";
 import { scatterAll } from "./world/scatter";
 import { beachRaft, boxFits, isAfloat, raftFits } from "./world/hauling";
-import { castUp, hitch, segmentNearby, towedTraits, unhitch } from "./game/towing";
 import { isStuck, lightStove, rawOf, roast, roastFire, roastLook, roastProblem, roastSeconds, stoveOn, toRoast, verdict, type Stove, type Stuck } from "./game/cooking";
 import { tendPot } from "./game/kettle";
 import { createSeabed, isSeabedId, seabedId, seabedThing } from "./world/seabed";
@@ -194,7 +187,6 @@ const WRECK_SPOTTED = 170;
 const BREATH_STEP = 0.4;
 const SAIL_SECONDS = 6;
 /** Tyle trwa przylot helikoptera. */
-const RESCUE_SECONDS = 7;
 /** Godzina ostrzeżenia przed nocą. */
 const EVENING = CLOCK.dusk - 60;
 
@@ -259,8 +251,8 @@ function start(): void {
   if (startSite) state = { ...state, zone: startSite.zone, site: sites.indexOf(startSite), light: params.has("ciemno") ? 0 : LIGHT.torch, offhand: params.has("ciemno") ? null : "torch", inventory: [...state.inventory, { id: "torch", quantity: params.has("ciemno") ? 0 : 3 }].filter(({ quantity }) => quantity > 0) as typeof state.inventory };
 
   // ?mam=spear daje rzecz do plecaka, a broń i światło do ręki.
-  // &prad: w bunkrze generator już pracuje.
-  if (startSite && params.has("prad")) state = startGenerator({ ...state, inventory: [...state.inventory, { id: "fuel", quantity: 1 }] }).state;
+  // &prad: w bunkrze winda jest już nakręcona.
+  if (startSite && params.has("prad")) state = startGenerator(state).state;
   // Kilka rzeczy po przecinku: ?mam=axe,woodShield. Do łuku i kuszy dochodzi zapas pocisków.
   for (const gift of testing ? (params.get("mam") ?? "").split(",") : []) {
     if (!Object.hasOwn(items, gift)) continue;
@@ -290,14 +282,14 @@ function start(): void {
   placeIslands(state.scattered ? rollLayout(state.seed, state.wide === true, state.split === true, state.deep === true) : null);
   const isles = createLand(state.seed), sea = createOcean(isles), seabed = createSeabed(state.seed, isles, sea.wrecks, sea.items);
   if (saved) state = clearRuins(state, isles, (zone) => scatterField(isles, zone));
-  // ?baza stawia dookoła gracza (albo `&oboz=-40` metrów dalej) obóz z pięciorgiem pracowników. Drzew nie omija, więc trzeba wybrać polanę.
+  // ?baza stawia dookoła gracza (albo `&oboz=-40` metrów dalej) duży obóz. Drzew nie omija, więc trzeba wybrać polanę.
   if (testing && params.has("baza")) {
     const center = zoneCenter(state.zone), at = (dx: number, dz: number, turn = 0) => ({ zone: state.zone, x: center.x + number("x", 0) + dx, z: center.z + number("z", 0) + number("oboz", 0) + dz, turn });
     const filled = (list: [ItemId, number][]) => list.map(([id, quantity]) => ({ id, quantity }));
-    const jobs = ["wood", "garden", "traps", "cook", "craft"] as const, bed = (dx: number, grown: number) => ({ id: "bed" as const, ...at(dx, -9), crop: { kind: "corn" as const, grown, watered: false } });
+    const bed = (dx: number, grown: number) => ({ id: "bed" as const, ...at(dx, -9), crop: { kind: "corn" as const, grown, watered: false } });
     state = {
-      ...state, freed: jobs.map((_, who) => who), crew: jobs.map((job, who) => ({ who, job, from: 1, sulk: 0, made: [], ...(job === "craft" && { order: "plank" as const }) })),
-      stores: [{ kind: "granary", items: filled([["smokedFish", 12], ["corn", 6], ["fish", 6]]), ...at(0, -5) }, { kind: "woodshed", items: filled([["wood", 10], ["stick", 12]]), ...at(5, -5) }, ...[-8, -4, 0, 4, 8].map((dx, owner) => ({ kind: "cot" as const, items: [], ...at(dx, 2.4), owner }))],
+      ...state,
+      stores: [{ kind: "strongChest", items: filled([["smokedFish", 12], ["corn", 6], ["fish", 6]]), ...at(0, -5) }, { kind: "woodshed", items: filled([["wood", 10], ["stick", 12]]), ...at(5, -5) }, ...[-8, -4, 0, 4, 8].map((dx) => ({ kind: "cot" as const, items: [], ...at(dx, 2.4) }))],
       buildings: [{ id: "campfire", ...at(-4, -4) }, { id: "workshop", ...at(8, -2) }, bed(-3, 3), bed(0, 1), bed(3, 4), { id: "snare", ...at(-9, -8), trap: { left: 3 } }, ...[-8, -4, 0, 4, 8].map((dx) => ({ id: "shelter" as const, ...at(dx, 5, Math.PI) }))],
     };
   }
@@ -305,7 +297,7 @@ function start(): void {
   if (testing && params.has("najazd") && baseHeart(state)) {
     const heart = baseHeart(state)!, late = number("najazd", 12), ring = Array.from({ length: 34 }, (_, i) => { const angle = (i / 34) * Math.PI * 2; return { id: i % 11 === 5 ? ("gate" as const) : ("palisade" as const), zone: state.zone, x: heart.x + Math.sin(angle) * 13, z: heart.z + 5 + Math.cos(angle) * 13, turn: angle }; });
     const extra = [{ id: "watchtower" as const, zone: state.zone, x: heart.x - 7, z: heart.z - 1, turn: 0 }, { id: "bell" as const, zone: state.zone, x: heart.x + 3, z: heart.z + 5, turn: 0 }];
-    state = { ...state, buildings: [...state.buildings, ...(params.has("mur") ? ring : []), ...extra], raid: { day: state.day, zone: heart.zone, phase: late > 0 ? "coming" : "ashore", left: late > 0 ? late * CLOCK.perSecond : RAID.stays, size: number("ilu", 5), loot: [], ...(params.has("uciekinier") && { runaway: 5 }) } };
+    state = { ...state, buildings: [...state.buildings, ...(params.has("mur") ? ring : []), ...extra], raid: { day: state.day, zone: heart.zone, phase: late > 0 ? "coming" : "ashore", left: late > 0 ? late * CLOCK.perSecond : RAID.stays, size: number("ilu", 5), loot: [] } };
   }
   // ?pomost=6 stawia na plaży heksu pomost z tylu odcinków, z tratwą przy końcu, a postać na jego końcu.
   if (testing && params.has("pomost")) {
@@ -525,17 +517,9 @@ function start(): void {
   /** Z kim gracz może teraz porozmawiać. */
   const neighbour = (reach = 2.6): Animal | null => (herd !== wildlife || state.sailing !== null || state.swimming || state.raid?.seen ? null
     : wildlife.near().filter((one) => isPerson(one.spawn) && one.peace && !one.hidden && !one.asleep && one.mood !== "dead" && distanceTo(one) < reach).sort((a, b) => distanceTo(a) - distanceTo(b))[0] ?? null);
-  /** Pracownicy w bazie. */
-  const crew = createCrew(mainland.walker, isDry);
   const said = new Map<number, number>();
   /** Rozmowa: najpierw przywitanie, potem każdy ma swoje słowa. Zakładka z osadą otwiera się razem z nimi. */
-  function talk({ person, captive, base }: Spawn): void {
-    if (base) return panel.open("crew");
-    if (captive !== undefined) {
-      const { name, plea, thanks } = captives[captive]!, held = heldNow(state).includes(captive);
-      panel.speak({ name, role: held ? "jeniec" : "wolny człowiek", line: held ? plea : thanks, captive });
-      return panel.open("tribe");
-    }
+  function talk({ person }: Spawn): void {
     if (person === undefined) return;
     const { name, role } = people[person]!;
     if (!state.tribe.met) {
@@ -549,8 +533,8 @@ function start(): void {
     panel.open("tribe");
   }
   /** Najazd kanibali: łodzie, napastnicy i oszczepy w locie. */
-  const raiders = createRaiders(mainland.walker, isDry, crew.route, state.seed), darts: (Flight & { by: "raider" | "tower" })[] = [];
-  let landing: { of: string; spot: Landing } | null = null, towerAt = 0, joinAt = 0;
+  const raiders = createRaiders(mainland.walker, isDry, createRoute(mainland.walker, isDry), state.seed), darts: (Flight)[] = [];
+  let landing: { of: string; spot: Landing } | null = null, joinAt = 0;
   const landingNow = (heart: Position): Landing => { const of = `${heart.x},${heart.z}`; if (landing?.of !== of) landing = { of, spot: landingFor(isles, heart) }; return landing.spot; };
   /** Manty i żółwie przy najbliższym kawałku dna. */
   let visitors: { spot: number; at: (time: number) => readonly Animal[] } | null = null;
@@ -684,7 +668,6 @@ function start(): void {
     glide = { from, to, time: 0, done };
   });
   /** Przylot helikoptera na końcu gry. */
-  let rescue: { at: Point & { y: number }; time: number } | null = null;
   /** Odpłynięcie do domu na końcu gry. */
   let farewell: { from: Point; to: Point; turn: number; raft: Raft; time: number } | null = null;
 
@@ -763,9 +746,9 @@ function start(): void {
     view.setClothes(wornIds(state));
     view.setTime(state.minute, state.day);
     view.setWeather(state.weather, houseCover(state) !== null);
-    view.setHand(state.hand, state.offhand, !dozing && (state.site !== null || isNight(state) || state.dive !== null || state.offhand === "torch") && hasLight(state), state.light, lampOn(state));
+    view.setHand(state.hand, state.offhand, !dozing && (state.site !== null || isNight(state) || state.dive !== null || state.offhand === "torch") && hasLight(state), state.light);
     const diving = state.dive !== null;
-    // Plecak otwiera się też w wodzie, żeby dało się zmienić butlę albo wyjąć latarkę.
+    // Plecak otwiera się też w wodzie, żeby dało się zmienić butlę albo ją założyć.
     element("bag-open").hidden = false;
     element("sleep").hidden = element("map-open").hidden = diving || state.swimming;
     element("minimap").hidden = state.sailing === null || diving;
@@ -791,9 +774,9 @@ function start(): void {
       if (!won) buryWorld(store, state);
       saveGame(store, heir ?? state);
       element("again").textContent = heir ? "Obudź się jako kolejny rozbitek" : state.mode === "real" && !won ? "Zacznij w nowym świecie" : "Zacznij od nowa";
-      element("end-title").textContent = won ? (result.events.some((e) => e.type === "gameWon" && e.by === "radio") ? "Ratunek! Wracasz do domu" : "Udało się! Wracasz do domu") : "Nie udało się przetrwać";
+      element("end-title").textContent = won ? "Udało się! Wracasz do domu" : "Nie udało się przetrwać";
       element("end-text").textContent = won
-        ? `${result.events.some((e) => e.type === "gameWon" && e.by === "radio") ? "Helikopter zabiera cię" : "Odpływasz"} z archipelagu w ${state.day}. dniu.\nOdkryte wyspy: ${islands.filter((_, island) => zones.some((zone, id) => zone.island === island && state.discovered[id])).length} z ${islands.length}.\nWykonane rzeczy: ${itemsCrafted}. Odkryte okolice: ${state.discovered.filter(Boolean).length} z ${zones.length}.${countItem(state, "gold") > 0 ? `\nWyłowiony skarb: 🪙 ${countItem(state, "gold")} monet.` : ""}${truth(state) ? `\n${truth(state)}` : ""}`
+        ? `Odpływasz z archipelagu w ${state.day}. dniu.\nOdkryte wyspy: ${islands.filter((_, island) => zones.some((zone, id) => zone.island === island && state.discovered[id])).length} z ${islands.length}.\nWykonane rzeczy: ${itemsCrafted}. Odkryte okolice: ${state.discovered.filter(Boolean).length} z ${zones.length}.${countItem(state, "gold") > 0 ? `\nWyłowiony skarb: 🪙 ${countItem(state, "gold")} monet.` : ""}${truth(state) ? `\n${truth(state)}` : ""}`
         : `Twoja przygoda skończyła się w ${state.day}. dniu.${loss ? `\nPrzyczyna: ${causes[loss.cause]}.` : ""}${heir ? `\nMorze wyrzuca na plażę kolejną osobę.${heir.stores.length > state.stores.length ? ` ${stores.bundle.icon} Twoje rzeczy czekają ${state.site !== null ? "przed wejściem do podziemi" : state.sailing !== null || state.swimming ? "na brzegu" : "tam, gdzie leżysz"}.` : ""}` : ""}`;
       element("end").hidden = false;
       element("again").focus();
@@ -960,14 +943,6 @@ function start(): void {
   }
   const offered = (one: Offer | null): { verb: string; detail: string; run: () => void } | null => one && { verb: one.verb, detail: one.detail, run: () => { const { chore, dig } = one; if (dig) void make(dig); else if (chore) tendTo(chore); else panel.open("bag"); } };
   const here = (): GameState => ({ ...state, position: player });
-  /** Sprężarka, przy której stoi gracz z pustymi butlami. */
-  const fillJob = (): { verb: string; detail: string; run: () => void } | null => {
-    const index = state.buildings.findIndex((one) => one.id === "compressor" && distanceTo(one) <= SIZE.compressor + OPENING);
-    if (index < 0) return null;
-    const { low, power, source } = fillPlan(state, state.buildings[index]!);
-    if (!low.length) return null;
-    return { verb: "Napełnij", detail: `Butle: ${low.length} · ${source ? `prąd ${power}%` : countOwned(state, "fuel") ? "kanister paliwa" : "brak prądu i paliwa"}`, run: () => void tend("Napełniasz butle", WORK.fillTanks, index, () => fillTanks(state, index)) };
-  };
 
   /** Tusza pod nogami, którą da się oprawić, jako numer w `dropped`. */
   const quarry = () => { const index = state.carrying ? -1 : laidNear(state, world.walker.footing(player)); return index >= 0 && isCarcass(state.dropped[index]!.itemId) && hasTool(state, "knife") ? index : -1; };
@@ -1216,11 +1191,6 @@ function start(): void {
     view.lookAt(player, { x: player.x + sin, z: player.z + cos });
     hud.say("💪 Pchaj tratwę w stronę wody.");
   }
-  /** Przywiązuje segment masztu do tratwy obok. */
-  async function tie(): Promise<void> {
-    const result = await toil("Wiążesz linę…", TOW.work, () => hitch(state), boatNearby(state)?.boat ?? player);
-    if (result && apply(result)) showCamp();
-  }
   /** Oddaje Serce Góry kraterowi, przy którym stoi gracz. */
   async function giveBack(crater: Point): Promise<void> {
     const result = await toil("Oddajesz Serce górze…", HEART_WORK, () => returnHeart(state), crater);
@@ -1234,14 +1204,6 @@ function start(): void {
     const problem = shoreProblem(isles, made.raft.plan, made.raft, mainland.walker.obstacles(made.raft).filter(({ raft }) => raft !== near.index && raft !== other));
     if (problem === "tree" || problem === "rock" || problem === "building" || problem === "edge") return hud.say(`Nie da się tu połączyć tratw. ${siteProblems[problem]}`);
     await build("Łączysz tratwy", COUPLE.work, () => joinRafts(state), near.boat);
-  }
-  async function untie(): Promise<void> {
-    if (busy) return;
-    const spot = mainland.walker.storeSpot(player, inFront(), stores.girder.size);
-    panel.close();
-    if (!spot) return hud.say("Za ciasno. Stań tak, żeby przed tobą było wolne miejsce.");
-    const result = await toil("Odwiązujesz linę…", TOW.work, () => unhitch(state, { x: spot.x, z: spot.z, turn: Math.atan2(spot.x - player.x, spot.z - player.z) }), spot);
-    if (result && apply(result)) showCamp();
   }
   async function putToSea(): Promise<void> {
     const near = boatNearby(state);
@@ -1376,29 +1338,6 @@ function start(): void {
     apply(result);
   }
 
-  /** Ratunek wezwany przez radio: rozmowa, a potem helikopter nad obozem. */
-  async function callForHelp(index: number): Promise<void> {
-    if (busy) return;
-    panel.close();
-    const result = await toil("Wzywasz pomoc przez radio…", WORK.call, () => callRescue(state, index), state.buildings[index]!);
-    if (!result) return;
-    if (problemOf(result)) return void apply(result);
-    busy = true;
-    // Nadlatuje z najbardziej otwartej strony, żeby drzewa go nie zasłoniły.
-    const sides = Array.from({ length: 16 }, (_, i) => ({ x: Math.sin((i * Math.PI) / 8), z: Math.cos((i * Math.PI) / 8) }));
-    const open = (way: Point) => [9, 15, 22].filter((far) => world.walker.clearLine(player, { x: player.x + way.x * far, z: player.z + way.z * far })).length;
-    const way = sides.reduce((best, one) => (open(one) > open(best) ? one : best));
-    rescue = { at: { x: player.x + way.x * 9, z: player.z + way.z * 9, y: world.walker.footing(player) }, time: 0 };
-    view.lookAt(player, rescue.at);
-    view.setTarget(null);
-    hud.setAction(null);
-    hud.setNotice("");
-    document.body.classList.add("cinematic");
-    hud.say("📻 Słyszymy cię! Helikopter już leci.");
-    await pause(motion.matches ? 30 : RESCUE_SECONDS * 1000);
-    apply(result);
-  }
-
   /** Gdzie zostają rzeczy po śmierci: tam, gdzie padł rozbitek, przed wejściem do podziemi albo na najbliższym brzegu. */
   const remains = (): Position & { zone: number } => {
     const door = state.site === null ? undefined : doorways.find(({ site }) => site === state.site), ashore = state.sailing !== null || state.dive || state.swimming;
@@ -1528,8 +1467,8 @@ function start(): void {
     const works = basement();
     if (!works) return null;
     const below = isBelow(), near = (shaft: Shaft) => distanceTo(below ? shaft.lower : shaft.upper) < 1.9;
-    if (!below && !isRunning(state) && distanceTo(works.generator) < 2.4) return { verb: "Uruchom", detail: `Generator · kanister ${countItem(state, "fuel")}/1`, run: () => void build("Uruchamiasz generator", BUNKER_WORK.generator, () => startGenerator(state), works.generator) };
-    if (near(works.lift)) return { verb: "Winda", detail: !isRunning(state) ? "Nie ma prądu" : below ? "Jedź na górę" : "Jedź w dół", run: () => { if (isRunning(state)) takeRide(works.lift, true); else hud.say(describe({ type: "actionRejected", reason: "liftDead" })!); } };
+    if (!below && !isRunning(state) && distanceTo(works.generator) < 2.4) return { verb: "Nakręć", detail: "Korba windy", run: () => void build("Kręcisz korbą", BUNKER_WORK.generator, () => startGenerator(state), works.generator) };
+    if (near(works.lift)) return { verb: "Winda", detail: !isRunning(state) ? "Trzeba nakręcić" : below ? "Jedź na górę" : "Jedź w dół", run: () => { if (isRunning(state)) takeRide(works.lift, true); else hud.say(describe({ type: "actionRejected", reason: "liftDead" })!); } };
     if (!near(works.hatch)) return null;
     if (isUnbolted(state)) return { verb: below ? "Wejdź" : "Zejdź", detail: "Drabina", run: () => takeRide(works.hatch, false) };
     return { verb: below ? "Odrygluj" : "Właz", detail: below ? "Właz nad drabiną" : "Zaryglowany od dołu", run: () => { if (below) void build("Odsuwasz rygiel", BUNKER_WORK.hatch, () => openHatch(state), works.hatch.middle); else hud.say(describe({ type: "actionRejected", reason: "hatchBolted" })!); } };
@@ -1684,14 +1623,6 @@ function start(): void {
     buy: (ware) => { if (!busy && neighbour(6)) apply(buy(state, ware)); },
     sellProblem: (id) => (neighbour(6) ? problemOf(sell(state, id)) : "notHere"),
     sell: (id) => { if (!busy && neighbour(6)) apply(sell(state, id)); },
-    ransomProblem: (who) => (neighbour(6) ? problemOf(ransom(state, who)) : "notHere"),
-    ransom: (who) => { if (busy || !neighbour(6) || !apply(ransom(state, who))) return; const { name, thanks } = captives[who]!; panel.speak({ name, role: "wolny człowiek", line: thanks, captive: who }); panel.open("tribe"); },
-    inviteProblem: (who) => (neighbour(6) ? problemOf(hire(state, who, captives[who]!.skill)) ?? hiringProblem(state) : "notHere"),
-    invite: (who) => { if (!busy && neighbour(6)) apply(hire(state, who, captives[who]!.skill)); },
-    assign: (who, job, order) => { if (!busy) apply(assign(state, who, job, order)); },
-    assignBed: (who) => { if (!busy) apply(assignBed(state, who)); },
-    sendAway: (who) => { if (!busy) apply(sendAway(state, who)); },
-    crewHere: () => state.site === null && state.sailing === null && isAtBase(state, player),
     feastProblem: () => (neighbour(6) ? problemOf(feast(state)) : "notHere"),
     feast: () => { if (!busy && neighbour(6)) apply(feast(state)); },
     refit: (kind) => {
@@ -1716,7 +1647,6 @@ function start(): void {
     planRaft: (index) => { if (busy) return; redrawn = index ?? -1; panel.close(); planner.open(raftSheet(state.boats[redrawn] ?? null)); },
     raftProblem: () => (state.sailing !== null ? "atSea" : state.site !== null ? "insideSite" : null),
     embark: () => { panel.close(); void putToSea(); },
-    untie: () => void untie(),
     joinProblem: () => { const near = boatNearby(state); return near && partnerOf(state, near.index) >= 0 ? problemOf(joinRafts(state)) : undefined; },
     joinRafts: () => void connect(),
     roast: () => { const raw = toRoast(state); if (raw) startRoast(raw); },
@@ -1730,10 +1660,6 @@ function start(): void {
     packFood: (id) => { if (!busy) apply(packFood(state, id)); },
     homeProblem: () => problemOf(sailHome(state)),
     sailHome: () => void leaveForHome(),
-    listen: (index) => { panel.close(); void tend("Słuchasz radia", WORK.listen, index, () => listen(state, index)); },
-    listenProblem: (index) => problemOf(listen(state, index)),
-    callRescue: (index) => void callForHelp(index),
-    callProblem: (index) => problemOf(callRescue(state, index)),
     eat: (id, apart) => { if (!busy) apply(consume(state, id, apart)); },
     split: (id, quantity, how) => { if (!busy) apply(splitPile(state, id, quantity, how)); },
     join: (id, apart) => { if (!busy) apply(joinPile(state, id, apart)); },
@@ -1814,7 +1740,7 @@ function start(): void {
     view.enter(world, new Set(state.gathered[placeKey(state)] ?? []), player, null);
     apply({ state, events: [] });
     // Pod ziemią światło wyjmuje się samo.
-    const lamp = next && canLight(state) ? (["flashlight", "torch"] as const).find((id) => canHold(state, id) && (id === "torch" || canPower(state))) : undefined;
+    const lamp = next && canLight(state) && canHold(state, "torch") ? "torch" as const : undefined;
     if (lamp && state.offhand !== lamp) apply(hold(state, lamp));
   }
 
@@ -2160,7 +2086,7 @@ function start(): void {
     const depths = (seaBeasts()?.prey(performance.now() / 1000) ?? []).filter((o) => distanceTo(o) < 40).map((o): Prey => ({ x: o.x, y: o.y, z: o.z, r: o.kind === "shark" ? 1.2 : 0.75, hazard: { id: o.id, kind: o.kind } }));
     const land = state.swimming ? [] : herd?.near() ?? [], sea = world.field.place === "land" ? seaLife.near() : [];
     const nuts = world.field.place === "land" && !state.swimming ? settled.get(state.zone)?.nuts ?? [] : [];
-    return [...depths, ...nuts.flatMap((nut): Prey[] => (distanceTo(nut) < 40 ? [{ x: nut.x, y: nut.y, z: nut.z, r: 0.5, nut }] : [])), ...[...land, ...sea].filter(({ spawn, mood, hidden }) => (lifeOf(spawn.kind) || creatures[spawn.kind].folk && !creatures[spawn.kind].child && !hidden && spawn.base === undefined && spawn.runner === undefined) && mood !== "dead").map((animal) => {
+    return [...depths, ...nuts.flatMap((nut): Prey[] => (distanceTo(nut) < 40 ? [{ x: nut.x, y: nut.y, z: nut.z, r: 0.5, nut }] : [])), ...[...land, ...sea].filter(({ spawn, mood, hidden }) => (lifeOf(spawn.kind) || creatures[spawn.kind].folk && !creatures[spawn.kind].child && !hidden) && mood !== "dead").map((animal) => {
       const [up, r] = bodyOf(animal.spawn.kind);
       return { x: animal.x, y: animal.y ?? world.walker.footing(animal) + animal.lift + up, z: animal.z, r, animal };
     })];
@@ -2361,15 +2287,12 @@ function start(): void {
       wildlife.add(spawns);
       countSlain();
     });
-    const joining = herd === wildlife ? crew.spawns(state) : [];
-    if (joining.length) wildlife.add(joining);
     const lit = isNight(state) && hasLight(state), havens = havensOf(state);
     const bites = herd.update(dt, {
       player, caution: lit && herd === wildlife ? 0.6 : 1,
-      folk: (one, step) => (one.spawn.raider !== undefined || one.spawn.runner !== undefined ? (raiders.guide(one, step, { state, player, prey: state.sailing === null && !state.swimming && state.site === null && state.status === "playing" }), true) : one.spawn.base ? (crew.guide(one, step, state, player), true) : folk.guide(one, step, {
+      folk: (one, step) => (one.spawn.raider !== undefined ? (raiders.guide(one, step, { state, player, prey: state.sailing === null && !state.swimming && state.site === null && state.status === "playing" }), true) : folk.guide(one, step, {
         minute: state.minute, day: state.day, angry: state.tribe.angry, alarm: ["warning", "erupting"].includes(volcanoPhase(state)), player, prey: state.sailing === null && !state.swimming,
         beasts: wildlife.near().filter(({ spawn, mood }) => !isPerson(spawn) && creatures[spawn.kind].threat && mood !== "dead" && mood !== "tired"), scare: (beast) => wildlife.frighten(beast),
-        captive: (who) => (state.crew.some((one) => one.who === who) ? "away" : state.freed.includes(who) ? "guest" : heldNow(state).includes(who) ? "held" : "away"),
       })),
       sneaking, moving: moving && !busy, running: sprinting && !busy, lit: hasLight(state) || !(isNight(state) || state.site !== null),
       prey: !lab?.peaceful && state.sailing === null && !state.swimming && !(busy && !job && !angling && !stove && !dozing),
@@ -2398,7 +2321,7 @@ function start(): void {
     const chip = element("raid"), warned = raid && heart && isWarned(state, heart);
     chip.hidden = !warned || state.status !== "playing";
     if (warned) {
-      const text = raid.phase === "coming" ? `🛶 Kanibale za ${Math.ceil(raid.left / CLOCK.perSecond)} s` : `⚔️ Kanibale: ${raid.size - fallen(state).length} z ${raid.size}${raid.runaway === undefined || raid.caught ? "" : " · 🆘"}`;
+      const text = raid.phase === "coming" ? `🛶 Kanibale za ${Math.ceil(raid.left / CLOCK.perSecond)} s` : `⚔️ Kanibale: ${raid.size - fallen(state).length} z ${raid.size}`;
       if (chip.textContent !== text) chip.textContent = text;
     }
     if (herd !== wildlife) return;
@@ -2407,16 +2330,15 @@ function start(): void {
     if (coming.length) { wildlife.dismiss(); wildlife.add(coming); countSlain(); joinAt = performance.now() / 1000; }
     for (const event of raiders.events()) {
       if (state.status !== "playing") return;
-      if (event.type === "caught") apply(catchRunaway(state));
-      else if (event.type === "throw") {
+      if (event.type === "throw") {
         const { one } = event, from = { x: one.x + Math.sin(one.heading) * 0.5, y: mainland.walker.footing(one) + 1.65, z: one.z + Math.cos(one.heading) * 0.5 }, away = distanceTo(one);
         // Z daleka trudno trafić w kogoś, kto się rusza. Kto stoi, ten jest łatwym celem.
         const miss = 0.25 + away * 0.028, to = { x: player.x + (Math.random() * 2 - 1) * miss, y: mainland.walker.footing(player) + 1.05, z: player.z + (Math.random() * 2 - 1) * miss };
-        darts.push({ ...from, ...launch(from, to, 17, 9, 12), itemId: "spear", gravity: 9, straight: 12, draw: 1, gone: 0, range: 60, by: "raider" });
+        darts.push({ ...from, ...launch(from, to, 17, 9, 12), itemId: "spear", gravity: 9, straight: 12, draw: 1, gone: 0, range: 60 });
       } else if (event.type === "strike") {
         if (performance.now() / 1000 < safeUntil) hud.say("💨 Unik!");
         else maul(event.one.spawn.kind);
-      } else if (event.type === "spiked") { if (apply(wing(state, beastOf(event.one), "spikes"))) view.quake(0.05); }
+      } else if (event.type === "spiked") { if (apply(wing(state, beastOf(event.one)))) view.quake(0.05); }
       else if (event.type === "batter") {
         const index = state.buildings.findIndex(({ x, z }) => x === event.at.x && z === event.at.z), before = state.buildings[index]?.hurt;
         if (index >= 0 && apply(batter(state, index)) && (before === undefined || !state.buildings.some(({ x, z }) => x === event.at.x && z === event.at.z))) showCamp();
@@ -2426,20 +2348,14 @@ function start(): void {
       }
     }
     const alive = wildlife.near().filter(({ spawn, hidden, mood }) => spawn.raider !== undefined && !hidden && mood !== "dead");
-    // Ktoś z obozu strzela z wieży.
-    const tower = raid?.seen && state.buildings.find(({ id }) => id === "watchtower"), now = performance.now() / 1000;
-    if (tower && now > towerAt && present(state).length > 0) {
-      const from = { x: tower.x, y: Math.max(0, isles.heightAt(tower.x, tower.z)) + 4.9, z: tower.z }, aim = alive.filter((one) => Math.hypot(one.x - tower.x, one.z - tower.z) < RAID.tower.reach && one.mood !== "calm").sort((a, b) => Math.hypot(a.x - tower.x, a.z - tower.z) - Math.hypot(b.x - tower.x, b.z - tower.z))[0];
-      if (aim) { towerAt = now + RAID.tower.pause; darts.push({ ...from, ...launch(from, { x: aim.x, y: mainland.walker.footing(aim) + 1.05, z: aim.z }, 30, 7, 25), itemId: "arrow", gravity: 7, straight: 25, draw: 1, gone: 0, range: 60, by: "tower" }); }
-    }
+    const now = performance.now() / 1000;
     for (const one of [...darts]) {
-      const body = { x: player.x, y: mainland.walker.footing(player) + 0.95, z: player.z, r: 0.6 }, marks: (Mark & { animal?: Animal })[] = one.by === "raider" ? [body] : alive.map((animal) => ({ x: animal.x, y: mainland.walker.footing(animal) + 1.05, z: animal.z, r: 0.75, animal }));
-      const from = Math.hypot(one.x - tower?.x!, one.z - tower?.z!) < 2.2, struck = fly(one, dt, (x, y, z) => !(one.by === "tower" && from) && mainland.walker.stopsShot(x, y, z), marks);
+      const body = { x: player.x, y: mainland.walker.footing(player) + 0.95, z: player.z, r: 0.6 };
+      const struck = fly(one, dt, (x, y, z) => mainland.walker.stopsShot(x, y, z), [body]);
       if (!struck) continue;
       darts.splice(darts.indexOf(one), 1);
       if (struck === "stop") continue;
-      if (struck.animal) { if (apply(wing(state, beastOf(struck.animal), "tower"))) struck.animal.hurt = 1; }
-      else if (performance.now() / 1000 < safeUntil) hud.say("💨 Unik!");
+      if (performance.now() / 1000 < safeUntil) hud.say("💨 Unik!");
       else maul("cannibal");
     }
     if (raid?.seen && alive.length === 0 && now > joinAt + 3) { darts.length = 0; apply(endRaid(state)); showCamp(); }
@@ -2478,7 +2394,7 @@ function start(): void {
   action.addEventListener("pointerup", () => {
     if (aiming) { finger = null; spent = performance.now() + 350; return release(); }
     // Mieszkańca osady nie da się uderzyć przypadkiem: trzeba mieć broń w ręce i przytrzymać przycisk.
-    const local = neighbour(), victim = foe ?? (isArmed(state) && local && !local.spawn.base && !creatures[local.spawn.kind].child ? local : null);
+    const local = neighbour(), victim = foe ?? (isArmed(state) && local && !creatures[local.spawn.kind].child ? local : null);
     if (!charged() || !victim || busy) return;
     spent = performance.now() + 350;
     fight(victim, true);
@@ -2751,7 +2667,7 @@ function start(): void {
     if (state.site !== null) return findMachine();
     if (state.tribe.angry && distanceTo(giftStone) < 2.4) return { verb: "Przeproś", detail: amendsFor(state) ? "Połóż dary na kamieniu" : "4 perły albo 20 monet", run: () => void apply(apologize(state)) };
     const local = neighbour();
-    if (local && (local.spawn.base || !state.tribe.angry)) { const { person, captive } = local.spawn; return { verb: state.tribe.met || captive !== undefined ? "Porozmawiaj" : "Przywitaj się", detail: captive !== undefined ? captives[captive]!.name : people[person!]!.name, run: () => talk(local.spawn) }; }
+    if (local && !state.tribe.angry) { const { person } = local.spawn; return { verb: state.tribe.met ? "Porozmawiaj" : "Przywitaj się", detail: people[person!]!.name, run: () => talk(local.spawn) }; }
     // Serce Góry wrzuca się z brzegu krateru.
     const lava = isles.fields[state.zone]!.lava;
     if (state.heart === "carried" && lava && distanceTo(lava) < VOLCANO.rim + 8) return { verb: "Oddaj Serce", detail: "Wrzuć kamień do krateru", run: () => void giveBack(lava) };
@@ -2781,8 +2697,6 @@ function start(): void {
       return { verb: pour ? "Wlej" : "Napełnij", detail: `${pour ? pileName({ id: vessel, inside: heldWater(state, vessel) }) : items[vessel].name} · beczka ${now}/${room}`, run: () => void apply(pour ? pourHeld(state, barrelRef) : fillHeld(state, barrelRef)) };
     }
     if (watched) { faced = facedBox(watched.index); return { verb: "Otwórz", detail: faced.detail, run: tapBox }; }
-    const steel = segmentNearby(state);
-    if (steel >= 0 && distanceTo(state.stores[steel]!) < stores.girder.size + OPENING && !problemOf(hitch(state))) return { verb: "Przywiąż", detail: "Segment do tratwy · 1 lina", run: () => void tie() };
     const raising = houseOffer(state);
     if (raising) return { verb: "Buduj", detail: raising.detail, run: () => void build("Budujesz dom", raising.effort, () => buildHouse(state, raising.index), raising.house.place) };
     if (byLadder) return byLadder;
@@ -2794,10 +2708,6 @@ function start(): void {
     if (fencing) return fencing;
     const pier = climbPier() ?? longerPier();
     if (pier) return pier;
-    const filling = fillJob();
-    if (filling) return filling;
-    const radio = state.buildings.find((o) => (o.id === "radio" || o.id === "tower") && distanceTo(o) <= SIZE[o.id] + OPENING);
-    if (radio) return { verb: "Radio", detail: rescueState(state).power >= POWER.call && !problemOf(callRescue(state, rescueState(state).station)) ? "Możesz wezwać pomoc" : state.forecast ? `Jutro ${weathers[state.forecast].name.toLowerCase()}` : "Pogoda i ratunek", run: () => panel.open("radio") };
     const water = offered(rainOffer(here()) ?? wellOffer(here()));
     if (water) return water;
     const at = stationNear(), job = state.buildings[at];
@@ -2845,8 +2755,8 @@ function start(): void {
       if (wreck !== id) hud.say(wreckAt(id).depth <= SHALLOW && wreckAt(id).kind !== "plane" ? `👀 Na ${directionTo(spot)} coś wystaje z wody. To wrak!` : `👀 Na ${directionTo(spot)} widać boję. W głębi pod nią leży wrak!`);
     });
     const here = zoneAt(zone).island, away = islandCenters.map((center, island) => ({ center, island, distance: distanceTo(center) })).filter(({ island }) => island !== here || !close);
-    const next = away.sort((a, b) => a.distance - b.distance)[0]!, seen = state.charted || zones.some((one, id) => one.island === next.island && state.discovered[id]);
-    hud.setNotice(`${hasEngine(boat) ? `⛽ ${Math.ceil(((boat.fuel ?? 0) / SEA.tank) * 100)}% · ` : ""}Kadłub ${Math.ceil(boat.hull)}/${builtTraits(boat).hull}${state.weather === "storm" ? ` · ⛈️ ${isCanoe(boat) ? "trzymaj się, łatwo wypaść!" : "burza niszczy tratwę!"}` : ""} · ${seen ? islands[next.island]!.name : "Nieznana wyspa"} na ${directionTo(next.center)}, ${Math.round(next.distance / 10) * 10} m`);
+    const next = away.sort((a, b) => a.distance - b.distance)[0]!, seen = zones.some((one, id) => one.island === next.island && state.discovered[id]);
+    hud.setNotice(`Kadłub ${Math.ceil(boat.hull)}/${builtTraits(boat).hull}${state.weather === "storm" ? ` · ⛈️ ${isCanoe(boat) ? "trzymaj się, łatwo wypaść!" : "burza niszczy tratwę!"}` : ""} · ${seen ? islands[next.island]!.name : "Nieznana wyspa"} na ${directionTo(next.center)}, ${Math.round(next.distance / 10) * 10} m`);
   };
 
   /** Pod wodą: skarby w zasięgu ręki, zwierzęta i droga do łodzi. */
@@ -2913,9 +2823,6 @@ function start(): void {
     warnedAt = now;
     plunge();
   };
-
-  /** Stan akumulatora, gdy gracz stoi przy panelu. */
-  const atPanel = () => { const panel = state.buildings.find((o) => o.id === "solar" && distanceTo(o) < SIZE.solar + 2.5); return panel ? `🔋 Akumulator ${Math.floor(panel.power ?? 0)}%` : null; };
 
   /** Dokąd prowadzi wskazówka z gniazda. */
   const clue = (inside: Interior) => {
@@ -3013,8 +2920,8 @@ function start(): void {
     const inside = world.field.place === "site" ? world.field : null;
     const siphon = inside && nearSiphon(inside);
     if (siphon && distanceTo(siphon.mouth) < 7) hud.setNotice(`🌊 ${inside.levels.length ? "Syfon, za nim niższy poziom" : "Zalany tunel"}: ${describeTunnel(siphon.length)}${state.offhand === "torch" ? " Pochodnia w wodzie zgaśnie." : ""}`);
-    else if (inside) hud.setNotice(`${(state.offhand === "flashlight" || lampOn(state)) && state.charge > 0 ? (tells(state) ? `🔦 Bateria: ${Math.ceil((state.charge / LIGHT.battery) * 100)}%` : "🔦 Latarka świeci") : hasLight(state) ? (tells(state) ? `🔥 Światło: ${Math.ceil(state.light)} min` : "🔥 Pochodnia się pali") : canLight(state) ? "🌑 Ciemno. Weź światło do ręki" : "🌑 Ciemno, łatwo się potknąć"} · ${inside.wayOut(player) < 5 ? "wyjście tuż obok" : `do wyjścia ${Math.round(inside.wayOut(player) / 5) * 5} m`}${locks.map(({ icon }, lock) => (hasKey(state, lock as LockId) && !isUnlocked(state, lock as LockId) ? ` · ${icon}` : "")).join("")}${clue(inside)}`);
-    else hud.setNotice(lacking() ?? (volcanoPhase(state) === "erupting" ? (houseCover(state) !== null || roofed(player) ? "🌋 Erupcja! Pod dachem nic ci nie grozi." : "🌋 Erupcja! Uciekaj z czerwonych kręgów.") : null) ?? (canLight(state) ? state.hand === "torch" ? "🌑 Ciemno. Zapal pochodnię." : "🌑 Ciemno. Dotknij pochodni albo latarki na górze, żeby wziąć ją do ręki." : atPanel() ?? nearDoor() ?? atVillage() ?? tideNotice(state, player) ?? hint));
+    else if (inside) hud.setNotice(`${hasLight(state) ? (tells(state) ? `🔥 Światło: ${Math.ceil(state.light)} min` : "🔥 Pochodnia się pali") : canLight(state) ? "🌑 Ciemno. Weź światło do ręki" : "🌑 Ciemno, łatwo się potknąć"} · ${inside.wayOut(player) < 5 ? "wyjście tuż obok" : `do wyjścia ${Math.round(inside.wayOut(player) / 5) * 5} m`}${locks.map(({ icon }, lock) => (hasKey(state, lock as LockId) && !isUnlocked(state, lock as LockId) ? ` · ${icon}` : "")).join("")}${clue(inside)}`);
+    else hud.setNotice(lacking() ?? (volcanoPhase(state) === "erupting" ? (houseCover(state) !== null || roofed(player) ? "🌋 Erupcja! Pod dachem nic ci nie grozi." : "🌋 Erupcja! Uciekaj z czerwonych kręgów.") : null) ?? (canLight(state) ? state.hand === "torch" ? "🌑 Ciemno. Zapal pochodnię." : "🌑 Ciemno. Dotknij pochodni na górze, żeby wziąć ją do ręki." : nearDoor() ?? atVillage() ?? tideNotice(state, player) ?? hint));
     // Skradający się widzi, na co uważać przy najbliższym groźnym stworzeniu.
     const threat = sneaking ? herd?.near().filter((one) => creatures[one.spawn.kind].threat && one.mood !== "dead" && distanceTo(one) < 18).sort((a, b) => distanceTo(a) - distanceTo(b))[0] : undefined;
     if (threat) { const { icon, name, threat: danger } = creatures[threat.spawn.kind]; hud.setNotice(`${icon} ${name}: ${unaware(threat) ? danger!.habit : "zauważa cię!"}`); }
@@ -3071,7 +2978,7 @@ function start(): void {
     const line = element("thoughts");
     line.hidden = false;
     await pause(1300);
-    for (const text of ["Och… gdzie ja jestem?", "Statek się rozbił… To jakaś wyspa.", "Muszę znaleźć drogę do domu.", "Mam nadzieję, że radio na statku jeszcze działa."]) {
+    for (const text of ["Och… gdzie ja jestem?", "Statek się rozbił… To jakaś wyspa.", "Muszę znaleźć drogę do domu.", "Może zbuduję własną łódź?"]) {
       line.textContent = text;
       line.classList.add("on");
       await pause(2700);
@@ -3151,7 +3058,7 @@ function start(): void {
   const playMusic = () => {
     const place = state.dive ? "dive" as const : state.site !== null ? "site" as const : "land" as const, phase = volcanoPhase(state), foe = rival();
     music.wish(songOf({
-      place, menu: document.body.classList.contains("menu"), over: rescue || farewell || state.status === "won" ? "won" : state.status === "lost" ? "lost" : null,
+      place, menu: document.body.classList.contains("menu"), over: farewell || state.status === "won" ? "won" : state.status === "lost" ? "lost" : null,
       // Kraby i nietoperze to za mało na bitwę.
       fight: !resting() && ((foe !== null && (voiceOf(foe.spawn.kind) !== null || isPerson(foe.spawn) || foe.spawn.kind === "skeleton")) || seaLife.threatened()),
       raid: !resting() && state.raid?.seen === true,
@@ -3194,7 +3101,7 @@ function start(): void {
         for (let left = dt; left > 0; left -= 0.05) onDeck = walkDeck(raft, onDeck, local.x * pace * Math.min(left, 0.05), local.z * pace * Math.min(left, 0.05));
         document.body.dataset.deck = `${onDeck.x.toFixed(1)},${onDeck.z.toFixed(1)}`;
       } else if (free) {
-        const traits = towedTraits(raft), gale = state.weather === "storm" ? galeAt(now / 1000) : null, bumpers = piersOf(state.buildings).filter((one) => distanceTo(one) < 30).flatMap(pierBlocks);
+        const traits = builtTraits(raft), gale = state.weather === "storm" ? galeAt(now / 1000) : null, bumpers = piersOf(state.buildings).filter((one) => distanceTo(one) < 30).flatMap(pierBlocks);
         let hit = 0;
         for (let left = dt; left > 0; left -= 0.05) {
           const step = steer(voyage, way, Math.min(left, 0.05), traits, sea, gale, bumpers);
@@ -3330,12 +3237,6 @@ function start(): void {
     aim(now);
     if (outdated && !busy) refresh();
     // Łódź mogła zatonąć w tej klatce.
-    // Po zatonięciu holowane segmenty masztu lądują na brzegu obok rozbitka.
-    if (state.adrift && free && !busy && !voyage && state.sailing === null && state.site === null && !state.swimming) {
-      const spot = mainland.walker.clearSpot(player, inFront(), stores.girder.size + 0.6) ?? player;
-      state = castUp(state, { x: spot.x, z: spot.z, turn: 0.6 });
-      showCamp();
-    }
     // Kto wypadł z dłubanki, płynie dalej wpław tuż obok niej.
     if (voyage && state.sailing === null && state.swimming && !under) {
       const boat = state.boats.find(({ x, z }) => x === voyage!.x && z === voyage!.z);
@@ -3354,12 +3255,8 @@ function start(): void {
       player = { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
       view.sail(raft, { ...player, heading: turn, speed: 4 });
     }
-    if (rescue) {
-      rescue.time = motion.matches ? 1 : Math.min(1, rescue.time + dt / RESCUE_SECONDS / 0.8);
-      view.setRescue(rescue.at, player, rescue.time);
-    }
     foe = null;
-    if (!rescue && !resting() && state.status === "playing") stir(dt);
+    if (!resting() && state.status === "playing") stir(dt);
     view.setCreatures(inSight(now / 1000), (herd?.hunters() ?? 0) > 0);
     if (hauled && (inArms ? busy || state.status !== "playing" || !element("bed").hidden || state.site !== null || state.sailing !== null || state.swimming || evade : !free || busy || resting() || state.swimming || evade)) { if (inArms) settleBox(); grab(null); }
     if (hauled && !inArms) view.setLoad(hauled.kind === "raft" ? { raft: state.boats[hauled.index]! } : { store: state.stores[hauled.index]! });

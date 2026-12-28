@@ -4,7 +4,6 @@ import { airIn, nextTank, tanksOn } from "../game/air";
 import { waters } from "../game/data/liquids";
 import { lookOf, pileName } from "./piles";
 import { makeOf } from "../game/data/upkeep";
-import { captives } from "../game/data/captives";
 import { preys } from "../game/data/traps";
 import { heldTool } from "../game/upkeep";
 import { pages } from "../game/data/story";
@@ -23,7 +22,7 @@ import { weathers } from "../game/data/weather";
 import { islands, zoneAt } from "../game/data/zones";
 import type { NightRisk } from "../game/night";
 import type { GameState } from "../game/state";
-import { airLeft, bagSlots, bagUsed, canBreathe, canHold, canPower, hasLight, isNight, isSheltered, jobSeconds, type GameEvent, type Rejection } from "../game/turn";
+import { airLeft, bagSlots, bagUsed, canBreathe, canHold, hasLight, isNight, isSheltered, jobSeconds, type GameEvent, type Rejection } from "../game/turn";
 import { spotName } from "../game/data/wrecks";
 
 export const rejections: Partial<Record<Rejection, string>> = {
@@ -59,18 +58,12 @@ export const rejections: Partial<Record<Rejection, string>> = {
   needsTripod: "Do tego trzeba trójnogu z garnkiem.",
   needsOven: "Stań przy kamiennym piecu.",
   needsForge: "Stań przy kuźni.",
-  needsRefinery: "Stań przy rafinerii.",
   needsCode: "Sejf ma zamek szyfrowy. Szyfr zna wojsko, poszukaj go w papierach z bunkrów.",
   needsPot: "Potrzebne jest gliniane naczynie, wiadro albo kanister.",
   tribalLand: "Tubylcy nie pozwalają niczego budować na swojej wyspie.",
   tribeAngry: "Osada jest na ciebie zła. Połóż dary na kamieniu przed wejściem.",
   giftToday: "Dziś już dostali od ciebie dar. Przyjdź jutro.",
   fedToday: "Dzisiejsza miska już zjedzona. Przyjdź jutro.",
-  needsGranary: "Najpierw zbuduj spichlerz w swojej bazie.",
-  needsBed: "Brakuje wolnego łóżka pod dachem. Postaw posłanie w domu albo obok schronienia.",
-  needsRoof: "Brakuje miejsca pod dachem: schronienia albo pokoju na parterze obok spichlerza.",
-  needsStock: "W spichlerzu jest za mało jedzenia, żeby kogoś zaprosić.",
-  oneGranary: "Spichlerz może stać tylko jeden.",
   packInTheWay: "Na plecach masz plecak. Zdejmij go na lądzie albo na tratwie, zanim założysz butle.",
   tanksOnBack: "Najpierw zdejmij butle. Plecak i butle nie zmieszczą się razem na plecach.",
   tooMuchForTank: "Z butlami na plecach masz tylko kilka miejsc przy pasie. Zostaw resztę rzeczy w skrzyni.",
@@ -78,7 +71,6 @@ export const rejections: Partial<Record<Rejection, string>> = {
   cantSling: "Na plecach powiesisz tylko duże narzędzie albo broń.",
   wrongHand: "Światło i tarcza są do lewej ręki, a broń i narzędzia do prawej.",
   noTrust: "Za mało ci ufają, żeby handlować. Przynieś im dar.",
-  notFriend: "Wydadzą jeńca tylko przyjacielowi osady.",
   tooPoor: "Brakuje ci monet albo pereł.",
   soldOut: "Na dziś to już wszystko. Przyjdź jutro.",
   emptyPurse: "Osada nie ma już dziś monet.",
@@ -88,20 +80,13 @@ export const rejections: Partial<Record<Rejection, string>> = {
   holdVessel: "Potrzebne jest naczynie na wodę, na przykład wiadro albo butelka.",
   emptyVessel: "To naczynie jest puste.",
   needsVessel: "Nie masz wolnego naczynia na wodę. Zrób wiadro albo zjedz kokos i zachowaj skorupę.",
-  needsCanister: "Nie masz pustego kanistra. Zrobisz go w kuźni.",
   wrongLiquid: "Do beczki wejdzie tylko jeden rodzaj płynu naraz.",
   needsSpear: "Tej ryby nie złapiesz ręką. Potrzebna jest włócznia.",
   needsPliers: "Potrzebne są szczypce. Są w skrzynkach z narzędziami przy wrakach.",
-  weakPower: "Wołanie o pomoc bierze 60% akumulatora. Poczekaj, aż słońce go naładuje.",
   noAmmo: "Nie masz czym strzelać. Zrób strzały albo bełty.",
   needsSeaWater: "Sól jest z wody morskiej. Zrób ją przy ognisku na heksie z brzegiem.",
-  needsGirders: "Obok musi leżeć tyle segmentów masztu. Są przy wrakach na innych wyspach.",
   needsRope: "Do holowania potrzebna jest lina.",
   raftTooWide: "Razem byłyby za duże. Największa tratwa ma 10 na 6 pól.",
-  towFull: "Ta tratwa nie uciągnie więcej. Dwa segmenty ciągnie dopiero tratwa z 8 pól.",
-  stillTowing: "Najpierw odwiąż segmenty masztu.",
-  needsMast: "Radiostacja nie ma anteny. Postaw maszt radiowy do 25 m od niej.",
-  noPower: "Za mało prądu. Panel z akumulatorem musi stać do 25 m stąd i się naładować.",
   needsWrench: "Potrzebny jest klucz. Jest w skrzynkach z narzędziami przy wrakach.",
   needsComposter: "Stań przy kompostowniku.",
   needsWater: "Potrzebne jest naczynie z wodą, na przykład wiadro.",
@@ -136,11 +121,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   foodWouldSpoil: "Świeże jedzenie zepsuje się w drodze.",
   insideSite: "Tu się nie da. Najpierw wyjdź na zewnątrz.",
   needsKey: "Zamknięte. Klucz leży gdzieś w tych lochach.",
-  noTanks: "Nie masz przy sobie żadnej butli do napełnienia.",
-  tanksFull: "Wszystkie butle są już pełne.",
-  compressorDry: "Sprężarka potrzebuje prądu z panelu do 25 m stąd albo kanistra paliwa.",
-  noFuel: "Generator nie ma paliwa. Potrzebny jest kanister.",
-  liftDead: "Winda nie ma prądu. Uruchom generator, stoi we wnęce obok.",
+  liftDead: "Winda stoi. Nakręć mechanizm korbą, jest we wnęce obok.",
   hatchBolted: "Właz jest zaryglowany od dołu.",
   tooDark: "Za ciemno, żeby czegoś szukać. Potrzebna pochodnia.",
   underwater: "Tego nie zrobisz pod wodą. Najpierw wróć na tratwę.",
@@ -172,12 +153,11 @@ export function describe(event: GameEvent, told = true): string | null {
     case "heartReturned": return "🌋 Serce wpada w ogień, a ziemia cichnie. Zmarli w podziemiach zasypiają na zawsze.";
     case "keyFound": return `${locks[event.lock]!.icon} ${locks[event.lock]!.key}! Poszukaj w tych lochach bramy, do której pasuje.`;
     case "gateOpened": return `🔓 Otwarte: ${locks[event.lock]!.gate.toLowerCase()}.`;
-    case "generatorStarted": return "⚙️ Generator ruszył. Winda ma prąd!";
+    case "generatorStarted": return "⚙️ Mechanizm nakręcony. Winda działa!";
     case "hatchOpened": return "🔓 Rygiel puścił. Drabiną można teraz chodzić w obie strony.";
     case "siteEntered": return null;
     case "surfaced": return null;
     case "tankOpened": return `🧯 Oddychasz z butli${told ? `: ${event.seconds} s powietrza` : ""}. ${event.left > 0 ? `Butle z powietrzem na później: ${event.left}` : "To ostatnia!"}`;
-    case "tanksFilled": return `🫧 ${event.count > 1 ? `Napełnione butle: ${event.count}` : "Butla jest pełna"}. ${event.by === "fuel" ? "Poszedł na to kanister paliwa." : told ? "Każda daje " + event.seconds + " s powietrza." : ""}`.trimEnd();
     case "airLow": return told ? `🫧 Powietrza na ${event.seconds} s. Wypływaj!` : "🫧 Powietrze się kończy. Wypływaj!";
     case "torchLit": return !event.source ? `🔥 Pochodnia się wypaliła. Zapalasz od niej następną. ${event.left > 0 ? `W zapasie zostało: ${event.left}` : "To ostatnia!"}` : `🔥 Zapalasz pochodnię${event.source && event.source !== "hearth" ? ` ${litBy[event.source]}` : event.source ? " od ognia" : ""}. ${event.left > 0 ? `Zostało ich: ${event.left}` : "To ostatnia!"}`;
     case "fireOut": return event.near ? "🔥 Ogień zgasł, bo drewno się wypaliło. Dołóż patyków i rozpal go na nowo." : null;
@@ -187,12 +167,10 @@ export function describe(event: GameEvent, told = true): string | null {
     case "potReady": return event.near ? `🍲 Gotowe: ${items[event.itemId].icon} ${items[event.itemId].name.toLowerCase()}. Zdejmij z ognia.` : null;
     case "fireLit": return event.source === "hearth" ? null : `🔥 Rozpalasz ogień ${litBy[event.source]}.`;
     case "torchCold": return "🌑 Pochodnia się nie pali. Zapal ją przyciskiem obok.";
-    case "batteryLoaded": return `🔋 Wkładasz do latarki nową baterię. ${event.left > 0 ? `Zostało ich: ${event.left}` : "To ostatnia!"}`;
-    case "flashlightDead": return "🔦 Latarka nie świeci, brakuje baterii. Są w wojskowych skrzynkach.";
     case "torchSoaked": return "💦 Woda zgasiła pochodnię.";
     case "slung": return event.on ? `🎒 Na plecach: ${items[event.itemId].icon} ${items[event.itemId].name.toLowerCase()}` : `${items[event.itemId].icon} Schowane w plecaku`;
     case "held": return event.itemId ? `✊ W ${event.side === "left" ? "lewej" : "prawej"} ręce: ${lookOf(event.itemId, event.make).icon} ${lookOf(event.itemId, event.make).name.toLowerCase()}` : `${event.side === "left" ? "Lewa" : "Prawa"} ręka jest pusta.`;
-    case "lightLow": return `${event.flashlight ? "Bateria zaraz się wyczerpie" : "Pochodnia zaraz zgaśnie"}${told ? `: ${event.minutes} min` : ""}.`;
+    case "lightLow": return `${"Pochodnia zaraz zgaśnie"}${told ? `: ${event.minutes} min` : ""}.`;
     case "lightOut": return `🌑 Nie masz światła!${told ? " Zrób pochodnię: 1 patyk i 1 liść." : ""}`;
     case "itemFound": return `${items[event.itemId].icon} ${items[event.itemId].name} +${event.quantity}${waters.includes(event.itemId) ? " · w naczyniach" : ""}${!told ? "" : event.roams ? event.regrowDays === 7 ? " · nowy krzak urośnie za tydzień w innym miejscu" : " · nowa wyrośnie za kilka dni w innym miejscu" : event.regrowDays ? ` · odrośnie za ${event.regrowDays} dni` : ""}`;
     case "sproutBroken": return "🌱 Młody krzak: nic na nim jeszcze nie było.";
@@ -211,9 +189,6 @@ export function describe(event: GameEvent, told = true): string | null {
     case "hazardSlain": return `🪝 Trafione: ${hazards[event.kind].name.toLowerCase()}`;
     case "cooked": return `${items[event.itemId].icon} ${event.quality === "best" ? "Wyszło idealnie" : event.quality === "burnt" ? "Spalone na węgiel, nie da się tego zjeść" : "Gotowe"}${event.quality === "burnt" ? "." : `: ${items[event.itemId].name}${event.quantity > 1 ? ` × ${event.quantity}` : ""}`}`;
     case "nothingFound": return "Tym razem się nie udało.";
-    case "radioHeard": return `📡 Jutro: ${weathers[event.weather].icon} ${weathers[event.weather].name.toLowerCase()}.${event.first ? " Na mapie morza są teraz wszystkie wyspy, wraki i ruiny!" : ""}`;
-    case "refueled": return `⛽ Wlewasz kanister paliwa. ${event.left > 0 ? `Zostało ich: ${event.left}` : "To ostatni!"}`;
-    case "fuelOut": return "⛽ Bak jest pusty, silnik nie działa. Kanistry leżą przy wrakach.";
     case "planted": return `🌱 Posadzone: ${crops[event.kind].name.toLowerCase()}${event.compost ? " z kompostem" : ""}. Podlewaj codziennie z wiadra albo innego naczynia, chyba że pada.`;
     case "trapSprung": return `${preys[event.prey].icon} Coś się złapało: ${buildings[event.trap].name.toLowerCase()}.`;
     case "trapBaited": return `${items[event.bait].icon} Przynęta założona. Zajrzyj tu rano albo wieczorem.`;
@@ -227,20 +202,13 @@ export function describe(event: GameEvent, told = true): string | null {
     case "tribeFriend": return "🛖 Osada uważa cię za przyjaciela!";
     case "bought": return `🪙 Kupione: ${items[event.itemId].name} × ${event.quantity}`;
     case "sold": return `🪙 Sprzedane: ${items[event.itemId].name}, ${event.coins} ${event.coins === 1 ? "moneta" : event.coins < 5 ? "monety" : "monet"}`;
-    case "captiveFreed": return `🕊️ ${captives[event.who]!.name}: wolność! Poczeka przy ognisku w osadzie.`;
-    case "crewJoined": return `🛶 ${captives[event.who]!.name} przypłynie do ciebie o świcie.`;
-    case "raidSighted": return event.runaway !== undefined ? `🔔 Długie łodzie na horyzoncie! Kanibale kogoś gonią. ${captives[event.runaway]!.name} płynie prosto do twojej bazy.` : `🔔 Łodzie kanibali na horyzoncie! Płynie ich ${event.size}. Przygotuj się do obrony.`;
-    case "raidLanded": return event.runaway !== undefined ? `🆘 ${captives[event.runaway]!.name}: „${captives[event.runaway]!.plea}” Zatrzymaj pogoń!` : "⚔️ Kanibale są na brzegu! Podchodzą z kilku stron.";
-    case "runawaySaved": return event.stays ? `💚 ${captives[event.who]!.name} jest w bezpiecznym miejscu i zostaje w twojej bazie.` : `💚 ${captives[event.who]!.name} jest w bezpiecznym miejscu. U ciebie brakuje dachu albo jedzenia, więc popłynie do osady i tam poczeka na zaproszenie.`;
-    case "runawayLost": return `😢 Kanibale złapali uciekiniera (${captives[event.who]!.name}) i odpływają.`;
+    case "raidSighted": return `🔔 Łodzie kanibali na horyzoncie! Płynie ich ${event.size}. Przygotuj się do obrony.`;
+    case "raidLanded": return "⚔️ Kanibale są na brzegu! Podchodzą z kilku stron.";
     case "raidLoot": return `🏃 Kanibal ukradł: ${items[event.itemId].icon} ${items[event.itemId].name} × ${event.quantity}. Dogoń go albo rozbij cały najazd!`;
     case "raidOver": return event.won ? "🏆 Najazd odparty! Kanibale uciekli w popłochu i porzucili zdobycz." : event.stolen.length ? `🛶 Kanibale odpłynęli i zabrali: ${taken(event.stolen)}.` : "🛶 Kanibale odpłynęli z pustymi rękami.";
     case "raidReport": return event.stolen.length ? `🛶 Pod twoją nieobecność bazę napadli kanibale. Zabrali: ${taken(event.stolen)}.` : "🛶 Pod twoją nieobecność kanibale próbowali napaść na bazę, ale obrona wytrzymała.";
     case "fenceBroken": return `💥 ${buildings[event.id].name} nie wytrzymała!`;
     case "fenceMended": return `🔨 ${buildings[event.id].name} jest znowu cała.`;
-    case "crewLeft": return event.asked ? `👋 ${captives[event.who]!.name} wraca do osady.` : `😔 ${captives[event.who]!.name} odchodzi z bazy. Zabrakło jedzenia albo dachu.`;
-    case "bedGiven": return `🛏️ ${captives[event.who]!.name} ma swoje łóżko.`;
-    case "crewSulks": return event.why === "bed" ? `⚠️ ${captives[event.who]!.name}: nie mam własnego łóżka pod dachem. Dziś nie pracuję.` : `⚠️ ${captives[event.who]!.name}: ${event.why === "food" ? "głoduję, w spichlerzu brakuje jedzenia" : "nie mam gdzie spać"}. ${event.left === 1 ? "Jutro odejdę" : `Zostanę jeszcze ${event.left} dni`}, jeśli to się nie zmieni.`;
     case "tribeFed": return "🍲 Miska gulaszu z osadą. Od razu lepiej.";
     case "tribeAngered": return "⚔️ Napaść na osadę! Teraz wszyscy są przeciwko tobie.";
     case "tribePeace": return "🕊️ Osada przyjęła przeprosiny. Zaufanie trzeba zbudować od nowa.";
@@ -290,8 +258,6 @@ export function describe(event: GameEvent, told = true): string | null {
     case "boxOpened": return `${stores[event.kind].icon} ${stores[event.kind].name} zostaje tutaj. Możesz do niej wracać albo zanieść ją do bazy.`;
     case "treeTapped": return "🧉 Kora nacięta, sok kapie do kubka. " + (told ? "Pierwsza porcja za kilka godzin." : "Zajrzyj tu później.");
     case "girderFreed": return "🏗️ Segment masztu odkręcony. Przepchnij go do tratwy i przywiąż liną.";
-    case "hitched": return `🪢 Segment przywiązany do tratwy${event.tow > 1 ? ", razem dwa" : ""}. Popłynie za nią, ale wolniej.`;
-    case "unhitched": return "🏗️ Segment odwiązany. Lina wraca do ciebie.";
     case "canoeWobbles": return "⛈️ Dłubanka chwieje się na fali. W burzę łatwo z niej wypaść!";
     case "capsized": return "🌊 Fala wywraca dłubankę! Wracaj na nią, zanim przypłyną rekiny.";
     case "boatSunk": return "🌊 Tratwa tonie! Morze wyrzuca cię na brzeg.";
@@ -302,9 +268,8 @@ export function describe(event: GameEvent, told = true): string | null {
 }
 
 /** Ostrzeżenie na noc: kto grasuje, jak duże jest ryzyko i czego brakuje obozowi. */
-export function describeRisk({ animal, atSea, chance, shelter, campfire, weapon, indoors, frail, lamp }: NightRisk): string {
+export function describeRisk({ animal, atSea, chance, shelter, campfire, weapon, indoors, frail }: NightRisk): string {
   if (atSea) return "Na wodzie zwierzęta ci nie grożą.";
-  if (lamp) return "Lampa odstrasza zwierzęta, dopóki ma prąd.";
   if (indoors) return "Dom jest zamknięty. Nic tu nie wejdzie.";
   if (frail) return chance === 0 ? "Dom jest zamknięty, a ogień odstrasza zwierzęta. Tu jest bezpiecznie." : "Ściany z liści są słabe. Zwierzę może się przedrzeć, ryzyko małe. Rozpal obok ognisko albo wzmocnij ściany.";
   if (chance === 0) return "Ogień i schronienie odstraszą zwierzęta. Tu jest bezpiecznie.";
@@ -325,7 +290,7 @@ const LOW = 25;
 /** Czy jest ciemno, a gracz ma przy sobie światło, którego nie trzyma. */
 /** Czym zapalono ogień, jako część zdania. */
 const litBy = { torch: "od palącej się pochodni", lighter: "zapalniczką", fireSteel: "krzesiwem", matches: "zapałką", sticks: "dwoma patykami" } as const;
-export const canLight = (state: GameState) => (isNight(state) || state.site !== null) && !hasLight(state) && state.sailing === null && !state.swimming && (canHold(state, "torch") || (canHold(state, "flashlight") && canPower(state)));
+export const canLight = (state: GameState) => (isNight(state) || state.site !== null) && !hasLight(state) && state.sailing === null && !state.swimming && (canHold(state, "torch"));
 
 /** Ile potrwa praca na ekranie, np. „10 s”. */
 export const duration = (work: number) => `${Math.max(1, Math.round(jobSeconds(work)))} s`;

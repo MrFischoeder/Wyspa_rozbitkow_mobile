@@ -17,7 +17,7 @@ import { CORNER, nearestSide, type Point } from "./hex";
 const washed: readonly { kind: ItemKind; count: number; odds?: number; beach: boolean; scale: number }[] = [
   { kind: "driftwood", count: 5, beach: true, scale: 1.1 },
   { kind: "shell", count: 12, beach: true, scale: 1.1 },
-  { kind: "washedCan", count: 1, odds: 40, beach: true, scale: 1 },
+  { kind: "washedPlank", count: 1, odds: 40, beach: true, scale: 1 },
   { kind: "suitcase", count: 1, odds: 30, beach: true, scale: 1 },
   { kind: "stickPile", count: 4, beach: true, scale: 1.05 },
   { kind: "stone", count: 6, beach: true, scale: 1.1 },
@@ -29,7 +29,7 @@ const washed: readonly { kind: ItemKind; count: number; odds?: number; beach: bo
 ];
 
 /** Ładunek, który leży w kontenerze luzem. */
-const loosely: readonly ItemKind[] = ["scrapPile", "washedPlank", "fuelCan"];
+const loosely: readonly ItemKind[] = ["scrapPile", "washedPlank", "scrapPile"];
 /** Co bywa w kontenerze w skrzyniach. */
 const cargo: readonly ItemKind[] = ["shipBox", "shipBox", "crate", "crate", "suitcase", "toolbox"];
 

@@ -23,7 +23,7 @@ export function berthOf(state: GameState): Berth | null {
   if (!me || state.dive || state.swimming || state.sailing !== null) return null;
   const away = (p: Position) => Math.hypot(p.x - me.x, p.z - me.z), found: (Berth & { away: number })[] = [];
   state.stores.forEach((one, bed) => {
-    if (!isBed(one.kind) || !isNear(state, one) || (one.level ?? 0) !== (me.level ?? 0) || away(one) > BERTH.bed || state.crew.some(({ who }) => who === one.owner)) return;
+    if (!isBed(one.kind) || !isNear(state, one) || (one.level ?? 0) !== (me.level ?? 0) || away(one) > BERTH.bed) return;
     found.push({ kind: one.kind as "bunk" | "cot", x: one.x, z: one.z, turn: one.turn, ...(one.level && { level: one.level }), bed, mine: Boolean(one.mine), away: away(one) - (one.mine ? 1 : 0) });
   });
   if (!me.level) for (const one of state.buildings) if (one.id === "shelter" && isNear(state, one) && away(one) <= BERTH.shelter) found.push({ kind: "shelter", x: one.x, z: one.z, turn: one.turn, mine: true, away: away(one) + 1 });
@@ -35,7 +35,7 @@ export function berthOf(state: GameState): Berth | null {
 /** Kto się położy w wolnym łóżku, ten ma je na własność. Poprzednie zwalnia. */
 export function claimBed(state: GameState, bed: number): GameState {
   if (!state.stores[bed] || !isBed(state.stores[bed]!.kind) || state.stores[bed]!.mine) return state;
-  return { ...state, stores: state.stores.map((one, index) => { const { mine: _mine, ...rest } = one; if (index !== bed) return one.mine ? rest : one; const { owner: _owner, ...free } = rest; return { ...free, mine: true as const }; }) };
+  return { ...state, stores: state.stores.map((one, index) => { const { mine: _mine, ...rest } = one; if (index !== bed) return one.mine ? rest : one; return { ...rest, mine: true as const }; }) };
 }
 
 /** Wieczorem i w nocy śpi się do rana. */

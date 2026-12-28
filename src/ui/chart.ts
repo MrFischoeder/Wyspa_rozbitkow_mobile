@@ -12,7 +12,7 @@ export const shape = <K extends keyof SVGElementTagNameMap>(tag: K, attributes: 
   if (text) made.textContent = text;
   return made;
 };
-const known = (state: GameState, island: number) => state.charted || zones.some((zone, id) => zone.island === island && state.discovered[id]);
+const known = (state: GameState, island: number) => zones.some((zone, id) => zone.island === island && state.discovered[id]);
 
 /** Jaskinia, ruiny albo wrak na lądzie. */
 export interface Landmark extends Point { zone: number; icon: string; /** Czy gracz już tam był: takie miejsce widać na mapie wyspy zawsze. */ known?: boolean }
@@ -74,7 +74,7 @@ export function createChart(names: boolean, outlines: readonly IslandOutline[]):
     },
     update(state, at, landmarks = []) {
       // Z radia znane są wszystkie miejsca, a mapa pokazuje tylko te z odkrytych terenów.
-      const seen = landmarks.filter(({ zone }) => state.charted || (countItem(state, "map") > 0 && state.discovered[zone]));
+      const seen = landmarks.filter(({ zone }) => (countItem(state, "map") > 0 && state.discovered[zone]));
       marks.replaceChildren(...seen.map(({ x, z, icon }) => shape("text", { x, y: z, "font-size": 64 * unit, "text-anchor": "middle", "dominant-baseline": "central" }, icon)));
       const now = islands.map((_, island) => Number(known(state, island))).join("");
       if (now !== shown) labels.forEach(({ group, label }, island) => {

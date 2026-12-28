@@ -5,7 +5,7 @@ import { items, type ItemId } from "./data/items";
 import { weathers } from "./data/weather";
 import { isCoastal, zoneAt, zones } from "./data/zones";
 import { needsList } from "./parts";
-import { isCanoe, hasEngine, affordable, builtPlan, builtTraits, cargoSlots, floorId, movedPlace, oceanGoing, precious, rarest, raftCost, raftPieces, raftProblem, seaworthy, tidyRaft, traitsOf, type RaftPiece } from "./raftPlan";
+import { isCanoe, affordable, builtPlan, builtTraits, cargoSlots, floorId, movedPlace, oceanGoing, precious, rarest, raftCost, raftPieces, raftProblem, seaworthy, tidyRaft, traitsOf, type RaftPiece } from "./raftPlan";
 import type { GameState, Raft, RaftPlan } from "./state";
 import { countItem, countOwned, damage, isNear, slotsUsed, spend, stow, takeTurn, useTool, type TurnResult } from "./turn";
 import { chance } from "./effects";
@@ -95,11 +95,8 @@ export function dismantleRaft(state: GameState): TurnResult {
     const near = boatNearby(state);
     if (!near) return "farFromBoat";
     if (near.boat.cargo.length > 0 || near.boat.packs) return "storeNotEmpty";
-    if (near.boat.tow) return "stillTowing";
     turn.state.boats.splice(near.index, 1);
     if (!salvage(turn, raftPieces(near.boat.plan).filter(({ id }) => near.boat.built.includes(id)))) return "inventoryFull";
-    const cans = Math.floor((near.boat.fuel ?? 0) / SEA.can);
-    if (stow(turn, "fuel", cans) < cans) return "inventoryFull";
     const coconuts = Math.floor(near.boat.food / items.coconut.restores!.hunger!);
     if (stow(turn, "coconut", coconuts) < coconuts) return "inventoryFull";
   });
@@ -158,7 +155,6 @@ export function embark(state: GameState, at: { x: number; z: number }): TurnResu
     if (!seaworthy(near.boat)) return "raftUnfinished";
     turn.state.sailing = near.index;
     turn.state.swimming = false;
-    burnFuel(turn, 0);
     turn.state.position = { x: at.x, z: at.z };
     turn.events.push({ type: "embarked" });
     if (isCanoe(near.boat) && state.weather === "storm") turn.events.push({ type: "canoeWobbles" });
@@ -190,7 +186,6 @@ function wear(turn: TurnResult, amount: number, shore: number): void {
   boat.hull = Math.max(0, boat.hull - amount);
   if (boat.hull > 0) return;
   next.boats.splice(index, 1);
-  if (boat.tow) next.adrift = (next.adrift ?? 0) + boat.tow;
   arrive(next, shore);
   // Miejsce na brzegu wskaże dopiero świat.
   next.position = null;
@@ -210,26 +205,11 @@ function capsize(turn: TurnResult, minutes: number): void {
   turn.events.push({ type: "capsized" });
 }
 
-/** Silnik zużywa paliwo. Pusty bak gracz napełnia od razu, jeśli ma kanister przy sobie albo w skrzyni na pokładzie. */
-function burnFuel(turn: TurnResult, minutes: number): void {
-  const raft = turn.state.boats[turn.state.sailing!];
-  if (!raft || !hasEngine(raft)) return;
-  const before = raft.fuel ?? 0;
-  raft.fuel = Math.max(0, before - minutes);
-  if (raft.fuel > 0) return;
-  if (spend(turn, "fuel", 1)) {
-    raft.fuel = SEA.can;
-    // Pusty kanister zostaje na następne paliwo albo wodę.
-    stow(turn, "canister", 1);
-    turn.events.push({ type: "refueled", left: countOwned(turn.state, "fuel") });
-  } else if (before > 0 || minutes === 0) turn.events.push({ type: "fuelOut" });
-}
 
 /** Czas mijający podczas żeglugi. */
 export function sail(state: GameState, minutes: number, shore: number): TurnResult {
   return takeTurn(state, { minutes, effort: "walk" }, (turn) => {
     if (state.sailing === null) return "notAtSea";
-    burnFuel(turn, minutes);
     if (weathers[state.weather].moveDamage > 0) wear(turn, SEA.stormPerMinute * minutes, shore);
     if (state.weather === "storm") capsize(turn, minutes);
   });

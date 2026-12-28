@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isRunning, isUnbolted, openHatch, startGenerator } from "../src/game/bunker";
 import { insideKey, sites } from "../src/game/data/sites";
-import { countItem } from "../src/game/effects";
 import { loadGame, SAVE_VERSION } from "../src/game/save";
 import { spawnInside } from "../src/world/creatures";
 import { interiorBelow } from "../src/world/doors";
@@ -48,14 +47,8 @@ describe.each([7, 42].flatMap((seed) => { const land = createLand(seed); return 
   it("dolny poziom jest suchy, a każdy łup da się zabrać", () => {
     for (const p of below) { expect(interior.isFlooded(p)).toBe(false); expect(interior.waterAt(p.x, p.z)).toBe(-Infinity); }
     const loot = items.filter((o) => isNode(o) && interior.isLow(o));
-    expect(loot.map(({ kind }) => kind)).toEqual(expect.arrayContaining(["cableDrum", "fuelCan", "crate"]));
+    expect(loot.map(({ kind }) => kind)).toEqual(expect.arrayContaining(["crate"]));
     for (const o of loot) expect(below.some((p) => walker.nearest(p)?.id === o.id), o.kind).toBe(true);
-  });
-  it("kanister do pierwszego uruchomienia leży na górze, obok generatora", () => {
-    const can = items.find((o) => o.kind === "fuelCan")!;
-    expect(interior.isLow(can)).toBe(false);
-    expect(Math.hypot(can.x - generator.x, can.z - generator.z)).toBeLessThan(TILE);
-    expect(above.some((p) => walker.nearest(p)?.id === can.id)).toBe(true);
   });
   it("na dole czekają strażnicy, ale nie przy samej windzie", () => {
     const guards = spawnInside(interior).filter((o) => interior.isLow(o));
@@ -66,14 +59,13 @@ describe.each([7, 42].flatMap((seed) => { const land = createLand(seed); return 
 
 describe("generator i właz", () => {
   const inside = (more = {}) => game({ zone: 14, site: 3, light: 60, offhand: "torch", ...more });
-  it("generator potrzebuje kanistra i światła, a potem pracuje dalej", () => {
-    expect(startGenerator(inside({ inventory: [] })).events).toEqual([{ type: "actionRejected", reason: "noFuel" }]);
-    expect(startGenerator(inside({ light: 0, hand: null, inventory: [{ id: "fuel", quantity: 1 }] })).events).toEqual([{ type: "actionRejected", reason: "tooDark" }]);
-    const { state, events } = startGenerator(inside({ inventory: [{ id: "fuel", quantity: 2 }] }));
+  it("korba wymaga światła, a nakręcona winda jeździ już zawsze", () => {
+    expect(startGenerator(inside({ light: 0, hand: null })).events).toEqual([{ type: "actionRejected", reason: "tooDark" }]);
+    const { state, events } = startGenerator(inside());
     expect(events).toContainEqual({ type: "generatorStarted" });
-    expect([countItem(state, "fuel"), isRunning(state), isUnbolted(state)]).toEqual([1, true, false]);
+    expect([isRunning(state), isUnbolted(state)]).toEqual([true, false]);
     expect(startGenerator(state).events[0]).toMatchObject({ type: "actionRejected" });
-    // W drugim bunkrze trzeba uruchomić osobny generator.
+    // W drugim bunkrze jest osobna korba.
     expect(isRunning({ ...state, site: 6 })).toBe(false);
     expect(loadGame({ getItem: () => JSON.stringify({ version: SAVE_VERSION, state }), setItem: () => {}, removeItem: () => {} })?.gathered[insideKey(3)]).toEqual(state.gathered[insideKey(3)]);
   });

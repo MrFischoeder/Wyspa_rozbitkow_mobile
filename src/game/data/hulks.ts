@@ -10,40 +10,34 @@ export interface Hulk {
   zone: number;
   /** Co leży obok niego. */
   loot: readonly NodeKind[];
-  /** Ile stalowych segmentów na maszt da się z niego odkręcić. Tylko poza pierwszą wyspą. */
-  girders?: number;
   /** Rzadkie części dołożone później. `scatterField` rozstawia je na samym końcu, więc numery innych rzeczy się nie zmieniają. */
   spare?: readonly NodeKind[];
 }
-/** Ile segmentów masztu leży przy wraku. */
-export const steelAt = ({ girders = 0, spare = [] }: Hulk) => girders + spare.filter((one) => one === "mastPart").length;
-
-/** Płótno i silniki zostają na swoich wyspach (Fortów i Bunkrów), więc tu ich nie ma. Kolejność i łupy ustalają numery rzeczy zapisane w grze, więc na danym heksie nowe dopisuj na końcu. */
+/** Płótno zostaje na swojej wyspie (Fortów), więc tu ich nie ma. Kolejność i łupy ustalają numery rzeczy zapisane w grze, więc na danym heksie nowe dopisuj na końcu. */
 export const hulks: readonly Hulk[] = [
-  { name: "Rozbity samolot", kind: "plane", zone: 3, loot: ["shipBox", "suitcase", "suitcase", "suitcase", "crate", "batteryBox"], spare: ["wreckRadio", "batteryBox"] },
+  { name: "Rozbity samolot", kind: "plane", zone: 3, loot: ["shipBox", "suitcase", "suitcase", "suitcase", "crate", "suitcase"], spare: ["toolbox"] },
   { name: "Kontener", kind: "container", zone: 2, loot: ["shipBox", "suitcase"] },
   { name: "Kontener", kind: "container", zone: 4, loot: ["shipBox", "shipBox"] },
-  { name: "Wrak kutra", kind: "ship", zone: 5, loot: ["shipBox", "shipBox", "barrel", "barrel", "crate"], spare: ["batteryBox"] },
-  { name: "Wrak frachtowca", kind: "freighter", zone: 8, loot: ["shipBox", "shipBox", "barrel", "crate", "barrel"], girders: 2, spare: ["mastPart", "wreckEngine"] },
-  { name: "Rozbity samolot", kind: "plane", zone: 9, loot: ["suitcase", "suitcase", "crate", "crate", "shipBox", "batteryBox"], spare: ["wreckRadio", "wreckEngine"] },
-  { name: "Kontener", kind: "container", zone: 13, loot: ["shipBox", "barrel"], girders: 1, spare: ["mastPart"] },
-  { name: "Kontener", kind: "container", zone: 14, loot: ["crate", "shipBox"], girders: 1, spare: ["mastPart"] },
-  { name: "Wrak kutra", kind: "ship", zone: 16, loot: ["shipBox", "barrel", "barrel", "crate"], girders: 1, spare: ["mastPart", "batteryBox"] },
-  { name: "Kontener", kind: "container", zone: 16, loot: ["shipBox", "suitcase"], spare: ["mastPart"] },
-  { name: "Kontener", kind: "container", zone: 20, loot: ["shipBox", "barrel"], girders: 1 },
-  { name: "Rozbity samolot", kind: "plane", zone: 22, loot: ["suitcase", "suitcase", "crate", "shipBox"], spare: ["wreckRadio", "batteryBox"] },
+  { name: "Wrak kutra", kind: "ship", zone: 5, loot: ["shipBox", "shipBox", "barrel", "barrel", "crate"], spare: ["toolbox"] },
+  { name: "Wrak frachtowca", kind: "freighter", zone: 8, loot: ["shipBox", "shipBox", "barrel", "crate", "barrel"], spare: ["scrapPile"] },
+  { name: "Rozbity samolot", kind: "plane", zone: 9, loot: ["suitcase", "suitcase", "crate", "crate", "shipBox", "suitcase"], spare: ["toolbox", "scrapPile"] },
+  { name: "Kontener", kind: "container", zone: 13, loot: ["shipBox", "barrel"] },
+  { name: "Kontener", kind: "container", zone: 14, loot: ["crate", "shipBox"] },
+  { name: "Wrak kutra", kind: "ship", zone: 16, loot: ["shipBox", "barrel", "barrel", "crate"], spare: ["toolbox"] },
+  { name: "Kontener", kind: "container", zone: 16, loot: ["shipBox", "suitcase"] },
+  { name: "Kontener", kind: "container", zone: 20, loot: ["shipBox", "barrel"] },
+  { name: "Rozbity samolot", kind: "plane", zone: 22, loot: ["suitcase", "suitcase", "crate", "shipBox"], spare: ["toolbox"] },
   // Na terenach, które mają tylko większe wyspy.
   { name: "Kontener", kind: "container", zone: 27, loot: ["shipBox", "suitcase"] },
   { name: "Wrak kutra", kind: "ship", zone: 31, loot: ["shipBox", "barrel", "crate"] },
   { name: "Wrak kutra", kind: "ship", zone: 36, loot: ["shipBox", "barrel", "suitcase"] },
-  { name: "Rozbity samolot", kind: "plane", zone: 37, loot: ["suitcase", "crate", "shipBox"], spare: ["batteryBox"] },
+  { name: "Rozbity samolot", kind: "plane", zone: 37, loot: ["suitcase", "crate", "shipBox"], spare: ["toolbox"] },
   { name: "Rozbity samolot", kind: "plane", zone: 40, loot: ["suitcase", "suitcase", "shipBox"] },
   { name: "Kontener", kind: "container", zone: 48, loot: ["shipBox", "barrel"] },
 ];
 
 /**
  * Dodatkowe statki do zwiedzania, tylko w nowych światach (`isSplit`). `scatterField` stawia je na samym końcu, więc numery innych rzeczy się nie zmieniają.
- * Nie ma w nich ani masztu, ani silnika: po nie dalej trzeba płynąć tam, gdzie zawsze.
  */
 export const strandings: readonly Hulk[] = [
   { name: "Wrak kutra", kind: "ship", zone: 24, loot: ["shipBox", "barrel", "suitcase"] },
@@ -53,10 +47,7 @@ export const strandings: readonly Hulk[] = [
   { name: "Wrak frachtowca", kind: "freighter", zone: 48, loot: ["shipBox", "shipBox", "barrel", "suitcase"] },
 ];
 
-/** Tereny, na których przy statku leży sprężarka nurków. `scatterField` kładzie ją na samym końcu. */
-export const DIVERS: readonly number[] = [5, 8, 16, 39, 45];
-
-/** Wraki, które naprawdę leżą na wyspach. Kontenery przynosi teraz sztorm (`crates.ts`), a z dawnych zostały tylko segmenty masztu. */
+/** Wraki, które naprawdę leżą na wyspach. Kontenery przynosi teraz sztorm (`crates.ts`). */
 export const standing = hulks.filter(({ kind }) => kind !== "container");
 export const isHulk = (kind: string): kind is HulkKind => kind === "plane" || kind === "ship" || kind === "freighter" || kind === "container";
 /** Statki leżą przy samej wodzie i widać je z daleka. */

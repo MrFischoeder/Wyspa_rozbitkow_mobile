@@ -49,9 +49,7 @@ describe.each([1, 7, 42].flatMap((seed) => [...new Set(standing.map(({ zone }) =
       const { berths } = holds[wreck.kind], door = fromHulk(wreck, wreck.kind === "ship" ? { x: -1.5, z: 6.5 } : { x: 0.3, z: 6 }), key = (p: { x: number; z: number }) => `${Math.round(p.x * 2.5)},${Math.round(p.z * 2.5)}`;
       const from = walker.arrival(door), seen = new Set([key(from)]), all = [from], reached = new Set<number>();
       const inside = items.filter((o) => isNode(o) && !isAttached(o.kind) && o.y > wreck.y + 0.9 && berths.some((berth) => { const p = fromHulk(wreck, berth); return Math.hypot(p.x - o.x, p.z - o.z) < 0.01; }));
-      expect(inside.length).toBeGreaterThanOrEqual(5);
-      const wires = items.filter((o) => o.kind === "hangingWire" && Math.hypot(o.x - wreck.x, o.z - wreck.z) < 10);
-      expect(wires).toHaveLength(2);
+      expect(inside.length).toBeGreaterThanOrEqual(4);
       for (const p of all) {
         const near = walker.nearest(p);
         if (near) reached.add(near.id);
@@ -64,7 +62,7 @@ describe.each([1, 7, 42].flatMap((seed) => [...new Set(standing.map(({ zone }) =
       }
       // Przez burtę niczego się nie sięgnie: za skrzynią, po drugiej stronie blachy, gracz widzi najwyżej to, co na niej wisi.
       for (const o of inside) for (const z of [-1, 1]) { const p = fromHulk(wreck, { x: local(wreck, o).x, z: z * 4.1 }); expect(inside).not.toContainEqual(expect.objectContaining({ id: walker.nearest(p)?.id })); }
-      expect([...inside, ...wires].filter(({ id }) => !reached.has(id)).map(({ kind, x, z }) => ({ kind, ...local(wreck, { x, z }) }))).toEqual([]);
+      expect(inside.filter(({ id }) => !reached.has(id)).map(({ kind, x, z }) => ({ kind, ...local(wreck, { x, z }) }))).toEqual([]);
     }
   });
 });

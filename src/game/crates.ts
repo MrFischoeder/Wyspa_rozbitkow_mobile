@@ -51,7 +51,7 @@ export function washAway(turn: TurnResult): void {
   if (gone.length > 0) {
     const dry = (p: { x: number; z: number; site?: number | null }) => { const swept = (p.site ?? null) === null && gone.some((crate) => inTideZone(crate, p)); if (swept) lost++; return !swept; };
     // Segment masztu jest za ciężki dla fal, a bez niego nie da się skończyć gry.
-    state.stores = state.stores.filter((one) => one.kind === "girder" || dry(one));
+    state.stores = state.stores.filter((one) => dry(one));
     state.dropped = state.dropped.filter(dry);
     state.buildings = state.buildings.filter(dry);
     const left = state.ashore!.filter((one) => !gone.includes(one));

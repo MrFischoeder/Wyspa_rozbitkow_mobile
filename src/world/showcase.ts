@@ -18,10 +18,10 @@ export function freeSpot(from: Point, way: Point, radius: number, isFree: (p: Po
 const shapes: Partial<Record<ItemKind, readonly [radius: number, scale: number]>> = {
   palm: [0.35, 2.2], tree: [0.4, 2.6], mahogany: [0.55, 3], acacia: [0.35, 2.5], mangrove: [0.5, 2.5], copal: [0.35, 2.6], deadTree: [0.3, 2.3], giantMushroom: [0.5, 2.2],
   rock: [0.75, 2], spire: [0.9, 2.2], bush: [0, 1.7], grass: [0, 1.5], flowers: [0, 1.4], coconut: [0, 1.4], berryBush: [0, 1.4], gourdVine: [0, 1.4], leafPlant: [0, 1.3], bambooClump: [0.55, 1], fallenLog: [0.5, 1],
-  resinStump: [0.35, 1], boulder: [0.6, 1], bananaPlant: [0.35, 1], mangoTree: [0.4, 1], obsidianRock: [0.7, 1], fallenObsidian: [0.7, 1], oreVein: [0.7, 1], mastPart: [0.8, 1], wreckEngine: [0.5, 1], fuelDrum: [0.45, 1], tiki: [1, 1], moai: [0.85, 1.1],
+  resinStump: [0.35, 1], boulder: [0.6, 1], bananaPlant: [0.35, 1], mangoTree: [0.4, 1], obsidianRock: [0.7, 1], fallenObsidian: [0.7, 1], oreVein: [0.7, 1], tiki: [1, 1], moai: [0.85, 1.1],
 };
 /** Ile miejsca zajmuje korona albo cała rzecz. */
-export const roomOfThing = (kind: ItemKind): number => (treeKinds.has(kind) || kind === "vine" || kind === "treeFungus" || kind === "treeSnake" || kind === "mangoTree" ? 2.8 : kind === "oilSeep" || kind === "tiki" || kind === "moai" || kind === "spire" || kind === "rock" ? 2.4 : kind === "grass" || kind === "flowers" ? 0.8 : 1.2);
+export const roomOfThing = (kind: ItemKind): number => (treeKinds.has(kind) || kind === "vine" || kind === "treeFungus" || kind === "treeSnake" || kind === "mangoTree" ? 2.8 : kind === "tiki" || kind === "moai" || kind === "spire" || kind === "rock" ? 2.4 : kind === "grass" || kind === "flowers" ? 0.8 : 1.2);
 
 /** Roślina, skała albo znalezisko do postawienia. Liana wąż i grzyb na drzewie dostają swoje drzewo. */
 export function thingsAt(kind: ItemKind, at: Point, toPlayer: number, nextId: () => number, heightAt: (x: number, z: number) => number): FieldItem[] {

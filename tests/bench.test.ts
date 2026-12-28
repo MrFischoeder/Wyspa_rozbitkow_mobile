@@ -4,7 +4,7 @@ import { GRID, hasPattern, isMastered, layoutOf, layoutsOf, needsOf, readGrid, t
 import { isHearth } from "../src/game/effects";
 import type { ItemId } from "../src/game/data/items";
 import { recipes, type RecipeId } from "../src/game/data/recipes";
-import { loadGame, saveGame, SAVE_KEY } from "../src/game/save";
+import { loadGame, saveGame, SAVE_KEY, SAVE_VERSION } from "../src/game/save";
 import { game, memoryStore } from "./helpers";
 
 const ids = Object.keys(recipes) as RecipeId[], toolsOf = (id: RecipeId) => recipes[id].tools ?? [];
@@ -52,14 +52,12 @@ describe("siatka craftingu", () => {
     expect(next.mastered).toEqual(["bow"]);
     expect(craft(next, "bow", undefined, 1, 0).state.mastered).toEqual(["bow"]);
   });
-  it("umiejętności są w zapisie, a stary zapis zaczyna bez nich", () => {
+  it("umiejętności są w zapisie, a nieznanych nie przyjmuje", () => {
     const store = memoryStore(), state = game({ mastered: ["blade"] });
     saveGame(store, state);
     expect(loadGame(store)).toEqual(state);
     const { mastered: _, ...old } = JSON.parse(JSON.stringify(state)) as Record<string, unknown>;
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 50, state: old }));
-    expect(loadGame(store)).toEqual({ ...state, mastered: [] });
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 51, state: { ...old, mastered: ["laser"] } }));
+    store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: { ...old, mastered: ["laser"] } }));
     expect(loadGame(store)).toBeNull();
   });
 });

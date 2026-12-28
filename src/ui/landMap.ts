@@ -36,16 +36,14 @@ export function createLandMap(outlines: readonly IslandOutline[], onTap: (at: { 
   const draw = () => {
     if (!latest) return;
     const { state, at, landmarks } = latest, reach = ZOOMS[zoom]!, unit = reach / 420, seen = new Set(state.seen ?? []), { cell } = SURVEY;
-    const isSeen = ({ x, z }: { x: number; z: number }) => state.charted || seen.has((Math.floor(x / cell) + 500) * 1000 + Math.floor(z / cell) + 500);
+    const isSeen = ({ x, z }: { x: number; z: number }) => seen.has((Math.floor(x / cell) + 500) * 1000 + Math.floor(z / cell) + 500);
     svg.setAttribute("viewBox", `${middle.x - reach} ${middle.z - reach} ${reach * 2} ${reach * 2}`);
     drawSeen(state.seen ?? []);
-    if (state.charted) drawn.removeAttribute("clip-path");
-    edge.style.display = state.charted ? "none" : "";
     edge.setAttribute("stroke-width", String(7 * unit));
     const home = homeOf(state, at), text = (o: { x: number; z: number }, icon: string, size: number) => shape("text", { x: o.x, y: o.z, "font-size": size * unit, "stroke-width": 7 * unit, "text-anchor": "middle", "dominant-baseline": "central" }, icon);
     marks.replaceChildren(
       ...(zoom < 3 ? zones.flatMap(({ name }, id) => (isSeen(zoneCenter(id)) || state.zone === id ? [text(zoneCenter(id), name, 38)] : [])) : []),
-      ...landmarks.filter((o) => o.known || ((countItem(state, "map") > 0 || state.charted) && isSeen(o))).map((o) => text(o, o.icon, 46)),
+      ...landmarks.filter((o) => o.known || (countItem(state, "map") > 0 && isSeen(o))).map((o) => text(o, o.icon, 46)),
       ...state.boats.flatMap((boat, i) => (state.sailing === i ? [] : [text(boat, "🛶", 50)])),
       ...(home ? [text(home, "🏠", 54)] : []),
     );

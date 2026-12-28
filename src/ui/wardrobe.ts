@@ -12,7 +12,7 @@ import { make } from "./grid";
 /** Okienka na postaci. Obie butle mają jedno okienko z plecakiem, a w lewej ręce jest worek. */
 type Spot = Exclude<ArmourSlot, "spare"> | "left";
 const spots: Record<Spot, { name: string; takes: string }> = {
-  face: { name: "Twarz", takes: "maska z rurką" }, head: { name: "Głowa", takes: "czapka, hełm, latarka" }, back: { name: "Plecy", takes: "plecak albo butle" },
+  face: { name: "Twarz", takes: "maska z rurką" }, head: { name: "Głowa", takes: "czapka, hełm" }, back: { name: "Plecy", takes: "plecak albo butle" },
   left: { name: "Lewa ręka", takes: "mały worek" }, body: { name: "Tułów", takes: "kurtka albo pancerz" }, hands: { name: "Dłonie", takes: "rękawice" },
   legs: { name: "Nogi", takes: "spodnie" }, waist: { name: "Pas", takes: "pas na nóż i małe rzeczy" }, feet: { name: "Stopy", takes: "buty albo płetwy" },
 };

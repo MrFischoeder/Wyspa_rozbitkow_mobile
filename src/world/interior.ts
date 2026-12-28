@@ -37,7 +37,7 @@ export const plans: Record<SiteKind, Plan> = {
   cave: { nodes: 8, loops: 0.1, rooms: 3, height: 3.9, hazard: "spider", hazards: 9, treasure: "chest", loot: ["tar", "tar", "tar", "stone", "stone"], decor: "stalagmite" },
   temple: { nodes: 9, loops: 0.05, rooms: 3, height: 4.2, hazard: "dartTrap", hazards: 10, treasure: "altar", loot: ["urn", "urn", "urn", "urn"], decor: "statue" },
   fort: { nodes: 8, loops: 0.14, rooms: 5, height: 3.8, hazard: "brokenFloor", hazards: 9, treasure: "strongbox", loot: ["sailRoll", "sailRoll", "barrel", "barrel", "barrel"], decor: "cannon" },
-  bunker: { nodes: 7, loops: 0.12, rooms: 5, height: 3.3, hazard: "mine", hazards: 6, treasure: "locker", loot: ["crate", "crate", "crate", "crate"], decor: "pipes", extra: "motor" },
+  bunker: { nodes: 7, loops: 0.12, rooms: 5, height: 3.3, hazard: "mine", hazards: 6, treasure: "locker", loot: ["crate", "crate", "crate", "crate"], decor: "pipes", extra: "toolbox" },
 };
 
 /** Droga z powierzchni do labiryntu: ile kratek ma korytarz, o ile metrów schodzi i jak wysoki jest otwór drzwi. */
@@ -55,7 +55,7 @@ export const DOORWAY = { half: 1.3, depth: 0.4 };
 
 /** Dolny poziom bunkra: ile skrzyżowań ma wszerz, o ile metrów jest niżej i co w nim jest. */
 const LOWER = { nodes: 6, drop: 8, loops: 0.12, rooms: 3, hazards: 5 };
-const lowerLoot: readonly NodeKind[] = ["cableDrum", "crate", "crate", "fuelCan", "fuelCan", "batteryBox", "toolbox", "airRack"];
+const lowerLoot: readonly NodeKind[] = ["goldChest", "crate", "crate", "barrel", "barrel", "crate", "toolbox", "airRack"];
 
 /** Zalany tunel zaczyna się i kończy pochylnią tej długości w kratkach. W środku podłoga i sufit są pod wodą. */
 export const RAMP = 3;
@@ -508,11 +508,10 @@ function arrange(interior: Interior): FieldItem[] {
       items.push({ id: items.length, kind, x: p.x, z: p.z, y: FLOOR, scale: 1, turn: dice() * Math.PI * 2, tint: dice(), radius: 0.35 });
     }
   }
-  // Dolny poziom: kanister leży na górze przy generatorze, więc windę zawsze da się uruchomić, a reszta czeka na dole.
+  // Dolny poziom. Winda rusza po nakręceniu korbą, więc nic nie trzeba do niej przynosić.
   if (interior.basement) {
-    const { cells: below, generator, drop, lift, hatch } = interior.basement, dice = createRng(interior.seed * 13 + 71), isLow = (i: number, j: number) => interior.isLow(center({ i, j }));
+    const { cells: below, drop, lift, hatch } = interior.basement, dice = createRng(interior.seed * 13 + 71), isLow = (i: number, j: number) => interior.isLow(center({ i, j }));
     const put = (itemKind: ItemKind, p: Point, radius: number, y = FLOOR - drop) => { items.push({ id: items.length, kind: itemKind, x: p.x, z: p.z, y, scale: 1, turn: dice() * Math.PI * 2, tint: dice(), radius }); };
-    put("fuelCan", { x: generator.x + 1.5, z: generator.z + 1.35 }, 0.25, FLOOR);
     const ends = below.filter((cell) => cell.i < -2).map((cell) => ({ ...cell, depth: depth(center(cell)), exits: around.filter((d) => isLow(cell.i + d.i, cell.j + d.j)).length, roll: dice() })).sort((a, b) => a.roll - b.roll), taken: Cell[] = [lift.cell, hatch.cell];
     const far = [...ends].sort((a, b) => b.depth - a.depth), quietest = [...ends].sort((a, b) => Number(b.exits === 1) - Number(a.exits === 1));
     lowerLoot.forEach((loot, n) => {
@@ -540,12 +539,12 @@ function arrange(interior: Interior): FieldItem[] {
     const cell = cells.filter((one) => one.depth >= 6 * TILE && roomy(one)).sort((a, b) => Number(b.exits === 1) - Number(a.exits === 1) || Math.abs(a.depth - deepest.depth / 2) - Math.abs(b.depth - deepest.depth / 2))[0];
     if (cell) items.push({ id: items.length, kind: "nest", ...center(cell), y: FLOOR, scale: 1, turn: dice() * Math.PI * 2, tint: dice(), radius: 0.35 });
   }
-  // Dwie beczki paliwa na dolnym poziomie bunkra, w wolnych kratkach.
+  // Dwie beczki na dolnym poziomie bunkra, w wolnych kratkach.
   if (interior.basement) {
     const { cells: below, drop } = interior.basement, dice = createRng(interior.seed * 29 + 83), empty = below.filter((cell) => cell.i < -3 && items.every((o) => { const p = center(cell); return Math.hypot(o.x - p.x, o.z - p.z) > 2.4; }));
     for (let n = 0; n < 2 && empty.length; n++) {
       const [cell] = empty.splice(Math.floor(dice() * empty.length), 1), wall = around.find((d) => !interior.isLow(center({ i: cell!.i + d.i, j: cell!.j + d.j }))), p = center(cell!);
-      items.push({ id: items.length, kind: "fuelDrum", x: p.x + (wall?.i ?? 0) * 1.2, z: p.z + (wall?.j ?? 0) * 1.2, y: FLOOR - drop, scale: 1, turn: dice() * Math.PI * 2, tint: dice(), radius: 0.45 });
+      items.push({ id: items.length, kind: "barrel", x: p.x + (wall?.i ?? 0) * 1.2, z: p.z + (wall?.j ?? 0) * 1.2, y: FLOOR - drop, scale: 1, turn: dice() * Math.PI * 2, tint: dice(), radius: 0.45 });
     }
   }
   // Fabuła, zawsze na końcu: tablice, listy, meldunki i sejf z Sercem Góry, każde w wolnej kratce.
@@ -614,4 +613,4 @@ function arrange(interior: Interior): FieldItem[] {
 /** Gniazdo w tych podziemiach. */
 export const nestOf = (items: readonly FieldItem[]) => items.find((o) => o.kind === "nest" || o.kind === "ironKey");
 /** Skarby, od najważniejszego: do pierwszego niezabranego prowadzi wskazówka. */
-export const treasuresOf = (interior: Interior, items: readonly FieldItem[]) => [plans[interior.kind].treasure, "cableDrum"].flatMap((kind) => items.filter((o) => o.kind === kind));
+export const treasuresOf = (interior: Interior, items: readonly FieldItem[]) => items.filter((o) => o.kind === plans[interior.kind].treasure).concat(interior.basement ? items.filter((o) => o.kind === "goldChest" && interior.isLow(o)) : []);

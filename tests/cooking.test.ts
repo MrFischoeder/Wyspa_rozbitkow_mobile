@@ -87,12 +87,10 @@ describe("garnek na ogniu", () => {
     const off = tend(full, { do: "take" });
     expect([countItem(off, "fish"), countItem(off, "pot"), off.buildings[0]!.pot]).toEqual([2, 1, undefined]);
   });
-  it("garnek i drewno w ogniu przetrwają zapis, a dawne trójnogi dostają swój garnek", () => {
+  it("garnek i drewno w ogniu przetrwają zapis", () => {
     const disk = memoryStore(), state = tend(stand("tripod", [slot("fish", 2), slot("stick", 3)], { fuel: 60, ...pot() }), { do: "fill", item: "fish", count: 2 }, { do: "start" });
     saveGame(disk, state);
     expect(loadGame(disk)?.buildings).toEqual(state.buildings);
-    disk.setItem(SAVE_KEY, JSON.stringify({ version: 71, state: stand("tripod", []) }));
-    expect(loadGame(disk)?.buildings[0]!.pot).toEqual({ inside: [] });
     disk.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: stand("tripod", [], { pot: { inside: [slot("fish", -1)] } }) }));
     expect(loadGame(disk)).toBeNull();
   });

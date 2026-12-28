@@ -13,7 +13,6 @@ export interface Zone {
   /** Źródło na plaży. Mają je wyspy bez dżungli, żeby rozbitek nie umarł tam z pragnienia. */
   spring?: boolean;
   /** Z ziemi sączy się tu ropa. */
-  oil?: true;
   /** Posągi ludu wysp: strażnik z symbolami albo rząd kamiennych głów. */
   statues?: "tiki" | "moai";
   q: number;
@@ -26,7 +25,7 @@ export const islands: readonly { name: string; about: string }[] = [
   { name: "Wyspa Mahoniowa", about: "Stary las z twardym drewnem na mocną tratwę." },
   { name: "Wyspa Jaguara", about: "Dżungla ze świątyniami, otoczona rafami. Najwięcej drzew kauczukowych." },
   { name: "Wyspa Fortów", about: "Hiszpańskie twierdze z płótnem na żagle. Tylko na jej suchych zboczach rośnie agawa." },
-  { name: "Wyspa Bunkrów", about: "Daleka i zaminowana. Wojskowe zapasy i latarka." },
+  { name: "Wyspa Bunkrów", about: "Daleka i zaminowana. Wojskowe zapasy." },
   { name: "Wyspa Żółwia", about: "Najbliższa. Tylko tu jest glina na piec, garnki i cegły, a do tego dużo kokosów." },
   { name: "Wyspa Ognia", about: "Wulkan z obsydianem, źródła ropy i las świecących grzybów." },
   { name: "Wyspa Pereł", about: "Ciepła laguna i namorzyny. Wokół są małże z perłami i wrak łodzi poławiaczy." },
@@ -41,19 +40,19 @@ export const everyZone: readonly Zone[] = [
   { name: "Wschodnia Sawanna", biome: "savanna", island: 0, q: 1, r: -1 },
   { name: "Zielone Wzgórza", biome: "hills", island: 0, statues: "tiki", q: 1, r: 0 },
   { name: "Plaża Południowa", biome: "beach", island: 0, q: 0, r: 1 },
-  { name: "Zachodnie Bagna", biome: "swamp", island: 0, oil: true, q: -1, r: 1 },
+  { name: "Zachodnie Bagna", biome: "swamp", island: 0, q: -1, r: 1 },
   { name: "Mahoniowy Las", biome: "jungle", island: 1, rich: "hardwood", statues: "tiki", q: 3, r: -1 },
   { name: "Zatoka Cieśli", biome: "beach", island: 1, q: 4, r: -1 },
   { name: "Stary Bór", biome: "jungle", island: 1, rich: "hardwood", q: 3, r: 0 },
   { name: "Kamienne Schody", biome: "jungle", island: 2, statues: "tiki", q: -3, r: -1 },
   { name: "Gaj Węża", biome: "jungle", island: 2, q: -3, r: 0 },
   { name: "Port San Rafael", biome: "beach", island: 3, spring: true, q: -2, r: 3 },
-  { name: "Przylądek Santa Cruz", biome: "savanna", island: 3, oil: true, statues: "tiki", q: -1, r: 3 },
+  { name: "Przylądek Santa Cruz", biome: "savanna", island: 3, statues: "tiki", q: -1, r: 3 },
   { name: "Betonowy Brzeg", biome: "beach", island: 4, statues: "tiki", q: 4, r: -5 },
   { name: "Las Min", biome: "jungle", island: 4, q: 4, r: -4 },
   { name: "Żółwia Plaża", biome: "beach", island: 5, rich: "food", spring: true, statues: "moai", q: 1, r: 2 },
   { name: "Wulkan Popielny", biome: "volcano", island: 6, q: 0, r: -4 },
-  { name: "Szare Szczyty", biome: "mountains", island: 6, oil: true, statues: "tiki", q: 1, r: -4 },
+  { name: "Szare Szczyty", biome: "mountains", island: 6, statues: "tiki", q: 1, r: -4 },
   { name: "Świecący Las", biome: "glowwood", island: 6, q: 0, r: -3 },
   { name: "Perłowa Laguna", biome: "beach", island: 7, spring: true, statues: "tiki", q: 3, r: 2 },
   { name: "Namorzyny", biome: "swamp", island: 7, q: 2, r: 3 },
@@ -143,7 +142,7 @@ export interface Shift { q: number; r: number }
 /** Układ wysp nowej gry. `wide` to większe wyspy. */
 export interface Layout { wide: boolean; /** Surowce rozdzielone między wyspy (od wersji 0.133). */ split?: true; /** Dodatkowe jaskinie z syfonami (od wersji 0.150). */ deep?: true; shifts: readonly Shift[]; /** Wspólna wyspa, z której nie da się jeszcze odpłynąć: jest na niej wszystko. */ shared?: true }
 /** Surowce, po które w nowym świecie trzeba popłynąć: na której wyspie leżą. */
-export const SPECIAL = { clay: 5, oil: 6, obsidian: 6, ore: 8, rubber: 2, agave: 3 } as const;
+export const SPECIAL = { clay: 5, obsidian: 6, ore: 8, rubber: 2, agave: 3 } as const;
 /** Czy na tym terenie jest surowiec, w którym specjalizuje się jedna z wysp. W dawnym świecie i na wspólnej wyspie jest wszędzie, a w świecie z wersji 0.128 osobno leży tylko glina. */
 export const yields = (what: keyof typeof SPECIAL, id: number): boolean => !(what === "clay" ? placed?.wide : placed?.split) || placed?.shared === true || zoneAt(id).island === SPECIAL[what];
 /** Czy w obecnym świecie surowce są rozdzielone między wyspy. */

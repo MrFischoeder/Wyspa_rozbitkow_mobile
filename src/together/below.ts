@@ -1,9 +1,9 @@
 import { airIn, tanksOn } from "../game/air";
 import { isRunning, isUnbolted } from "../game/bunker";
-import { DIVE, LIGHT } from "../game/data/balance";
+import { DIVE } from "../game/data/balance";
 import { locks, type LockId } from "../game/data/locks";
 import { insideKey, siteAt } from "../game/data/sites";
-import { countItem, hasLight, lampOn } from "../game/effects";
+import { hasLight } from "../game/effects";
 import { hasHint, hasKey, isUnlocked } from "../game/locks";
 import { tells } from "../game/mode";
 import type { GameState, Position } from "../game/state";
@@ -36,7 +36,7 @@ export function caveNote(state: GameState, cellar: Cellar, p: Position, swims: b
   const siphon = [...inside.siphons].sort((a, b) => reach(a) - reach(b))[0];
   if (siphon && swims) return state.tunnel?.under ? `🌊 Nad tobą jest skała. ${away(siphon.chamber, p) < away(siphon.mouth, p) ? "Bliżej jest na drugą stronę" : "Bliżej jest z powrotem"}.` : `🌊 Zalany tunel: ${describeTunnel(state, siphon.length)}`;
   if (siphon && away(siphon.mouth, p) < 7) return `🌊 ${inside.levels.length ? "Syfon, za nim niższy poziom" : "Zalany tunel"}: ${describeTunnel(state, siphon.length)}${state.offhand === "torch" ? " Pochodnia w wodzie zgaśnie." : ""}`;
-  return `${(state.offhand === "flashlight" || lampOn(state)) && state.charge > 0 ? (tells(state) ? `🔦 Bateria: ${Math.ceil((state.charge / LIGHT.battery) * 100)}%` : "🔦 Latarka świeci") : hasLight(state) ? (tells(state) ? `🔥 Światło: ${Math.ceil(state.light)} min` : "🔥 Pochodnia się pali") : canLight(state) ? "🌑 Ciemno. Weź światło do ręki" : "🌑 Ciemno, łatwo się potknąć"} · ${inside.wayOut(p) < 5 ? "wyjście tuż obok" : `do wyjścia ${Math.round(inside.wayOut(p) / 5) * 5} m`}${locks.map(({ icon }, lock) => (hasKey(state, lock as LockId) && !isUnlocked(state, lock as LockId) ? ` · ${icon}` : "")).join("")}${clue(state, cellar, p)}`;
+  return `${hasLight(state) ? (tells(state) ? `🔥 Światło: ${Math.ceil(state.light)} min` : "🔥 Pochodnia się pali") : canLight(state) ? "🌑 Ciemno. Weź światło do ręki" : "🌑 Ciemno, łatwo się potknąć"} · ${inside.wayOut(p) < 5 ? "wyjście tuż obok" : `do wyjścia ${Math.round(inside.wayOut(p) / 5) * 5} m`}${locks.map(({ icon }, lock) => (hasKey(state, lock as LockId) && !isUnlocked(state, lock as LockId) ? ` · ${icon}` : "")).join("")}${clue(state, cellar, p)}`;
 }
 
 /** Nazwa miejsca, przed którego drzwiami stoi gracz. */
@@ -52,7 +52,7 @@ export function machineLabel(state: GameState, machine: Machine): { verb: string
     return { verb: "Otwórz", detail: inside ? `${name} · rygiel od środka` : hasKey(state, lock) ? `${name} · ${tool.toLowerCase()}` : `${name} · potrzebny ${icon} ${key.toLowerCase()}` };
   }
   const { below } = machine;
-  if (machine.do === "generator") return { verb: "Uruchom", detail: `Generator · kanister ${countItem(state, "fuel")}/1` };
+  if (machine.do === "generator") return { verb: "Nakręć", detail: "Korba windy" };
   if (machine.do === "lift") return { verb: "Winda", detail: !isRunning(state) ? "Nie ma prądu" : below ? "Jedź na górę" : "Jedź w dół" };
   return isUnbolted(state) ? { verb: below ? "Wejdź" : "Zejdź", detail: "Drabina" } : { verb: below ? "Odrygluj" : "Właz", detail: below ? "Właz nad drabiną" : "Zaryglowany od dołu" };
 }

@@ -218,87 +218,10 @@ function createForge(): BufferGeometry {
   ]);
 }
 
-/** Kocioł na ceglanym palenisku, kolumna, rura i beczka na paliwo. */
-function createRefinery(): BufferGeometry {
-  return merge([
-    ...[0, 1].flatMap((row) => [-0.4, 0, 0.4].map((x, i) => box(0.38, 0.25, 0.95, (row + i) % 2 ? c.clay : c.brickDark, [x - 0.5, 0.14 + row * 0.27, 0]))),
-    ...[-0.2, 0.05, 0.25].map((x, i) => part(new IcosahedronGeometry(0.1, 0), i % 2 ? c.flameCore : c.flame, { at: [x - 0.5, 0.2, 0.5] })),
-    pole(0.48, 0.85, c.wreckSteel, [-0.5, 0.98, 0]), pole(0.51, 0.07, c.rust, [-0.5, 0.75, 0]), pole(0.51, 0.07, c.rust, [-0.5, 1.2, 0]), pole(0.3, 0.16, c.wreckSteelDark, [-0.5, 1.48, 0]),
-    // Kolumna, w której skrapla się paliwo.
-    pole(0.2, 2.3, c.wreckSteelDark, [0.45, 1.15, -0.15]), pole(0.23, 0.07, c.rust, [0.45, 1.5, -0.15]), pole(0.23, 0.07, c.rust, [0.45, 2.2, -0.15]),
-    pole(0.06, 0.4, c.iron, [-0.5, 1.72, 0]), pole(0.06, 1, c.iron, [-0.02, 1.9, -0.08], [0, 0.16, Math.PI / 2]), pole(0.05, 0.6, c.iron, [0.7, 0.85, 0.05], [0, -0.6, Math.PI / 2 - 0.4]),
-    pole(0.3, 0.72, c.flag, [0.95, 0.36, 0.3]), pole(0.32, 0.06, c.iron, [0.95, 0.22, 0.3]), pole(0.32, 0.06, c.iron, [0.95, 0.52, 0.3]),
-  ]);
-}
 
-/** Stół z cewkami, zegarami i zwojem kabla. */
-function createElectrics(): BufferGeometry {
-  return merge([
-    ...table(1.8, 0.85, c.plankDark), box(1.6, 0.7, 0.07, c.wreckSteelDark, [0, 1.35, -0.38]),
-    // Zegary i przełączniki na tablicy.
-    ...[-0.5, 0, 0.5].flatMap((x, i) => [pole(0.15, 0.05, c.plankLight, [x, 1.45, -0.33], [Math.PI / 2, 0, 0]), box(0.02, 0.13, 0.02, c.flag, [x, 1.48, -0.29], [0, 0, 0.5 - i * 0.5]), box(0.07, 0.12, 0.06, c.rust, [x, 1.14, -0.32])]),
-    // Cewka, akumulator i zwój przewodu.
-    pole(0.12, 0.34, c.rust, [-0.55, 1.08, 0.1]), pole(0.16, 0.04, c.iron, [-0.55, 0.93, 0.1]), pole(0.16, 0.04, c.iron, [-0.55, 1.25, 0.1]),
-    box(0.36, 0.24, 0.24, c.iron, [0.05, 1.02, 0.08]), ...[-0.08, 0.18].map((x) => pole(0.03, 0.08, c.gold, [x, 1.17, 0.08])),
-    pole(0.2, 0.1, c.trunkDark, [0.58, 0.95, 0.08]), pole(0.08, 0.16, c.wreckSteel, [0.58, 0.98, 0.08]),
-  ]);
-}
 
-/** Panel na stelażu i akumulatory w skrzynce. */
-function createSolar(): BufferGeometry {
-  const tilt = 0.6, on = (z: number) => 1.15 - z * Math.sin(tilt);
-  return merge([
-    box(2, 0.08, 1.2, c.wreckSteel, [0, 1.15, 0], [tilt, 0, 0]), ...[-0.72, -0.24, 0.24, 0.72].flatMap((x) => [-0.28, 0.28].map((z) => box(0.44, 0.05, 0.52, c.solar, [x, on(z) + 0.05, z * Math.cos(tilt) + 0.03], [tilt, 0, 0]))),
-    ...[-0.85, 0.85].flatMap((x) => [pole(0.05, 1.45, c.iron, [x, 0.72, -0.42]), pole(0.05, 0.85, c.iron, [x, 0.42, 0.42])]), box(1.8, 0.06, 0.06, c.iron, [0, 0.3, -0.42]),
-    box(0.8, 0.42, 0.5, c.army, [0, 0.21, -0.15]), box(0.86, 0.06, 0.56, c.iron, [0, 0.45, -0.15]), ...[-0.2, 0.2].map((x) => box(0.1, 0.08, 0.1, x < 0 ? c.flag : c.gold, [x, 0.51, 0]))
-  ]);
-}
-/** Słup z kloszem. Świecąca żarówka to osobna siatka. */
-function createLamp(): BufferGeometry {
-  return merge([
-    pole(0.09, 2.9, c.trunkDark, [0, 1.45, 0]), box(0.75, 0.08, 0.08, c.iron, [0.3, 2.78, 0]), box(0.28, 0.34, 0.2, c.wreckSteelDark, [0, 1.15, 0.13]), box(0.05, 0.05, 0.03, c.flag, [0, 1.22, 0.24]),
-    part(new ConeGeometry(0.3, 0.24, 8), c.army, { at: [0.6, 2.68, 0] }), part(new IcosahedronGeometry(0.11, 0), c.sail, { at: [0.6, 2.52, 0] }), ...[0, 1, 2, 3].map((i) => box(0.24, 0.16, 0.24, c.rock, [Math.cos(i * 1.6) * 0.2, 0.07, Math.sin(i * 1.6) * 0.2], [0, i, 0])),
-  ]);
-}
 export const createBulb = (): BufferGeometry => part(new IcosahedronGeometry(0.15, 1), c.flameCore, { at: [0.6, 2.52, 0] });
-function createPump(): BufferGeometry {
-  return merge([
-    box(1.1, 0.12, 0.7, c.plankDark, [0, 0.06, 0]), part(new CylinderGeometry(0.26, 0.26, 0.6, 9), c.door, { at: [-0.18, 0.42, 0], rotate: [0, 0, Math.PI / 2] }), box(0.36, 0.4, 0.36, c.iron, [0.32, 0.32, 0]),
-    pole(0.07, 0.9, c.wreckSteel, [0.32, 0.9, 0]), pole(0.07, 0.6, c.wreckSteel, [0.6, 1.3, 0], [0, 0, Math.PI / 2]), pole(0.07, 0.3, c.wreckSteel, [0.88, 1.17, 0]), pole(0.07, 0.8, c.wreckSteel, [0.32, 0.25, 0.4], [Math.PI / 2, 0, 0]), part(new CylinderGeometry(0.16, 0.16, 0.04, 8), c.flag, { at: [0.32, 0.75, 0.13], rotate: [Math.PI / 2, 0, 0] }),
-  ]);
-}
-/** Naprawiona sprężarka, a obok stojak z butlami i wąż. */
-function createCompressor(): BufferGeometry {
-  return merge([
-  part(new CylinderGeometry(0.3, 0.3, 1.1, 9), c.door, { at: [0, 0.42, 0], rotate: [0, 0, Math.PI / 2] }), ...[-0.4, 0.4].map((x) => box(0.1, 0.2, 0.5, c.iron, [x, 0.1, 0])),
-  box(0.42, 0.32, 0.36, c.iron, [-0.2, 0.84, 0]), part(new CylinderGeometry(0.2, 0.2, 0.08, 9), c.tar, { at: [0.22, 0.86, 0], rotate: [Math.PI / 2, 0, 0] }), part(new CylinderGeometry(0.09, 0.09, 0.05, 8), c.sail, { at: [0.42, 0.78, 0.12], rotate: [Math.PI / 2, 0, 0] }),
-  box(1.5, 0.08, 1, c.plankDark, [0, 0.03, 0.1]), ...[-0.3, 0, 0.3].map((x) => part(new CylinderGeometry(0.12, 0.12, 0.6, 8), c.tank, { at: [x, 0.37, 0.48] })), pole(0.04, 0.5, c.tar, [0.42, 0.6, 0.3], [0.9, 0, 0]),
-  ]);
-}
-/** Kratownica z bali, pomost i antena. */
-function createTower(): BufferGeometry {
-  const half = (y: number) => 0.95 - y * 0.075, tall = 6.4;
-  return merge([
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => pole(0.1, tall + 0.05, c.trunkDark, [x * half(tall / 2), tall / 2, z * half(tall / 2)], [-z * 0.075, 0, x * 0.075]))),
-    ...[0.9, 2.7, 4.5].flatMap((y) => [0, 1, 2, 3].flatMap((side) => { const w = half(y), high = half(y + 0.9); return [box(w * 2, 0.1, 0.08, c.plank, [0, y, w]), box(Math.hypot(w * 2, 1.7), 0.08, 0.06, c.plankDark, [0, y + 0.9, high], [0, 0, (side % 2 ? 1 : -1) * Math.atan2(1.7, w * 2)])].map((one) => one.rotateY((side * Math.PI) / 2)); })),
-    box(1.5, 0.12, 1.5, c.plank, [0, tall, 0]), pole(0.04, 2.6, c.iron, [-0.25, tall + 1.35, 0]), ...[0.9, 1.5, 2.1].map((y, i) => box(1.1 - i * 0.28, 0.04, 0.04, c.wreckSteel, [-0.25, tall + y + 0.3, 0])), part(new IcosahedronGeometry(0.09, 0), c.flag, { at: [-0.25, tall + 2.7, 0] }),
-    box(0.45, 0.6, 0.3, c.wreckSteelDark, [0, 1.1, 0.98]), box(0.25, 0.12, 0.03, c.pond, [0, 1.25, 1.14]), ...[-0.1, 0.1].map((x) => box(0.06, 0.06, 0.05, c.gold, [x, 1, 1.14])),
-  ]);
-}
 
-/** Stół z naprawionym radiem, mikrofonem i słuchawkami pod daszkiem. Kabel idzie w górę po słupku. */
-function createRadio(): BufferGeometry {
-  return merge([
-    ...table(1.7, 0.85, c.plankLight), ...[-0.85, 0.85].map((x) => pole(0.06, 2.3, c.trunkDark, [x, 1.15, -0.42])), ...[-0.85, 0.85].map((x) => pole(0.06, 2, c.trunkDark, [x, 1, 0.42])),
-    box(2.1, 0.06, 1.3, c.wreckSteel, [0, 2.17, 0], [0.32, 0, 0]),
-    // Radio pokładowe: skrzynka, skala, głośnik i pokrętła.
-    box(0.95, 0.5, 0.42, c.army, [-0.15, 1.16, -0.12]), box(0.85, 0.4, 0.03, c.armyDark, [-0.15, 1.16, 0.1]), box(0.36, 0.12, 0.03, c.flameCore, [0.02, 1.27, 0.12]),
-    part(new CylinderGeometry(0.13, 0.13, 0.03, 10), c.tar, { at: [-0.42, 1.16, 0.12], rotate: [Math.PI / 2, 0, 0] }), ...[-0.1, 0.05, 0.2].map((x) => part(new CylinderGeometry(0.045, 0.045, 0.06, 7), c.gold, { at: [x, 1.05, 0.13], rotate: [Math.PI / 2, 0, 0] })),
-    // Mikrofon na podstawce.
-    pole(0.1, 0.04, c.iron, [0.55, 0.92, 0.18]), pole(0.02, 0.26, c.iron, [0.55, 1.05, 0.18]), part(new IcosahedronGeometry(0.07, 0), c.tar, { at: [0.55, 1.2, 0.18] }),
-    pole(0.02, 1.2, c.flag, [0.8, 1.6, -0.36]), box(0.4, 0.3, 0.34, c.wreckSteelDark, [0.35, 0.5, -0.1]),
-  ]);
-}
 
 /** Roślina w grządce na każdym etapie: rządki sadzonek, podrośnięte i dojrzałe. */
 export function createCropRows(kind: CropId, stage: number): BufferGeometry {
@@ -307,7 +230,7 @@ export function createCropRows(kind: CropId, stage: number): BufferGeometry {
   return merge([-0.5, 0, 0.5].flatMap((x) => [-0.32, 0.32].map((z) => one.clone().scale(size, size, size).rotateY(x * 7 + z * 3).translate(x, 0.27, z))));
 }
 
-export const stationModels: Record<StationId, () => BufferGeometry> = { workshop: createWorkshop, loom: createLoom, decorticator: createDecorticator, tailor: createTailorTable, kiln: createKiln, collector: createCollector, kitchen: createKitchen, dryer: createDryer, rack: () => createRack(), tripod: createTripod, oven: createOven, bed: createBed, waterHole: () => createHole(false), dugWell: () => createHole(true), well: createWell, composter: createComposter, forge: createForge, drafting: createDrafting, electrics: createElectrics, refinery: createRefinery, solar: createSolar, lamp: createLamp, pump: createPump, compressor: createCompressor, tower: createTower, radio: createRadio };
+export const stationModels: Record<StationId, () => BufferGeometry> = { workshop: createWorkshop, loom: createLoom, decorticator: createDecorticator, tailor: createTailorTable, kiln: createKiln, collector: createCollector, kitchen: createKitchen, dryer: createDryer, rack: () => createRack(), tripod: createTripod, oven: createOven, bed: createBed, waterHole: () => createHole(false), dugWell: () => createHole(true), well: createWell, composter: createComposter, forge: createForge, drafting: createDrafting, };
 
 /** Zimny piec: te same bryły, tylko płomienie i żar są czarne. */
 export function quenched(geometry: BufferGeometry): BufferGeometry {

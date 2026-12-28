@@ -13,12 +13,11 @@ const hints: Record<Exclude<RaftPart, CanoePart>, string> = {
   palmSail: "Dotknij pola pokładu. Żagiel z plecionek jest słabszy od płóciennego i nie wytrzyma oceanu.",
   rudder: "Dotknij pola na rufie, czyli na dole. Ze sterem tratwa dużo lepiej skręca.",
   cabin: "Dotknij pola pokładu. W kajucie dobrze się śpi, na morzu i przy brzegu.",
-  engine: "Dotknij pola na rufie. Silnik jest najmocniejszy, ale zużywa paliwo. Jest w bunkrach, a uszkodzony przy dużych wrakach. Potrzebny klucz.",
   chest: "Dotknij pola pokładu. Skrzynia ma 12 miejsc na rzeczy, ale tonie razem z tratwą.",
 };
 const problems: Record<RaftProblem, string> = {
   tooSmall: "Zaznacz co najmniej 4 pola pokładu albo wybierz gotowy plan.", apart: "Pokład musi być w jednym kawałku.",
-  noDrive: "Dodaj wiosło, żagiel albo silnik, inaczej nie popłyniesz.", noHelm: "Zostaw jedno pole bez kajuty, żagla, silnika i skrzyni. Tam stanie sternik.",
+  noDrive: "Dodaj wiosło albo żagiel, inaczej nie popłyniesz.", noHelm: "Zostaw jedno pole bez kajuty, żagla i skrzyni. Tam stanie sternik.",
 };
 /** Krótsze napisy na przyciskach. */
 const short: Partial<Record<RaftPart, string>> = { deck: "Kłody", bamboo: "Bambus", shell: "Kadłub", strong: "Mocny", palmSail: "Plecionka" };

@@ -2,8 +2,6 @@ import { firstAgave } from "./agave";
 import type { Mode } from "./mode";
 import type { Pin } from "./explore";
 import type { LookId } from "./data/looks";
-import type { Trade } from "./data/captives";
-import type { Idle, Order } from "./data/crew";
 import type { PreyId } from "./data/traps";
 import type { MilestoneId } from "./data/milestones";
 import type { RecipeId } from "./data/recipes";
@@ -138,38 +136,15 @@ export interface Raid {
   size: number;
   /** Gracz broni bazy sam. */
   seen?: true;
-  /** Kogo gonią (numer z `captives`) i czy już go złapali. */
-  runaway?: number;
-  caught?: true;
   /** Co już zabrali. */
   loot: InventorySlot[];
-}
-
-/** Ktoś, kto pracuje w bazie za jedzenie i dach nad głową. */
-export interface Worker {
-  /** Numer z `captives`. */
-  who: number;
-  job: Trade | null;
-  /** Co robi w warsztacie. */
-  order?: Order;
-  /** Dzień, od którego jest na miejscu. */
-  from: number;
-  /** Ile dni z rzędu czegoś mu brakuje i czego. */
-  sulk: number;
-  why?: "food" | "roof" | "bed";
-  /** Dlaczego nie ma co robić. */
-  idle?: Idle;
-  /** Co zrobił dzisiaj. */
-  made: InventorySlot[];
 }
 
 /** Kosz albo skrzynia z zawartością. */
 export interface Store extends Place {
   kind: StoreKind;
   items: InventorySlot[];
-  /** Łóżko: który pracownik w nim śpi (numer z `captives`). */
-  owner?: number;
-  /** Łóżko gracza. Pracownicy go nie zajmują. */
+  /** Łóżko gracza. */
   mine?: true;
   /** Skrzynia w kontenerze ze sztormu: o świcie tego dnia zabiorą ją fale, chyba że gracz ją przestawi. */
   washed?: number;
@@ -197,12 +172,8 @@ export interface Raft extends Place {
   built: string[];
   /** Stan kadłuba. Rośnie razem z pokładem. */
   hull: number;
-  /** Paliwo w baku, w minutach pracy silnika. */
-  fuel?: number;
   /** Zapakowany zapas na powrót do domu, w sytości. */
   food: number;
-  /** Ile segmentów masztu ciągnie na linie. Brak oznacza, że żadnego. */
-  tow?: number;
   /** Zdjęte plecaki, które leżą na pokładzie, dopóki gracz nosi butle. */
   packs?: { kind: PackKind; items: InventorySlot[] }[];
   /** Ktoś teraz nią płynie. Ustawia to tylko serwer wspólnej wyspy. */
@@ -280,8 +251,6 @@ export interface GameState {
   air: number;
   /** Ile minut będzie się jeszcze palić zapalona pochodnia. */
   light: number;
-  /** Ile minut będzie jeszcze świecić bateria włożona do latarki. */
-  charge: number;
   /** Broń albo światło w ręce. Ręka jest jedna. */
   hand: ItemId | null;
   /** Lewa ręka: światło albo tarcza. */
@@ -312,8 +281,6 @@ export interface GameState {
   stormed?: number;
   /** Miejsca kontenerów ze sztormu, które mapa już ustawiła. Fale zabiorą stąd wszystko, także rzeczy gracza. */
   ashore?: Ashore[];
-  /** Pogoda na jutro, jeśli gracz usłyszał ją przez radio. */
-  forecast?: WeatherId;
   /** Kratki mapy, które gracz już widział (`explore.ts`). Bez tego pola mapa zna całe odwiedzone heksy. */
   seen?: number[];
   /** Plany podziemi: poznane kratki wnętrza o danym numerze, zapisane tak jak `seen`. */
@@ -322,8 +289,6 @@ export interface GameState {
   pins?: Pin[];
   /** Znacznik palisady narysowany na ziemi: miejsca, w których gracz chce wkopać pale. */
   fencePlan?: { x: number; z: number; turn: number }[];
-  /** Czy gracz zna z radia całą mapę. */
-  charted?: boolean;
   /** Numery rzeczy zabranych lub ściętych na mapie, osobno dla każdego heksu i wnętrza, patrz `placeKey`. */
   gathered: Record<number, number[]>;
   /** Zebrane jedzenie, które odrośnie podanego dnia. Do tego czasu jest też w `gathered`. */
@@ -349,10 +314,6 @@ export interface GameState {
   mastered: RecipeId[];
   /** Stosunki z osadą na Wyspie Ognia. `gave` i `fed` to dzień ostatniego daru i ostatniej gościny. */
   tribe: { trust: number; met: boolean; angry: boolean; gave?: number; fed?: number; market?: { day: number; bought: Record<number, number>; earned: number } };
-  /** Wykupieni jeńcy, numery z `captives`. */
-  freed: number[];
-  /** Wolni ludzie, którzy mieszkają i pracują w bazie gracza. */
-  crew: Worker[];
   /** Najazd, który właśnie trwa, i za ile minut będzie następny. Brak drugiego oznacza, że nikt jeszcze nie wie o bazie. */
   raid?: Raid;
   raidIn?: number;
@@ -384,8 +345,6 @@ export interface GameState {
   ailments?: Partial<Record<Ailment, number>>;
   /** Ile minut działa jeszcze ciepły posiłek. */
   hearty?: number;
-  /** Segmenty masztu z zatopionej tratwy, którym świat ma jeszcze wskazać miejsce na brzegu. */
-  adrift?: number;
   stats: { itemsCrafted: number; distanceTraveled: number; foodEaten: number };
 }
 
@@ -411,7 +370,6 @@ export function newGame(seed: number): GameState {
     dive: null,
     air: 0,
     light: 0,
-    charge: 0,
     hand: null,
     offhand: null,
     swimming: false,
@@ -430,8 +388,6 @@ export function newGame(seed: number): GameState {
     storms: 0,
     milestones: [], mastered: [],
     tribe: { trust: 0, met: false, angry: false },
-    freed: [],
-    crew: [],
     gathered: {},
     regrowing: [],
     sprouts: firstAgave(seed >>> 0),

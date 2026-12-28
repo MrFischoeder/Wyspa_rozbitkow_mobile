@@ -6,7 +6,6 @@ import { buildRaft, changeRaft, dismantleRaft, embark, placeRaft, sail } from ".
 import { loadGame, saveGame } from "../src/game/save";
 import type { GameState, Raft } from "../src/game/state";
 import { countItem, countOwned } from "../src/game/turn";
-import { towLimit } from "../src/game/towing";
 import { eventsOf, game, memoryStore, raftOf, rejection } from "./helpers";
 
 const canoe = (changes: Partial<Raft> = {}): Raft => ({ ...finished(canoePlan), zone: 0, x: 0, z: 0, turn: 0, ...changes });
@@ -31,7 +30,6 @@ describe("dłubanka z pływakiem", () => {
     expect(traitsOf(canoePlan).speed).toBeGreaterThan(traitsOf(raftTemplates.small.plan).speed);
     expect(raftProblem(canoePlan)).toBeNull();
     expect(tidyRaft(canoePlan)).toEqual(canoePlan);
-    expect(towLimit(canoe())).toBe(0);
     expect(builtTraits(canoe({ built: raftPieces(canoePlan).slice(0, 2).map(({ id }) => id) })).hull).toBe(0);
     const both = beach({ boats: [canoe(), raftOf("small", { x: 3 })], inventory: [{ id: "rope", quantity: 5 }, { id: "hammer", quantity: 1 }] });
     expect(rejection(joinRafts(both))).toBe("canoeAlone");

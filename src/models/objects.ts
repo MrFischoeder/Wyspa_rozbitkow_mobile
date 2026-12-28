@@ -16,7 +16,7 @@ import { meshy } from "./meshy";
 import type { LookId } from "../game/data/looks";
 import { skinOf } from "./looks";
 import { createSkin, fitted, type Skin } from "./skin";
-import { AdditiveBlending, BufferAttribute, CircleGeometry, DataTexture, LinearFilter, Sprite, SpriteMaterial, SphereGeometry, BoxGeometry, BufferGeometry, Matrix4, Vector3, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, MeshBasicMaterial, MeshLambertMaterial, OctahedronGeometry } from "three";
+import { AdditiveBlending, BufferAttribute, CircleGeometry, DataTexture, LinearFilter, Sprite, SpriteMaterial, SphereGeometry, BoxGeometry, BufferGeometry, Matrix4, Vector3, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, Mesh, MeshLambertMaterial, OctahedronGeometry } from "three";
 import { createRng } from "../game/rng";
 import { palette } from "../world/palette";
 import { merge, part, roughen } from "./mesh";
@@ -273,7 +273,7 @@ function haloMaterial(): SpriteMaterial {
   map.needsUpdate = true;
   return (haloLook = new SpriteMaterial({ map, blending: AdditiveBlending, depthWrite: false, fog: false, opacity: 0.6, transparent: true }));
 }
-export type LightSource = "torch" | "flashlight";
+export type LightSource = "torch";
 /** Co nosi się w lewej ręce. */
 type LeftThing = LightSource | "woodShield";
 
@@ -433,15 +433,13 @@ export function createCastaway(): Castaway {
   torchFire.add(halo);
   halo.scale.setScalar(1.5);
   const torch = new Group().add(mesh(meshy("torch", { at: [0, -0.66, -0.15], rotate: [Math.PI / 2, 0, 0], scale: 0.85 })), torchFire);
-  const flashlight = new Group().add(mesh(part(new CylinderGeometry(0.06, 0.05, 0.36, 7), palette.armyDark, { at: [0, -0.72, 0], rotate: [0, 0, 0] })),
-    new Mesh(part(new CylinderGeometry(0.075, 0.075, 0.05, 7), palette.flashlight, { at: [0, -0.92, 0] }), new MeshBasicMaterial({ vertexColors: true, fog: false })));
   // Tarcza z trzech desek: środek przed dłonią, a przód w stronę -y.
   const woodShield = new Group().add(mesh(merge([
     ...[-1, 0, 1].map((i) => part(new BoxGeometry(0.2, 0.05, i ? 0.62 : 0.76), i ? palette.plank : palette.plankLight, { at: [i * 0.205, -0.76 + Math.abs(i) * 0.03, 0], rotate: [0, 0, i * -0.16] })),
     ...[-0.2, 0.2].map((z) => part(new BoxGeometry(0.56, 0.035, 0.07), palette.trunkDark, { at: [0, -0.715, z] })),
     part(new CylinderGeometry(0.075, 0.095, 0.05, 7), palette.iron, { at: [0, -0.805, 0], rotate: [Math.PI, 0, 0] }),
   ])));
-  const lights = { torch, flashlight, woodShield };
+  const lights = { torch, woodShield };
   const cord = createString(mesh);
   let held: ItemId | null = null, armed: { id: ItemId; mesh: Mesh } | null = null, wet = false;
   /** Zwykła rzecz w lewej ręce: owoc, patyk albo lina. */

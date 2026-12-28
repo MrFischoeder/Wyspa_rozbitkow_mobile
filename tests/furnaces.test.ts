@@ -10,7 +10,7 @@ import { countItem } from "../src/game/turn";
 import { eventsOf, game, memoryStore, nearby, rejection, tools } from "./helpers";
 
 const slot = (id: ItemId, quantity = 1) => ({ id, quantity });
-const furnaces = ["kiln", "oven", "forge", "refinery"] as const;
+const furnaces = ["kiln", "oven", "forge"] as const;
 
 describe("piece trzeba rozpalić", () => {
   it.each(furnaces)("%s stoi zimny i pusty, dopóki gracz nie włoży drewna i nie podłoży ognia", (id) => {

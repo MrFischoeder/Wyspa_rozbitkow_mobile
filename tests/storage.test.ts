@@ -20,7 +20,7 @@ const box = (contents: InventorySlot[] = [], changes: Partial<Store> = {}): Stor
 const slot = (id: ItemId, quantity: number): InventorySlot => ({ id, quantity });
 const first: ContainerRef = { kind: "store", index: 0 };
 /** Różne rzeczy, po jednej na miejsce. */
-const kinds = (count: number) => (Object.keys(items) as ItemId[]).filter((id) => !items[id].carry && id !== "wood" && id !== "stick" && id !== "engine").slice(0, count).map((id) => slot(id, 1));
+const kinds = (count: number) => (Object.keys(items) as ItemId[]).filter((id) => !items[id].carry && id !== "wood" && id !== "stick").slice(0, count).map((id) => slot(id, 1));
 const withChest = (hold: InventorySlot[] = [], changes: Partial<Raft> = {}): Raft => {
   const small = raftOf("small"), plan = toggleTop(small.plan, deckAt(1, 4), "chest");
   return { ...small, plan, built: [...small.built, `chest:${deckAt(1, 4)}`], cargo: hold, x: 3, ...changes };
@@ -133,7 +133,7 @@ describe("materiały ze skrzyni obok", () => {
   it("czego gracz nie uniesie po rozbiórce, trafia do skrzyni", () => {
     const state = game({ inventory: kinds(SLOTS.pockets), stores: [box()], boats: [raftOf("big")] }), apart = dismantleRaft(state);
     expect(rejection(apart)).toBeUndefined();
-    expect(apart.state.stores[0]!.items).toContainEqual(slot("engine", 1));
+    expect(apart.state.stores[0]!.items).not.toEqual([]);
   });
 });
 
@@ -181,12 +181,11 @@ describe("z pojemnika do pojemnika", () => {
     expect(moveBetween(some, first, second, "axe", 1).state.stores[1]!.items).toContainEqual({ id: "axe", quantity: 1, wear: 40 });
     expect(some.inventory).toEqual(state.inventory);
   });
-  it("przenosi tyle, ile się zmieści, a z daleka i do beczki wcale", () => {
+  it("przenosi tyle, ile się zmieści, a z daleka wcale", () => {
     const full = game({ stores: [box([slot("wood", 60)]), box(kinds(5), { kind: "basket", x: 1 })] });
     expect(moveBetween(full, first, second, "wood", 60).state.stores[1]!.items.at(-1)).toEqual(slot("wood", 10));
     expect(rejection(moveBetween(game({ stores: [box([slot("wood", 1)]), box(kinds(6), { kind: "basket", x: 1 })] }), first, second, "wood", 1))).toBe("storeFull");
     expect(rejection(moveBetween(game({ stores: [box([slot("wood", 1)]), box([], { x: 500 })] }), first, second, "wood", 1))).toBe("farFromStore");
-    expect(rejection(moveBetween(game({ stores: [box([slot("fuel", 1)]), box([], { kind: "metalBarrel", x: 1 })] }), first, second, "fuel", 1))).toBe("wrongLiquid");
   });
 });
 it("pojemniki z rzeczami nigdy nie znikają: ani po wielu dniach, ani po zapisie, ani po śmierci", () => {
@@ -216,7 +215,7 @@ describe("znalezione skrzynie", () => {
     }
   });
   it("także przy pełnym plecaku skrzynia się otwiera, a pusta stara skrzynia rozbiera się na deski", () => {
-    const full = game({ inventory: kinds(9) }), opened = gather({ ...full, inventory: [...full.inventory, slot("engine", 1)] }, { id: 5, kind: "toolbox", at });
+    const full = game({ inventory: kinds(9) }), opened = gather({ ...full, inventory: [...full.inventory, slot("axe", 1)] }, { id: 5, kind: "toolbox", at });
     expect(opened.state.stores[0]!.items.length).toBeGreaterThan(0);
     expect(eventsOf(opened, "boxOpened")).toHaveLength(1);
     const broken = dismantleStore(game({ inventory: [], stores: [box([], { kind: "oldChest" })] }), 0).state;

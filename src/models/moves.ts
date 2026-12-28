@@ -72,14 +72,14 @@ export function along(track: Track, time: number): Pose {
   return between(a, b, fast ? t * t : eased(t));
 }
 
-type Kind = "rod" | "net" | "small" | "axe" | "club" | "sledge" | "spear" | "bow" | "gun" | "torch" | "flashlight" | "shield";
+type Kind = "rod" | "net" | "small" | "axe" | "club" | "sledge" | "spear" | "bow" | "gun" | "torch" | "shield";
 const kinds: Record<string, Kind> = {
   axe: "axe", knife: "small", stone: "small", stick: "small", sharpStick: "small", fishOnStick: "small", lobsterOnStick: "small", meatOnStick: "small", potatoOnStick: "small", cornOnStick: "small", rawSkewer: "small", shellBlade: "small", shell: "small", hammer: "small", crowbar: "club", saw: "small", pickaxe: "axe", shovel: "axe", obsidianClub: "club", sledge: "sledge", spear: "spear", stickSpear: "spear", bambooSpear: "spear", harpoon: "spear",
   fishingRod: "rod", castNet: "net",
-  bow: "bow", crossbow: "gun", speargun: "gun", torch: "torch", flashlight: "flashlight", woodShield: "shield",
+  bow: "bow", crossbow: "gun", speargun: "gun", torch: "torch", woodShield: "shield",
 };
 /** Łuk trzyma się w lewej ręce, bo prawa ciągnie cięciwę. Światło też, żeby prawa była wolna. */
-const LEFT = new Set<Kind>(["bow", "torch", "flashlight", "shield"]);
+const LEFT = new Set<Kind>(["bow", "torch", "shield"]);
 
 /** Jak nosi się rzecz: stojąc, idąc i biegnąc. `sway` to machanie w chodzie i w biegu. */
 const carries: Record<Kind, { stand: Pose; walk: Pose; run: Pose; sway: readonly [number, number] }> = {
@@ -148,12 +148,6 @@ const carries: Record<Kind, { stand: Pose; walk: Pose; run: Pose; sway: readonly
     walk: { grip: [0.34, 1.32, 0.36], shaft: [0.1, 1, 0.22], face: [0, -0.22, 1] },
     run: { grip: [0.34, 1.36, 0.36], shaft: [0.16, 1, 0.05], face: [0, -0.05, 1], lean: 0.05 },
     sway: [0.12, 0.25],
-  },
-  flashlight: {
-    stand: { grip: [0.28, 1.2, 0.34], shaft: [0, 1, 0.12], face: [-0.1, -0.12, 1] },
-    walk: { grip: [0.28, 1.2, 0.34], shaft: [0, 1, 0.12], face: [-0.1, -0.12, 1] },
-    run: { grip: [0.3, 1.24, 0.34], shaft: [0, 1, 0.12], face: [-0.1, -0.12, 1], lean: 0.05 },
-    sway: [0.15, 0.3],
   },
   // Tarcza osłania lewy bok i pierś.
   shield: {

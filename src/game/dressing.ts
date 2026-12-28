@@ -4,7 +4,7 @@ import { placeOn } from "./armour";
 import { layPack, layRest } from "./packs";
 import { placeFor } from "./actions";
 import type { GameState, InventorySlot, Place, Worn } from "./state";
-import { bagRoom, bagSlots, bagUsed, burnLight, takeTurn, wornPack, type TurnResult } from "./turn";
+import { bagRoom, bagSlots, bagUsed, takeTurn, wornPack, type TurnResult } from "./turn";
 import { isPack } from "./data/stores";
 
 /** Sprzęt nurka i latarkę da się założyć także w wodzie. Ubrania i pancerza już nie. */
@@ -33,7 +33,6 @@ export function putOn(state: GameState, index: number, spot?: Omit<Place, "zone"
     // Zamiana kurtki z kieszeniami na inną: rzeczy z kieszeni muszą się gdzieś zmieścić.
     if (bagSlots(next) < bagSlots(state) && bagUsed(next) > bagSlots(next)) return tank ? "tooMuchForTank" : "inventoryFull";
     turn.events.push({ type: "dressed", itemId: slot.id, on: true });
-    if (slot.id === "headlamp") burnLight(turn, 0);
   });
 }
 

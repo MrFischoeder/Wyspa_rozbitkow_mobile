@@ -99,7 +99,7 @@ describe("pomost", () => {
     expect(built.state.buildings).toEqual([{ id: "pier", zone, ...spot, turn: 1 }]);
     expect(built.state.inventory.map(({ id }) => id)).toEqual(["axe", "hammer"]);
     expect(rejection(craft(game({ zone, position: spot, inventory }), "pier", { ...spot, turn: 1 }))).toBe("missingTools");
-    const camp = { stores: [{ kind: "granary" as const, items: [], zone, turn: 0, ...spot }] };
+    const camp = { stores: [{ kind: "chest" as const, items: [], zone, turn: 0, ...spot }] };
     expect(baseWorth(game({ ...camp, buildings: long }))).toBe(baseWorth(game(camp)));
   });
   it("tratwę cumuje się i odbija nią bez spychania", () => {

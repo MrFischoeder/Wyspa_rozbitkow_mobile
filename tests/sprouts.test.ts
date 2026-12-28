@@ -52,15 +52,12 @@ it("bez drzew nie ma lian, a drzewa i skały nigdy nie wracają", () => {
   expect(findsOn(land, ZONE, fixed, { storms: 0, day: 1, sprouts }, trees).filter((o) => o.kind === "vine")).toEqual([]);
   for (const kind of ["tree", "palm", "mahogany", "acacia", "mangrove", "copal", "boulder"] as const) expect([gatherNodes[kind].regrowDays, gatherNodes[kind].roams], kind).toEqual([undefined, undefined]);
 });
-it("nowe rośliny są w zapisie, a stara gra zaczyna bez nich", () => {
+it("nowe rośliny są w zapisie", () => {
   const store = memoryStore(), state = game({ sprouted: 1, sprouts: [{ zone: ZONE, id: FINDS.sprouts, kind: "vine" }], regrowing: [{ zone: ZONE, id: 4, day: 9, kind: "bambooClump" }] });
   saveGame(store, state);
   expect(loadGame(store)).toEqual(state);
   store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: { ...state, sprouts: [{ zone: ZONE, id: 5, kind: "vine" }] } }));
   expect(loadGame(store)).toBeNull();
-  const { sprouts: _, sprouted: __, ...old } = state;
-  store.setItem(SAVE_KEY, JSON.stringify({ version: 52, state: { ...old, regrowing: [] } }));
-  expect(loadGame(store)).toMatchObject({ sprouts: [], sprouted: 0 });
 });
 
 it.each(["bush", "berryBush"] as const)("%s po połamaniu rośnie od nowa gdzie indziej: mały, większy i po tygodniu pełny", (kind) => {

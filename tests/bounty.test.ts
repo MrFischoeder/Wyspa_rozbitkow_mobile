@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { hulks } from "../src/game/data/hulks";
 import { islands, placeIslands, zones } from "../src/game/data/zones";
 import { rollLayout } from "../src/game/layout";
 import { createLand } from "../src/world/field";
@@ -31,12 +30,4 @@ describe("woda, włókno i skały", () => {
       if (biome === "beach") expect(count(id, "fiberPlant"), `włókno ${id}`).toBeGreaterThan(40);
     });
   }, 40_000);
-  it("statki z częściami masztu mieszczą się w każdym świecie", () => {
-    // W świecie 16 frachtowiec nie miał dość miejsca.
-    for (const seed of [16, 3, 8]) {
-      placeIslands(rollLayout(seed));
-      const land = createLand(seed);
-      for (const { zone, kind } of hulks.filter(({ girders }) => girders)) expect(scatterField(land, zone).map((o) => o.kind), `świat ${seed}, heks ${zone}`).toContain(kind === "container" ? "mastPart" : kind);
-    }
-  });
 });

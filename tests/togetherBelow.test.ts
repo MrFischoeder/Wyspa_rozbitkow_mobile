@@ -80,7 +80,7 @@ describe("podziemia wspólnej wyspy", () => {
   });
   it("tę samą rzecz w jaskini zabiera tylko jedna osoba, a bez światła nikt", () => {
     const { room, heard, cellar, put } = atDoor(0), place = cellar(), item = place.items.find((o) => isNode(o) && !["mushroom"].includes(o.kind) && beside(place, o, o.radius + 0.6))!, at = beside(place, item, item.radius + 0.6);
-    put(0, at, { offhand: null, light: 0, charge: 0 });
+    put(0, at, { offhand: null, light: 0 });
     put(1, at, { offhand: "torch", light: 300 });
     room.wish(0, { t: "gather", id: item.id });
     expect(rejections(heard[0]!)).toContain("tooDark");
@@ -104,8 +104,8 @@ describe("podziemia wspólnej wyspy", () => {
     run(room, 25);
     expect(room.view(0).health < before || room.view(0).site === null).toBe(true);
   });
-  it("w bunkrze jedna osoba uruchamia generator, a druga zjeżdża windą i odsuwa rygiel włazu", () => {
-    const { room, heard, cellar, put } = atDoor(3, { fuel: 1, canister: 1 }), place = cellar(), works = place.land.basement!, light = { offhand: "torch" as const, light: 300 };
+  it("w bunkrze jedna osoba kręci korbą, a druga zjeżdża windą i odsuwa rygiel włazu", () => {
+    const { room, heard, cellar, put } = atDoor(3), place = cellar(), works = place.land.basement!, light = { offhand: "torch" as const, light: 300 };
     put(0, beside(place, works.generator, 1.6), light);
     put(1, works.lift.upper, light);
     room.wish(1, { t: "machine", do: "lift" });

@@ -3,7 +3,7 @@ import { drop, gather, wait } from "../src/game/actions";
 import { STORM } from "../src/game/data/balance";
 import { SHOOTING } from "../src/game/data/ranged";
 import { isCoastal, zones } from "../src/game/data/zones";
-import { loadGame, saveGame, SAVE_KEY } from "../src/game/save";
+import { loadGame, saveGame } from "../src/game/save";
 import { laidNear, leaveShot, lyingNear, pickUp } from "../src/game/shooting";
 import { newGame, type GameState } from "../src/game/state";
 import { FINDS, NUTS, nutTurn } from "../src/game/tides";
@@ -94,7 +94,7 @@ describe("znaleziska", () => {
     expect(state.gathered[0]).toEqual([]);
   });
   it("patyki, kamienie, muszle i kokosy z mapy nie odrastają w tym samym miejscu", () => {
-    for (const kind of ["stickPile", "stone", "shell", "coconut", "driftwood", "washedCan"] as const) expect(gather(game({ inventory: [] }), { id: 5, kind }).state.regrowing, kind).toEqual([]);
+    for (const kind of ["stickPile", "stone", "shell", "coconut", "driftwood"] as const) expect(gather(game({ inventory: [] }), { id: 5, kind }).state.regrowing, kind).toEqual([]);
   });
   it("podmiana na mapie nie gubi rzeczy o tym samym numerze", () => {
     const { zone, items } = fixed[0]!, walker = createWalker(isles, items), [one, two] = [1, 2].map((storms) => findsOn(isles, zone, items, { storms, day: 1 }));
@@ -139,13 +139,10 @@ describe("rzeczy wyrzucone z plecaka", () => {
     const fish = game({ inventory: [{ id: "fish", quantity: 2, old: 2 }, { id: "stick", quantity: 1 }] }), laid = drop(drop(fish, "fish", spot).state, "stick", { ...spot, x: 3 }).state;
     expect(dawnOf(laid).state.dropped.map(({ itemId }) => itemId)).toEqual(["stick"]);
   });
-  it("przechodzą przez zapis, a stary zapis dostaje dzień burzy", () => {
+  it("przechodzą przez zapis", () => {
     const memory = new Map<string, string>(), store = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => void memory.set(key, value), removeItem: (key: string) => void memory.delete(key) };
     const state = drop(holding(), "stick", spot).state;
     saveGame(store, state);
     expect(loadGame(store)).toEqual(state);
-    const { storms: _storms, stormDay: _day, ...old } = game({ day: 12 });
-    memory.set(SAVE_KEY, JSON.stringify({ version: 49, state: old }));
-    expect(loadGame(store)).toMatchObject({ storms: 0, stormDay: 15 });
   });
 });

@@ -1,4 +1,4 @@
-import { CANOE, SEA } from "./data/balance";
+import { CANOE } from "./data/balance";
 import type { ItemId } from "./data/items";
 import { RAFT_CHEST } from "./data/stores";
 import { needsList, total, type PartType } from "./parts";
@@ -15,7 +15,7 @@ export const ROWS = 6;
 /** Bok pola w metrach. */
 export const DECK = 1.6;
 
-export type TopKind = "oar" | "sail" | "palmSail" | "rudder" | "cabin" | "engine" | "chest";
+export type TopKind = "oar" | "sail" | "palmSail" | "rudder" | "cabin" | "chest";
 /** Z czego jest pole pokładu. */
 export type DeckKind = "deck" | "bamboo" | "shell";
 /** Trzy części dłubanki: wydrążony pień, pływak na kijach i wiosło. */
@@ -38,16 +38,15 @@ export const raftParts: Record<RaftPart, PartType & { icon: string }> = {
   palmSail: { name: "Żagiel z plecionki", icon: "🍃", work: 25, needs: { wood: 1, weave: 4, rope: 1 } },
   rudder: { name: "Ster", icon: "☸️", work: 20, needs: { plank: 4, stick: 2, rope: 1 } },
   cabin: { name: "Kajuta", icon: "🏠", work: 40, needs: { stick: 6, leaf: 6, rope: 1 } },
-  engine: { name: "Silnik", icon: "⚙️", work: 60, needs: { plank: 2, engine: 1 }, tool: "wrench" },
   chest: { name: "Skrzynia", icon: "📦", work: 30, needs: { plank: 6, rope: 1 } },
   dugout: { name: "Wydłubany pień", icon: "🛶", work: 60, needs: { trunk: 1 }, tool: "axe" },
   float: { name: "Pływak na kijach", icon: "🪾", work: 30, needs: { trunk: 1, stick: 4, rope: 1 }, tool: "axe" },
   paddle: { name: "Krótkie wiosło", icon: "🚣", work: 10, needs: { stick: 1, plank: 1 }, tool: "axe" },
 };
 export const canoeParts = ["dugout", "float", "paddle"] as const satisfies readonly CanoePart[];
-export const topKinds = ["oar", "sail", "palmSail", "rudder", "cabin", "engine", "chest"] as const satisfies readonly TopKind[];
+export const topKinds = ["oar", "sail", "palmSail", "rudder", "cabin", "chest"] as const satisfies readonly TopKind[];
 /** Rzeczy trudne do zdobycia. Przy rozbiórce wracają w całości. */
-export const precious: readonly ItemId[] = ["sailcloth", "engine"];
+export const precious: readonly ItemId[] = ["sailcloth"];
 /** W tej kolejności wracają materiały z rozbiórki, bo na ostatnie może zabraknąć miejsca. */
 export const rarest: readonly ItemId[] = [...precious, "hardwood", "tar", "nails", "rope", "plank", "wood", "weave", "bamboo", "twine", "stick", "leaf"];
 
@@ -65,8 +64,8 @@ const around = (cell: number) => [[0, -1], [1, 0], [0, 1], [-1, 0]].map(([c, r])
 /** Po których burtach pole wystaje na wodę: -1 lewa na planie, 1 prawa. */
 export const openSides = (deck: readonly number[], cell: number) => ([-1, 1] as const).filter((side) => !deck.includes(deckAt(column(cell) + side, rowOf(cell))));
 const openBehind = (deck: readonly number[], cell: number) => !deck.includes(deckAt(column(cell), rowOf(cell) + 1));
-/** Wiosło sięga wody tylko z burty, a ster i silnik tylko z rufy. */
-export const fits = (deck: readonly number[], cell: number, kind: TopKind) => deck.includes(cell) && (kind === "oar" ? openSides(deck, cell).length > 0 : kind === "rudder" || kind === "engine" ? openBehind(deck, cell) : true);
+/** Wiosło sięga wody tylko z burty, a ster tylko z rufy. */
+export const fits = (deck: readonly number[], cell: number, kind: TopKind) => deck.includes(cell) && (kind === "oar" ? openSides(deck, cell).length > 0 : kind === "rudder" ? openBehind(deck, cell) : true);
 
 export const emptyRaft = (): RaftPlan => ({ deck: [], strong: [], tops: {} });
 /** Usuwa z planu to, co straciło miejsce. */
@@ -128,12 +127,12 @@ export function affordable(plan: RaftPlan, built: readonly string[], owned: (id:
 /** Najmniejsza tratwa, która utrzyma człowieka. */
 export const MIN_DECK = 4;
 export type RaftProblem = "tooSmall" | "apart" | "noDrive" | "noHelm";
-const blocks = (kind: TopKind | undefined) => kind === "cabin" || kind === "sail" || kind === "palmSail" || kind === "engine" || kind === "chest";
+const blocks = (kind: TopKind | undefined) => kind === "cabin" || kind === "sail" || kind === "palmSail" || kind === "chest";
 export function raftProblem({ deck, tops, canoe }: RaftPlan): RaftProblem | null {
   if (canoe) return deck.length === canoePlan.deck.length ? null : "tooSmall";
   if (deck.length < MIN_DECK) return "tooSmall";
   if (connected(deck).length < deck.length) return "apart";
-  if (!Object.values(tops).some((kind) => kind === "oar" || kind === "sail" || kind === "palmSail" || kind === "engine")) return "noDrive";
+  if (!Object.values(tops).some((kind) => kind === "oar" || kind === "sail" || kind === "palmSail")) return "noDrive";
   return deck.every((cell) => blocks(tops[cell])) ? "noHelm" : null;
 }
 
@@ -161,15 +160,15 @@ export interface RaftTraits {
 export const HULL = { deck: 15, bamboo: 10, shell: 30, strong: 20 };
 /** Bambusowe pole waży tyle co ta część pola z kłód. */
 const BAMBOO_WEIGHT = 0.6, SHELL_WEIGHT = 0.5;
-const POWER: Partial<Record<TopKind, number>> = { oar: 3, sail: 12, palmSail: 7, engine: 26 }, WEIGHT: Partial<Record<TopKind, number>> = { sail: 0.4, palmSail: 0.4, cabin: 0.6, engine: 0.5, chest: 0.4 };
+const POWER: Partial<Record<TopKind, number>> = { oar: 3, sail: 12, palmSail: 7 }, WEIGHT: Partial<Record<TopKind, number>> = { sail: 0.4, palmSail: 0.4, cabin: 0.6, chest: 0.4 };
 export const MAX_SPEED = 13;
 const count = (plan: RaftPlan, kind: TopKind) => Object.values(plan.tops).filter((one) => one === kind).length;
 
-/** Osiągi: napęd rozpędza, a każde pole i ładunek spowalniają i utrudniają skręt. Silnik bez paliwa jest tylko ciężarem. */
-export function traitsOf(plan: RaftPlan, fueled = true): RaftTraits {
+/** Osiągi: napęd rozpędza, a każde pole i ładunek spowalniają i utrudniają skręt. */
+export function traitsOf(plan: RaftPlan): RaftTraits {
   if (plan.canoe) return { ...CANOE.traits, hull: plan.deck.length ? CANOE.traits.hull : 0 };
   const kinds = Object.values(plan.tops), light = plan.bamboo?.length ?? 0, smooth = plan.shell?.length ?? 0, weight = Math.max(1, plan.deck.length - light * (1 - BAMBOO_WEIGHT) - smooth * (1 - SHELL_WEIGHT) + plan.strong.length * 0.3 + kinds.reduce((sum, kind) => sum + (WEIGHT[kind] ?? 0), 0));
-  const power = kinds.reduce((sum, kind) => sum + (kind === "engine" && !fueled ? 0 : POWER[kind] ?? 0), 0), { width, length } = extent(plan);
+  const power = kinds.reduce((sum, kind) => sum + (POWER[kind] ?? 0), 0), { width, length } = extent(plan);
   return {
     hull: (plan.deck.length - light - smooth) * HULL.deck + light * HULL.bamboo + smooth * HULL.shell + plan.strong.length * HULL.strong,
     speed: Math.min(MAX_SPEED, 1.5 + 2.2 * Math.sqrt(power / weight ** 0.6)),
@@ -177,8 +176,7 @@ export function traitsOf(plan: RaftPlan, fueled = true): RaftTraits {
     radius: (width + length) / 4 + 0.1,
   };
 }
-export const builtTraits = (raft: Pick<Raft, "plan" | "built" | "fuel">) => traitsOf(builtPlan(raft), (raft.fuel ?? 0) > 0);
-export const hasEngine = (raft: Pick<Raft, "built">) => raft.built.some((id) => id.startsWith("engine:"));
+export const builtTraits = (raft: Pick<Raft, "plan" | "built">) => traitsOf(builtPlan(raft));
 export const hasCabin = (raft: Pick<Raft, "built">) => raft.built.some((id) => id.startsWith("cabin:"));
 
 /** Ile miejsc na rzeczy mają razem gotowe skrzynie na pokładzie. */
@@ -237,8 +235,8 @@ const tops = (list: readonly (readonly [number, number, TopKind])[]) => Object.f
 export const raftTemplates = {
   small: { name: "Mała", plan: tidyRaft({ deck: block(1, 3, 2, 2), strong: [], tops: tops([[1, 3, "oar"], [2, 3, "oar"]]) }) },
   home: { name: "Do domu", plan: tidyRaft({ deck: block(1, 2, 3, 3), strong: [...block(1, 2, 1, 3), ...block(3, 2, 1, 3)], tops: tops([[2, 2, "sail"], [1, 3, "oar"], [2, 3, "cabin"], [3, 3, "oar"], [2, 4, "rudder"]]) }) },
-  big: { name: "Wielka", plan: tidyRaft({ deck: block(1, 0, 3, 6), strong: [...block(1, 0, 1, 6), ...block(3, 0, 1, 6)], tops: tops([[2, 0, "sail"], [1, 1, "cabin"], [2, 1, "cabin"], [3, 1, "cabin"], [2, 3, "sail"], [1, 3, "oar"], [3, 3, "oar"], [1, 4, "chest"], [3, 4, "chest"], [1, 5, "engine"], [2, 5, "rudder"]]) }) },
+  big: { name: "Wielka", plan: tidyRaft({ deck: block(1, 0, 3, 6), strong: [...block(1, 0, 1, 6), ...block(3, 0, 1, 6)], tops: tops([[2, 0, "sail"], [1, 1, "cabin"], [2, 1, "cabin"], [3, 1, "cabin"], [2, 3, "sail"], [1, 3, "oar"], [3, 3, "oar"], [1, 4, "chest"], [3, 4, "chest"], [2, 5, "rudder"]]) }) },
 } as const;
 export type RaftTemplate = keyof typeof raftTemplates;
 /** Gotowa, sprawna tratwa według planu. */
-export const finished = (plan: RaftPlan) => ({ plan, built: raftPieces(plan).map(({ id }) => id), hull: traitsOf(plan).hull, food: 0, cargo: [] as InventorySlot[], ...(Object.values(plan.tops).includes("engine") && { fuel: SEA.tank }) });
+export const finished = (plan: RaftPlan) => ({ plan, built: raftPieces(plan).map(({ id }) => id), hull: traitsOf(plan).hull, food: 0, cargo: [] as InventorySlot[] });

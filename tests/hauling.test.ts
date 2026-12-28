@@ -73,7 +73,7 @@ describe("pchanie", () => {
 describe("pojemnik w rękach", () => {
   it("bierze się kosz i skrzynię, ale nie mebel ani segment masztu", () => {
     expect((["basket", "chest", "strongChest", "woodBarrel"] as const).every(canLift)).toBe(true);
-    expect((["bunk", "girder", "cellar", "granary", "woodshed"] as const).some(canLift)).toBe(false);
+    expect((["bunk", "cellar", "woodshed"] as const).some(canLift)).toBe(false);
   });
   it("stawia się go z zawartością w nowym miejscu, także na piętrze", () => {
     const full = { ...chest, level: 1 as const, items: [{ id: "wood" as const, quantity: 7 }] }, other = { ...chest, x: 9 }, state = game({ stores: [full, other] });
