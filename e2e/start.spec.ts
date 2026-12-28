@@ -1982,13 +1982,9 @@ test("hodowla: kura trafia do kurnika, karmienie i zbieranie jednym przyciskiem"
   await expect.poll(async () => (await saved())?.fed).toBe(true);
   await page.goto("./?heks=1&x=95&z=128&kat=0&hodowla=0&stwor=hen&dalej=1.6&spokoj");
   await expect(action).toContainText("Złap", { timeout: 45_000 });
-  // Kura chodzi, więc trzeba ją łapać od razu, a gdy odejdzie, jeszcze raz obok niej stanąć.
-  await expect(async () => {
-    if (!(await action.isVisible())) await page.reload();
-    await expect(action).toContainText("Złap", { timeout: 20_000 });
-    await action.click({ timeout: 3000 });
-    await expect(page.locator("body")).toContainText("Kura złapana", { timeout: 10_000 });
-  }).toPass({ timeout: 120_000 });
+  // Kura czeka na kogoś, kto stoi spokojnie, więc jedno dotknięcie wystarcza.
+  await action.click();
+  await expect(page.locator("body")).toContainText("Kura złapana", { timeout: 30_000 });
   await page.screenshot({ path: `test-results/hodowla-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });
@@ -3320,9 +3316,13 @@ test("stojak na skóry składa się, przenosi cieniem i rozstawia w nowym miejsc
   expect(errors).toEqual([]);
 });
 
-test("do kutra na plaży wchodzi się przez dziurę w burcie, a skrzynia czeka w środku", async ({ page }, info) => {
-  const errors = collectErrors(page), action = page.locator("#action"), zone = 5, ship = scatterField(createLand(7), zone).find(({ kind }) => kind === "ship")!, { x: cx, z: cz } = zoneCenter(zone);
-  const at = (from: { x: number; z: number }, to: { x: number; z: number }) => { const p = fromHulk(ship, from), q = fromHulk(ship, to); return `&heks=${zone}&x=${p.x - cx}&z=${p.z - cz}&kat=${(Math.atan2(p.x - q.x, p.z - q.z) * 180) / Math.PI}&godzina=11&spokoj`; };
+/** Adres, który stawia gracza w miejscu `from` wraku i każe mu patrzeć na `to`. */
+const aboard = (kind: "ship" | "freighter" | "plane", zone: number) => {
+  const wreck = scatterField(createLand(7), zone).find((o) => o.kind === kind)!, { x: cx, z: cz } = zoneCenter(zone);
+  return (from: { x: number; z: number }, to: { x: number; z: number }) => { const p = fromHulk(wreck, from), q = fromHulk(wreck, to); return `&heks=${zone}&x=${p.x - cx}&z=${p.z - cz}&kat=${(Math.atan2(p.x - q.x, p.z - q.z) * 180) / Math.PI}&godzina=11&spokoj`; };
+};
+test("do kutra na plaży wchodzi się przez dziurę w burcie, a z dziobowej kabiny drabina prowadzi na pokład", async ({ page }, info) => {
+  const errors = collectErrors(page), action = page.locator("#action"), at = aboard("ship", 5);
   await open(page, at({ x: -1.5, z: 9 }, { x: -1.5, z: 0 }));
   await page.screenshot({ path: `test-results/kuter-${info.project.name}.png` });
   // Po zaspie do ładowni.
@@ -3330,8 +3330,38 @@ test("do kutra na plaży wchodzi się przez dziurę w burcie, a skrzynia czeka w
   await expect(action).toContainText("Skrzynka z narzędziami", { timeout: 40_000 });
   await page.keyboard.up("KeyW");
   await page.screenshot({ path: `test-results/kuter-w-srodku-${info.project.name}.png` });
-  await open(page, at({ x: -5.6, z: 0 }, { x: -7.6, z: 0 }));
-  await expect(action).toContainText("Skrzynia ładunkowa");
+  // Przez drzwi w grodzi do kabiny: otwierają się same, a za nimi czeka drabina.
+  await open(page, at({ x: -3.4, z: 0 }, { x: -9, z: 0 }));
+  await page.keyboard.down("KeyW");
+  await expect(action).toContainText("Drabina", { timeout: 40_000 });
+  await page.keyboard.up("KeyW");
+  await expect(action).toContainText("Wejdź");
+  await page.screenshot({ path: `test-results/drabina-${info.project.name}.png` });
+  await action.click();
+  await expect(action).toContainText("Zejdź");
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `test-results/poklad-${info.project.name}.png` });
+  await action.click();
+  await expect(action).toContainText("Wejdź");
+  expect(errors).toEqual([]);
+});
+test("wrak samolotu i frachtowca: do kabiny prowadzą drzwi, a z ładowni schody na pokład", async ({ page }, info) => {
+  const errors = collectErrors(page), plane = aboard("plane", 3), hold = aboard("freighter", 8), way = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
+  await open(page, plane({ x: 9, z: 0 }, { x: 0, z: 0 }));
+  await page.screenshot({ path: `test-results/samolot-${info.project.name}.png` });
+  await open(page, plane({ x: -3.2, z: 0 }, { x: -9, z: 0 }));
+  const before = await position(page);
+  await page.keyboard.down("KeyW");
+  await expect.poll(async () => way(await position(page), before), { timeout: 40_000 }).toBeGreaterThan(2.6);
+  await page.keyboard.up("KeyW");
+  await page.screenshot({ path: `test-results/kabina-${info.project.name}.png` });
+  await open(page, hold({ x: 3.2, z: -2 }, { x: 9, z: -2 }));
+  const below = await position(page);
+  await page.keyboard.down("KeyW");
+  await expect.poll(async () => way(await position(page), below), { timeout: 40_000 }).toBeGreaterThan(5);
+  await page.keyboard.up("KeyW");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `test-results/frachtowiec-poklad-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });
 

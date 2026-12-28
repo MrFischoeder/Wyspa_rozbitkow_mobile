@@ -20,9 +20,10 @@ Ustalenia właściciela z 28.12.2026. Pracujemy tylko nad tą grą. Duża wersja
 3. **Ogrody i woda (0.3).** Zrobione. Siedem nowych upraw, stare ogródki z sadzonkami, rynienki ze studni do grządek, które po burzy zatykają się liśćmi. Poziom wody w studniach i beczkach opada, a w pustych wody nie widać.
 4. **Hodowla (0.4).** Zrobione. Dzikie kury łapane jednym dotknięciem i kurnik z jajkami, kozy i mleko, ul z miodem przy kwitnących grządkach.
 5. **Chatka i tratwa (0.5).** Zrobione. Jedna chatka z czterech materiałów i jedna duża tratwa z kabiną i żaglem. Stawia się je z księgi jednym dotknięciem i stoją od razu całe. Sadzonki i nasiona wypadają z roślin (0.4.1).
-6. **Wiatraczki i akwedukty (0.6).** Wiatr ma siłę i zmienia się w ciągu dnia. Wiatrak napędza pompę wody, młynek i tartak. Przy wichurze trzeba zwinąć skrzydła, bo się połamią, a w ciszy maszyny stoją. Dłuższe akwedukty z bambusowych korytek.
-7. **Proste receptury (0.7).** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.
-8. **Tubylcy (0.8).** Napady dopasowane do jednej osoby i proste sposoby obrony.
-9. **Szlif na telefon (0.9).** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.
+6. **Wraki do zwiedzania (0.6).** Zrobione. Kutry, frachtowce i samoloty z Meshy z pokojami, drzwiami w grodziach, schodami, drabinami i pokładem, na który się wchodzi.
+7. **Wiatraczki i akwedukty (0.7).** Wiatr ma siłę i zmienia się w ciągu dnia. Wiatrak napędza pompę wody, młynek i tartak. Przy wichurze trzeba zwinąć skrzydła, bo się połamią, a w ciszy maszyny stoją. Dłuższe akwedukty z bambusowych korytek.
+8. **Proste receptury (0.8).** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.
+9. **Tubylcy (0.9).** Napady dopasowane do jednej osoby i proste sposoby obrony.
+10. **Szlif na telefon (0.10).** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.
 
 Kolejność i zakres może zmienić tylko właściciel.

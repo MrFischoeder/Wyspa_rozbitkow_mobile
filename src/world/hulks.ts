@@ -24,8 +24,8 @@ export interface HulkPart extends Point { y: number; turn: number }
 /** Miejsca na burcie: `wide` podaje, jak daleko od osi jest burta w tym miejscu. */
 const onSide = (xs: readonly number[], y: number, side: 1 | -1, wide: (x: number) => number): HulkPart[] => xs.map((x) => ({ x, y, z: side * wide(x), turn: side > 0 ? Math.atan(wide(x - 0.5) - wide(x + 0.5)) : Math.PI - Math.atan(wide(x - 0.5) - wide(x + 0.5)) }));
 /** Burta kutra i frachtowca od strony lądu na wysokości pasa. */
-const plankOf = (hull: readonly Rib[]) => (x: number) => sideAt(hull, x) + 0.05;
-const shipSide = plankOf(ribs.ship), bowSide = plankOf(ribs.bow), sternSide = plankOf(ribs.stern), planeSide = () => 1.42;
+const plankOf = (hull: readonly Rib[]) => (x: number) => sideAt(hull, x) + 0.06;
+const shipSide = plankOf(ribs.ship), bowSide = plankOf(ribs.bow), sternSide = plankOf(ribs.stern), planeSide = () => 2.26;
 
 const at = (x: number, z: number): Point => ({ x, z });
 const along = (from: number, to: number, count: number, radius: number) => Array.from({ length: count }, (_, i) => ({ x: from + ((to - from) * i) / (count - 1), z: 0, radius }));
@@ -33,12 +33,12 @@ const along = (from: number, to: number, count: number, radius: number) => Array
 export const hulkShapes: Record<HulkKind, HulkShape> = {
   // Bagaże leżą rzędem z jednej strony, a części samolotu z drugiej, pulpity przy kabinie.
   plane: {
-    hull: [...along(-6.5, 2.2, 5, 1.35), { x: -1.2, z: 2.6, radius: 0.8 }, { x: -1.2, z: 4.2, radius: 0.8 }, { x: 7.4, z: 1.2, radius: 1.1 }, { x: 9.3, z: 1.9, radius: 0.9 }],
+    hull: [...along(-6.5, 2.2, 5, 1.35), { x: -1.2, z: 2.6, radius: 0.8 }, { x: -1.2, z: 4.2, radius: 0.8 }, { x: 7.6, z: 3.5, radius: 1.1 }, { x: 9.5, z: 4, radius: 0.9 }],
     spots: [at(5.2, -2.4), at(3.4, -3.2), at(1.6, -3.4), at(-0.2, -3.4), at(-2, -3.4), at(-3.8, -3.4)],
     salvage: {
       toolbox: [at(-3.4, 2.8)],
     },
-    parts: { tornPlate: onSide([-5.4, -4, -2.6, -1.2, 0.2], 1.1, -1, planeSide), plating: [...onSide([1.7], 1.1, -1, planeSide), ...onSide([0.7, 2.2], 1.1, 1, planeSide)] },
+    parts: { tornPlate: onSide([-5.4, -4, -2.6, -1.2, 0.2], 1.35, -1, planeSide), plating: [...onSide([1.7], 1.35, -1, planeSide), ...onSide([0.7, 2.2], 1.35, 1, planeSide)] },
     trail: [12.5, 16, 19.5, 23].map((x) => ({ x, z: 2, radius: 2.4 })),
     room: 14,
   },

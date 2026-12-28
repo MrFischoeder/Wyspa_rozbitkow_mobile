@@ -1,6 +1,6 @@
 import type { FolkJob } from "../models/folkMoves";
 import { RUN } from "../game/data/balance";
-import { isFarmAnimal } from "../game/data/farm";
+import { FARM, isFarmAnimal } from "../game/data/farm";
 import { CROCODILES, creatures, DRINKERS, LURKERS, dwellers, FIGHT, habitats, JAGUARS, nesting, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
 import { zoneAt } from "../game/data/zones";
 import { createRng } from "../game/rng";
@@ -226,7 +226,10 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
         else if (one.lift < 0.15) { one.lift = 0; enter(one, "calm"); one.rest = 2; }
         return false;
       }
-      if (shy && away < shy * (around.sneaking ? SNEAK.shy : 1)) enter(one, "flee");
+      // Kura i koza przystają, gdy ktoś podchodzi spokojnie, żeby dało się je złapać. Kurę płoszy tylko bieg.
+      const farm = isFarmAnimal(one.spawn.kind);
+      if (farm && !around.running && away < FARM.reach + 1) { one.goal = null; turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 3); }
+      else if (shy && away < shy * (around.sneaking ? SNEAK.shy : 1)) enter(one, "flee");
       else stroll(one, dt, around);
       return false;
     }
