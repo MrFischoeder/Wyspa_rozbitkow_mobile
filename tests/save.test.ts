@@ -1,6 +1,7 @@
 import { raftTemplates, templates } from "./fixtures";
 import { describe, expect, it } from "vitest";
 import { enterZone } from "../src/game/actions";
+import { newGame } from "../src/game/state";
 import { loadGame, SAVE_KEY, SAVE_VERSION, saveGame, startNewGame, type SaveStore } from "../src/game/save";
 import { piecesOf } from "../src/game/plan";
 import { everyZone } from "../src/game/data/zones";
