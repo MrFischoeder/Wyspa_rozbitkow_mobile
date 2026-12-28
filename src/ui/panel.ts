@@ -1,7 +1,8 @@
 import { tells } from "../game/mode";
 import { deckPacks, packProblem } from "../game/packs";
 import { drawWardrobe } from "./wardrobe";
-import type { Opening } from "../game/house";
+import type { HouseMaterial } from "../game/plan";
+import type { BoatKind } from "../game/raising";
 import { createHouseRows } from "./homes";
 import { createRaftRows } from "./rafts";
 import { holdsCrowbar, wornPack } from "../game/effects";
@@ -26,7 +27,7 @@ import { isCanoe, builtTraits, homeNeeds, MAX_SPEED, oceanGoing, raftParts, seaw
 import type { Log } from "../game/hearth";
 import { inPot, type PotJob } from "../game/kettle";
 import { isPack, stores } from "../game/data/stores";
-import { boatNearby, missingRaftPieces, provisionsNeeded } from "../game/sailing";
+import { boatNearby, provisionsNeeded } from "../game/sailing";
 import type { GameState, InventorySlot, Store } from "../game/state";
 import { containersNearby, countItem, atStation, hasTool, standIn, standsIn, type ContainerRef, type Rejection } from "../game/turn";
 import type { Point } from "../world/hex";
@@ -81,26 +82,20 @@ export interface PanelActions extends PackActions, Omit<ShelfActions, "hold" | "
   /** `set` to zestaw składników, który gracz ułożył na siatce. */
   craft(id: RecipeId, times?: number, set?: number): void;
   /** Otwiera plan domu: nowego albo tego obok. */
-  /** Rysuje plan przy stole. Null to nowy dom albo nowa tratwa, a liczba to numer przebudowywanych. */
-  planHouse(index: number | null): void;
   /** Rozbiera dom obok gracza. */
+  /** Wybór miejsca na chatkę albo łódź. */
+  raiseHut(material: HouseMaterial): void;
+  raiseBoat(kind: BoatKind): void;
+  hutProblem(material: HouseMaterial): Rejection | null;
+  boatProblem(kind: BoatKind): Rejection | null;
   demolishHouse(): void;
   /** Rysowanie po ziemi, którędy ma biec palisada. */
   drawFence(): void;
-  planProblem(): Rejection | null;
-  /** Wymienia ścianę, przy której stoi gracz. */
-  refit(kind: Opening): void;
-  /** Otwiera plan tratwy: nowej albo tej obok. */
-  planRaft(index: number | null): void;
-  planCanoe(): void;
   dismantleRaft(): void;
   raftProblem(): Rejection | null;
   /** Wypłynięcie, także niedokończoną tratwą. */
   embark(): void;
   repair(): void;
-  /** Czy obok leży druga tratwa, którą można dołączyć, i co w tym przeszkadza. Undefined, gdy nie ma żadnej. */
-  joinProblem(): Rejection | null | undefined;
-  joinRafts(): void;
   /** Kuca przy ogniu z patykiem, który gracz trzyma. */
   roast(): void;
   pot(index: number, job: PotJob): void;
@@ -144,8 +139,8 @@ export interface Panel {
   update(state: GameState): void;
 }
 
-/** Łodzie i plany nie mają własnych zakładek: otwierają się przy łodzi albo z mapy i przy stole projektowym. */
-export type Tab = "craft" | "grid" | "boats" | "plans" | "bag" | "journal" | "tribe" | "map" | "clothes" | "station";
+/** Łodzie nie mają własnej zakładki: otwierają się przy łodzi albo z mapy. */
+export type Tab = "craft" | "grid" | "boats" | "bag" | "journal" | "tribe" | "map" | "clothes" | "station";
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
   const made = document.createElement(tag);
@@ -216,7 +211,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
   };
   const seek = createSearch(() => { body.scrollTop = 0; if (state) fillCraft(state); }), shelf = make("div", "found");
   const homes = createHouseRows({
-    button, careful, row, rafts: true, toTable: () => show("plans"), problem: actions.planProblem, plan: actions.planHouse, refit: actions.refit, demolish: actions.demolishHouse,
+    button, careful, row, problem: (_, material) => actions.hutProblem(material), place: actions.raiseHut, demolish: actions.demolishHouse,
   });
   const drawHouse = (s: GameState) => shelf.append(...homes.book(s));
   /** Jedna receptura. W wynikach wyszukiwania widać też wszystkie zamienniki. */
@@ -265,8 +260,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     const { exact, parts, uses, loose, house, raft } = found, part = (title: string, ids: readonly RecipeId[]) => { if (ids.length) shelf.append(make("h3", "", title)); for (const id of ids) drawRecipe(s, id, true); };
     if (house) drawHouse(s);
     if (raft) {
-      if (!house) shelf.append(row("🛶", "Tratwa", "Powstaje z części, według planu ze stołu projektowego.", [make("span", atStation(s, "drafting") ? "need ok" : "need", `${buildings.drafting.icon} ${buildings.drafting.name}`)], atStation(s, "drafting") ? [button("plans", "Do stołu", () => show("plans"))] : []));
-      drawCanoe(s);
+      drawRafts(s);
     }
     for (const id of exact) drawRecipe(s, id, true);
     if (loose.length) shelf.append(row("🧭", "Tego się nie wytwarza", "Szukaj na wyspach, przy wrakach albo na zwierzętach.", loose.map((id) => make("span", countOwned(s, id) ? "need ok" : "need", `${items[id].icon} ${items[id].name}`)), []));
@@ -289,7 +283,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     const bench = button("grid", "🔨 Siatka craftingu", () => { grid.lay(null); show("grid"); });
     shelf.append(make("div", "ends halves", bench, button("way-home", "🏠 Powrót do domu", () => show("boats"))));
     const category = group;
-    if (category === "building") { drawHouse(s); drawCanoe(s); }
+    if (category === "building") { drawHouse(s); drawRafts(s); }
     if (category === "defence") shelf.append(row("🪵", "Zaznacz palisadę na ziemi", "Narysuj palcem, którędy ma biec mur. Zostanie znacznik ze sznura i palików, a pale wkopiesz, gdy do niego podejdziesz. Nic nie kosztuje.", [], [button("draw-fence", s.fencePlan?.length ? "Zmień" : "Rysuj", actions.drawFence)]));
     for (const id of Object.keys(recipes) as RecipeId[]) if (recipes[id].category === category && knows(s, id)) drawRecipe(s, id);
     // Czego jeszcze nie ma w tej grupie i jaki krok to odkryje.
@@ -338,27 +332,20 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     const caves = visited.length ? [make("h3", "", "Podziemia"), make("p", "lead", "Dotknij wejścia na mapie albo nazwy, żeby otworzyć plan."), make("div", "groups", ...visited.map((site) => button(`cave-${site}`, siteAt(site).name, () => openCave(site))))] : [];
     body.append(...mapPage.draw(s, [make("div", "groups", button("sea-map", "🌊 Mapa morza i łodzie", () => show("boats")))], caves));
   };
-  const rafts = createRaftRows({ button, careful, row, problem: actions.raftProblem, canoe: actions.planCanoe, plan: actions.planRaft, repair: actions.repair, dismantle: actions.dismantleRaft });
-  const drawCanoe = (s: GameState) => shelf.append(rafts.canoe(s));
-  /** Stół projektowy: nowy plan domu albo tratwy i przebudowa tych, które stoją w pobliżu. */
-  const drawPlans = (s: GameState) => {
-    if (!atStation(s, "drafting")) return body.append(make("p", "lead", "Podejdź do stołu projektowego."));
-    body.append(make("p", "lead", "Narysuj plan przy stole, a potem idź tam, gdzie ma stanąć budowla, i wybierz dla niej miejsce."));
-    body.append(make("h3", "", "Dom"), ...homes.table(s), make("h3", "", "Tratwa"), ...rafts.table(s));
-  };
+  const rafts = createRaftRows({ button, careful, row, problem: (_, kind) => actions.boatProblem(kind), place: actions.raiseBoat, repair: actions.repair, dismantle: actions.dismantleRaft });
+  const drawRafts = (s: GameState) => shelf.append(...rafts.book(s));
   const drawBoats = (s: GameState) => {
     const near = boatNearby(s), problem = actions.raftProblem();
     if (s.boats.length) body.append(make("h3", "", s.boats.length > 1 ? "Twoje łodzie" : "Twoja łódź"));
     s.boats.forEach((raft, index) => {
-      const here = near?.index === index, { hull, speed, turning } = builtTraits(raft), left = missingRaftPieces(raft).length, floats = seaworthy(raft), hurt = here && raft.hull < hull;
+      const here = near?.index === index, { hull, speed, turning } = builtTraits(raft), floats = seaworthy(raft), hurt = here && raft.hull < hull;
       const where = s.sailing === index ? "Właśnie nią płyniesz." : here ? "Stoi obok." : `Czeka: ${zoneAt(raft.zone).name}.`;
-      const joins = here ? actions.joinProblem() : undefined;
-      const canoe = isCanoe(raft), side = here ? [...(floats ? [button("embark", "Wypłyń", actions.embark)] : []), ...(joins !== undefined ? [button("couple", "Połącz tratwy", actions.joinRafts, joins)] : []), ...(hurt ? [button("repair", "Napraw", actions.repair, actions.repairProblem())] : []), ...(holdsCrowbar(s) ? [button("raze", asked === "raft" ? "Na pewno?" : "Rozbierz", () => { if (asked === "raft") { asked = null; actions.dismantleRaft(); } else { asked = "raft"; draw(); } }, problem)] : [])] : [];
-      const made = row("🛶", `${canoe ? "Dłubanka" : "Tratwa"}${left ? ` ${raft.built.length}/${raft.built.length + left}` : ""}`, `${where} ${raft.built.length ? `Kadłub ${Math.ceil(raft.hull)}/${hull}.` : "Czeka na materiały."}${here && left ? " Stań obok i buduj dużym przyciskiem." : ""}${joins !== undefined ? " Obok leży druga tratwa. Połączenie kosztuje 2 liny." : ""}`, [], side, !hurt ? "" : actions.repairProblem() ? "Do naprawy brakuje kłody." : "Naprawa zużywa 1 kłodę.");
+      const canoe = isCanoe(raft), side = here ? [...(floats ? [button("embark", "Wypłyń", actions.embark)] : []), ...(hurt ? [button("repair", "Napraw", actions.repair, actions.repairProblem())] : []), ...(holdsCrowbar(s) ? [button("raze", asked === "raft" ? "Na pewno?" : "Rozbierz", () => { if (asked === "raft") { asked = null; actions.dismantleRaft(); } else { asked = "raft"; draw(); } }, problem)] : [])] : [];
+      const made = row("🛶", `${canoe ? "Dłubanka" : "Tratwa"}`, `${where} Kadłub ${Math.ceil(raft.hull)}/${hull}.`, [], side, !hurt ? "" : actions.repairProblem() ? "Do naprawy brakuje kłody." : "Naprawa zużywa 1 kłodę.");
       if (floats) made.querySelector(".about")!.append(make("div", "traits", trait("Wytrzymałość", hull, 400), trait("Szybkość", speed, MAX_SPEED), trait("Zwrotność", turning, 2)));
       body.append(made);
     });
-    if (!s.boats.length) body.append(make("p", "lead", "Nie masz jeszcze łodzi. Dłubankę zrobisz z księgi receptur, a tratwę zaprojektujesz przy stole projektowym."));
+    if (!s.boats.length) body.append(make("p", "lead", "Nie masz jeszcze łodzi. Dłubankę i tratwę znajdziesz w księdze receptur, w dziale „Obóz”."));
     drawHome(s);
     const { x, z } = s.position && !s.dive ? s.position : zoneCenter(s.zone);
     chart.update(s, { x, z, heading: Math.PI }, actions.landmarks());
@@ -488,10 +475,10 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     // Póki gracz pisze, zmieniają się tylko wyniki, żeby klawiatura nie znikała.
     if (tab === "craft" && seek.typing()) return fillCraft(state);
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.key : undefined, top = body.scrollTop;
-    for (const name of ["bag", "clothes", "craft"] as const) find(`tab-${name}`).setAttribute("aria-selected", String(name === (ofBag() ? "bag" : tab === "grid" || tab === "plans" || tab === "station" ? "craft" : tab)));
-    body.setAttribute("aria-labelledby", `tab-${ofBag() ? "bag" : tab === "grid" || tab === "plans" || tab === "station" ? "craft" : tab}`);
+    for (const name of ["bag", "clothes", "craft"] as const) find(`tab-${name}`).setAttribute("aria-selected", String(name === (ofBag() ? "bag" : tab === "grid" || tab === "station" ? "craft" : tab)));
+    body.setAttribute("aria-labelledby", `tab-${ofBag() ? "bag" : tab === "grid" || tab === "station" ? "craft" : tab}`);
     body.replaceChildren();
-    ({ craft: drawCraft, grid: grid.draw, boats: drawBoats, plans: drawPlans, bag: drawBag, journal: drawJournal, tribe: drawTribe, map: drawMap, clothes: drawClothes, station: station.draw })[tab](state);
+    ({ craft: drawCraft, grid: grid.draw, boats: drawBoats, bag: drawBag, journal: drawJournal, tribe: drawTribe, map: drawMap, clothes: drawClothes, station: station.draw })[tab](state);
     body.scrollTop = top;
     if (focused) body.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   }

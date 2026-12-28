@@ -1,7 +1,7 @@
 import { CANOE } from "./data/balance";
 import type { ItemId } from "./data/items";
 import { RAFT_CHEST } from "./data/stores";
-import { needsList, total, type PartType } from "./parts";
+import { total, type PartType } from "./parts";
 import { fromPlan } from "./plan";
 import type { InventorySlot, Position, Raft, RaftPlan } from "./state";
 
@@ -47,8 +47,6 @@ export const canoeParts = ["dugout", "float", "paddle"] as const satisfies reado
 export const topKinds = ["oar", "sail", "palmSail", "rudder", "cabin", "chest"] as const satisfies readonly TopKind[];
 /** Rzeczy trudne do zdobycia. Przy rozbiórce wracają w całości. */
 export const precious: readonly ItemId[] = ["sailcloth"];
-/** W tej kolejności wracają materiały z rozbiórki, bo na ostatnie może zabraknąć miejsca. */
-export const rarest: readonly ItemId[] = [...precious, "hardwood", "tar", "nails", "rope", "plank", "wood", "weave", "bamboo", "twine", "stick", "leaf"];
 
 /** Dłubanka ma jeden plan, zawsze taki sam: trzy pola w rzędzie, a pływak wystaje z boku. */
 export const isCanoe = ({ plan }: Pick<Raft, "plan">) => plan.canoe === true;
@@ -67,25 +65,12 @@ const openBehind = (deck: readonly number[], cell: number) => !deck.includes(dec
 /** Wiosło sięga wody tylko z burty, a ster tylko z rufy. */
 export const fits = (deck: readonly number[], cell: number, kind: TopKind) => deck.includes(cell) && (kind === "oar" ? openSides(deck, cell).length > 0 : kind === "rudder" ? openBehind(deck, cell) : true);
 
-export const emptyRaft = (): RaftPlan => ({ deck: [], strong: [], tops: {} });
 /** Usuwa z planu to, co straciło miejsce. */
 export function tidyRaft({ deck, strong, tops, bamboo = [], shell = [], canoe }: RaftPlan): RaftPlan {
   if (canoe) return canoePlan;
   const sorted = (cells: readonly number[]) => [...new Set(cells)].sort((a, b) => a - b), next = sorted(deck), light = sorted(bamboo.filter((cell) => next.includes(cell))), boat = sorted(shell.filter((cell) => next.includes(cell) && !light.includes(cell)));
   // Wzmocnić da się tylko pokład z kłód. Kadłub łodzi jest mocny sam z siebie.
   return { deck: next, strong: sorted(strong.filter((cell) => next.includes(cell) && !light.includes(cell) && !boat.includes(cell))), tops: Object.fromEntries(Object.entries(tops).filter(([cell, kind]) => fits(next, Number(cell), kind))), ...(light.length && { bamboo: light }), ...(boat.length && { shell: boat }) };
-}
-const without = (cells: readonly number[] = [], cell: number) => cells.filter((one) => one !== cell);
-/** Maluje pokład z wybranego materiału. */
-export function setDeck(plan: RaftPlan, cell: number, on: boolean, kind: DeckKind = "deck"): RaftPlan {
-  const list = (own: DeckKind, cells?: readonly number[]) => [...without(cells, cell), ...(on && kind === own ? [cell] : [])];
-  return tidyRaft({ ...plan, bamboo: list("bamboo", plan.bamboo), shell: list("shell", plan.shell), deck: on ? [...plan.deck, cell] : plan.deck.filter((one) => one !== cell) });
-}
-export const setStrong = (plan: RaftPlan, cell: number, on: boolean): RaftPlan => tidyRaft({ ...plan, bamboo: on ? without(plan.bamboo, cell) : plan.bamboo, shell: on ? without(plan.shell, cell) : plan.shell, strong: on ? [...plan.strong, cell] : plan.strong.filter((one) => one !== cell) });
-/** Stawia rzecz na polu. Drugie dotknięcie ją zdejmuje, a inna rzecz zastępuje poprzednią. */
-export function toggleTop(plan: RaftPlan, cell: number, kind: TopKind): RaftPlan {
-  const { [cell]: now, ...rest } = plan.tops;
-  return tidyRaft({ ...plan, tops: now === kind ? rest : fits(plan.deck, cell, kind) ? { ...plan.tops, [cell]: kind } : plan.tops });
 }
 
 /** Pola połączone z pierwszym, w kolejności od niego. */
@@ -97,7 +82,6 @@ function connected(cells: readonly number[]): number[] {
 
 /** Z czego ma być pokład na tym polu i jak nazywa się ta część. */
 export const floorKind = ({ bamboo, shell }: RaftPlan, cell: number): DeckKind => (bamboo?.includes(cell) ? "bamboo" : shell?.includes(cell) ? "shell" : "deck");
-const isFloor = (kind: RaftPart): kind is DeckKind => kind === "deck" || kind === "bamboo" || kind === "shell";
 export const floorId = (plan: RaftPlan, cell: number) => `${floorKind(plan, cell)}:${cell}`;
 /** Wszystkie części w kolejności budowania: pokład, napęd, reszta, a na końcu wzmocnienia. */
 export function raftPieces(plan: RaftPlan): RaftPiece[] {
@@ -108,21 +92,6 @@ export function raftPieces(plan: RaftPlan): RaftPiece[] {
 /** Części z dawnymi kosztami podaje tylko wczytywanie starych zapisów. */
 type Parts = Record<RaftPart, PartType>;
 export const raftCost = (pieces: readonly RaftPiece[], parts: Parts = raftParts) => total(pieces.map(({ kind }) => parts[kind]));
-
-/** Części, na które wystarczy materiałów, najwyżej `limit`. Na pokładzie coś stanie dopiero, gdy on sam jest gotowy. */
-export function affordable(plan: RaftPlan, built: readonly string[], owned: (id: ItemId) => number, limit: number, parts: Parts = raftParts): RaftPiece[] {
-  const spent = new Map<ItemId, number>(), chosen: RaftPiece[] = [], done = new Set(built);
-  for (const piece of raftPieces(plan)) {
-    if (chosen.length >= limit) break;
-    const { needs: wanted, tool } = parts[piece.kind], needs = needsList(wanted);
-    if (tool && owned(tool) === 0) continue;
-    if (done.has(piece.id) || (!plan.canoe && !isFloor(piece.kind) && !done.has(floorId(plan, piece.cell))) || needs.some(([id, count]) => owned(id) - (spent.get(id) ?? 0) < count)) continue;
-    for (const [id, count] of needs) spent.set(id, (spent.get(id) ?? 0) + count);
-    chosen.push(piece);
-    done.add(piece.id);
-  }
-  return chosen;
-}
 
 /** Najmniejsza tratwa, która utrzyma człowieka. */
 export const MIN_DECK = 4;
@@ -215,11 +184,6 @@ export function cellUnderDeck(plan: RaftPlan, { x, z }: Position): number {
 type Spot = Position & { turn: number };
 /** Środki pól na mapie świata. */
 export const deckSpots = (plan: RaftPlan, place: Spot) => plan.deck.map((cell) => fromPlan(place, deckCenter(plan, cell)));
-/** Po zmianie planu środek się przesuwa, ale stare pola zostają na swoim miejscu. */
-export function movedPlace(from: RaftPlan, to: RaftPlan, place: Spot): Position {
-  const a = middle(from.deck), b = middle(to.deck);
-  return fromPlan(place, { x: (a.c - b.c) * DECK, z: (a.r - b.r) * DECK });
-}
 /** Pole, na którym stoi sternik: przy sterze, a bez niego możliwie z tyłu i pośrodku. */
 export function helmCell(plan: RaftPlan): number {
   const free = plan.deck.filter((cell) => !blocks(plan.tops[cell])), { c } = middle(plan.deck);
@@ -229,14 +193,10 @@ export function helmCell(plan: RaftPlan): number {
 
 /** Jedyny plan dłubanki. */
 export const canoePlan: RaftPlan = { deck: [2, 3, 4].map((row) => deckAt(2, row)), strong: [], tops: {}, canoe: true };
-const block = (left: number, top: number, width: number, height: number) => Array.from({ length: width * height }, (_, i) => deckAt(left + (i % width), top + Math.floor(i / width)));
-const tops = (list: readonly (readonly [number, number, TopKind])[]) => Object.fromEntries(list.map(([c, r, kind]) => [deckAt(c, r), kind]));
-/** Gotowe plany, od najtańszego. */
-export const raftTemplates = {
-  small: { name: "Mała", plan: tidyRaft({ deck: block(1, 3, 2, 2), strong: [], tops: tops([[1, 3, "oar"], [2, 3, "oar"]]) }) },
-  home: { name: "Do domu", plan: tidyRaft({ deck: block(1, 2, 3, 3), strong: [...block(1, 2, 1, 3), ...block(3, 2, 1, 3)], tops: tops([[2, 2, "sail"], [1, 3, "oar"], [2, 3, "cabin"], [3, 3, "oar"], [2, 4, "rudder"]]) }) },
-  big: { name: "Wielka", plan: tidyRaft({ deck: block(1, 0, 3, 6), strong: [...block(1, 0, 1, 6), ...block(3, 0, 1, 6)], tops: tops([[2, 0, "sail"], [1, 1, "cabin"], [2, 1, "cabin"], [3, 1, "cabin"], [2, 3, "sail"], [1, 3, "oar"], [3, 3, "oar"], [1, 4, "chest"], [3, 4, "chest"], [2, 5, "rudder"]]) }) },
-} as const;
-export type RaftTemplate = keyof typeof raftTemplates;
+/** Jedyna tratwa: jeden duży moduł z żaglem, kabiną, wiosłami, sterem i dwiema skrzyniami. */
+export const bigRaft: RaftPlan = (() => {
+  const deck = [1, 2, 3, 4, 5].flatMap((row) => [1, 2, 3].map((col) => deckAt(col, row)));
+  return { deck, strong: deck.filter((cell) => column(cell) !== 2), tops: { [deckAt(2, 1)]: "sail", [deckAt(1, 2)]: "oar", [deckAt(3, 2)]: "oar", [deckAt(2, 3)]: "cabin", [deckAt(2, 4)]: "cabin", [deckAt(1, 5)]: "chest", [deckAt(2, 5)]: "rudder", [deckAt(3, 5)]: "chest" } };
+})();
 /** Gotowa, sprawna tratwa według planu. */
 export const finished = (plan: RaftPlan) => ({ plan, built: raftPieces(plan).map(({ id }) => id), hull: traitsOf(plan).hull, food: 0, cargo: [] as InventorySlot[] });

@@ -1,3 +1,4 @@
+import { hutBills, raiseHut } from "../src/game/raising";
 import { endFishing } from "../src/game/fishing";
 import { creatures } from "../src/game/data/creatures";
 import { isTrap, preys, traps } from "../src/game/data/traps";
@@ -10,13 +11,12 @@ import { START } from "../src/game/data/balance";
 import { items, type ItemId } from "../src/game/data/items";
 import { gatherNodes, type NodeKind } from "../src/game/data/nodes";
 import { recipes, type RecipeId } from "../src/game/data/recipes";
-import { buildRaft } from "../src/game/sailing";
 import { loadGame, saveGame, SAVE_KEY } from "../src/game/save";
 import { putAway, takeOut } from "../src/game/storage";
 import type { GameState, InventorySlot } from "../src/game/state";
 import { countItem } from "../src/game/turn";
 import { worldOf } from "./world";
-import { eventsOf, game, raftOf, rejection, tools } from "./helpers";
+import { eventsOf, game, rejection, tools } from "./helpers";
 
 const slot = (id: ItemId, quantity = 1, wear?: number): InventorySlot => ({ id, quantity, ...(wear !== undefined && { wear }) });
 const ids = Object.keys(recipes) as RecipeId[];
@@ -133,9 +133,9 @@ describe("zużywanie się narzędzi", () => {
     }
   });
   it("młotek z pojemnika obok też wystarcza do budowania", () => {
-    const materials = [slot("wood", 9), slot("plank", 9), slot("rope", 9)], raft = { boats: [raftOf("small", { built: [], hull: 0 })] };
-    expect(rejection(buildRaft(game({ inventory: materials, ...raft })))).toBe("needsHammer");
-    const { state } = buildRaft(game({ inventory: materials, ...raft, stores: [{ kind: "chest", items: [slot("hammer")], zone: 0, x: 2, z: 0, turn: 0 }] }));
+    const materials = Object.entries(hutBills.palm.needs).map(([id, count]) => slot(id as ItemId, count!)), place = { x: 0, z: 0, turn: 0 };
+    expect(rejection(raiseHut(game({ inventory: materials }), "palm", place))).toBe("needsHammer");
+    const { state } = raiseHut(game({ inventory: materials, stores: [{ kind: "chest", items: [slot("hammer")], zone: 0, x: 2, z: 0, turn: 0 }] }), "palm", place);
     expect(state.stores[0]!.items).toEqual([slot("hammer", 1, 4 * items.hammer.wear!.craft!)]);
   });
 });

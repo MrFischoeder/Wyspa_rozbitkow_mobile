@@ -1,3 +1,4 @@
+import { finishedHut } from "../src/game/raising";
 import { expect, it } from "vitest";
 import { goalsOf, nextGoal } from "../src/game/goals";
 import { milestoneIds } from "../src/game/data/milestones";
@@ -13,5 +14,5 @@ it("cele prowadzą od noża do rejsu do domu i odhaczają się same", () => {
   expect(nextGoal({ ...fresh, milestones: ["knife", "axe"] })!.text).toBe("Rozpal ognisko.");
   const ready = { ...fresh, boats: [raftOf("home", { food: 999 })] };
   expect(goalsOf(ready).slice(-3, -1).every(({ done }) => done)).toBe(true);
-  expect(nextGoal({ ...ready, milestones: [...milestoneIds], buildings: [{ id: "drafting", ...place }], status: "won" })).toBeNull();
+  expect(nextGoal({ ...ready, milestones: [...milestoneIds], houses: [finishedHut("palm", place)], status: "won" })).toBeNull();
 });

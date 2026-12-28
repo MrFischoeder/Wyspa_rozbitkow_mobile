@@ -1,0 +1,76 @@
+import { placeFor, type Spot } from "./actions";
+import { craftWear } from "./crafting";
+import { isCoastal } from "./data/zones";
+import { isTribal } from "./data/tribe";
+import { needsList, type PartType } from "./parts";
+import { hut, materialIds, piecesOf, pieceType, withMaterial, type HouseMaterial } from "./plan";
+import { bigRaft, canoePlan, finished, raftCost, raftPieces } from "./raftPlan";
+import type { GameState, House, Place } from "./state";
+import { countOwned, spend, takeTurn, useTool, type Rejection, type TurnResult } from "./turn";
+
+// Chatka i łodzie: wybiera się miejsce, a budowla staje od razu cała, za jednym razem.
+
+export const hutBills: Record<HouseMaterial, PartType> = {
+  palm: { name: "Chatka z liści", work: 70, needs: { stick: 16, leaf: 16, rope: 2 } },
+  bamboo: { name: "Chatka z bambusa", work: 80, needs: { bamboo: 16, leaf: 12, rope: 2 } },
+  wood: { name: "Chatka z desek", work: 90, needs: { plank: 20, stick: 6, leaf: 12 } },
+  brick: { name: "Chatka z cegły", work: 110, needs: { brick: 20, clay: 4, plank: 6, leaf: 12 } },
+};
+export type BoatKind = "raft" | "canoe";
+export const boatPlans = { raft: bigRaft, canoe: canoePlan } as const;
+export const boatBills: Record<BoatKind, PartType> = {
+  raft: { name: "Tratwa z kabiną i żaglem", work: 120, needs: { wood: 10, plank: 12, leaf: 12, rope: 4, sailcloth: 1 } },
+  canoe: { name: "Dłubanka z pływakiem", ...raftCost(raftPieces(canoePlan)) },
+};
+const TOOL_USE = 4, boatTool = { raft: "hammer", canoe: "axe" } as const;
+
+export const hutPlan = (material: HouseMaterial) => withMaterial(hut, material);
+/** Gotowa chatka z wybranego materiału. */
+export function finishedHut(material: HouseMaterial, place: Place): House {
+  const plan = hutPlan(material), pieces = piecesOf(plan), made = material === "wood" ? {} : Object.fromEntries(pieces.filter(({ kind }) => pieceType(kind, material) !== pieceType(kind)).map(({ id }) => [id, material]));
+  return { place, plan, built: pieces.map(({ id }) => id), ...(Object.keys(made).length && { made }) };
+}
+/** Z czego jest chatka: decyduje jej plan. */
+export const billOf = ({ plan }: Pick<House, "plan">) => hutBills[plan.material ?? "wood"];
+export const hutMaterials = materialIds;
+
+const lacks = (state: GameState, { needs }: PartType) => needsList(needs).some(([id, count]) => countOwned(state, id) < count);
+/** Dlaczego nie da się teraz postawić chatki. Miejsce sprawdza świat. */
+export function hutProblem(state: GameState, material: HouseMaterial): Rejection | null {
+  if (state.sailing !== null) return "atSea";
+  if (state.site !== null) return "insideSite";
+  if (isTribal(state.zone)) return "tribalLand";
+  if (lacks(state, hutBills[material])) return "missingMaterials";
+  return countOwned(state, "hammer") ? null : "needsHammer";
+}
+export function boatProblem(state: GameState, kind: BoatKind): Rejection | null {
+  if (state.sailing !== null) return "atSea";
+  if (state.site !== null || !isCoastal(state.zone)) return "notOnBeach";
+  if (lacks(state, boatBills[kind])) return "missingMaterials";
+  return countOwned(state, boatTool[kind]) ? null : kind === "canoe" ? "needsAxe" : "needsHammer";
+}
+
+export function raiseHut(state: GameState, material: HouseMaterial, { x, z, turn: way }: Omit<Place, "zone">): TurnResult {
+  const { work, needs } = hutBills[material];
+  return takeTurn(state, { work }, (turn) => {
+    const no = hutProblem(state, material);
+    if (no) return no;
+    for (const [id, count] of needsList(needs)) if (!spend(turn, id, count)) return "missingMaterials";
+    if (!useTool(turn, "hammer", craftWear("hammer", TOOL_USE))) return "needsHammer";
+    const house = finishedHut(material, { zone: state.zone, x, z, turn: way });
+    turn.state.houses.push(house);
+    turn.events.push({ type: "housePiecesBuilt", count: house.built.length, left: 0 });
+  });
+}
+export function raiseBoat(state: GameState, kind: BoatKind, spot?: Spot): TurnResult {
+  const { work, needs } = boatBills[kind], tool = boatTool[kind];
+  return takeTurn(state, { work }, (turn) => {
+    const no = boatProblem(state, kind);
+    if (no) return no;
+    for (const [id, count] of needsList(needs)) if (!spend(turn, id, count)) return "missingMaterials";
+    if (!useTool(turn, tool, craftWear(tool, TOOL_USE))) return tool === "axe" ? "needsAxe" : "needsHammer";
+    turn.state.boats.push({ ...placeFor(state, spot), ...finished(boatPlans[kind]) });
+    turn.state.stats.itemsCrafted++;
+    turn.events.push({ type: "boatBuilt", canoe: kind === "canoe" });
+  });
+}

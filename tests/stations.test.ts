@@ -1,3 +1,4 @@
+import { templates } from "./fixtures";
 import { describe, expect, it } from "vitest";
 import { craft, drink, gather } from "../src/game/actions";
 import { planCraft, stationOf } from "../src/game/crafting";
@@ -9,7 +10,7 @@ import { rollLayout } from "../src/game/layout";
 import { createLand } from "../src/world/field";
 import { scatterField } from "../src/world/fieldItems";
 import { doze, nightRisk, sleepQuality } from "../src/game/night";
-import { piecesOf, pieceType, templates, withMaterial, type HouseMaterial } from "../src/game/plan";
+import { piecesOf, pieceType, withMaterial, type HouseMaterial } from "../src/game/plan";
 import type { House } from "../src/game/state";
 import { countItem } from "../src/game/turn";
 import { worldOf } from "./world";

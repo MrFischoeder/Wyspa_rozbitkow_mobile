@@ -1,13 +1,12 @@
+import { raiseHut } from "../src/game/raising";
 import { afterEach, describe, expect, it } from "vitest";
 import { craft } from "../src/game/actions";
 import { amends, gifts, lines, people, TRIBE, VILLAGE_ZONE } from "../src/game/data/tribe";
 import { items, type ItemId } from "../src/game/data/items";
 import { creatures } from "../src/game/data/creatures";
 import { hitCreature, hurtOf } from "../src/game/fight";
-import { placeHouse } from "../src/game/house";
 import { placeIslands } from "../src/game/data/zones";
 import { rollLayout } from "../src/game/layout";
-import { emptyPlan, setRoom } from "../src/game/plan";
 import { countItem } from "../src/game/turn";
 import { apologize, feast, giftsOf, give, greet, isFriend } from "../src/game/tribe";
 import { loadGame, saveGame } from "../src/game/save";
@@ -20,7 +19,6 @@ import { game, memoryStore, rejection } from "./helpers";
 
 const bag = (...list: [ItemId, number][]) => list.map(([id, quantity]) => ({ id, quantity }));
 const visit = (changes = {}) => game({ zone: VILLAGE_ZONE, ...changes });
-const plan = setRoom(setRoom(emptyPlan(), 0, 12, true), 0, 13, true);
 const reload = (state: Parameters<typeof saveGame>[1]) => { const store = memoryStore(); saveGame(store, state); return loadGame(store); };
 const known = { trust: 10, met: true, angry: false };
 
@@ -76,9 +74,9 @@ describe("zaufanie osady", () => {
   it("nie pozwala budować na całej wyspie", () => {
     for (const zone of [17, 18, VILLAGE_ZONE]) {
       expect(rejection(craft(visit({ zone, inventory: bag(["stick", 20], ["stone", 20]) }), "campfire"))).toBe("tribalLand");
-      expect(rejection(placeHouse(visit({ zone }), plan, { x: 0, z: 0, turn: 0 }))).toBe("tribalLand");
+      expect(rejection(raiseHut(visit({ zone }), "palm", { x: 0, z: 0, turn: 0 }))).toBe("tribalLand");
     }
-    expect(rejection(placeHouse(game(), plan, { x: 0, z: 0, turn: 0 }))).not.toBe("tribalLand");
+    expect(rejection(raiseHut(game(), "palm", { x: 0, z: 0, turn: 0 }))).not.toBe("tribalLand");
   });
   it("zostaje w zapisie, a niemożliwego zaufania zapis nie przyjmuje", () => {
     const state = visit({ tribe: { ...known, gave: 3, fed: 2 } });

@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { wait } from "../src/game/actions";
-import { buildHouse, changePlan, demolishHouse, distanceToHouse, houseNearby, missingPieces, placeHouse } from "../src/game/house";
+import { buildHouse, demolishHouse, distanceToHouse, houseNearby, missingPieces } from "../src/game/house";
 import { doze, nightRisk, sleepQuality } from "../src/game/night";
-import { cellAt, cellCenter, cellUnder, costOf, edgeKind, edgeOf, emptyPlan, fromPlan, GRID, neighbour, piecesOf, planProblem, setRoom, STOREY, templates, tidy, toggleEdge, toggleRise, toPlan, type Level } from "../src/game/plan";
+import { cellAt, cellCenter, cellUnder, costOf, edgeEnds, edgeKind, edgeOf, emptyPlan, fromPlan, GRID, hut as only, materialIds, neighbour, piecesOf, planProblem, STOREY, tidy, toPlan, type HouseMaterial, type Level } from "../src/game/plan";
 import type { GameState, House, HousePlan, Position } from "../src/game/state";
 import { countItem } from "../src/game/turn";
+import { plotOf } from "../src/game/joining";
 import { siteProblem } from "../src/world/home";
 import { createWalker, type Walker } from "../src/world/walker";
 import { zoneCenter } from "../src/game/data/zones";
+import type { ItemId } from "../src/game/data/items";
+import { finishedHut, hutBills, raiseHut } from "../src/game/raising";
+import { setRoom, templates, toggleEdge, toggleRise } from "./fixtures";
 import { worldOf } from "./world";
 import { eventsOf, game, rejection, seeds, sleep, tools } from "./helpers";
 
@@ -89,55 +93,53 @@ describe("plan domu", () => {
   });
 });
 
-describe("budowanie", () => {
-  const start = (plan: HousePlan, changes: Partial<GameState> = {}) => placeHouse(game({ inventory: materials, ...changes }), plan, { x: 0, z: 0, turn: 0 }).state;
-  it("wytyczenie nic nie kosztuje, a części powstają po kilka, od podłogi po dach", () => {
-    let state = start(home);
-    expect(state.houses).toHaveLength(1);
-    expect(countItem(state, "plank")).toBe(90);
-    const total = missingPieces(state.houses[0]!).length;
-    let steps = 0;
-    while (missingPieces(state.houses[0]!).length > 0) {
-      const result = buildHouse({ ...state, stamina: 100, hunger: 100 }, 0);
-      expect(rejection(result)).toBeUndefined();
-      state = result.state;
-      steps++;
+describe("chatka", () => {
+  const near = { x: 0, z: 0, turn: 0 }, goods = (material: HouseMaterial) => Object.entries(hutBills[material].needs).map(([id, quantity]) => ({ id: id as ItemId, quantity: quantity! }));
+  it("staje od razu cała z każdego materiału i pobiera całą cenę", () => {
+    expect(planProblem(only)).toBeNull();
+    expect(tidy(only)).toEqual(only);
+    expect(only.rooms.slice(1).every((cells) => cells.length === 0)).toBe(true);
+    for (const material of materialIds) {
+      const result = raiseHut(game({ inventory: [...tools, ...goods(material)] }), material, near), [house] = result.state.houses;
+      expect(rejection(result), material).toBeUndefined();
+      expect(missingPieces(house!)).toEqual([]);
+      expect(house).toEqual(finishedHut(material, { zone: 0, ...near }));
+      expect(eventsOf(result, "housePiecesBuilt")).toMatchObject([{ left: 0 }]);
+      expect(goods(material).map(({ id }) => countItem(result.state, id))).toEqual(goods(material).map(() => 0));
+      expect(nightRisk({ ...result.state, minute: 1300 }).shelter).toBe(true);
     }
-    expect(steps).toBe(Math.ceil(total / 4));
-    expect(countItem(state, "plank")).toBe(90 - 40);
-    expect(countItem(state, "leaf")).toBe(40 - 12);
-    expect(state.houses[0]!.built[0]).toMatch(/^floor0/);
-    expect(state.houses[0]!.built.at(-1)).toMatch(/^roof0/);
-    expect(rejection(buildHouse(state, 0))).toBe("alreadyBuilt");
   });
-  it("buduje tyle, na ile starczy materiałów", () => {
-    const state = start(hut, { inventory: [...tools, { id: "plank", quantity: 7 }] }), result = buildHouse(state, 0);
-    expect(eventsOf(result, "housePiecesBuilt")).toEqual([{ type: "housePiecesBuilt", count: 2, left: 4 }]);
-    expect(countItem(result.state, "plank")).toBe(1);
-    // Bez młotka nic nie powstanie.
-    expect(rejection(buildHouse({ ...state, inventory: [{ id: "plank", quantity: 7 }] }, 0))).toBe("needsHammer");
-    const stuck = buildHouse(result.state, 0);
-    expect(rejection(stuck)).toBe("missingMaterials");
-    expect(stuck.state).toBe(result.state);
+  it("staje drzwiami na wprost gracza", () => {
+    const door = piecesOf(only).find(({ kind }) => kind === "door")!, ends = edgeEnds(door.id.slice(door.id.indexOf(":") + 1));
+    for (const way of [{ x: 0, z: 1 }, { x: 0.6, z: -0.8 }]) {
+      const place = plotOf(only)({ x: 5, z: 7 }, way, 0), at = fromPlan(place, { x: (ends[0].x + ends[1].x) / 2, z: (ends[0].z + ends[1].z) / 2 }), d = { x: at.x - 5, z: at.z - 7 };
+      expect(d.x * way.z - d.z * way.x).toBeCloseTo(0);
+      expect(d.x * way.x + d.z * way.z).toBeGreaterThan(2);
+    }
   });
-  it("buduje się tylko z bliska, a plan bez drzwi jest odrzucany", () => {
-    const state = start(hut);
+  it("bez materiałów, młotka albo miejsca nie powstaje", () => {
+    const rich = game({ inventory: [...tools, ...goods("palm")] });
+    expect(rejection(raiseHut(game({ inventory: tools }), "palm", near))).toBe("missingMaterials");
+    expect(rejection(raiseHut({ ...rich, inventory: goods("palm") }, "palm", near))).toBe("needsHammer");
+    expect(rejection(raiseHut({ ...rich, site: 0 }, "palm", near))).toBe("insideSite");
+    expect(rejection(raiseHut({ ...rich, sailing: 0 }, "palm", near))).toBe("atSea");
+  });
+  it("uszkodzoną naprawia się po kilka części, a tylko z bliska", () => {
+    const whole = finishedHut("wood", { zone: 0, ...near }), hurt = { ...whole, built: whole.built.slice(0, -5) }, state = game({ houses: [hurt], inventory: materials });
+    const once = buildHouse(state, 0), twice = buildHouse(once.state, 0);
+    expect(eventsOf(once, "housePiecesBuilt")).toEqual([{ type: "housePiecesBuilt", count: 4, left: 1 }]);
+    expect(missingPieces(twice.state.houses[0]!)).toEqual([]);
+    expect(rejection(buildHouse(twice.state, 0))).toBe("alreadyBuilt");
+    expect(rejection(buildHouse({ ...state, inventory: tools }, 0))).toBe("missingMaterials");
     expect(rejection(buildHouse({ ...state, position: { x: 30, z: 0 } }, 0))).toBe("farFromHouse");
     expect(houseNearby({ ...state, position: { x: 30, z: 0 } })).toBe(-1);
-    expect(houseNearby({ ...state, position: { x: 600, z: 0 } })).toBe(-1);
-    expect(distanceToHouse(state, state.houses[0]!)).toBe(0);
-    expect(rejection(placeHouse(game(), setRoom(emptyPlan(), 0, 3, true), { x: 0, z: 0, turn: 0 }))).toBe("badPlan");
-    expect(rejection(placeHouse(game({ site: 0 }), hut, { x: 0, z: 0, turn: 0 }))).toBe("insideSite");
+    expect(distanceToHouse(state, whole)).toBe(0);
   });
-  it("przebudowa zostawia gotowe części, a z rozebranych wraca połowa materiałów", () => {
-    const state = game({ houses: [finished(hut)], inventory: [] }), bigger = setRoom(hut, 0, cellAt(3, 2), true), result = changePlan(state, 0, bigger);
-    // Ściana między pokojami to teraz przejście, a okno, które w niej było, zniknęło.
-    expect(eventsOf(result, "housePiecesTaken")).toEqual([{ type: "housePiecesTaken", count: 1, returned: [{ id: "plank", quantity: 2 }] }]);
-    expect(result.state.houses[0]!.built).toHaveLength(5);
-    expect(missingPieces(result.state.houses[0]!).map(({ kind }) => kind)).toEqual(["floor", "wall", "wall", "wall", "roof"]);
-    const razed = demolishHouse(state, 0);
-    expect(razed.state.houses).toEqual([]);
-    expect(razed.state.inventory).toEqual([{ id: "plank", quantity: 9 }, { id: "stick", quantity: 1 }, { id: "leaf", quantity: 1 }]);
+  it("z rozbiórki wraca połowa ceny, a z uszkodzonej mniej", () => {
+    const whole = finishedHut("wood", { zone: 0, ...near }), back = (house: House) => demolishHouse(game({ houses: [house], inventory: [] }), 0).state;
+    expect(back(whole).houses).toEqual([]);
+    expect(countItem(back(whole), "plank")).toBe(Math.floor(hutBills.wood.needs.plank! / 2));
+    expect(countItem(back({ ...whole, built: whole.built.slice(0, 4) }), "plank")).toBeLessThan(countItem(back(whole), "plank"));
   });
 });
 

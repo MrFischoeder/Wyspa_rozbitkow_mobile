@@ -88,8 +88,6 @@ export const rejections: Partial<Record<Rejection, string>> = {
   needsPliers: "Potrzebne są szczypce. Są w skrzynkach z narzędziami przy wrakach.",
   noAmmo: "Nie masz czym strzelać. Zrób strzały albo bełty.",
   needsSeaWater: "Sól jest z wody morskiej. Zrób ją przy ognisku na heksie z brzegiem.",
-  needsRope: "Do holowania potrzebna jest lina.",
-  raftTooWide: "Razem byłyby za duże. Największa tratwa ma 10 na 6 pól.",
   needsWrench: "Potrzebny jest klucz. Jest w skrzynkach z narzędziami przy wrakach.",
   needsComposter: "Stań przy kompostowniku.",
   needsWater: "Potrzebne jest naczynie z wodą, na przykład wiadro.",
@@ -113,7 +111,6 @@ export const rejections: Partial<Record<Rejection, string>> = {
   needsKindling: "Brakuje podpałki. Weź liść palmowy, wióry ze struganego patyka, korę albo hubkę.",
   needsFire: "Nie masz czym zapalić ognia. Wystarczą dwa patyki.",
   tooWetForFire: "W burzy patyki nie zapłoną. Potrzebne są zapałki, zapalniczka albo krzesiwo z hubką.",
-  canoeAlone: "Dłubanki nie da się połączyć z tratwą.",
   needsHammer: "Do budowania potrzebny jest młotek. Zrobisz go w księdze receptur.",
   raftUnfinished: "Tratwa jeszcze nie pływa. Dokończ pokład i napęd.",
   boatHasEnough: "Więcej nie trzeba.",
@@ -256,13 +253,10 @@ export function describe(event: GameEvent, told = true): string | null {
     case "buildingTaken": return `Rozebrane: ${buildings[event.buildingId].name}.${event.returned.length ? ` Wraca: ${event.returned.map(({ id, quantity }) => `${items[id].icon} ${quantity}`).join(" ")}` : ""}`;
     case "storeTaken": return `Rozebrane: ${stores[event.kind].name}.${event.returned.length ? ` Wraca: ${event.returned.map(({ id, quantity }) => `${items[id].icon} ${quantity}`).join(" ")}` : ""}`;
     case "itemsMoved": return null;
-    case "housePlanned": return "📐 Dom wytyczony. Stań przy nim i buduj.";
-    case "housePiecesBuilt": return event.left === 0 ? "🏠 Dom gotowy! W zamkniętym pokoju nic ci nie grozi." : `🔨 Gotowe części: ${event.count}. Zostało: ${event.left}.`;
+    case "housePiecesBuilt": return event.left === 0 ? "🏠 Chatka gotowa! W środku nic ci nie grozi." : `🔨 Naprawione części: ${event.count}. Zostało: ${event.left}.`;
     case "housePiecesTaken": return `Rozebrane części: ${event.count}.${event.returned.length ? ` Wraca: ${event.returned.map(({ id, quantity }) => `${items[id].icon} ${quantity}`).join(" ")}` : ""}`;
     case "boatSupplied": return `Na tratwę: ${items[event.itemId].icon} ${event.quantity}`;
-    case "raftsJoined": return `🛶 Tratwy połączone. Razem mają ${event.deck} pól pokładu.`;
-    case "raftPlanned": return "📐 Miejsce wytyczone. Stań obok i buduj.";
-    case "raftPiecesBuilt": return event.canoe ? (event.left === 0 ? "🛶 Dłubanka gotowa! Zepchnij ją na wodę. Tylko nie w burzę." : `🔨 Gotowe części: ${event.count}. Zostało: ${event.left}.`) : event.floats ? "🛶 Tratwa już pływa! Możesz wyruszyć na inne wyspy." : event.left === 0 ? "🛶 Tratwa gotowa!" : `🔨 Gotowe części: ${event.count}. Zostało: ${event.left}.`;
+    case "boatBuilt": return event.canoe ? "🛶 Dłubanka gotowa! Zepchnij ją na wodę. Tylko nie w burzę." : "🛶 Tratwa gotowa! Zepchnij ją na wodę i wypłyń.";
     case "raftPiecesTaken": return `Rozebrane części: ${event.count}.${event.returned.length ? ` Wraca: ${event.returned.map(({ id, quantity }) => `${items[id].icon} ${quantity}`).join(" ")}` : ""}`;
     case "boatRepaired": return `🔧 Kadłub: ${Math.ceil(event.hull)}`;
     case "boatHit": return `💥 Uderzasz w skałę! Kadłub −${event.amount}`;

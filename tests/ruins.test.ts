@@ -1,5 +1,5 @@
+import { templates } from "./fixtures";
 import { describe, expect, it } from "vitest";
-import { templates } from "../src/game/plan";
 import { worldOf } from "./world";
 import { newGame } from "../src/game/state";
 import { clearRuins } from "../src/world/relocate";

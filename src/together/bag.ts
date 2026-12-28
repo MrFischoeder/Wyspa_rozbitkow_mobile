@@ -1,3 +1,4 @@
+import { boatProblem, hutProblem } from "../game/raising";
 import { createCaveMap } from "../ui/caveMap";
 import { siteAt } from "../game/data/sites";
 import type { Point } from "../world/hex";
@@ -19,7 +20,6 @@ import { madeBy, recipeName } from "../ui/hud";
 import { SIZE } from "../game/data/sizes";
 import { cropOf } from "../game/data/crops";
 import { emptyBed } from "../game/garden";
-import { isTribal } from "../game/data/tribe";
 import { isTogether } from "./isle";
 import { createStation, isStation } from "../ui/station";
 import { conditionOf, wearsOut } from "../game/upkeep";
@@ -38,14 +38,14 @@ import type { BoxRef, BoxTask, Wish } from "./protocol";
 
 // Plecak wspólnej wyspy: co gracz niesie, co może zrobić (na tej samej siatce co w zwykłej grze) i zaproszenie dla drugiej osoby. Przyciski tylko wysyłają życzenia.
 
-export interface Bag { open(): void; /** Otwiera okno od razu przy pojemniku o tym numerze. */ openBox(index: number): void; /** Otwiera zakładkę „Wyspa”. */ showIsle(): void; /** Otwiera mapę odkrytego terenu. */ showMap(): void; /** Otwiera okno stanowiska obok. */ atWork(): void; /** Otwiera okno stołu projektowego. */ design(): void; close(): void; isOpen(): boolean; update(state: GameState): void }
+export interface Bag { open(): void; /** Otwiera okno od razu przy pojemniku o tym numerze. */ openBox(index: number): void; /** Otwiera zakładkę „Wyspa”. */ showIsle(): void; /** Otwiera mapę odkrytego terenu. */ showMap(): void; /** Otwiera okno stanowiska obok. */ atWork(): void; close(): void; isOpen(): boolean; update(state: GameState): void }
 
 /** Stanowisko, przy którym stoi gracz: numer budowli albo -1. */
 export const stationNear = ({ buildings: all, position }: GameState): number => (position ? all.map((one, index) => ({ index, away: Math.hypot(one.x - position.x, one.z - position.z) - SIZE[one.id], ok: isStation(one.id) })).filter(({ ok, away }) => ok && away <= 1.6).sort((a, b) => a.away - b.away)[0]?.index ?? -1 : -1);
 
-export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) => void, facing: () => number, isleTab: () => Node[], land: Pick<MapTools, "outlines" | "whereabouts" | "landmarks"> & { entrances(): readonly (Point & { site: number })[]; interiorOf(site: number): Interior }, homes: Pick<Parameters<typeof createHouseRows>[0], "plan" | "refit" | "demolish"> & { /** Rysowanie palisady po ziemi. */ fence(): void }, box: { /** Pojemnik w rękach. */ held(): Store | null; peek(index: number): void; gone(): void; setDown(): void }, boats: Pick<Parameters<typeof createRaftRows>[0], "plan" | "canoe" | "repair" | "dismantle">): Bag {
+export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) => void, facing: () => number, isleTab: () => Node[], land: Pick<MapTools, "outlines" | "whereabouts" | "landmarks"> & { entrances(): readonly (Point & { site: number })[]; interiorOf(site: number): Interior }, homes: Pick<Parameters<typeof createHouseRows>[0], "place" | "demolish"> & { /** Rysowanie palisady po ziemi. */ fence(): void }, box: { /** Pojemnik w rękach. */ held(): Store | null; peek(index: number): void; gone(): void; setDown(): void }, boats: Pick<Parameters<typeof createRaftRows>[0], "place" | "repair" | "dismantle">): Bag {
   const panel = find("panel"), body = find("panel-body"), tabs = { bag: find("tab-bag"), clothes: find("tab-clothes"), craft: find("tab-craft"), isle: find("tab-isle") };
-  let tab: keyof typeof tabs | "grid" | "station" | "map" | "plans" = "bag", state: GameState | null = null, drawn = "";
+  let tab: keyof typeof tabs | "grid" | "station" | "map" = "bag", state: GameState | null = null, drawn = "";
   const button = (key: string, label: string, run: () => void, plain = false) => {
     const one = make("button", plain ? "do plain" : "do", label) as HTMLButtonElement;
     one.type = "button";
@@ -163,19 +163,15 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     problemOf(id, set) { const no = craft(state!, id, undefined, 1, set).events.find((e) => e.type === "actionRejected"); return no?.type === "actionRejected" ? no.reason : null; },
   });
   const houses = createHouseRows({
-    ...homes, careful, rafts: true, toTable: () => show("plans"), problem: (s) => (isTribal(s.zone) ? "tribalLand" : null),
+    ...homes, careful, problem: hutProblem,
     button(key, label, run, no = null) { const one = button(key, label, run); one.disabled = no !== null; return one; },
     row: (icon, title, text, needs, side, note) => row(icon, title, [...(text ? [make("p", "", text)] : []), ...(needs.length ? [make("div", "needs", ...needs)] : []), ...(note ? [make("p", "note", note)] : [])], side),
   });
   const rafts = createRaftRows({
-    ...boats, careful, problem: (s) => (s.sailing !== null ? "atSea" : isTribal(s.zone) ? "tribalLand" : null),
+    ...boats, careful, problem: boatProblem,
     button(key, label, run, no = null) { const one = button(key, label, run); one.disabled = no !== null; return one; },
     row: (icon, title, text, needs, side, note) => row(icon, title, [...(text ? [make("p", "", text)] : []), ...(needs.length ? [make("div", "needs", ...needs)] : []), ...(note ? [make("p", "note", note)] : [])], side),
   });
-  const drawPlans = (s: GameState) => {
-    if (!atStation(s, "drafting")) return body.append(make("p", "lead", "Podejdź do stołu projektowego."));
-    body.append(make("p", "lead", "Narysuj plan przy stole, a potem idź tam, gdzie ma stanąć budowla, i wybierz dla niej miejsce."), make("h3", "", "Dom"), ...houses.table(s), make("h3", "", "Tratwa"), ...rafts.table(s));
-  };
   const drawCraft = (s: GameState) => {
     body.append(seek.bar, results);
     fillCraft(s);
@@ -191,8 +187,8 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     if (wanted && !wanted.length && !found?.raft) results.append(make("p", "lead", "Nic takiego nie ma w księdze wspólnej wyspy. Wpisz krótsze słowo, na przykład „nóż” albo „ogień”."));
     const fence = () => row("🪵", "Zaznacz palisadę na ziemi", [make("p", "", "Narysuj palcem, którędy ma biec mur. Zostanie znacznik ze sznura i palików, a pale wkopiesz, gdy do niego podejdziesz. Nic nie kosztuje.")], [button("draw-fence", s.fencePlan?.length ? "Zmień" : "Rysuj", homes.fence)]);
     if (wanted?.includes("palisade")) results.append(fence());
-    if (!wanted) results.append(make("p", "lead", "Kwadraty pokazują, jak ułożyć rzeczy na siatce. Co raz ułożysz, to oboje robicie potem jednym przyciskiem."), bench, ...rafts.beside(s), ...houses.book(s), rafts.canoe(s), fence());
-    if (found?.raft) results.append(...rafts.beside(s), rafts.canoe(s));
+    if (!wanted) results.append(make("p", "lead", "Kwadraty pokazują, jak ułożyć rzeczy na siatce. Co raz ułożysz, to oboje robicie potem jednym przyciskiem."), bench, ...rafts.beside(s), ...houses.book(s), ...rafts.book(s), fence());
+    if (found?.raft) results.append(...rafts.beside(s), ...rafts.book(s));
     const list = (wanted ?? (Object.keys(recipes) as RecipeId[]).filter((id) => isTogether(id) && knows(s, id))).map((id) => {
       const { station, upgrades, requirements, or = [] } = recipes[id], plan = planCraft(s, id), missing = needsList(plan.missing), place = (!station || atStation(s, station)) && (!upgrades || s.buildings.some((one) => one.id === upgrades));
       // Zestaw, który jest w całości, a gdy nie ma żadnego, ten podstawowy.
@@ -228,9 +224,9 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     // Póki gracz pisze, zmieniają się tylko wyniki, żeby klawiatura nie znikała.
     if (tab === "craft" && seek.typing()) return fillCraft(state);
     const top = body.scrollTop;
-    for (const [id, one] of Object.entries(tabs)) one.setAttribute("aria-selected", String(id === (tab === "grid" || tab === "station" || tab === "plans" ? "craft" : tab)));
+    for (const [id, one] of Object.entries(tabs)) one.setAttribute("aria-selected", String(id === (tab === "grid" || tab === "station" ? "craft" : tab)));
     body.replaceChildren();
-    if (tab === "bag") drawBag(state); else if (tab === "clothes") drawClothes(state); else if (tab === "craft") drawCraft(state); else if (tab === "grid") grid.draw(state); else if (tab === "station") station.draw(state); else if (tab === "plans") drawPlans(state); else if (tab === "map") drawMap(state); else body.append(...isleTab());
+    if (tab === "bag") drawBag(state); else if (tab === "clothes") drawClothes(state); else if (tab === "craft") drawCraft(state); else if (tab === "grid") grid.draw(state); else if (tab === "station") station.draw(state); else if (tab === "map") drawMap(state); else body.append(...isleTab());
     body.scrollTop = top;
   };
   const close = () => { if (!panel.hidden) ask({ t: "shut" }); panel.hidden = true; shelf.open(false); };
@@ -238,5 +234,5 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
   find("panel-close").addEventListener("click", close);
   panel.addEventListener("click", (e) => { if (e.target === panel) close(); });
   return { openBox(index) { shelf.open(true, { kind: "store", index }); tab = "bag"; this.open(); }, showMap() { tab = "map"; panel.hidden = false; drawn = ""; cave = state?.site ?? null; if (!state) return; if (cave === null) mapPage().open(state); else { caveMap.zoom(true); draw(); } },
-  showIsle() { tab = "isle"; this.open(); }, design() { tab = "plans"; this.open(); }, atWork() { station.open(); tab = "station"; this.open(); }, open() { if (tab === "station" && state && stationNear(state) < 0) tab = "bag"; pack.clear(); asked = null; panel.hidden = false; drawn = ""; draw(); }, close, isOpen: () => !panel.hidden, update(next) { state = next; draw(); } };
+  showIsle() { tab = "isle"; this.open(); }, atWork() { station.open(); tab = "station"; this.open(); }, open() { if (tab === "station" && state && stationNear(state) < 0) tab = "bag"; pack.clear(); asked = null; panel.hidden = false; drawn = ""; draw(); }, close, isOpen: () => !panel.hidden, update(next) { state = next; draw(); } };
 }

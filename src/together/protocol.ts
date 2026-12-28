@@ -1,6 +1,6 @@
 import type { CreatureId } from "../game/data/creatures";
 import type { Row } from "./wild";
-import { readRaft, type ShipRow } from "./ships";
+import type { ShipRow } from "./ships";
 import type { Aimed, Landed, Loosed } from "./shots";
 import type { Angling, FishingTool } from "../game/fishing";
 import { armourSlots, type WornIds } from "../game/armour";
@@ -14,11 +14,11 @@ import type { Wet } from "../game/effects";
 import type { PotJob } from "../game/kettle";
 import { bins } from "../game/bins";
 import { RAID } from "../game/data/raid";
-import type { Opening } from "../game/house";
-import { allEdges, edgeKinds, GRID, houseMaterials, LEVELS, type Level } from "../game/plan";
+import { boatPlans, type BoatKind } from "../game/raising";
+import { houseMaterials, LEVELS, type HouseMaterial, type Level } from "../game/plan";
 import { choreIds, type Chore } from "../game/chores";
 import type { Berth } from "../game/night";
-import type { Bin, GameState, HousePlan, RaftPlan, Store } from "../game/state";
+import type { Bin, GameState, Store } from "../game/state";
 import { stores, type StoreKind } from "../game/data/stores";
 import type { GameEvent } from "../game/turn";
 import type { Job } from "../models/moves";
@@ -81,18 +81,15 @@ export type Wish =
   | { t: "pin"; do: "add" | "name"; x: number; z: number; text: string }
   | { t: "pin"; do: "drop"; x: number; z: number }
   /** Domy. Stojący dom poznaje się po miejscu, bo numery zmieniają się, gdy ktoś jakiś rozbierze. */
-  | { t: "house"; do: "place"; plan: HousePlan; x: number; z: number; turn: number }
-  | { t: "house"; do: "plan"; plan: HousePlan; x: number; z: number }
+  | { t: "house"; do: "place"; material: HouseMaterial; x: number; z: number; turn: number }
   | { t: "house"; do: "build" | "raze"; x: number; z: number }
-  | { t: "house"; do: "refit"; x: number; z: number; level: Level; edge: string; kind: Opening }
   /** Znacznik palisady narysowany na ziemi. Pusta lista go usuwa. */
   | { t: "fence"; spots: { x: number; z: number; turn: number }[] }
   /** Naprawia uszkodzony odcinek muru. */
   | { t: "mendWall"; index: number }
   /** Łodzie. Stojącą poznaje się po miejscu, tak jak dom. */
-  | { t: "raft"; do: "place"; plan: RaftPlan; x: number; z: number; turn: number }
-  | { t: "raft"; do: "plan"; plan: RaftPlan; x: number; z: number }
-  | { t: "raft"; do: "build" | "raze" | "mend"; x: number; z: number }
+  | { t: "raft"; do: "place"; kind: BoatKind; x: number; z: number; turn: number }
+  | { t: "raft"; do: "raze" | "mend"; x: number; z: number }
   /** Wsiada do łodzi obok, z brzegu, z pomostu albo z wody. */
   | { t: "embark" }
   /** Sternik: w którą stronę płynąć. Zero oznacza, że puścił ster. */
@@ -210,23 +207,6 @@ export type ToPhone =
 const isNumber = (value: unknown, most: number): value is number => typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= most;
 const isIndex = (value: unknown): value is number => isNumber(value, 1e9) && Number.isInteger(value) && value >= 0;
 const isLevel = (value: unknown): value is Level => LEVELS.some((one) => one === value);
-/** Plan domu z telefonu. Rysunek musi mieć dokładnie taki kształt jak w grze, a czy dom ma sens, sprawdzają potem zasady. */
-export function readPlan(raw: unknown): HousePlan | null {
-  if (typeof raw !== "object" || raw === null) return null;
-  const { rooms, edges, stairs, material } = raw as Record<string, unknown>, whole = (list: unknown): list is unknown[] => Array.isArray(list) && list.length === LEVELS.length;
-  const isCell = (value: unknown) => isIndex(value) && value < GRID * GRID;
-  if (!whole(rooms) || !whole(edges) || !whole(stairs) || (material !== undefined && !(typeof material === "string" && material !== "wood" && isKeyOf(houseMaterials, material)))) return null;
-  if (!rooms.every((cells) => Array.isArray(cells) && cells.length <= GRID * GRID && cells.every(isCell))) return null;
-  if (!edges.every((kinds) => typeof kinds === "object" && kinds !== null && !Array.isArray(kinds) && Object.entries(kinds as object).every(([edge, kind]) => allEdges.includes(edge) && edgeKinds.some((one) => one === kind)))) return null;
-  const read = stairs.map((rise: unknown) => {
-    if (rise === null) return null;
-    const { cell, way, ladder } = (typeof rise === "object" ? rise : {}) as Record<string, unknown>;
-    return isCell(cell) && isIndex(way) && way < 4 ? { cell: cell as number, way, ...(ladder === true && { ladder: true as const }) } : undefined;
-  });
-  if (read.some((rise) => rise === undefined)) return null;
-  // Styki z sąsiednim domem liczy serwer, więc tego, co mówi o nich telefon, nie czyta.
-  return { rooms, edges, stairs: read, ...(material !== undefined && { material }) } as unknown as HousePlan;
-}
 const slots = Object.fromEntries(armourSlots.map((slot) => [slot, true])) as Record<ArmourSlot, true>;
 const isKeyOf = <T extends object>(list: T, value: unknown): value is keyof T => typeof value === "string" && Object.hasOwn(list, value);
 
@@ -295,12 +275,10 @@ export function readWish(text: string): ToServer | null {
     case "steer": return isNumber(x, 2) && isNumber(z, 2) ? { t, x, z } : null;
     case "hop": return isNumber(turn, 100) ? { t, turn } : null;
     case "raft": {
-      const { do: what, plan } = raw as Record<string, unknown>;
+      const { do: what, kind } = raw as Record<string, unknown>;
       if (!isNumber(x, 1e5) || !isNumber(z, 1e5)) return null;
-      if (what === "build" || what === "raze" || what === "mend") return { t, do: what, x, z };
-      const drawn = readRaft(plan);
-      if (!drawn) return null;
-      return what === "plan" ? { t, do: what, plan: drawn, x, z } : what === "place" && isNumber(turn, 100) ? { t, do: what, plan: drawn, x, z, turn } : null;
+      if (what === "raze" || what === "mend") return { t, do: what, x, z };
+      return what === "place" && isNumber(turn, 100) && isKeyOf(boatPlans, kind) ? { t, do: what, kind, x, z, turn } : null;
     }
     case "mendWall": return isIndex(index) ? { t, index } : null;
     case "fence": {
@@ -309,13 +287,10 @@ export function readWish(text: string): ToServer | null {
       return read.includes(null) ? null : { t, spots: read as { x: number; z: number; turn: number }[] };
     }
     case "house": {
-      const { do: what, plan, level, edge, kind } = raw as Record<string, unknown>;
+      const { do: what, material } = raw as Record<string, unknown>;
       if (!isNumber(x, 1e5) || !isNumber(z, 1e5)) return null;
       if (what === "build" || what === "raze") return { t, do: what, x, z };
-      if (what === "refit") return isLevel(level) && typeof edge === "string" && allEdges.includes(edge) && (kind === "wall" || kind === "door" || kind === "window") ? { t, do: what, x, z, level, edge, kind } : null;
-      const drawn = readPlan(plan);
-      if (!drawn) return null;
-      return what === "plan" ? { t, do: what, plan: drawn, x, z } : what === "place" && isNumber(turn, 100) ? { t, do: what, plan: drawn, x, z, turn } : null;
+      return what === "place" && isNumber(turn, 100) && isKeyOf(houseMaterials, material) ? { t, do: what, material, x, z, turn } : null;
     }
     case "sleep": { const { nap } = raw as Record<string, unknown>; return typeof nap === "boolean" ? { t, nap } : null; }
     case "feed": return isIndex(index) && isKeyOf(items, log) && isLog(log) && isIndex(count) && count > 0 && count < 100 ? { t, index, log, count } : null;

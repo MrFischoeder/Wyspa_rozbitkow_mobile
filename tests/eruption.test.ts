@@ -1,10 +1,11 @@
+import { templates } from "./fixtures";
 import { describe, expect, it } from "vitest";
 import { CLOCK, ERUPTION } from "../src/game/data/balance";
 import { CRATER_ZONE, crater, firstEruption, houseRisk, rockPause, seismograph, volcanoPhase } from "../src/game/eruption";
 import { isCovered, rockLands } from "../src/game/rockfall";
 import { buildHouse, missingPieces } from "../src/game/house";
 import { returnHeart } from "../src/game/journal";
-import { cellCenter, fromPlan, piecesOf, templates } from "../src/game/plan";
+import { cellCenter, fromPlan, piecesOf } from "../src/game/plan";
 import { loadGame, saveGame } from "../src/game/save";
 import type { GameState, House } from "../src/game/state";
 import { wait } from "../src/game/actions";

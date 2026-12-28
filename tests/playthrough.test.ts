@@ -1,3 +1,6 @@
+import { materialIds } from "../src/game/plan";
+import { countOwned } from "../src/game/effects";
+import { boatBills, raiseBoat, raiseHut } from "../src/game/raising";
 import { fuelIn } from "../src/game/hearth";
 import { feedHearth, canKindle, fireSource, isCold, kindlingOf, lightHearth, lightTorch } from "../src/game/fire";
 import { describe, expect, it } from "vitest";
@@ -10,17 +13,16 @@ import { createInterior, furnish } from "../src/world/interior";
 import { recipes, type RecipeId } from "../src/game/data/recipes";
 import { gatherNodes, type NodeKind } from "../src/game/data/nodes";
 import { hasCleanWater, isAdjacent, isCoastal, islands, zoneCenter, zones } from "../src/game/data/zones";
-import { buildHouse, changePlan, demolishHouse, placeHouse } from "../src/game/house";
+import { buildHouse, demolishHouse } from "../src/game/house";
 import { AT_ONCE, planCraft, planNeeds } from "../src/game/crafting";
 import { needsList, type Needs } from "../src/game/parts";
-import { emptyPlan, setRoom, templates } from "../src/game/plan";
 import { climbAboard, dive, swim } from "../src/game/diving";
 import { loadGame, saveGame } from "../src/game/save";
-import { buildRaft, changeRaft, dismantleRaft, embark, hitRock, land, missingRaftPieces, packFood, placeRaft, provisionsNeeded, repairBoat, sail, sailHome } from "../src/game/sailing";
+import { dismantleRaft, embark, hitRock, land, packFood, provisionsNeeded, repairBoat, sail, sailHome } from "../src/game/sailing";
 import { stores } from "../src/game/data/stores";
 import { dismantleStore, putAway, putMaterials, takeOut } from "../src/game/storage";
-import { builtTraits, cargoSlots, oceanGoing, raftCost, raftPieces, raftTemplates, seaworthy, setDeck, setStrong, toggleTop, topKinds } from "../src/game/raftPlan";
-import { pickUp } from "../src/game/shooting";
+import { builtTraits, cargoSlots, oceanGoing, seaworthy } from "../src/game/raftPlan";
+import { pickUp, putDown } from "../src/game/shooting";
 import { newGame, type GameState, type Position } from "../src/game/state";
 import { bagUsed, countItem, hasLight, jobSeconds, containersNearby, hasNearby, slotsUsed, isHearth, isNear, isNight, type TurnResult } from "../src/game/turn";
 import { createRng } from "../src/game/rng";
@@ -52,6 +54,8 @@ const mazes = sites.slice(0, OLD_SITES).map((_, site) => { const maze = createIn
 interface Tally { full: number; metres: number; hardwood: number; hungryNights: number; seaMinutes: number; built: number[] }
 const newTally = (): Tally => ({ full: 0, metres: 0, hardwood: 0, hungryNights: 0, seaMinutes: 0, built: [] });
 const islandOf = (zone: number) => zones[zone]!.island;
+/** Łódź na wyspie gracza: najchętniej tratwa. */
+const boatOn = (state: GameState) => state.boats.filter((o) => islandOf(o.zone) === islandOf(state.zone)).sort((a, b) => Number(oceanGoing(b)) - Number(oceanGoing(a)))[0];
 /** Pierwszy krok na najkrótszej drodze lądem. */
 function stepTowards(from: number, to: number): number {
   const first = new Map([[from, from]]);
@@ -61,7 +65,7 @@ function stepTowards(from: number, to: number): number {
 
 /**
  * Prosty gracz, który zna mapę. Korzysta tylko z akcji dostępnych dla człowieka.
- * Buduje małą tratwę, płynie nią po mahoń i płótno, a potem ją rozbudowuje i wraca do domu.
+ * Robi dłubankę, płynie nią po płótno, a potem buduje tratwę i wraca do domu.
  */
 function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
   const has = (id: ItemId) => countItem(state, id);
@@ -93,7 +97,9 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
     if (islandOf(to) !== islandOf(state.zone)) {
       // Środek wyspy nie ma brzegu, więc najpierw przybijamy obok.
       if (!isCoastal(to)) to = zones.findIndex((zone, id) => zone.island === islandOf(goal) && isCoastal(id));
-      const boat = state.boats.find((o) => islandOf(o.zone) === islandOf(state.zone));
+      const boat = boatOn(state);
+      // W burzę dłubanka się wywraca, więc bot czeka na pogodę.
+      if (state.weather === "storm") return sleep(state);
       // Po zatonięciu trzeba tu zbudować nową tratwę, więc na razie czekamy.
       if (!boat) return sleep(state);
       if (boat.zone !== state.zone) return travel(boat.zone);
@@ -125,10 +131,9 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
     if (state.hunger <= 15) tally.hungryNights++;
     return sleep(state);
   }
-  const { small, home: ocean } = raftTemplates, mine = state.boats.find((o) => islandOf(o.zone) === islandOf(state.zone)), raft = mine ?? state.boats[0], afloat = mine !== undefined && seaworthy(mine);
-  const ready = raft !== undefined && oceanGoing(raft) && missingRaftPieces(raft).length === 0;
-  /** Ile jeszcze trzeba zebrać: na tratwę, która dopłynie do domu, a po zatonięciu najpierw na małą. */
-  const rest = raftCost(raftPieces(!afloat && !(raft && !mine) ? small.plan : ocean.plan).filter(({ id }) => !raft?.built.includes(id))).needs;
+  const mine = boatOn(state), ship = state.boats.find(oceanGoing), afloat = mine !== undefined;
+  /** Ile jeszcze trzeba zebrać: najpierw na dłubankę, potem na tratwę. Pnie na dłubankę ścina się na miejscu. */
+  const bill: Needs = !mine ? boatBills.canoe.needs : ship ? {} : boatBills.raft.needs, { trunk: _, ...left } = bill, rest: Needs = left;
   const missing = (id: ItemId) => (rest[id] ?? 0) - has(id);
 
   if (state.site !== null) {
@@ -232,25 +237,22 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
     const arrived = goTo(doorstep({ ...door, radius: ENTRANCE })), entered = enterSite(arrived.state, door.site), result = canKindle(entered.state) ? lightTorch(entered.state) : entered;
     return rejection(entered) ? arrived : at(result, mazes[door.site]!.maze.start);
   };
-  const cave = missing("tar") > 0 ? explore("cave", "tar") : null;
-  if (cave) return cave;
-  /** Podchodzi do tratwy i coś przy niej robi. */
-  const atRaft = (work: () => TurnResult): TurnResult => {
-    if (raft!.zone !== state.zone) return travel(raft!.zone);
-    if (!isNear(state, raft!)) return goTo(raft!);
-    const result = work(), done = eventsOf(result, "raftPiecesBuilt")[0];
-    if (done?.floats || (done && oceanGoing(result.state.boats.find((o) => o.zone === raft!.zone)!) && !oceanGoing(raft!))) tally.built.push(state.day);
-    return result;
-  };
-  if (!mine && !raft) return !isCoastal(state.zone) ? travel(zones.findIndex((zone, at) => zone.island === islandOf(state.zone) && isCoastal(at))) : distance(SHORES[state.zone]!) > 1 ? goTo(SHORES[state.zone]!) : placeRaft(state, small.plan);
-  if (!afloat && mine) return atRaft(() => toil(buildRaft(state), 200));
-  if (missing("hardwood") > 0) {
-    const tree = find("mahogany");
-    return tree ? take(tree) : travel(state.zone === 7 ? 9 : 7);
+  const toShore = (): TurnResult | null => (!isCoastal(state.zone) ? travel(zones.findIndex((zone, at) => zone.island === islandOf(state.zone) && isCoastal(at))) : null);
+  if (!mine) {
+    const way = toShore();
+    if (way) return way;
+    const made = dugOut(state, (at) => lying(at.zone, at).filter((o) => (o.kind === "tree" || o.kind === "palm") && !(at.gathered[at.zone] ?? []).includes(o.id)).sort((a, b) => Math.hypot(a.x - at.position!.x, a.z - at.position!.z) - Math.hypot(b.x - at.position!.x, b.z - at.position!.z))[0]);
+    if (!made) return travel(zones.findIndex((zone, at) => zone.island === islandOf(state.zone) && isCoastal(at) && at !== state.zone));
+    return made;
   }
   if (wantsCloth) return explore("fort", "sailRoll")!;
-  if (!ready) return atRaft(() => (raft!.plan.deck.length < ocean.plan.deck.length ? changeRaft(state, ocean.plan) : toil(buildRaft(state), 200)));
-  const home = raft!;
+  if (!ship) {
+    const way = toShore() ?? (distance(SHORES[state.zone]!) > 1 ? goTo(SHORES[state.zone]!) : null);
+    if (way) return way;
+    tally.built.push(state.day);
+    return toil(raiseBoat(state, "raft"), boatBills.raft.work);
+  }
+  const home = ship;
   if (home.food < provisionsNeeded(state)) {
     const durable = (["cannedFood", "cookedFish", "coconut"] as const).find((id) => has(id) > 0);
     if (durable && has("coconut") * 25 >= provisionsNeeded(state) - home.food) {
@@ -269,6 +271,24 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
   if (!isNear(state, home)) return goTo(home);
   const farewell = sailHome(state), fixed = rejection(farewell) === "boatDamaged" ? repairBoat(state) : farewell;
   return fixed;
+}
+
+/** Dłubanka: dwa pnie w jednym miejscu, a potem robota siekierą. Pierwszy pień bot niesie pod drugie drzewo. */
+function dugOut(state: GameState, tree: (state: GameState) => (FieldItem & { kind: NodeKind }) | undefined): TurnResult | null {
+  const events: TurnResult["events"] = [], step = (next: TurnResult) => { expect(rejection(next)).toBeUndefined(); state = next.state; events.push(...next.events); };
+  for (let i = 0; i < 6 && countOwned(state, "trunk") < 2; i++) {
+    const next = tree(state), pile = state.dropped.findIndex(({ itemId }) => itemId === "trunk");
+    if (!next) return null;
+    if (pile >= 0) step(pickUp(state, pile));
+    state = { ...state, position: { x: next.x, z: next.z }, stamina: STAMINA.most };
+    if (state.carrying) step(putDown(state, { ...state.position!, y: 0 }));
+    if (state.hand !== "axe") step(hold(state, "axe"));
+    step(toil(gather(state, { id: next.id, kind: next.kind }), gatherNodes[next.kind].work));
+    if (state.status !== "playing") return { state, events };
+  }
+  if (state.hand !== "axe") step(hold(state, "axe"));
+  step(toil(raiseBoat({ ...state, stamina: STAMINA.most }, "canoe"), boatBills.canoe.work));
+  return { state: { ...state, dropped: [] }, events };
 }
 
 /** Praca nie przesuwa zegara, ale na ekranie trwa kilka sekund, a wtedy zegar idzie zwykłym tempem. */
@@ -340,7 +360,7 @@ describe("ile jedzenia daje wyspa", () => {
     expect(has("sailRoll")).toEqual([3]);
     expect(has("altar")).toEqual([2]);
     expect(has("locker")).toEqual([4]);
-    // Na tratwę wystarcza to, co jest na pierwszej wyspie.
+    // Na chatkę i dłubankę wystarcza to, co jest na pierwszej wyspie.
     for (const kind of ["tree", "leafPlant", "stone", "stickPile", "fiberPlant", "vine", "tar"] as const) expect(has(kind)).toContain(0);
   });
 });
@@ -411,12 +431,10 @@ it("przypadkowe klikanie nigdy nie psuje stanu", () => {
         () => paddle(state, random() * 20, random() < 0.5),
         () => consume(state, pick(Object.keys(items) as ItemId[])),
         () => craft(state, pick(Object.keys(recipes) as RecipeId[])),
-        () => (state.boats.length > 1 ? wait(state, 1) : placeRaft(state, pick(Object.values(raftTemplates)).plan)),
-        () => buildRaft(state),
+        () => (state.boats.length > 1 ? wait(state, 1) : raiseBoat(state, pick(["raft", "canoe"] as const))),
         ...[putAway, takeOut].map((move) => () => { const box = containersNearby(state)[0], id = pick([...state.inventory, ...(box?.items ?? [])])?.id; return box && id ? move(state, box.ref, id, 1 + Math.floor(random() * 30)) : wait(state, 1); }),
         () => { const box = containersNearby(state)[0]; return box ? putMaterials(state, box.ref) : wait(state, 1); },
         () => (random() < 0.2 ? dismantleStore(state, 0) : wait(state, 1)),
-        () => { const plan = state.boats[0]?.plan ?? raftTemplates.small.plan, cell = Math.floor(random() * 30); return changeRaft(state, pick([setDeck(plan, cell, random() < 0.7), setStrong(plan, cell, random() < 0.7), toggleTop(plan, cell, pick(topKinds))])); },
         () => (random() < 0.2 ? dismantleRaft(state) : wait(state, 1)),
         () => (random() < 0.2 ? { state: { ...state, hand: null, offhand: null, inventory: [...tools, ...(["wood", "plank", "stick", "fiber", "twine", "branch", "vine", "stone", "rope", "leaf", "tar", "hardwood", "sailcloth"] as const).map((id) => ({ id, quantity: 9 }))] }, events: [] } : wait(state, 1)),
         () => repairBoat(state),
@@ -428,9 +446,8 @@ it("przypadkowe klikanie nigdy nie psuje stanu", () => {
         () => swim(state, random() * 30),
         () => climbAboard(state),
         () => ({ state: state.dive ? { ...state, dive: { ...state.dive, y: -random() * 9 } } : state, events: [] }),
-        () => state.houses.length > 1 ? wait(state, 1) : placeHouse(state, pick(templates).plan, { x: random() * 9, z: random() * 9, turn: random() * 6 }),
+        () => state.houses.length > 1 ? wait(state, 1) : raiseHut(state, pick(materialIds), { x: random() * 9, z: random() * 9, turn: random() * 6 }),
         () => buildHouse(state, Math.floor(random() * 2)),
-        () => changePlan(state, 0, setRoom(state.houses[0]?.plan ?? emptyPlan(), 0, Math.floor(random() * 25), random() < 0.7)),
         () => (random() < 0.2 ? demolishHouse(state, 0) : wait(state, 1)),
         () => sailHome(state),
         () => packFood(state, pick(Object.keys(items) as ItemId[])),

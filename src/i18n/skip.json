@@ -136,7 +136,6 @@
  "tiles loads",
  "tiles picks",
  "transformed.y += (sin(position.x * 0.16 + uTime * 0.9) + sin(position.z * 0.2 + position.x * 0.06 - uTime * 0.7)) * mix({0} + {1} * uRough, {2} + {3} * uRough, swell) * (1.0 - smoothstep({4}.0, {5}.0, distance(position.xz, uEye)));",
- "translate({0} {1}) rotate({2})",
  "translate({0} {1}) rotate({2}) scale({3})",
  "translate({0}px, {1}px)",
  "zły kod",

@@ -4,8 +4,8 @@ import { isFence } from "./data/raid";
 import { stores } from "./data/stores";
 import { isTrap, traps } from "./data/traps";
 import { kitOf, type Ware } from "./data/workshop";
-import { piecesOf, templates } from "./plan";
-import { finished, raftTemplates } from "./raftPlan";
+import { boatPlans, finishedHut } from "./raising";
+import { finished } from "./raftPlan";
 import type { GameState, Place, Position } from "./state";
 
 // Wersja deweloperska: od razu gotowe rzeczy, bez kosztów i bez pracy.
@@ -14,7 +14,7 @@ import type { GameState, Place, Position } from "./state";
 export function roomFor(ware: Ware): number {
   switch (ware.type) {
     case "house": return 7;
-    case "raft": return ware.id === "small" ? 2.6 : 5;
+    case "raft": return ware.id === "canoe" ? 3.5 : 5;
     case "store": return stores[ware.id].size + 0.6;
     case "building": return isFence(ware.id) || ware.id === "pit" ? 2.2 : 1.9;
     case "kit": return 3.4;
@@ -39,8 +39,8 @@ export function putReady(state: GameState, ware: Ware, at: Place & { y: number }
       return { ...state, buildings: [...state.buildings, { id, ...place, ...((id === "waterHole" || id === "dugWell") && { water: WELLS[id].holds }), ...((id === "kitchen" || id === "tripod") && { pot: { inside: [] } }), ...(isTrap(id) && { trap: { left: traps[id].uses } }) }] };
     }
     case "store": return { ...state, stores: [...state.stores, { kind: ware.id, items: [], ...place }] };
-    case "house": { const { plan } = templates[ware.index]!; return { ...state, houses: [...state.houses, { place, plan, built: piecesOf(plan).map(({ id }) => id) }] }; }
-    case "raft": return { ...state, boats: [...state.boats, { ...finished(raftTemplates[ware.id].plan), ...place }] };
+    case "house": return { ...state, houses: [...state.houses, finishedHut(ware.material, place)] };
+    case "raft": return { ...state, boats: [...state.boats, { ...finished(boatPlans[ware.id]), ...place }] };
     case "item": return lay(state, ware.id, portion(ware.id), at, place.turn);
     case "trove": return { ...state, stores: [...state.stores, { kind: "strongChest", items: ware.ids.map((id) => ({ id, quantity: portion(id) })), ...place }] };
     case "kit": {

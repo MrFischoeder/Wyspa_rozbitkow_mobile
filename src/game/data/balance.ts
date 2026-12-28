@@ -200,8 +200,8 @@ export const PLACING = { gap: 1.4, reach: 3.5 };
 export const ARMS = { quick: 0.78, slow: 0.42, stamina: 0.35, every: 3, gap: 1 };
 /** Szansa, że sztuka świeżego jedzenia zepsuje się w piwniczce przez noc, w procentach. */
 export const CELLAR = 25;
-/** Łączenie tratw: tyle metrów może je dzielić, tyle lin to kosztuje, i od ilu pól po pokładzie da się chodzić na morzu. */
-export const COUPLE = { reach: 6, rope: 2, work: 60, walk: 9 };
+/** Od tylu pól po pokładzie da się chodzić na morzu. */
+export const DECK_WALK = 9;
 
 /**
  * Erupcje wulkanu. Dni to przedział losowania, a minuty liczy zegar gry (1,2 na sekundę), więc deszcz kamieni trwa niewiele ponad minutę.
@@ -229,5 +229,3 @@ export const HANDS = { reach: 2.6, pace: 0.68 };
 /** Kauczukowiec: co tyle minut kapie porcja soku, tyle mieści kubek i tak nacinanie zużywa nóż. */
 export const TAP = { minutes: 5 * 60, holds: 4, wear: 2 } as const;
 
-/** Stół projektowy: jak daleko od niego może stać dom albo tratwa, których plan się zmienia (w metrach). */
-export const DESIGN = { reach: 120 };

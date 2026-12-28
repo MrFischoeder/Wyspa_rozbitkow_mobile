@@ -59,6 +59,12 @@ export function saveGame(store: SaveStore, state: GameState): boolean {
   }
 }
 
+/** Do 0.4.1 był stół projektowy. Z dawnego zapisu znika, a cała reszta gry zostaje. */
+function withoutDrafting(state: unknown): unknown {
+  if (!isRecord(state) || !Array.isArray(state.buildings) || !Array.isArray(state.mastered)) return state;
+  return { ...state, buildings: state.buildings.filter((one) => !isRecord(one) || one.id !== "drafting"), mastered: state.mastered.filter((id) => id !== "drafting") };
+}
+
 /** Wczytuje zapis. Brak, uszkodzenie albo inna wersja dają null zamiast błędu. */
 export function loadGame(store: SaveStore, key = SAVE_KEY): GameState | null {
   try {
@@ -66,7 +72,7 @@ export function loadGame(store: SaveStore, key = SAVE_KEY): GameState | null {
     if (!isRecord(data)) return null;
     const { version } = data;
     const { state: raw } = data;
-    const state = version === SAVE_VERSION ? raw : null;
+    const state = version === SAVE_VERSION ? withoutDrafting(raw) : null;
     return isPlayableState(state) ? state : null;
   } catch {
     return null;

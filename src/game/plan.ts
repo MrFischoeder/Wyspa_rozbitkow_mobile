@@ -1,5 +1,5 @@
 import { total, type PartType } from "./parts";
-import type { Floors, House, HousePlan, OtherMaterial, Position, Rise } from "./state";
+import type { House, HousePlan, OtherMaterial, Position, Rise } from "./state";
 
 // Plan domu: siatka pól, ściany na ich krawędziach i części, z których powstaje dom. Czysta geometria, bez zasad tury.
 
@@ -104,7 +104,7 @@ export function edgeEnds(edge: string): [Position, Position] {
 }
 
 export const emptyPlan = (): HousePlan => ({ rooms: [[], [], [], []], edges: [{}, {}, {}, {}], stairs: [null, null, null, null] });
-const inside = (plan: HousePlan, level: Level, cell: number) => cell >= 0 && plan.rooms[level].includes(cell);
+export const inside = (plan: HousePlan, level: Level, cell: number) => cell >= 0 && plan.rooms[level].includes(cell);
 export const allEdges: readonly string[] = [...new Set(Array.from({ length: GRID * GRID }, (_, cell) => [0, 1, 2, 3].map((way) => edgeOf(cell, way))).flat())];
 
 /** Schody, które wychodzą na ten poziom z dołu i zostawiają w podłodze dziurę. Drabina ma tylko klapę. */
@@ -129,10 +129,10 @@ export function edgeKind(plan: HousePlan, level: Level, edge: string): EdgeKind 
   const usual = defaultEdge(plan, level, edge);
   return usual === null ? null : plan.edges[level][edge] ?? usual;
 }
-const isOuter = (plan: HousePlan, level: Level, edge: string) => { const { before, after } = edgeParts(edge); return inside(plan, level, before) !== inside(plan, level, after); };
+export const isOuter = (plan: HousePlan, level: Level, edge: string) => { const { before, after } = edgeParts(edge); return inside(plan, level, before) !== inside(plan, level, after); };
 
 /** Czy schody albo drabina się tu zmieszczą. Schody chcą pokoju przed sobą i za sobą, a drabina pełnej ściany. */
-function riseFits(plan: HousePlan, level: Level, { cell, way, ladder }: Rise): boolean {
+export function riseFits(plan: HousePlan, level: Level, { cell, way, ladder }: Rise): boolean {
   if (level === 3) return false;
   const free = (one: number) => inside(plan, level, one) && one !== holeAt(plan, level)?.cell;
   return ladder ? free(cell) && edgeKind(plan, level, edgeOf(cell, way)) === "wall" : [cell, neighbour(cell, way), neighbour(cell, (way + 2) % 4)].every(free);
@@ -161,34 +161,6 @@ export function tidy(plan: HousePlan): HousePlan {
     if (up && riseFits(next, level, up)) next.stairs[level] = { cell: up.cell, way: up.way, ...(up.ladder && { ladder: true }) };
   }
   return next;
-}
-
-/** Dodaje albo usuwa pokój. Piętro może stać tylko nad niższym poziomem. */
-export function setRoom(plan: HousePlan, level: Level, cell: number, on: boolean): HousePlan {
-  const rooms = plan.rooms.map((cells, i) => (i !== level ? [...cells] : on ? [...cells, cell] : cells.filter((one) => one !== cell))) as HousePlan["rooms"];
-  // Usunięcie pokoju przy schodach na piętrze zabiera też schody.
-  const lost = (rise: Rise, at: number) => !on && ((cell === rise.cell && (at === level || at === level - 1)) || (at === level - 1 && !rise.ladder && cell === neighbour(rise.cell, rise.way)));
-  const stairs = plan.stairs.map((rise, at) => (rise && lost(rise, at) ? null : rise)) as HousePlan["stairs"];
-  // Okno, za którym powstał pokój, staje się przejściem. Drzwi zostają.
-  const opened = (edge: string, kind: EdgeKind) => on && kind === "window" && [0, 1, 2, 3].some((way) => edgeOf(cell, way) === edge && inside(plan, level, neighbour(cell, way)));
-  const edges = plan.edges.map((kinds, i) => Object.fromEntries(Object.entries(kinds).filter(([edge, kind]) => !(i === level && opened(edge, kind))))) as HousePlan["edges"];
-  return tidy({ ...plan, rooms, edges, stairs });
-}
-
-/** Stawia ścianę, drzwi albo okno, a drugie dotknięcie to cofa. Na skraju piętra zamiast ściany może być balustrada. */
-export function toggleEdge(plan: HousePlan, level: Level, edge: string, tool: "wall" | "door" | "window"): HousePlan {
-  const now = edgeKind(plan, level, edge);
-  if (now === null) return plan;
-  const outer = isOuter(plan, level, edge), blank = outer && level > 0 && !isJoint(plan, level, edge) ? "rail" : "open";
-  const next = now !== tool ? tool : tool === "wall" ? blank : outer ? "wall" : "open";
-  return tidy({ ...plan, edges: plan.edges.map((edges, i) => (i === level ? { ...edges, [edge]: next } : edges)) as HousePlan["edges"] });
-}
-
-/** Stawia schody albo drabinę, przy kolejnych dotknięciach obraca je, a na końcu usuwa. */
-export function toggleRise(plan: HousePlan, level: Level, cell: number, ladder = false): HousePlan {
-  const now = plan.stairs[level], from = now?.cell === cell && !!now.ladder === ladder ? now.way + 1 : 0, rise = (way: number): Rise => ({ cell, way, ...(ladder && { ladder: true as const }) });
-  const way = [0, 1, 2, 3].find((one) => one >= from && riseFits(plan, level, rise(one)));
-  return tidy({ ...plan, stairs: plan.stairs.map((one, i) => (i !== level ? one : way === undefined ? null : rise(way))) as Floors<Rise | null> });
 }
 
 export const wallsOf = (plan: HousePlan, level: Level) => allEdges.flatMap((edge) => { const kind = edgeKind(plan, level, edge); return kind && kind !== "open" ? [{ edge, kind }] : []; });
@@ -265,13 +237,5 @@ export function cellUnder(place: Position & { turn: number }, p: Position): numb
   return cellAt(Math.floor(local.x / ROOM + GRID / 2), Math.floor(local.z / ROOM + GRID / 2));
 }
 
-const cells = (left: number, top: number, width: number, height: number) => Array.from({ length: width * height }, (_, i) => cellAt(left + (i % width), top + Math.floor(i / width)));
-const ready = (rooms: number[][], edges: Record<string, EdgeKind>[], stairs: (Rise | null)[] = []): HousePlan =>
-  tidy({ rooms: LEVELS.map((level) => rooms[level] ?? []) as HousePlan["rooms"], edges: LEVELS.map((level) => edges[level] ?? {}) as HousePlan["edges"], stairs: LEVELS.map((level) => stairs[level] ?? null) as HousePlan["stairs"] });
-/** Gotowe plany, od których można zacząć. */
-export const templates: readonly { name: string; plan: HousePlan }[] = [
-  { name: "Chatka", plan: ready([cells(2, 2, 1, 1)], [{ "h2,3": "door", "v3,2": "window" }]) },
-  { name: "Dom", plan: ready([cells(1, 1, 2, 2)], [{ "h1,3": "door", "h2,3": "window", "v1,1": "window", "h2,1": "window" }]) },
-  { name: "Z piętrem", plan: ready([cells(1, 1, 3, 2), cells(1, 1, 3, 2)], [{ "h2,3": "door", "h1,3": "window", "h3,3": "window", "v4,2": "window" }, { "h1,3": "window", "h2,3": "rail", "h3,3": "window", "v1,2": "window" }], [{ cell: cellAt(2, 1), way: 1 }]) },
-  { name: "Wieża", plan: ready([cells(2, 2, 1, 1), cells(2, 2, 1, 1), cells(2, 2, 1, 1)], [{ "h2,3": "door" }, { "h2,3": "window" }, { "h2,2": "window", "h2,3": "window", "v2,2": "window", "v3,2": "window" }], [{ cell: cellAt(2, 2), way: 0, ladder: true }, { cell: cellAt(2, 2), way: 1, ladder: true }]) },
-];
+/** Jedyna chatka: cztery pola pod jednym dachem, drzwi i trzy okna. */
+export const hut: HousePlan = tidy({ ...emptyPlan(), rooms: [[cellAt(1, 1), cellAt(2, 1), cellAt(1, 2), cellAt(2, 2)], [], [], []], edges: [{ "h1,3": "door", "h2,3": "window", "v1,1": "window", "h2,1": "window" }, {}, {}, {}] });

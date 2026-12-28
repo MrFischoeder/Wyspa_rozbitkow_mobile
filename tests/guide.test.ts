@@ -10,7 +10,6 @@ import { pages } from "../src/game/data/story";
 import { mends } from "../src/game/data/upkeep";
 import { wrecks } from "../src/game/data/wrecks";
 import { islands, zones } from "../src/game/data/zones";
-import { raftParts } from "../src/game/raftPlan";
 import { surveyArchipelago, type Atlas } from "../src/guide/atlas";
 import { recipeName, renderGuide } from "../src/guide/page";
 import { itemIds, makersOf, nodeIds, placesOf, rawNeeds, recipeIds, sourcesOf } from "../src/guide/sources";
@@ -23,7 +22,7 @@ describe("poradnik", () => {
   it("opisuje każdą recepturę, przedmiot, budowlę, stworzenie i miejsce", () => {
     for (const id of recipeIds) expect(html, id).toContain(`id="przepis-${id}"`);
     for (const id of itemIds) expect(html, id).toContain(`id="rzecz-${id}"`);
-    for (const { name } of [...Object.values(buildings), ...Object.values(creatures), ...Object.values(raftParts), ...sites, ...wrecks, ...islands, ...zones]) expect(html, name).toContain(name);
+    for (const { name } of [...Object.values(buildings), ...Object.values(creatures), ...sites, ...wrecks, ...islands, ...zones]) expect(html, name).toContain(name);
     for (const { title, text } of Object.values(pages)) { expect(html).toContain(title); expect(html).toContain(text.slice(0, 40)); }
     expect(recipeIds.map(recipeName).every(Boolean)).toBe(true);
   });

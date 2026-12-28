@@ -1,18 +1,18 @@
+import { raftTemplates, setDeck, setStrong, templates, toggleTop } from "./fixtures";
 import { describe, expect, it } from "vitest";
 import { craft, gather } from "../src/game/actions";
 import { PROTECTION, animals } from "../src/game/data/animals";
 import { items, type ItemId } from "../src/game/data/items";
 import { biomes, zones } from "../src/game/data/zones";
-import { buildHouse, changePlan, demolishHouse, missingPieces } from "../src/game/house";
+import { buildHouse, missingPieces } from "../src/game/house";
 import { nightRisk } from "../src/game/night";
-import { costOf, madeOf, piecesOf, templates, withMaterial, type HouseMaterial } from "../src/game/plan";
-import { deckAt, finished, homeNeeds, oceanGoing, raftCost, raftPieces, raftProblem, raftTemplates, setDeck, setStrong, tidyRaft, toggleTop, traitsOf } from "../src/game/raftPlan";
-import { buildRaft, changeRaft, missingRaftPieces } from "../src/game/sailing";
+import { costOf, piecesOf, withMaterial, type HouseMaterial } from "../src/game/plan";
+import { deckAt, finished, homeNeeds, oceanGoing, raftCost, raftPieces, raftProblem, tidyRaft, traitsOf } from "../src/game/raftPlan";
 import { loadGame, saveGame, SAVE_KEY } from "../src/game/save";
 import type { GameState, House, HousePlan } from "../src/game/state";
 import { countItem } from "../src/game/turn";
 import { worldOf } from "./world";
-import { eventsOf, game, raftOf, rejection, tools } from "./helpers";
+import { game, raftOf, rejection, tools } from "./helpers";
 
 const slot = (id: ItemId, quantity = 1) => ({ id, quantity }), hut = templates[0]!.plan;
 const plenty = [...tools, ...(["plank", "stick", "leaf", "bamboo", "twine", "rope", "wood", "weave"] as const).map((id) => slot(id, 90))];
@@ -66,27 +66,6 @@ describe("dom z różnych materiałów", () => {
     expect(palm.chance).toBeGreaterThan(0);
     expect(risk("palm", { buildings: [{ id: "campfire", zone: 0, x: 4, z: 0, turn: 0 }] }).chance).toBe(0);
   });
-  it("wymiana na mocniejsze idzie po kolei: dom cały czas stoi, a połowa starych materiałów wraca", () => {
-    const palm = finish(stand(withMaterial(hut, "palm")));
-    expect(Object.keys(palm.houses[0]!.made!)).toHaveLength(5);
-    const planned = changePlan({ ...palm, inventory: [...tools, slot("bamboo", 14), slot("twine", 3)] }, 0, withMaterial(palm.houses[0]!.plan, "bamboo")).state;
-    expect(planned.houses[0]!.built).toEqual(palm.houses[0]!.built);
-    expect(missingPieces(planned.houses[0]!)).toHaveLength(5);
-    const { state, events } = buildHouse(planned, 0);
-    expect(events).toContainEqual({ type: "housePiecesBuilt", count: 3, left: 2 });
-    expect(state.houses[0]!.built).toEqual(palm.houses[0]!.built);
-    expect(countItem(state, "bamboo")).toBe(0);
-    expect(countItem(state, "stick")).toBe(6);
-    expect(nightRisk({ ...state, minute: 1300 }).frail).toBe(true);
-    expect(nightRisk({ ...finish({ ...state, inventory: plenty }), minute: 1300 }).indoors).toBe(true);
-  });
-  it("słabszy materiał w planie nie każe psuć mocnych ścian, a rozbiórka oddaje to, z czego są", () => {
-    const state = finish(stand(hut)), weaker = changePlan(state, 0, withMaterial(hut, "palm")).state;
-    expect(missingPieces(weaker.houses[0]!)).toEqual([]);
-    const bamboo = finish(stand(withMaterial(hut, "bamboo"))), back = demolishHouse({ ...bamboo, inventory: [] }, 0).state;
-    expect([countItem(back, "bamboo"), countItem(back, "plank")]).toEqual([11, 0]);
-    expect(madeOf(houseOf("wood"), "floor0:12")).toBe("wood");
-  });
 });
 
 describe("bambusowa tratwa i żagiel z plecionki", () => {
@@ -115,15 +94,6 @@ describe("bambusowa tratwa i żagiel z plecionki", () => {
     expect(oceanGoing(finished(home))).toBe(true);
     expect(oceanGoing(finished(woven))).toBe(false);
     expect(homeNeeds(finished(woven)).find(({ kind }) => kind === "sail")).toMatchObject({ have: 0, wanted: 1 });
-  });
-  it("buduje się po częściach, a zmiana pokładu zdejmuje też to, co na nim stoi", () => {
-    let state = game({ inventory: plenty, boats: [raftOf("small", { plan: light, built: [], hull: 0 })] });
-    while (missingRaftPieces(state.boats[0]!).length) state = { ...buildRaft(state).state, inventory: plenty };
-    expect(state.boats[0]!.hull).toBe(40);
-    const cell = plan.deck[0]!, changed = changeRaft(state, setDeck(light, cell, true));
-    expect(eventsOf(changed, "raftPiecesTaken")[0]!.count).toBe(2);
-    expect(changed.state.boats[0]!.built).toHaveLength(4);
-    expect(changed.state.boats[0]!.hull).toBe(30);
   });
   it("zapis pamięta materiały i odrzuca zepsute", () => {
     const state = game({ inventory: [], houses: [houseOf("palm")], boats: [raftOf("small", { plan: light, built: raftPieces(light).map(({ id }) => id), hull: 40 })] });

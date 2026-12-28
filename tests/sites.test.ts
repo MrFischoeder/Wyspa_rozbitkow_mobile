@@ -1,10 +1,11 @@
+import { raiseBoat } from "../src/game/raising";
+import { raftTemplates } from "./fixtures";
 import { describe, expect, it } from "vitest";
 import { craft, drink, enterSite, gather, leaveSite, enterZone, stepOn, walk } from "../src/game/actions";
 import { CLOCK, DARK, LIGHT } from "../src/game/data/balance";
 import { gatherNodes } from "../src/game/data/nodes";
 import { hazards, type HazardKind } from "../src/game/data/hazards";
-import { placeRaft } from "../src/game/sailing";
-import { raftCost, raftPieces, raftTemplates } from "../src/game/raftPlan";
+import { raftCost, raftPieces } from "../src/game/raftPlan";
 import { sites, type SiteKind } from "../src/game/data/sites";
 import { everyZone } from "../src/game/data/zones";
 import type { Point } from "../src/world/hex";
@@ -66,7 +67,7 @@ describe("życie we wnętrzu", () => {
     expect(rejection(craft(inside, "shelter"))).toBe("insideSite");
     expect(rejection(enterZone(inside, 0))).toBe("insideSite");
     expect(rejection(drink(inside))).toBe("noFreshWater");
-    expect(rejection(placeRaft(game({ offhand: "torch", site: 0, light: 9, inventory: [{ id: "axe", quantity: 1 }] }), raftTemplates.small.plan))).toBe("notOnBeach");
+    expect(rejection(raiseBoat(game({ offhand: "torch", site: 0, light: 9, inventory: [{ id: "axe", quantity: 1 }] }), "raft"))).toBe("notOnBeach");
   });
   it("obóz z heksu nie chroni w środku, za to burza nie sięga", () => {
     const camp = [nearby("shelter"), nearby("campfire")];

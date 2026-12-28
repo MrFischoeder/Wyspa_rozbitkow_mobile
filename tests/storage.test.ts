@@ -7,10 +7,12 @@ import { gatherNodes, type NodeKind } from "../src/game/data/nodes";
 import { items, type ItemId } from "../src/game/data/items";
 import { RAFT_CHEST, stores, type StoreKind } from "../src/game/data/stores";
 import { canLift } from "../src/game/hauling";
-import { buildHouse, changePlan, demolishHouse, nextPieces } from "../src/game/house";
-import { cellCenter, piecesOf, templates } from "../src/game/plan";
-import { cargoSlots, deckAt, toggleTop } from "../src/game/raftPlan";
-import { buildRaft, changeRaft, dismantleRaft, hitRock, repairBoat } from "../src/game/sailing";
+import { buildHouse, demolishHouse, nextPieces } from "../src/game/house";
+import { cellCenter, piecesOf } from "../src/game/plan";
+import { cargoSlots, deckAt } from "../src/game/raftPlan";
+import { boatBills, raiseBoat } from "../src/game/raising";
+import { templates, toggleTop } from "./fixtures";
+import { dismantleRaft, hitRock, repairBoat } from "../src/game/sailing";
 import type { GameState, InventorySlot, Raft, Store } from "../src/game/state";
 import { dismantleStore, moveBetween, putAway, putMaterials, takeOut } from "../src/game/storage";
 import { bagRoom, bagSlots, bagUsed, containersNearby, countItem, countOwned, roomIn, slotsUsed, type ContainerRef } from "../src/game/turn";
@@ -126,8 +128,8 @@ describe("materiały ze skrzyni obok", () => {
     const home = game({ inventory: [], houses: [house], stores: [box([slot("plank", 60), tools[2]!], { x, z })], position: { x, z } });
     expect(nextPieces(home, house).length).toBeGreaterThan(0);
     expect(countOwned(buildHouse(home, 0).state, "plank")).toBeLessThan(60);
-    const raft = game({ inventory: [], stores: chest, boats: [raftOf("small", { built: [], hull: 0 })] });
-    expect(countOwned(buildRaft(raft).state, "wood")).toBe(60 - 8);
+    const raft = game({ inventory: [], stores: [box([...Object.entries(boatBills.raft.needs).map(([id, count]) => slot(id as ItemId, count!)), tools[2]!])] });
+    expect(raiseBoat(raft, "raft").state.boats).toHaveLength(1);
     expect(repairBoat(game({ inventory: [], stores: chest, boats: [raftOf("small", { hull: 20 })] })).state.boats[0]!.hull).toBe(35);
   });
   it("czego gracz nie uniesie po rozbiórce, trafia do skrzyni", () => {
@@ -142,8 +144,6 @@ describe("skrzynia w domu", () => {
     const { plan } = templates[2]!, place = { zone: 0, x: 0, z: 0, turn: 0 }, up = cellCenter(plan.rooms[1][0]!), other = { zone: 0, x: 60, z: 0, turn: 0 };
     const state = game({ houses: [{ place, plan, built: piecesOf(plan).map(({ id }) => id) }, { place: other, plan, built: piecesOf(plan).map(({ id }) => id) }], stores: [box([], { ...up, level: 1 }), box([], { x: 60 + up.x, z: up.z, level: 1 })], position: up });
     expect(demolishHouse(state, 0).state.stores.map(({ level }) => level)).toEqual([undefined, 1]);
-    expect(changePlan(state, 0, templates[0]!.plan).state.stores.map(({ level }) => level)).toEqual([undefined, 1]);
-    expect(changePlan(state, 0, plan).state.stores.map(({ level }) => level)).toEqual([1, 1]);
   });
 });
 
@@ -159,11 +159,9 @@ describe("skrzynia na tratwie", () => {
     // Na morzu skrzynie z lądu są poza zasięgiem.
     expect(containersNearby({ ...state, sailing: 0, stores: [box()] })).toHaveLength(1);
   });
-  it("pełnej nie da się rozebrać ani usunąć z planu, a z tratwą tonie ładunek", () => {
+  it("pełnej nie da się rozebrać a z tratwą tonie ładunek", () => {
     const state = game({ inventory: [], boats: [withChest([slot("gold", 9)])] });
     expect(rejection(dismantleRaft(state))).toBe("storeNotEmpty");
-    expect(rejection(changeRaft(state, raftOf("small").plan))).toBe("storeNotEmpty");
-    expect(rejection(changeRaft({ ...state, boats: [withChest()] }, raftOf("small").plan))).toBeUndefined();
     const sunk = hitRock({ ...state, sailing: 0, boats: [withChest([slot("gold", 9)], { hull: 1 })] }, 9, 0).state;
     expect([sunk.boats, countItem(sunk, "gold")]).toEqual([[], 0]);
   });

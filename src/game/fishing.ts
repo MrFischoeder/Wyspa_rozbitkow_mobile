@@ -1,4 +1,4 @@
-import { walkable } from "./coupling";
+import { walkable } from "./deckWalk";
 import { items, type ItemId } from "./data/items";
 import { openSeaAt, wreckKey } from "./data/wrecks";
 import type { GameState } from "./state";

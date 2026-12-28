@@ -20,11 +20,10 @@ const way: readonly [MilestoneId, string][] = [
 ];
 
 export function goalsOf(state: GameState): Goal[] {
-  const has = (id: GameState["buildings"][number]["id"]) => state.buildings.some((one) => one.id === id);
   return [
     ...way.map(([id, how]) => ({ icon: milestones[id].icon, text: milestones[id].goal, how, done: state.milestones.includes(id) })),
-    { icon: "📐", text: "Postaw stół projektowy.", how: "Przy nim narysujesz dom i łódź.", done: has("drafting") },
-    { icon: "🛶", text: "Zbuduj tratwę na ocean.", how: "Potrzeba mocnego pokładu, żagla, steru i kabiny. Twarde drewno i płótno są na innych wyspach, a dopłyniesz tam dłubanką.", done: state.boats.some(oceanGoing) },
+    { icon: "🏠", text: "Postaw chatkę.", how: "Wybierz ją w księdze receptur, w dziale „Obóz”, i dotknij wolnego miejsca. Staje od razu cała.", done: state.houses.length > 0 },
+    { icon: "🛶", text: "Zbuduj tratwę z kabiną i żaglem.", how: "Jest w księdze receptur, w dziale „Obóz”. Płótno na żagiel znajdziesz na innych wyspach, a dopłyniesz tam dłubanką. Możesz je też uszyć.", done: state.boats.some(oceanGoing) },
     { icon: "🧺", text: "Zapakuj jedzenie na drogę.", how: "Weź to, co się nie psuje: wędzone ryby, konserwy i kokosy.", done: state.boats.some((raft) => oceanGoing(raft) && raft.food >= provisionsNeeded(state)) },
     { icon: "🏁", text: "Wróć do domu.", how: "Stań przy gotowej tratwie, otwórz „Łodzie” i dotknij „Wróć do domu”.", done: state.status === "won" },
   ];

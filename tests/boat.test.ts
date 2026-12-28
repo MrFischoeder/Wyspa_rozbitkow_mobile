@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { ItemId } from "../src/game/data/items";
 import { placeIslands } from "../src/game/data/zones";
-import { finished, oceanGoing, raftCost, raftPieces, raftProblem, raftTemplates, setDeck, setStrong, tidyRaft, traitsOf } from "../src/game/raftPlan";
-import { buildRaft, missingRaftPieces } from "../src/game/sailing";
-import { game, raftOf, rejection } from "./helpers";
+import { finished, oceanGoing, raftProblem, tidyRaft, traitsOf } from "../src/game/raftPlan";
+import { raftTemplates, setDeck, setStrong } from "./fixtures";
 import { rollLayout } from "../src/game/layout";
 
 // Wraki z drugiej połowy listy leżą tylko na większych wyspach.
 placeIslands(rollLayout(7));
 
-const slot = (id: ItemId, quantity = 1) => ({ id, quantity });
 const { small: { plan: small }, home: { plan: home } } = raftTemplates;
 const shell = (plan: typeof home) => plan.deck.reduce((made, cell) => setDeck(made, cell, true, "shell"), plan);
 
@@ -31,14 +28,4 @@ describe("kadłub łodzi", () => {
     }
     expect(setStrong(boat, cell, true).strong).toContain(cell);
   });
-  it("buduje się tylko z piłą", () => {
-    const plan = shell(small), { needs } = raftCost(raftPieces(plan)), goods = Object.keys(needs).map((id) => slot(id as ItemId, 60));
-    const start = (...own: ItemId[]) => game({ inventory: [...goods, ...own.map((id) => slot(id))], boats: [raftOf("small", { plan, built: [], hull: 0 })] });
-    expect(rejection(buildRaft(start("hammer")))).toBe("missingMaterials");
-    let state = start("hammer", "saw");
-    for (let i = 0; i < 10 && missingRaftPieces(state.boats[0]!).length; i++) state = { ...buildRaft(state).state, stamina: 100 };
-    expect(missingRaftPieces(state.boats[0]!)).toEqual([]);
-    expect(state.boats[0]!.hull).toBe(traitsOf(plan).hull);
-  });
 });
-

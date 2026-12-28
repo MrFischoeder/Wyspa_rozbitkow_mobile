@@ -1,3 +1,4 @@
+import type { ItemId } from "../src/game/data/items";
 import { TRAPPING } from "../src/game/data/traps";
 import { VILLAGE_ZONE } from "../src/game/data/tribe";
 import { milestoneIds } from "../src/game/data/milestones";
@@ -6,8 +7,7 @@ import { placeIslands, zoneCenter, zones } from "../src/game/data/zones";
 import { wrecks } from "../src/game/data/wrecks";
 import { insideKey, OLD_SITES, sites } from "../src/game/data/sites";
 import { recipes, type RecipeId } from "../src/game/data/recipes";
-import { placeHouse } from "../src/game/house";
-import { piecesOf, templates } from "../src/game/plan";
+import { piecesOf } from "../src/game/plan";
 import { SAVE_KEY, SAVE_VERSION } from "../src/game/save";
 import { wait } from "../src/game/actions";
 import { newGame, type GameState } from "../src/game/state";
@@ -31,8 +31,9 @@ import { CRATER_ZONE } from "../src/game/eruption";
 import { gaugeOf } from "../src/world/ruins";
 import { placeMurals } from "../src/world/murals";
 
-import { couple } from "../src/game/coupling";
-import { raftTemplates, traitsOf } from "../src/game/raftPlan";
+import { bigRaft, finished, traitsOf } from "../src/game/raftPlan";
+import { boatBills, finishedHut, hutBills, hutPlan } from "../src/game/raising";
+import { templates } from "../tests/fixtures";
 import { wetSpot, shoreProblem } from "../src/world/shore";
 import { raftOf, sleep as sleepThrough } from "../tests/helpers";
 import { collectErrors } from "./helpers";
@@ -309,13 +310,7 @@ async function book(page: Page) {
 }
 
 /** Stół projektowy w zasięgu, ale poza polem, na którym stanie budowla. */
-const desk = (at: { x: number; z: number }, x: number, z: number) => ({ id: "drafting" as const, zone: 0, x: at.x + x, z: at.z + z, turn: 0 });
 /** Otwiera okno stołu projektowego z księgi. */
-async function design(page: Page) {
-  await book(page);
-  await page.getByRole("button", { name: "Obóz" }).click();
-  await page.locator("[data-key=plans]").click();
-}
 
 /** Wczytuje przygotowany zapis, tak jak po powrocie na stronę. */
 /** Czeka, aż podpłynie ryba. Czasem nic nie bierze i trzeba zacząć od nowa. */
@@ -422,7 +417,7 @@ test("narzędzia, obóz i powrót do zapisanej gry", async ({ page }, info) => {
 
 /** Stawia gracza na plaży, z której miejsce na małą tratwę wypada dokładnie przed nim. */
 const slipway = (() => {
-  const { plan } = raftTemplates.small, walker = createWalker(field, items), reach = traitsOf(plan).radius + 4;
+  const plan = bigRaft, walker = createWalker(field, items), reach = traitsOf(plan).radius + 4;
   for (let x = zoneCenter(0).x - 280; x < zoneCenter(0).x; x += 3) for (let z = -60; z < 60; z += 3) {
     // Po wczytaniu kamera patrzy pod kątem 200 stopni, więc gracz też.
     const yaw = (200 * Math.PI) / 180, p = { x, z }, spot = { x: x - Math.sin(yaw) * reach, z: z - Math.cos(yaw) * reach }, place = { ...spot, turn: seaward(ocean, spot) };
@@ -440,10 +435,8 @@ test("dłubanka: miejsce, budowa i pierwszy rejs", async ({ page }, info) => {
   await page.locator('[data-key="canoe"]').scrollIntoViewIfNeeded();
   await shot("dlubanka-panel");
   await page.locator('[data-key="canoe"]').click();
-  await expect(action).toContainText("Dłubanka ·", { timeout: 45_000 });
+  await expect(action).toContainText("Dłubanka z pływakiem", { timeout: 45_000 });
   await shot("dlubanka-miejsce");
-  await action.click();
-  await expect(action).toContainText("Buduj", { timeout: 45_000 });
   await action.click();
   await expect(page.locator("#log")).toContainText("Dłubanka gotowa", { timeout: 60_000 });
   await shot("dlubanka");
@@ -452,72 +445,25 @@ test("dłubanka: miejsce, budowa i pierwszy rejs", async ({ page }, info) => {
   await expect(page.locator("#notice")).toContainText("Kadłub 40/40");
   expect(errors).toEqual([]);
 });
-test("plan, budowa i rozbudowa tratwy", async ({ page }, info) => {
-  const errors = collectErrors(page);
-  const shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  const back = toLand(4);
-  await resume(page, { position: slipway, buildings: [desk(slipway, back.x, back.z)], inventory: [{ id: "wood", quantity: 12 }, { id: "plank", quantity: 14 }, { id: "rope", quantity: 6 }, { id: "stick", quantity: 4 }, { id: "twine", quantity: 2 }, { id: "sailcloth", quantity: 1 }, { id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }] });
-  // Zakładki z łodziami już nie ma: plan rysuje się przy stole projektowym.
-  await expect(page.locator("#tab-boats")).toHaveCount(0);
-  await design(page);
-  await expect(page.locator("#panel")).toContainText("Nowa tratwa");
+test("tratwa z kabiną i żaglem: wybór, miejsce i gotowa łódź", async ({ page }, info) => {
+  const errors = collectErrors(page), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` }), action = page.locator("#action"), panel = page.locator("#panel");
+  await resume(page, { position: slipway, inventory: [...Object.entries(boatBills.raft.needs).map(([id, quantity]) => ({ id: id as ItemId, quantity: quantity! })), { id: "hammer", quantity: 1 }] });
+  await book(page);
+  await page.getByRole("button", { name: "Obóz" }).click();
+  await expect(panel).toContainText("Tylko nią wrócisz do domu");
   for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.locator('[data-key="raft"]').scrollIntoViewIfNeeded();
   await shot("tratwa-panel");
-  await page.locator("[data-key=raft]").click();
-  await expect(page.locator("#plan-title")).toHaveText("Plan tratwy");
-  await expect(page.locator("#plan-go")).toBeDisabled();
-  // Pokład maluje się przeciągnięciem palca.
-  const cell = async (n: number) => { const box = (await page.locator(`#plan-board [data-cell="${n}"]`).boundingBox())!; return [box.x + box.width / 2, box.y + box.height / 2] as const; };
-  await page.mouse.move(...(await cell(16)));
-  await page.mouse.down();
-  for (const n of [17, 22, 21]) await page.mouse.move(...(await cell(n)));
-  await page.mouse.up();
-  await expect(page.locator("#plan-board .room")).toHaveCount(4);
-  await expect(page.locator("#plan-note")).toContainText("Dodaj wiosło albo żagiel");
-  await page.locator("#tool-oar").click();
-  await expect(page.locator("#plan-board .free")).toHaveCount(4);
-  for (const n of [16, 17]) await page.mouse.click(...(await cell(n)));
-  await expect(page.locator("#plan-note")).toContainText("Kadłub 60");
-  // Pole z bambusa jest lżejsze i słabsze, a dotknięcie kłodami je przywraca.
-  await page.locator("#tool-bamboo").click();
-  await page.mouse.click(...(await cell(21)));
-  await expect(page.locator("#plan-board .bamboo")).toHaveCount(1);
-  await expect(page.locator("#plan-note")).toContainText("Kadłub 55");
-  await page.locator("#tool-deck").click();
-  await page.mouse.click(...(await cell(21)));
-  await expect(page.locator("#plan-note")).toContainText("Kadłub 60");
-  for (const box of await page.locator("#planner button:visible").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
-  expect(await page.locator("#planner").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await shot("tratwa-plan");
-  await page.locator("#plan-go").click();
-  await expect(page.locator("#action")).toContainText("Postaw tu");
-  await expect(page.locator("#action")).toContainText("Tratwa ·", { timeout: 45_000 });
+  await page.locator('[data-key="raft"]').click();
+  await expect(action).toContainText("Postaw tu");
+  await expect(action).toContainText("Tratwa", { timeout: 45_000 });
   await page.waitForTimeout(1200);
   await shot("tratwa-miejsce");
-  await page.locator("#action").click();
-  for (let i = 0; i < 2; i++) {
-    await expect(page.locator("#action")).toContainText("Buduj", { timeout: 45_000 });
-    await page.locator("#action").click();
-    await expect(page.locator("#work")).toBeVisible();
-    await page.waitForTimeout(2500);
-    await shot(`budowa-tratwy-${i}`);
-    await expect(page.locator("#work")).toBeHidden({ timeout: 45_000 });
-  }
-  await expect(page.locator("#log")).toContainText("Tratwa już pływa", { timeout: 45_000 });
-  await expect(page.locator("#action")).toContainText("Zepchnij", { timeout: 45_000 });
-  // Rozbudowa o żagiel i dodatkowe pole.
-  await design(page);
-  await shot("stol-projektowy");
-  await page.getByRole("button", { name: "Przebuduj" }).click();
-  await expect(page.locator("#plan-title")).toHaveText("Przebudowa tratwy");
-  await page.mouse.click(...(await cell(12)));
-  await page.locator("#tool-sail").click();
-  await page.mouse.click(...(await cell(12)));
-  await page.getByRole("button", { name: "Zapisz zmiany" }).click();
-  await expect(page.locator("#action")).toContainText("Buduj", { timeout: 45_000 });
-  await page.locator("#action").click();
-  await expect(page.locator("#log")).toContainText("Tratwa gotowa", { timeout: 45_000 });
+  await action.click();
+  await expect(page.locator("#log")).toContainText("Tratwa gotowa", { timeout: 60_000 });
+  await carries(page, "plank", 0);
+  await expect(action).toContainText("Zepchnij", { timeout: 45_000 });
   await page.waitForTimeout(800);
   await shot("tratwa");
   expect(errors).toEqual([]);
@@ -1628,21 +1574,16 @@ test("na telefonie pierwsze dotknięcie włącza pełny ekran, a mysz go nie rus
   expect(await full()).toBe(false);
 });
 
-test("wieża z drabinami i dwa połączone domy", async ({ page }, info) => {
+test("wieża z dawnego zapisu: po drabinie wchodzi się na piętro", async ({ page }, info) => {
   const errors = collectErrors(page), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  const walker = createWalker(field, items), tower = templates[3]!.plan, hut = templates[0]!.plan;
+  const walker = createWalker(field, items), tower = templates[3]!.plan;
   let place = { zone: 0, x: 0, z: 0, turn: 0 };
   search: for (let x = zoneCenter(0).x - 120; x < zoneCenter(0).x + 120; x += 4) for (let z = -120; z < 120; z += 4) {
     place = { zone: 0, x, z, turn: 0 };
-    walker.setHouses([]);
-    if (walker.siteProblem(tower, place)) continue;
-    walker.setHouses([{ place, plan: tower, built: piecesOf(tower).map(({ id }) => id) }]);
-    if (!walker.siteProblem(hut, { ...place, x: x + 3 })) break search;
+    if (!walker.siteProblem(tower, place)) break search;
   }
-  // Wieża i chatka stoją przy sobie. Wspólną ścianę ma chatka, a drzwi w niej prowadzą do wieży.
   const houses = [{ place, plan: tower, built: piecesOf(tower).map(({ id }) => id) }];
-  const planned = placeHouse({ ...newGame(7), position: { x: place.x, z: place.z }, houses }, hut, { ...place, x: place.x + 3 }).state.houses.map((house) => ({ ...house, built: piecesOf(house.plan).map(({ id }) => id) }));
-  await resume(page, { position: { x: place.x, z: place.z - 0.8 }, minute: 600, weather: "sunny", houses: planned, inventory: [{ id: "plank", quantity: 8 }, { id: "hammer", quantity: 1 }] });
+  await resume(page, { position: { x: place.x, z: place.z - 0.8 }, minute: 600, weather: "sunny", houses, inventory: [{ id: "plank", quantity: 8 }, { id: "hammer", quantity: 1 }] });
   const action = page.locator("#action");
   await expect(action).toContainText("Wejdź");
   await expect(action).toContainText("piętro 1");
@@ -1654,23 +1595,11 @@ test("wieża z drabinami i dwa połączone domy", async ({ page }, info) => {
   await shot("wieza-pietro");
   await action.click();
   await expect(action).toContainText("Wejdź");
-  // Z tylnej ściany chatki da się zrobić okno bez otwierania planu.
-  await resume(page, { position: { x: place.x + 3, z: place.z - 0.9 }, minute: 600, weather: "sunny", houses: planned, inventory: [{ id: "plank", quantity: 8 }, { id: "hammer", quantity: 1 }] });
-  await book(page);
-  await page.getByRole("button", { name: "Obóz" }).click();
-  await expect(page.locator("#panel")).toContainText("Ściana obok ciebie");
-  await shot("sciana-obok");
-  await page.locator('[data-key="refit-window"]').click();
-  await expect(page.locator("#log")).toContainText("Dom gotowy", { timeout: 45_000 });
-  await carries(page, "plank", 6);
-  await resume(page, { position: { x: place.x + 1.5 + Math.sin((200 * Math.PI) / 180) * 9, z: place.z + Math.cos((200 * Math.PI) / 180) * 9 }, minute: 600, weather: "sunny", houses: planned });
-  await page.waitForTimeout(1200);
-  await shot("polaczone-domy");
   expect(errors).toEqual([]);
 });
 
-test("dom: plan, wybór miejsca, budowa i bezpieczna noc", async ({ page }, info) => {
-  const errors = collectErrors(page), walker = createWalker(field, items), { plan } = templates[0]!;
+test("chatka: wybór, miejsce, gotowa od razu i bezpieczna noc", async ({ page }, info) => {
+  const errors = collectErrors(page), walker = createWalker(field, items), plan = hutPlan("bamboo");
   // Pusty, równy plac, na którym dom zmieści się przed graczem niezależnie od szczegółów ustawienia.
   // Po wczytaniu kamera patrzy pod kątem 200 stopni. Obok gracza nie może nic leżeć, bo przycisk zaproponuje najpierw to.
   const yaw = (200 * Math.PI) / 180, before = (p: { x: number; z: number }) => ({ x: p.x + Math.sin(yaw) * 5.5, z: p.z + Math.cos(yaw) * 5.5 });
@@ -1679,45 +1608,18 @@ test("dom: plan, wybór miejsca, budowa i bezpieczna noc", async ({ page }, info
     if ([-3, 0, 3].every((dx) => [-3, 0, 3].every((dz) => walker.siteProblem(plan, { x: x + dx, z: z + dz, turn: 0 }) === null)) && !walker.nearest(before({ x, z }))) { spot = { x, z }; break search; }
   }
   const position = before(spot);
-  await resume(page, { position, buildings: [desk(position, Math.sin(yaw) * 4, Math.cos(yaw) * 4)], minute: 1080, weather: "sunny", inventory: [{ id: "bamboo", quantity: 22 }, { id: "twine", quantity: 6 }, { id: "stick", quantity: 5 }, { id: "leaf", quantity: 6 }, { id: "hammer", quantity: 1 }] });
-  await design(page);
-  await page.locator('[data-key="house"]').click();
-  await expect(page.locator("#plan-go")).toBeDisabled();
-  const cell = (id: number) => page.locator(`#plan-board [data-cell="${id}"]`);
-  // Przeciągnięcie zaznacza dwa pokoje, a dotknięcie krawędzi wstawia drzwi.
-  await cell(11).hover();
-  await page.mouse.down();
-  await cell(12).hover();
-  await page.mouse.up();
-  await expect(page.locator("#plan-board .room")).toHaveCount(2);
-  await expect(page.locator("#plan-note")).toContainText("Dodaj drzwi");
-  await page.locator("#tool-door").click();
-  await cell(11).click({ position: { x: 25, y: (await cell(11).boundingBox())!.height - 4 } });
-  await expect(page.locator("#plan-board .door")).toHaveCount(1);
-  await expect(page.locator("#plan-go")).toBeEnabled();
-  await page.screenshot({ path: `test-results/plan-${info.project.name}.png` });
-  await page.getByRole("button", { name: "Chatka" }).click();
-  // Ten sam plan można zbudować z desek, liści albo bambusa.
-  await expect(page.locator("#plan-cost")).toContainText("Deska 0/18");
-  await page.getByRole("button", { name: "Liście" }).click();
-  await expect(page.locator("#plan-note")).toContainText("Zwierzę czasem się przedrze");
-  await page.getByRole("button", { name: "Bambus" }).click();
-  await expect(page.locator("#plan-cost")).toContainText("Bambus 22/22");
-  await page.getByRole("button", { name: "Liście" }).click();
-  await expect(page.locator("#plan-cost")).not.toContainText("Bambus");
-  await page.getByRole("button", { name: "Bambus" }).click();
-  await page.locator("#plan-go").click();
+  await resume(page, { position, minute: 1080, weather: "sunny", inventory: [...Object.entries(hutBills.bamboo.needs).map(([id, quantity]) => ({ id: id as ItemId, quantity: quantity! })), { id: "hammer", quantity: 1 }] });
+  await book(page);
+  await page.getByRole("button", { name: "Obóz" }).click();
+  await page.locator('[data-key="hut-bamboo"]').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/chatka-panel-${info.project.name}.png` });
+  await page.locator('[data-key="hut-bamboo"]').click();
   const action = page.locator("#action");
-  await expect(action).toContainText("Dom", { timeout: 60_000 });
+  await expect(action).toContainText("Chatka", { timeout: 60_000 });
+  await page.waitForTimeout(800);
   await page.screenshot({ path: `test-results/miejsce-na-dom-${info.project.name}.png` });
   await action.click();
-  await expect(action).toContainText("Buduj", { timeout: 60_000 });
-  await page.screenshot({ path: `test-results/wytyczony-dom-${info.project.name}.png` });
-  await action.click();
-  await expect(page.locator("#log")).toContainText("Zostało: 2", { timeout: 60_000 });
-  await expect(action).toBeEnabled();
-  await action.click();
-  await expect(page.locator("#log")).toContainText("Dom gotowy", { timeout: 60_000 });
+  await expect(page.locator("#log")).toContainText("Chatka gotowa", { timeout: 60_000 });
   await carries(page, "bamboo", 0);
   await expect(action).toBeHidden();
   await page.screenshot({ path: `test-results/dom-${info.project.name}.png` });
@@ -2514,21 +2416,12 @@ test("wszystkie receptury zna się od początku, a krok milowy to już tylko cel
   expect(errors).toEqual([]);
 });
 
-test("dwie tratwy łączy się w jedną, a po pokładzie chodzi się na morzu", async ({ page }, info) => {
+test("po pokładzie tratwy chodzi się na morzu", async ({ page }, info) => {
   const errors = collectErrors(page), body = page.locator("body"), action = page.locator("#action"), stroll = page.locator("#stroll");
   const shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  const spot = createWalker(field, items).clearSpot(beach, { x: -1, z: 0 }, 2)!, turn = -1.5;
-  const next = { x: spot.x + Math.cos(turn) * 5, z: spot.z - Math.sin(turn) * 5 };
-  await resume(page, { inventory: [{ id: "rope", quantity: 3 }, { id: "hammer", quantity: 1 }], boats: [raftOf("home", { ...spot, turn }), raftOf("home", { ...next, turn })] });
-  await page.locator("#boat-open").click();
-  await shot("dwie-tratwy");
-  await page.getByRole("button", { name: "Połącz tratwy" }).first().click();
-  await expect(page.locator("#log")).toContainText("Tratwy połączone. Razem mają 18 pól", { timeout: 60_000 });
-  await shot("polaczona-tratwa");
-
   // Na morzu można zejść od steru, przejść się po pokładzie i łowić przy burcie.
-  const shore = launchPoint(ocean, { x: zoneCenter(16).x - 130, z: zoneCenter(16).z + 30 }), joined = couple(raftOf("home", { turn: 0 }), raftOf("home", { x: 5, turn: 0 }))!.raft;
-  await resume(page, { sailing: 0, position: shore, inventory: [{ id: "spear", quantity: 1 }], hand: "spear", boats: [joined] });
+  const shore = launchPoint(ocean, { x: zoneCenter(16).x - 130, z: zoneCenter(16).z + 30 }), big = { ...raftOf("home", { turn: 0 }), ...finished(bigRaft) };
+  await resume(page, { sailing: 0, position: shore, inventory: [{ id: "spear", quantity: 1 }], hand: "spear", boats: [big] });
   await expect(stroll).toBeVisible({ timeout: 45_000 });
   await stroll.click();
   await expect(stroll).toContainText("Do steru");
@@ -2592,7 +2485,7 @@ test("zdobienia: malowidła i napisy w podziemiach rysują się bez błędów", 
 
 test("erupcja: drżenie, czerwone kręgi, kamienie i zerwany dach", async ({ page }, info) => {
   const errors = collectErrors(page), body = page.locator("body");
-  const { plan } = templates[0]!, built = piecesOf(plan).map(({ id }) => id), place = { ...beach, zone: 0, turn: 0, x: beach.x + 25 };
+  const { plan, built } = finishedHut("wood", { ...beach, zone: 0, turn: 0 }), place = { ...beach, zone: 0, turn: 0, x: beach.x + 25 };
   await resume(page, { volcano: 2, houses: [{ place, plan, built }] });
   await expect(body).toHaveAttribute("data-volcano", /warning|erupting/);
   await expect(body).toHaveAttribute("data-volcano", "erupting", { timeout: 30_000 });
@@ -2643,7 +2536,7 @@ test("widok z oczu postaci: przełącza się, zapamiętuje i nie przeszkadza w p
 });
 
 test("widok z oczu w domu i przy rąbaniu drzewa", async ({ page }, info) => {
-  const errors = collectErrors(page), body = page.locator("body"), { plan } = templates[1]!, place = { ...beach, zone: 0, turn: 0 };
+  const errors = collectErrors(page), body = page.locator("body"), plan = hutPlan("wood"), place = { ...beach, zone: 0, turn: 0 };
   await page.addInitScript(() => localStorage.setItem("wyspa-mobile-widok", "oczy"));
   await resume(page, { houses: [{ place, plan, built: piecesOf(plan).map(({ id }) => id) }] });
   await expect(body).toHaveAttribute("data-view", "oczy");
@@ -3439,16 +3332,16 @@ test("do kutra na plaży wchodzi się przez dziurę w burcie, a skrzynia czeka w
 
 test("gwiazdy: nad morzem Orion i Gwiazda Polarna mają podpisy, a po opuszczeniu wzroku znikają", async ({ page }, info) => {
   const errors = collectErrors(page), stars = page.locator("#stars");
-  await open(page, "&morze=home&kat=90&godzina=21.7&wgore=50&spokoj");
+  await open(page, "&morze=raft&kat=90&godzina=21.7&wgore=50&spokoj");
   await expect(stars).toContainText("Orion", { timeout: 20_000 });
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `test-results/orion-${info.project.name}.png` });
   const label = (await stars.boundingBox())!, button = (await page.locator("#action").boundingBox())!;
   expect(label.x + label.width <= button.x || label.y + label.height <= button.y).toBe(true);
-  await open(page, "&morze=home&kat=0&godzina=4&dzien=9&wgore=20&spokoj");
+  await open(page, "&morze=raft&kat=0&godzina=4&dzien=9&wgore=20&spokoj");
   await expect(stars).toContainText("wskazuje północ", { timeout: 20_000 });
   await page.screenshot({ path: `test-results/polarna-${info.project.name}.png` });
-  await open(page, "&morze=home&kat=0&godzina=4&dzien=9&spokoj");
+  await open(page, "&morze=raft&kat=0&godzina=4&dzien=9&spokoj");
   await page.waitForTimeout(1500);
   await expect(stars).toBeHidden();
   expect(errors).toEqual([]);

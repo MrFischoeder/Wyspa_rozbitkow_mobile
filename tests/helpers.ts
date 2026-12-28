@@ -1,9 +1,10 @@
+import { raftTemplates, type RaftTemplate } from "./fixtures";
 import type { SaveStore } from "../src/game/save";
 import { ERUPTION } from "../src/game/data/balance";
 import { milestoneIds } from "../src/game/data/milestones";
 import { recipes, type BuildingId, type RecipeId } from "../src/game/data/recipes";
 import { doze, wakesUp } from "../src/game/night";
-import { finished, raftTemplates, type RaftTemplate } from "../src/game/raftPlan";
+import { finished } from "../src/game/raftPlan";
 import { newGame, type Building, type GameState, type Raft } from "../src/game/state";
 import type { GameEvent, TurnResult } from "../src/game/turn";
 

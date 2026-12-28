@@ -1,6 +1,7 @@
+import { raftTemplates, type RaftTemplate } from "./fixtures";
 import { archipelago } from "../src/game/data/zones";
 import { describe, expect, it } from "vitest";
-import { finished, raftTemplates, traitsOf, type RaftTemplate } from "../src/game/raftPlan";
+import { finished, traitsOf } from "../src/game/raftPlan";
 import { raftBlocks, shoreProblem } from "../src/world/shore";
 import { isCoastal, islands, zoneCenter, zones, zoneUnder } from "../src/game/data/zones";
 import type { Point } from "../src/world/hex";

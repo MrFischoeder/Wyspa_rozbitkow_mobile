@@ -9,8 +9,9 @@ import { isPack, stores } from "../game/data/stores";
 import { boxFits } from "../world/hauling";
 import { slungOf } from "../game/effects";
 import type { ItemId } from "../game/data/items";
-import { buildHouse, changePlan, demolishHouse, houseCost, nextPieces, placeHouse, refit } from "../game/house";
-import { materialOf, pieceType, tidy, type Level } from "../game/plan";
+import { boatBills, boatPlans, hutBills, hutPlan, raiseBoat, raiseHut } from "../game/raising";
+import { buildHouse, demolishHouse, houseCost, nextPieces } from "../game/house";
+import { type Level } from "../game/plan";
 import { ladderAt } from "../game/joining";
 import { isFence, MEND } from "../game/data/raid";
 import { markFence, mendFence } from "../game/defence";
@@ -51,8 +52,8 @@ import { beforeDoor } from "../world/doors";
 import { corridorsSeen } from "../world/caveMap";
 import { createSharks } from "./sharks";
 import { createFleet } from "./fleet";
-import { builtTraits, finished, isCanoe, raftCost } from "../game/raftPlan";
-import { boatNearby, buildRaft, changeRaft, dismantleRaft, nextRaftPieces, placeRaft, repairBoat } from "../game/sailing";
+import { builtTraits, finished } from "../game/raftPlan";
+import { boatNearby, dismantleRaft, repairBoat } from "../game/sailing";
 import { offEdge, ontoPier, PIER, pierSpot, piersOf, pierUnder } from "../world/pier";
 import { shoreProblem } from "../world/shore";
 
@@ -523,45 +524,33 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
   const atHouse = (one: Player, wish: Extract<Wish, { t: "house" }>): void => {
     const now = () => view(one), here = one.own.position!, { x, z } = wish, cramped = () => one.send?.({ t: "cramped" });
     if (wish.do === "place") {
-      const plan = tidy(wish.plan), place = { x, z, turn: wish.turn };
-      // Plan rysuje się przy stole, ale stawia się go potem gdziekolwiek.
-      if (!plan.rooms[0].length || !common().buildings.some(({ id }) => id === "drafting") || Math.hypot(x - here.x, z - here.z) > PLOT) return;
+      const { material } = wish, plan = hutPlan(material), place = { x, z, turn: wish.turn };
+      if (Math.hypot(x - here.x, z - here.z) > PLOT) return;
       if (isle.walker.siteProblem(plan, place)) return void cramped();
-      return begin(one, said("Wytyczasz dom"), WORK.stakeOut, "hammer", place, () => (isle.walker.siteProblem(plan, place) ? { state: now(), events: [{ type: "actionRejected", reason: "badPlan" }] } : placeHouse(now(), plan, place)));
+      return begin(one, said("Stawiasz chatkę"), hutBills[material].work, "hammer", place, () => (isle.walker.siteProblem(plan, place) ? { state: now(), events: [{ type: "actionRejected", reason: "badPlan" }] } : raiseHut(now(), material, place)));
     }
     const same = () => common().houses.findIndex(({ place }) => Math.abs(place.x - x) < 0.01 && Math.abs(place.z - z) < 0.01), house = common().houses[same()];
     if (!house) return gone(one);
     switch (wish.do) {
-      case "plan": {
-        const plan = () => { const { joints } = common().houses[same()]?.plan ?? {}; return tidy({ ...wish.plan, ...(joints && { joints }) }); };
-        if (!plan().rooms[0].length || isle.walker.siteProblem(plan(), house.place, house)) return void cramped();
-        return begin(one, said("Przebudowujesz dom"), WORK.stakeOut, "hammer", house.place, () => changePlan(now(), same(), plan()));
-      }
-      case "build": return begin(one, said("Budujesz dom"), houseCost(house, nextPieces(now(), house)).work, "hammer", house.place, () => buildHouse(now(), same()));
-      case "raze": return holdsCrowbar(now()) ? begin(one, said("Rozbierasz dom"), WORK.demolish, "crowbar", house.place, () => demolishHouse(now(), same())) : undefined;
-      case "refit": {
-        const { level, edge, kind } = wish;
-        return begin(one, said(kind === "wall" ? "Zamurowujesz" : kind === "door" ? "Wstawiasz drzwi" : "Wstawiasz okno"), pieceType(kind, materialOf(house.plan)).work, "hammer", house.place, () => refit(now(), same(), level, edge, kind));
-      }
+      case "build": return begin(one, said("Naprawiasz chatkę"), houseCost(house, nextPieces(now(), house)).work, "hammer", house.place, () => buildHouse(now(), same()));
+      case "raze": return holdsCrowbar(now()) ? begin(one, said("Rozbierasz chatkę"), WORK.demolish, "crowbar", house.place, () => demolishHouse(now(), same())) : undefined;
     }
   };
-  /** Łodzie: na brzegu wytycza się je, buduje i przerabia tak samo jak domy. */
+  /** Łodzie: na brzegu stawia się je tak samo jak chatki. */
   const atRaft = (one: Player, wish: Extract<Wish, { t: "raft" }>): void => {
     const now = () => view(one), here = one.own.position!, { x, z } = wish;
     if (wish.do === "place") {
-      const { plan } = wish, place = { x, z, turn: wish.turn }, fits = () => shoreProblem(isle.land, plan, place, isle.walker.obstacles(place)) === null;
-      if ((!plan.canoe && !common().buildings.some(({ id }) => id === "drafting")) || Math.hypot(x - here.x, z - here.z) > builtTraits(finished(plan)).radius + 7) return;
+      const { kind } = wish, plan = boatPlans[kind], place = { x, z, turn: wish.turn }, fits = () => shoreProblem(isle.land, plan, place, isle.walker.obstacles(place)) === null;
+      if (Math.hypot(x - here.x, z - here.z) > builtTraits(finished(plan)).radius + 7) return;
       if (!fits()) return void one.send?.({ t: "cramped" });
-      return begin(one, said(plan.canoe ? "Wybierasz pień" : "Wytyczasz tratwę"), WORK.stakeOut, "hammer", place, () => (fits() ? placeRaft(now(), plan, place) : { state: now(), events: [{ type: "actionRejected", reason: "badPlan" }] }));
+      return begin(one, said(kind === "canoe" ? "Dłubiesz łódkę" : "Budujesz tratwę"), boatBills[kind].work, kind === "canoe" ? "axe" : "hammer", place, () => (fits() ? raiseBoat(now(), kind, place) : { state: now(), events: [{ type: "actionRejected", reason: "badPlan" }] }));
     }
     const same = () => common().boats.findIndex((raft) => !raft.crew && Math.abs(raft.x - x) < 0.02 && Math.abs(raft.z - z) < 0.02), raft = common().boats[same()];
     if (!raft) return gone(one);
     // Zasady biorą najbliższą łódź, więc musi to być ta, na którą patrzył gracz. Ktoś mógł nią w tym czasie odpłynąć.
     const mine = (run: () => TurnResult) => (): TurnResult => (boatNearby(now())?.index === same() ? run() : { state: now(), events: [{ type: "actionRejected", reason: "farFromBoat" }] });
     switch (wish.do) {
-      case "plan": return begin(one, said("Przebudowujesz tratwę"), WORK.stakeOut, "hammer", raft, () => (same() < 0 ? { state: now(), events: [{ type: "actionRejected", reason: "farFromBoat" }] } : changeRaft(now(), wish.plan, same())));
-      case "build": return begin(one, said(isCanoe(raft) ? "Dłubiesz łódkę" : "Budujesz tratwę"), raftCost(nextRaftPieces(now(), raft)).work, isCanoe(raft) ? "axe" : "hammer", raft, mine(() => buildRaft(now())));
-      case "raze": return holdsCrowbar(now()) ? begin(one, said("Rozbierasz tratwę"), WORK.demolish, "crowbar", raft, mine(() => dismantleRaft(now()))) : undefined;
+      case "raze": return holdsCrowbar(now()) ? begin(one, said("Rozbierasz łódź"), WORK.demolish, "crowbar", raft, mine(() => dismantleRaft(now()))) : undefined;
       case "mend": return begin(one, said("Naprawiasz tratwę"), WORK.repair, "hammer", raft, mine(() => repairBoat(now())));
     }
   };

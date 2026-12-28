@@ -1,9 +1,9 @@
+import { raftTemplates, templates } from "./fixtures";
 import { describe, expect, it } from "vitest";
 import { enterZone } from "../src/game/actions";
 import { loadGame, SAVE_KEY, SAVE_VERSION, saveGame, startNewGame, type SaveStore } from "../src/game/save";
-import { piecesOf, templates } from "../src/game/plan";
+import { piecesOf } from "../src/game/plan";
 import { everyZone } from "../src/game/data/zones";
-import { raftTemplates } from "../src/game/raftPlan";
 import { memoryStore, game as fresh, nearby, raftOf, sleep } from "./helpers";
 
 /** Dawne zapisy nie znały siatki craftingu, więc po wczytaniu żadna rzecz nie jest jeszcze ułożona. */
@@ -17,6 +17,11 @@ describe("zapis", () => {
     const loaded = loadGame(store);
     expect(loaded).toEqual(state);
     expect(sleep(loaded!)).toEqual(sleep(state));
+  });
+  it("zapis sprzed 0.5 traci stół projektowy, a reszta gry zostaje", () => {
+    const store = memoryStore(), state = newGame(7), old = { ...state, buildings: [{ id: "drafting", zone: 0, x: 1, z: 1, turn: 0 }], mastered: [...state.mastered, "drafting"] };
+    store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: old }));
+    expect(loadGame(store)).toEqual(state);
   });
   it("wczytanie nie losuje pogody i nie dolewa wody (błąd 5)", () => {
     const store = memoryStore();

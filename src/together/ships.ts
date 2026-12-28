@@ -1,7 +1,7 @@
 import { toPlan } from "../game/plan";
-import { builtTraits, canoePlan, COLS, deckCenter, deckSpots, helmCell, ROWS, tidyRaft, topKinds } from "../game/raftPlan";
+import { builtTraits, deckCenter, deckSpots, helmCell } from "../game/raftPlan";
 import type { WeatherId } from "../game/data/weather";
-import type { Building, Raft, RaftPlan } from "../game/state";
+import type { Building, Raft } from "../game/state";
 import type { Land } from "../world/field";
 import { isAfloat } from "../world/hauling";
 import type { Point } from "../world/hex";
@@ -47,15 +47,4 @@ export function follow(at: Voyage, { x, z, turn, v }: ShipRow, age: number, shar
   const ahead = v * Math.min(age, 0.4), to = { x: x + Math.sin(turn) * ahead, z: z + Math.cos(turn) * ahead };
   if (Math.hypot(to.x - at.x, to.z - at.z) > 9) return { ...to, heading: turn, speed: v };
   return { x: at.x + (to.x - at.x) * share, z: at.z + (to.z - at.z) * share, heading: at.heading + Math.atan2(Math.sin(turn - at.heading), Math.cos(turn - at.heading)) * bend, speed: at.speed + (v - at.speed) * bend };
-}
-
-/** Plan łodzi z telefonu. Rysunek musi mieć dokładnie taki kształt jak w grze, a czy popłynie, sprawdzają potem zasady. */
-export function readRaft(raw: unknown): RaftPlan | null {
-  if (typeof raw !== "object" || raw === null) return null;
-  const { deck, strong, tops, bamboo, shell, canoe } = raw as Record<string, unknown>, isCell = (value: unknown) => typeof value === "number" && Number.isInteger(value) && value >= 0 && value < COLS * ROWS;
-  if (canoe === true) return canoePlan;
-  const isList = (list: unknown): list is number[] => Array.isArray(list) && list.length <= COLS * ROWS && list.every(isCell) && new Set(list).size === list.length;
-  if (!isList(deck) || !isList(strong) || (bamboo !== undefined && !isList(bamboo)) || (shell !== undefined && !isList(shell))) return null;
-  if (typeof tops !== "object" || tops === null || Array.isArray(tops) || !Object.entries(tops).every(([cell, kind]) => isCell(Number(cell)) && topKinds.some((one) => one === kind))) return null;
-  return tidyRaft({ deck, strong, tops: tops as RaftPlan["tops"], ...(bamboo && { bamboo }), ...(shell && { shell }) });
 }

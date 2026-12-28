@@ -1,3 +1,5 @@
+import type { HouseMaterial } from "../game/plan";
+import { boatPlans, hutPlan, type BoatKind } from "../game/raising";
 import { tells } from "../game/mode";
 import { coast, fishingTool, type Angling } from "../game/fishing";
 import { castSpot } from "../world/angling";
@@ -29,14 +31,14 @@ import { biomes, isMurky, zoneAt, zones } from "../game/data/zones";
 import { fireSource, isCold, kindlingOf } from "../game/fire";
 import { burnsFor, fuelIn } from "../game/hearth";
 import { laidNear, readyShooter, throwerOf } from "../game/shooting";
-import type { Building, GameState, House, HousePlan, Raft, RaftPlan, Place, Position, Store } from "../game/state";
+import type { Building, GameState, House, HousePlan, RaftPlan, Place, Position, Store } from "../game/state";
 import { buildings, recipes, type BuildingId } from "../game/data/recipes";
 import { breaksNow, canBreak, canFoldNow } from "../game/moving";
 import { countItem, isNight, takesWood } from "../game/turn";
 import { COOKING } from "../game/data/balance";
 import { roastProblem, roastFire, roastLook, toRoast, verdict, type Stove } from "../game/cooking";
 import type { ItemId } from "../game/data/items";
-import { burns, holdsCrowbar, isHearth, isHot, slungOf } from "../game/effects";
+import { burns, isHearth, isHot, slungOf } from "../game/effects";
 import { createStoveBar } from "../ui/stove";
 import { carve } from "../ui/carving";
 import { createCompass } from "../ui/compass";
@@ -61,12 +63,11 @@ import { createFieldView } from "../world/fieldView";
 import { createOcean, DIVE_RANGE, DOCK, nearestShore, seaward, type Voyage } from "../world/ocean";
 import { mooring, offEdge, ontoPier, PIER, pierSpot, piersOf, pierUnder } from "../world/pier";
 import { shoreProblem } from "../world/shore";
-import { builtTraits, canoePlan, finished, isCanoe, movedPlace, seaworthy } from "../game/raftPlan";
+import { builtTraits, finished, isCanoe, seaworthy } from "../game/raftPlan";
 import { boatNearby } from "../game/sailing";
 import { craft } from "../game/actions";
 import { planCraft } from "../game/crafting";
-import { raftSheets } from "../ui/raftSheet";
-import { raftLack, raftOffer } from "../ui/rafts";
+import { raftOffer } from "../ui/rafts";
 import { BOARDING, cruise, follow, fromHull, seatOf, type ShipRow } from "./ships";
 import { outlineIsland } from "../world/outline";
 import { siteAt } from "../game/data/sites";
@@ -77,15 +78,12 @@ import { isNode, WALK_SPEED } from "../world/walker";
 import { serverAddress } from "./address";
 import { createBag, stationNear } from "./bag";
 import { houseNearby } from "../game/house";
-import { plotOf, wallBeside } from "../game/joining";
-import { houseSheets } from "../ui/houseSheet";
+import { plotOf } from "../game/joining";
 import { houseLack, houseOffer, ladderOffer, siteProblems } from "../ui/homes";
-import { createPlanner } from "../ui/planner";
 import { createFencing, fenceOffer } from "../ui/fencing";
 import { isFence } from "../game/data/raid";
 import { fenceAhead } from "../world/fences";
 import { towerBeside, towersOf, towerUnder } from "../world/tower";
-import { ownedNow } from "../game/crafting";
 import { HIDES, isCarcass } from "../game/data/carcasses";
 import { BLOODY, creatures, FIGHT, SNEAK } from "../game/data/creatures";
 import { lungeOf, swingOf, vigor } from "../game/fight";
@@ -383,12 +381,7 @@ function play(first: ToPhone & { t: "room" }): void {
     entrances: () => land.entrances,
     interiorOf: (site) => cellars.at(site, state).land,
   }, {
-    plan(index) { bag.close(); if (!job && !arms) planner.open(houseSheet(index === null ? null : state.houses[index] ?? null)); },
-    refit(kind) {
-      const here = { ...state, position: player }, house = state.houses[houseNearby(here)], wall = house && wallBeside(house, player);
-      bag.close();
-      if (wall) ask({ t: "house", do: "refit", ...spotOf(house), level: wall.level, edge: wall.edge, kind });
-    },
+    place(material) { bag.close(); if (!job && !arms) startPlacing("shelter", null, undefined, material); },
     demolish: () => raze(),
     fence() {
       bag.close();
@@ -399,49 +392,26 @@ function play(first: ToPhone & { t: "room" }): void {
     held: () => arms, setDown: () => errand?.(), gone: () => hud.say("👋 Tej skrzyni już tu nie ma. Druga osoba ją zabrała."),
     peek(index) { const store = state.stores[index]; if (!store) return; if (lids.open(store, performance.now())) showCamp(); const key = `${store.x}|${store.z}`; if (key !== peeked) { peeked = key; ask({ t: "box", box: boxRef(index), do: "peek" }); } },
   }, {
-    canoe() { bag.close(); if (!job && !arms) placeRaft(canoePlan); },
-    plan(index) { bag.close(); redrawn = index === null ? null : state.boats[index] ?? null; if (!job && !arms) planner.open(raftSheet(redrawn)); },
+    place(kind) { bag.close(); if (!job && !arms) startPlacing("shelter", null, undefined, undefined, kind); },
     repair: () => atBoat("mend"), dismantle: () => atBoat("raze"),
   });
   /** Łódź poznaje się po miejscu, tak jak dom. */
-  const atBoat = (what: "build" | "mend" | "raze") => { const near = boatNearby({ ...state, position: player }); bag.close(); if (near) ask({ t: "raft", do: what, x: near.boat.x, z: near.boat.z }); };
-  let redrawn: Raft | null = null;
-  const placeRaft = (plan: RaftPlan) => startPlacing("drafting", null, undefined, undefined, plan);
-  const raftSheet = raftSheets({
-    confirm(plan, raft) {
-      if (!raft) return placeRaft(plan);
-      const index = state.boats.findIndex(({ x, z }) => x === raft.x && z === raft.z), grows = plan.deck.some((cell) => !raft.plan.deck.includes(cell)), place = { ...movedPlace(raft.plan, plan, raft), turn: raft.turn }, problem = grows ? shoreProblem(land, plan, place, walker.obstacles(place, { raft: index })) : null;
-      if (problem === "tree" || problem === "rock" || problem === "building" || problem === "edge") return hud.say(`Nie da się tak rozbudować. ${siteProblems[problem]}`);
-      ask({ t: "raft", do: "plan", plan, x: raft.x, z: raft.z });
-    },
-    dismantle: () => atBoat("raze"),
-    crowbar: () => { const near = boatNearby({ ...state, position: player }); return holdsCrowbar(state) && near !== null && near.boat.x === redrawn?.x && near.boat.z === redrawn.z; },
-  });
+  const atBoat = (what: "mend" | "raze") => { const near = boatNearby({ ...state, position: player }); bag.close(); if (near) ask({ t: "raft", do: what, x: near.boat.x, z: near.boat.z }); };
   let peeked = "";
   const ask = (wish: Wish) => send(wish);
   /** Dom poznaje się po miejscu, bo numery zmieniają się, gdy druga osoba jakiś rozbierze. */
   const spotOf = ({ place: { x, z } }: House) => ({ x, z }), raze = () => { const house = state.houses[houseNearby({ ...state, position: player })]; bag.close(); if (house) ask({ t: "house", do: "raze", ...spotOf(house) }); };
-  const planner = createPlanner(element, (id) => ownedNow({ ...state, position: player }, id));
   /** Znacznik palisady jest wspólny: wkopuje przy nim pale, kto akurat ma czas. */
   const fencing = createFencing({
     element, canvas, view, player: () => player, state: () => state, fits: (spot) => isle.fitsFence(state, spot),
     done(spots, note) { ask({ t: "fence", spots }); if (note) hud.say(note); },
   });
-  const houseSheet = houseSheets({
-    confirm(plan, house) {
-      if (!house) return startPlacing("drafting", null, undefined, plan);
-      const problem = walker.siteProblem(plan, house.place, state.houses.find((one) => one.place.x === house.place.x && one.place.z === house.place.z));
-      if (problem) return hud.say(`Nie da się tak rozbudować. ${siteProblems[problem]}`);
-      ask({ t: "house", do: "plan", plan, ...spotOf(house) });
-    },
-    demolish: raze,
-    crowbar: () => holdsCrowbar(state) && houseNearby({ ...state, position: player }) >= 0,
-  });
   /** Cień nowej albo przenoszonej budowli. Stoi tuż przed graczem i idzie razem z nim. */
-  let placing: { id: BuildingId | StoreKind; quarter: number; wish: Wish & { t: "craft" } | null; moved?: Building; place: Place; ok: boolean; /** Plan nowego domu i miejsce na niego. */ house?: { plan: HousePlan; plot: ReturnType<typeof plotOf>; checked: number }; /** Plan nowej łodzi. */ raft?: { plan: RaftPlan; reach: number; checked: number } } | null = null, folding: Building | null = null;
+  let placing: { id: BuildingId | StoreKind; quarter: number; wish: Wish & { t: "craft" } | null; moved?: Building; place: Place; ok: boolean; /** Plan nowego domu i miejsce na niego. */ house?: { material: HouseMaterial; plan: HousePlan; plot: ReturnType<typeof plotOf>; checked: number }; /** Plan nowej łodzi. */ raft?: { kind: BoatKind; plan: RaftPlan; reach: number; checked: number } } | null = null, folding: Building | null = null;
   const isMoved = (one: Building) => { const old = placing?.moved; return old !== undefined && old.id === one.id && old.x === one.x && old.z === one.z; };
-  const startPlacing = (id: BuildingId | StoreKind, wish: (Wish & { t: "craft" }) | null, moved?: Building, plan?: HousePlan, raft?: RaftPlan) => {
-    placing = { id, quarter: 0, wish, ...(plan && { house: { plan, plot: plotOf(plan), checked: -Infinity } }), ...(raft && { raft: { plan: raft, reach: builtTraits(finished(raft)).radius + 4, checked: -Infinity } }), ...(moved && { moved }), place: { zone: 0, x: 0, z: 0, turn: 0 }, ok: false };
+  const startPlacing = (id: BuildingId | StoreKind, wish: (Wish & { t: "craft" }) | null, moved?: Building, material?: HouseMaterial, kind?: BoatKind) => {
+    const plan = material && hutPlan(material), raft = kind && boatPlans[kind];
+    placing = { id, quarter: 0, wish, ...(plan && { house: { material: material!, plan, plot: plotOf(plan), checked: -Infinity } }), ...(raft && { raft: { kind: kind!, plan: raft, reach: builtTraits(finished(raft)).radius + 4, checked: -Infinity } }), ...(moved && { moved }), place: { zone: 0, x: 0, z: 0, turn: 0 }, ok: false };
     element("placing").hidden = false;
     document.body.classList.add("placing");
     if (moved) showCamp();
@@ -458,25 +428,25 @@ function play(first: ToPhone & { t: "room" }): void {
   };
   /** Zarys nowego domu przed graczem. */
   const aimHouse = () => {
-    const { house, quarter } = placing!, { plan, plot, checked } = house!, now = performance.now();
+    const { house, quarter } = placing!, { material, plan, plot, checked } = house!, now = performance.now();
     view.setTarget(null);
     view.setGlow(null);
     if (now - checked > 80) {
-      const spot = plot(state.houses, player, inFront(), quarter), place = { zone: 0, x: spot.x, z: spot.z, turn: Math.atan2(Math.sin(spot.turn), Math.cos(spot.turn)) }, problem = isTribal(state.zone) ? "building" : walker.siteProblem(plan, place);
+      const spot = plot(player, inFront(), quarter), place = { zone: 0, x: spot.x, z: spot.z, turn: Math.atan2(Math.sin(spot.turn), Math.cos(spot.turn)) }, problem = isTribal(state.zone) ? "building" : walker.siteProblem(plan, place);
       house!.checked = now;
       placing = { ...placing!, place, ok: problem === null };
       view.preview(plan, place, problem === null);
-      hud.setAction({ verb: "Postaw tu", detail: problem === null ? "Dom" : "Tu się nie da" });
+      hud.setAction({ verb: "Postaw tu", detail: problem === null ? "Chatka" : "Tu się nie da" });
       errand = () => {
         if (problem) return hud.say(siteProblems[problem]);
         stopPlacing();
-        ask({ t: "house", do: "place", plan, x: place.x, z: place.z, turn: place.turn });
+        ask({ t: "house", do: "place", material, x: place.x, z: place.z, turn: place.turn });
       };
     }
   };
   /** Zarys nowej łodzi: dziób patrzy w morze, a miejsce musi być przy samej wodzie. */
   const aimRaft = () => {
-    const { raft, quarter } = placing!, { plan, reach, checked } = raft!, now = performance.now(), way = inFront(), name = plan.canoe ? "Dłubanka" : "Tratwa";
+    const { raft, quarter } = placing!, { kind, plan, reach, checked } = raft!, now = performance.now(), way = inFront(), name = plan.canoe ? "Dłubanka" : "Tratwa";
     view.setTarget(null);
     view.setGlow(null);
     if (now - checked <= 80) return;
@@ -488,7 +458,7 @@ function play(first: ToPhone & { t: "room" }): void {
     errand = () => {
       if (problem) return hud.say(siteProblems[problem]);
       stopPlacing();
-      ask({ t: "raft", do: "place", plan, x: place.x, z: place.z, turn: place.turn });
+      ask({ t: "raft", do: "place", kind, x: place.x, z: place.z, turn: place.turn });
     };
   };
   const SALTY = "Za blisko morza, woda byłaby słona. Odejdź w głąb wyspy.", salty = (id: string, { x, z }: { x: number; z: number }) => id === "waterHole" && land.shoreAt(x, z) < WELL.inland;
@@ -650,7 +620,7 @@ function play(first: ToPhone & { t: "room" }): void {
     if (restored.length) view.restore(restored);
     if (moved.length) showFinds();
     if (before.buildings !== state.buildings || before.stores !== state.stores || before.houses !== state.houses || before.fencePlan !== state.fencePlan || (before.boats !== state.boats && berthed(before) !== berthed(state))) showCamp();
-    if (state.sailing !== null && before.sailing === null) { stopPlacing(); takeAim(false); if (planner.isOpen()) planner.close(); bag.close(); view.level(); }
+    if (state.sailing !== null && before.sailing === null) { stopPlacing(); takeAim(false); bag.close(); view.level(); }
     if (state.sailing === null && before.sailing !== null) view.leaveBoat();
     if (then && opened) {
       const index = state.stores.findIndex((one) => !before.stores.some(({ kind, x, z }) => kind === one.kind && x === one.x && z === one.z)), what = then;
@@ -871,7 +841,6 @@ function play(first: ToPhone & { t: "room" }): void {
     if (enemy && !brawl && !asleep) {
       if (job || roast || angling) { ask({ t: "stop" }); hud.say(`${creatures[enemy.spawn.kind].icon} ${creatures[enemy.spawn.kind].name} rusza na ciebie! Praca przerwana.`); }
       if (bag.isOpen()) bag.close();
-      planner.close();
       if (fencing.isOpen()) fencing.close();
       if (placing) stopPlacing();
     }
@@ -1097,7 +1066,7 @@ function play(first: ToPhone & { t: "room" }): void {
     const raw = toRoast(here), over = roastFire(here), bench = state.buildings[stationNear(here)];
     if (over && raw && !roastProblem(here, raw)) { view.setTarget(null); return offer("Upiecz", items[raw].name, { t: "roast", item: raw }); }
     const raising = houseOffer(here);
-    if (raising) { view.setTarget(null); return offer("Buduj", raising.detail, { t: "house", do: "build", ...spotOf(raising.house) }); }
+    if (raising) { view.setTarget(null); return offer("Napraw", raising.detail, { t: "house", do: "build", ...spotOf(raising.house) }); }
     const fence = state.carrying ? null : fenceOffer(here, player, inFront(), land, (p) => walker.obstacles(p));
     if (fence) {
       view.setTarget(null);
@@ -1121,7 +1090,6 @@ function play(first: ToPhone & { t: "room" }): void {
     const chore = gardenOffer(here) ?? rackOffer(here) ?? trapOffer(here) ?? rainOffer(here) ?? wellOffer(here);
     if (chore) return propose(chore);
     if (bench && !nearer(bench)) { view.setTarget(null); hud.setAction({ verb: "Użyj", detail: `${buildings[bench.id].name}${bench.pot?.dish && !bench.pot.left ? ` · gotowe: ${items[bench.pot.dish.id].name.toLowerCase()}` : isCold(bench) ? " · trzeba rozpalić" : takesWood(bench.id) ? ` · pali się ${hoursOf(burnsFor(bench))}` : ""}` }); errand = () => bag.atWork(); return; }
-    if (state.buildings.some((one) => one.id === "drafting" && Math.hypot(one.x - player.x, one.z - player.z) <= SIZE.drafting + OPENING && !nearer(one))) { view.setTarget(null); hud.setAction({ verb: "Projektuj", detail: "Dom albo tratwa" }); errand = () => bag.design(); return; }
     if (target?.kind === "water") return offer(atSpring(state).verb, atSpring(state).detail, { t: "gather", id: target.id });
     if (target?.kind === "rubberTree") { const { verb, detail } = tapLabel(here, zoneOf(target.id), idInZone(target.id)); return offer(verb, detail, { t: "gather", id: target.id }); }
     if (target && isYoung(state, zoneOf(target.id), idInZone(target.id))) return offer(sapling.verb, sapling.detail, { t: "gather", id: target.id });
@@ -1131,7 +1099,6 @@ function play(first: ToPhone & { t: "room" }): void {
     view.setGlow(target && isAttached(target.kind) ? target : null);
     if (target && isYoung(state, zoneOf(target.id), idInZone(target.id))) return offer(sapling.verb, sapling.detail, { t: "gather", id: target.id });
     if (target) { const { action: verb, name, work } = gatherNodes.bush; return offer(verb, timed(name, work), { t: "gather", id: target.id }); }
-    if (boat?.do === "build") return offer("Buduj", boat.detail, { t: "raft", do: "build", x: boat.boat.x, z: boat.boat.z });
     if (boat && (!boat.boat.crew || fromHull(boat.boat, player) < BOARDING)) return offer(boat.boat.crew ? "Wsiądź" : "Wypłyń", boat.detail, { t: "embark" });
     if (!state.carrying && offEdge(land, piersOf(state.buildings), player, inFront())) return offer("Do wody", "Zejdź z pomostu", { t: "hop", turn: wayOf() });
     if (waterRoom(here, "dirtyWater") > 0 && isMurky(here.zone) && bogNear(isle.land, player, inFront())) return offer(atBog(here).verb, atBog(here).detail, { t: "scoop" });
@@ -1237,7 +1204,7 @@ function play(first: ToPhone & { t: "room" }): void {
     watchSharks();
     brace();
     if (ride) { ride.time = Math.min(ride.seconds, ride.time + dt); const { x, z } = rideNow(ride); player = { x, z }; evade = null; }
-    const idle = !ride && !job && !roast && !angling && !asleep && !bedside.isOpen() && !bag.isOpen() && !planner.isOpen() && !fencing.isOpen() && state.status === "playing" && document.body.dataset.link !== "off";
+    const idle = !ride && !job && !roast && !angling && !asleep && !bedside.isOpen() && !bag.isOpen() && !fencing.isOpen() && state.status === "playing" && document.body.dataset.link !== "off";
     floatShips(dt, wish, idle);
     if (state.sailing !== null) evade = null;
     else if (under) swimUnder(dt, wish, idle);
@@ -1292,7 +1259,7 @@ function play(first: ToPhone & { t: "room" }): void {
     view.setFolding(target && isAttached(target.kind) ? null : apart);
     if (apart) { const text = `${breaksNow(state, apart.id) ? "🪝 Rozbierz" : "📦 Złóż"}: ${buildings[apart.id].name.toLowerCase()}`; if (element("fold").textContent !== text) element("fold").textContent = text; }
     const mate = mates[0], away = mate ? Math.hypot(mate.x - player.x, mate.z - player.z) : 0;
-    hud.setNotice(document.body.dataset.link === "off" ? "📡 Brak połączenia. Łączę ponownie…" : aiming && aimNote ? aimNote : (asleep ? (mates.every(({ lies, away }) => lies || away) ? "💤 Śpisz. Zegar płynie teraz szybciej." : "💤 Śpisz. Zegar przyspieszy, gdy położą się wszyscy.") : mate?.lies ? `💤 ${looks[mate.look].name} śpi. Połóż się i ty, a noc minie szybciej.` : under ? deepNote(under.at) : state.sailing !== null ? sailNote() : afloat && !cellar ? `${shoreNote()}${duckNote()}` : null) ?? (cellar ? ride ? "" : caveNote({ ...state, position: player }, cellar, player, afloat) : null) ?? tideNotice(state, player) ?? raftLack({ ...state, position: player }) ?? houseLack({ ...state, position: player }) ?? doorNote(cellars, player) ?? (!mate ? (now < codeUntil ? `Kod wyspy: ${first.code}. Zaproszenie jest w plecaku, w zakładce Wyspa.` : "") : mate.away ? `💤 ${looks[mate.look].name}: brak połączenia` : mate.site !== undefined && mate.site !== siteNow() ? `${looks[mate.look].name}: ${siteAt(mate.site).name}` : away > 25 ? `${looks[mate.look].name}: ${Math.round(away)} m ${sides[(Math.round(Math.atan2(mate.z - player.z, mate.x - player.x) / (Math.PI / 4)) + 8) % 8]}` : ""));
+    hud.setNotice(document.body.dataset.link === "off" ? "📡 Brak połączenia. Łączę ponownie…" : aiming && aimNote ? aimNote : (asleep ? (mates.every(({ lies, away }) => lies || away) ? "💤 Śpisz. Zegar płynie teraz szybciej." : "💤 Śpisz. Zegar przyspieszy, gdy położą się wszyscy.") : mate?.lies ? `💤 ${looks[mate.look].name} śpi. Połóż się i ty, a noc minie szybciej.` : under ? deepNote(under.at) : state.sailing !== null ? sailNote() : afloat && !cellar ? `${shoreNote()}${duckNote()}` : null) ?? (cellar ? ride ? "" : caveNote({ ...state, position: player }, cellar, player, afloat) : null) ?? tideNotice(state, player) ?? houseLack({ ...state, position: player }) ?? doorNote(cellars, player) ?? (!mate ? (now < codeUntil ? `Kod wyspy: ${first.code}. Zaproszenie jest w plecaku, w zakładce Wyspa.` : "") : mate.away ? `💤 ${looks[mate.look].name}: brak połączenia` : mate.site !== undefined && mate.site !== siteNow() ? `${looks[mate.look].name}: ${siteAt(mate.site).name}` : away > 25 ? `${looks[mate.look].name}: ${Math.round(away)} m ${sides[(Math.round(Math.atan2(mate.z - player.z, mate.x - player.x) / (Math.PI / 4)) + 8) % 8]}` : ""));
     if (cellar) {
       const inside = { ...state, site: cellar.site }, rider = mates.find((one) => one.ride?.lift && one.site === cellar!.site)?.ride;
       view.setGates((lock) => isUnlocked(inside, lock));

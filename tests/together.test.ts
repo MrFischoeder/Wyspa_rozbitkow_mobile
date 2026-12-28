@@ -1,3 +1,7 @@
+import type { House } from "../src/game/state";
+import { piecesOf } from "../src/game/plan";
+import { boatBills, hutBills, hutPlan } from "../src/game/raising";
+import { raftTemplates, templates } from "./fixtures";
 import { rollLayout } from "../src/game/layout";
 import { createLand } from "../src/world/field";
 import type { ItemId } from "../src/game/data/items";
@@ -7,7 +11,7 @@ import { idInZone, zoneOf } from "../src/world/fieldItems";
 import { gatherNodes } from "../src/game/data/nodes";
 import { isNode, SWIM_PACE, WALK_SPEED } from "../src/world/walker";
 import type { BoxRef, ToPhone, Wish } from "../src/together/protocol";
-import { readPlan, readWish, tidyCode } from "../src/together/protocol";
+import { readWish, tidyCode } from "../src/together/protocol";
 import { createIsle } from "../src/together/isle";
 import { createDepths } from "../src/together/depths";
 import { createRoom, type Room } from "../src/together/room";
@@ -23,13 +27,12 @@ import { newGame, type GameState } from "../src/game/state";
 import { FINDS, nutTurn } from "../src/game/tides";
 import { findsOn } from "../src/world/finds";
 import { bogNear } from "../src/world/field";
-import { houseCost, missingPieces } from "../src/game/house";
-import { cellCenter, fromPlan, templates } from "../src/game/plan";
+import { missingPieces } from "../src/game/house";
+import { cellCenter, fromPlan } from "../src/game/plan";
 import { SPAN } from "../src/world/fences";
 import { ladderFoot } from "../src/world/tower";
 import { recipes } from "../src/game/data/recipes";
-import { builtTraits, canoePlan, finished, raftCost, raftPieces, raftTemplates, seaworthy } from "../src/game/raftPlan";
-import { missingRaftPieces } from "../src/game/sailing";
+import { builtTraits, canoePlan, finished, seaworthy } from "../src/game/raftPlan";
 import { createOcean, seaward } from "../src/world/ocean";
 import { pierSpot } from "../src/world/pier";
 import { shoreProblem } from "../src/world/shore";
@@ -925,61 +928,50 @@ describe("nurkowanie na wspólnej wyspie", () => {
 });
 
 describe("domy na wspólnej wyspie", () => {
-  const hut = templates[0]!.plan, tower = templates[3]!.plan;
-  /** Miejsce pod dom najbliżej gracza i gracz przy nim, z kilofem i ze stołem projektowym na wyspie. */
+  const hut = hutPlan("wood"), tower = templates[3]!.plan;
+  /** Miejsce pod dom najbliżej gracza i gracz przy nim, z młotkiem i materiałami. */
   const plotted = (plan = hut) => {
     const all = island(), { room, isle } = all, from = where(room, 0);
     const spots = Array.from({ length: 41 * 41 }, (_, i) => ({ x: from.x + ((i % 41) - 20) * 4, z: from.z + (Math.floor(i / 41) - 20) * 4, turn: 0 })).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
     const place = spots.find((one) => Math.hypot(one.x - from.x, one.z - from.z) > 8 && !isle.walker.siteProblem(plan, one))!;
     const zone = room.view(0).zone;
-    room.view(0).buildings.push({ id: "drafting", x: from.x + 1.5, z: from.z, turn: 0, zone } as never);
+    for (const [id, quantity] of Object.entries(hutBills.wood.needs)) room.view(0).inventory.push({ id: id as ItemId, quantity } as never);
     return { ...all, place, zone };
   };
   /** Dom stoi gotowy, bez wydawania materiałów. */
   const raised = (plan = hut) => {
     const all = plotted(plan);
     goTo(all.room, 0, all.place, 9);
-    all.room.wish(0, { t: "house", do: "place", plan, ...all.place });
-    run(all.room, 6);
-    const house = all.room.view(0).houses[0]!;
-    house.built.push(...missingPieces(house).map((piece) => piece.id));
+    const house: House = { plan, place: { zone: all.zone, ...all.place }, built: piecesOf(plan).map(({ id }) => id) };
+    all.room.view(0).houses.push(house);
     return { ...all, house };
   };
 
   const arm = (room: Room, id: number, item: ItemId) => { room.view(id).inventory.push({ id: item, quantity: 1 } as never); room.wish(id, { t: "hold", item, side: "right" }); };
 
-  it("plan z telefonu musi mieć właściwy kształt", () => {
-    expect(readPlan(JSON.parse(JSON.stringify(hut)))).toEqual(hut);
-    for (const bad of [null, {}, { ...hut, rooms: [[1]] }, { ...hut, rooms: [[99], [], [], []] }, { ...hut, edges: [{ zły: "door" }, {}, {}, {}] }, { ...hut, edges: [{ "h2,3": "portal" }, {}, {}, {}] }, { ...hut, stairs: [{ cell: 3, way: 7 }, null, null, null] }, { ...hut, material: "gold" }]) expect(readPlan(bad)).toBeNull();
-    expect(readWish(JSON.stringify({ t: "house", do: "refit", x: 0, z: 0, level: 0, edge: "h2,3", kind: "open" }))).toBeNull();
+  it("życzenie z telefonu musi mieć właściwy kształt", () => {
+    const place = { t: "house", do: "place", material: "palm", x: 1, z: 2, turn: 0 };
+    expect(readWish(JSON.stringify(place))).toEqual(place);
+    for (const bad of [{ material: "gold" }, { material: undefined }, { turn: "x" }, { x: 1e9 }]) expect(readWish(JSON.stringify({ ...place, ...bad }))).toBeNull();
     expect(readWish(JSON.stringify({ t: "house", do: "build", x: 1, z: 2 }))).toEqual({ t: "house", do: "build", x: 1, z: 2 });
   });
-  it("jedna osoba wytycza dom, a obie go budują", () => {
-    const { room, heard, place, zone } = plotted();
+  it("jedna osoba stawia chatkę i stoi ona dla obu", () => {
+    const { room, heard, place } = plotted();
     goTo(room, 0, place, 9);
-    room.wish(0, { t: "house", do: "place", plan: hut, ...place });
-    run(room, 6);
+    arm(room, 0, "hammer");
+    room.wish(0, { t: "house", do: "place", material: "wood", ...place });
+    run(room, 40);
+    expect(rejections(heard[0]!)).toEqual([]);
     expect(room.view(1).houses).toHaveLength(1);
-    const { x, z } = room.view(1).houses[0]!.place;
-    // Druga osoba przychodzi z materiałami.
-    room.view(1).stores.push({ kind: "chest", x: x + 4.5, z, zone, turn: 0, items: Object.entries(houseCost(room.view(1).houses[0]!, missingPieces(room.view(1).houses[0]!)).needs).map(([id, quantity]) => ({ id, quantity: quantity! })) } as never);
-    goTo(room, 1, { x, z }, 4.5);
-    arm(room, 1, "hammer");
-    for (let i = 0; i < 12 && missingPieces(room.view(1).houses[0]!).length; i++) { room.wish(1, { t: "house", do: "build", x, z }); run(room, 8); }
-    expect(rejections(heard[1]!)).toEqual([]);
-    expect(missingPieces(room.view(0).houses[0]!)).toEqual([]);
+    expect(missingPieces(room.view(1).houses[0]!)).toEqual([]);
   });
-  it("domu nie da się postawić w drzewie, daleko ani bez stołu na wyspie", () => {
-    const { room, heard, place, isle } = plotted(), from = where(room, 0);
-    room.wish(0, { t: "house", do: "place", plan: hut, x: from.x + 90, z: from.z, turn: 0 });
+  it("chatki nie da się postawić w drzewie ani daleko", () => {
+    const { room, heard, isle } = plotted(), from = where(room, 0);
+    room.wish(0, { t: "house", do: "place", material: "wood", x: from.x + 90, z: from.z, turn: 0 });
     const taken = Array.from({ length: 400 }, (_, i) => ({ x: from.x + (i % 20) - 10, z: from.z + Math.floor(i / 20) - 10, turn: 0 })).find((one) => isle.walker.siteProblem(hut, one))!;
-    room.wish(0, { t: "house", do: "place", plan: hut, ...taken });
-    run(room, 6);
+    room.wish(0, { t: "house", do: "place", material: "wood", ...taken });
+    run(room, 40);
     expect(heard[0]!.some((m) => m.t === "cramped")).toBe(true);
-    room.view(0).buildings.length = 0;
-    goTo(room, 0, place, 9);
-    room.wish(0, { t: "house", do: "place", plan: hut, ...place });
-    run(room, 6);
     expect(room.view(0).houses).toEqual([]);
   });
   it("po drabinie wchodzi się na piętro, a serwer pilnuje poziomu", () => {
@@ -1020,14 +1012,11 @@ describe("domy na wspólnej wyspie", () => {
     expect(up.level).toBe(1);
     expect(again.view(0).stores[0]).toMatchObject({ kind: "basket", level: 1 });
   });
-  it("wymiana ściany i rozbiórka działają na dom z tego miejsca", () => {
+  it("rozbiórka działa na dom z tego miejsca", () => {
     const { room, heard, house } = raised(), { x, z } = house.place;
     goTo(room, 0, { x, z: z + 3.2 }, 0.5);
     for (const id of ["plank", "wood", "rope", "leaf", "stick"] as ItemId[]) room.view(0).inventory.push({ id, quantity: 30 } as never);
     arm(room, 0, "hammer");
-    const edge = Object.entries(house.plan.edges[0]).find(([, kind]) => kind === "window")![0];
-    room.wish(0, { t: "house", do: "refit", x, z, level: 0, edge, kind: "wall" });
-    run(room, 6);
     room.wish(0, { t: "house", do: "raze", x, z });
     run(room, 12);
     expect(room.view(1).houses).toHaveLength(1);
@@ -1135,31 +1124,25 @@ describe("łodzie i pomost na wspólnej wyspie", () => {
     }
   };
 
-  it("plan łodzi z telefonu musi mieć właściwy kształt", () => {
-    const ask = (raw: unknown) => readWish(JSON.stringify({ t: "raft", do: "place", x: 1, z: 2, turn: 0, plan: raw }));
-    expect(ask(plan)).toMatchObject({ t: "raft", do: "place", plan });
-    expect(ask(canoePlan)).toMatchObject({ plan: { canoe: true } });
-    for (const bad of [null, { deck: "x" }, { deck: [1, 1e9], tops: {}, strong: [] }, { deck: [0], tops: { 0: "bomba" }, strong: [] }]) expect(ask(bad)).toBeNull();
+  it("życzenie o łódź musi mieć właściwy kształt", () => {
+    const ask = (kind: unknown) => readWish(JSON.stringify({ t: "raft", do: "place", x: 1, z: 2, turn: 0, kind }));
+    expect(ask("raft")).toMatchObject({ kind: "raft" });
+    for (const bad of [null, "toString", { deck: [] }]) expect(ask(bad)).toBeNull();
     expect(readWish('{"t":"steer","x":1e99,"z":"a"}')).toBeNull();
   });
-  it("jedna osoba wytycza dłubankę, a druga ją buduje", () => {
+  it("jedna osoba robi dłubankę, a pływać mogą nią obie", () => {
     const { room, heard, place } = shore();
-    room.view(0).inventory.push({ id: "axe", quantity: 1 } as never);
-    room.wish(0, { t: "raft", do: "place", plan: canoePlan, ...place });
-    run(room, 10);
+    for (const [id, quantity] of Object.entries({ ...boatBills.canoe.needs, axe: 1 })) room.view(0).inventory.push({ id: id as ItemId, quantity } as never);
+    room.wish(0, { t: "raft", do: "place", kind: "canoe", ...place });
+    run(room, 40);
     expect(rejections(heard[0]!)).toEqual([]);
-    expect(room.view(1).boats).toHaveLength(1);
-    for (const [id, quantity] of Object.entries({ ...raftCost(raftPieces(canoePlan)).needs, axe: 1, hammer: 1 })) room.view(1).inventory.push({ id: id as ItemId, quantity } as never);
-    const { x, z } = room.view(0).boats[0]!;
-    for (let i = 0; i < 6 && missingRaftPieces(room.view(0).boats[0]!).length; i++) { room.wish(1, { t: "raft", do: "build", x, z }); run(room, 25); }
-    expect(rejections(heard[1]!)).toEqual([]);
-    expect(seaworthy(room.view(0).boats[0]!)).toBe(true);
+    expect(seaworthy(room.view(1).boats[0]!)).toBe(true);
   });
-  it("tratwy nie da się wytyczyć bez stołu ani daleko od siebie", () => {
+  it("łodzi nie da się postawić bez materiałów ani daleko od siebie", () => {
     const { room, place } = shore();
-    room.wish(0, { t: "raft", do: "place", plan, ...place });
-    room.wish(0, { t: "raft", do: "place", plan: canoePlan, ...place, x: place.x + 60 });
-    run(room, 10);
+    room.wish(0, { t: "raft", do: "place", kind: "raft", ...place });
+    room.wish(0, { t: "raft", do: "place", kind: "canoe", ...place, x: place.x + 60 });
+    run(room, 40);
     expect(room.view(0).boats).toEqual([]);
   });
   for (const canoe of [true, false]) it(`dwie osoby płyną ${canoe ? "dłubanką" : "tratwą"}, zamieniają się przy sterze i razem wysiadają`, () => {

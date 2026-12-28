@@ -4,8 +4,7 @@ import { hazards, type HazardKind } from "./hazards";
 import { items, type ItemId } from "./items";
 import { gatherNodes, treeKinds, type NodeKind } from "./nodes";
 import { stores, type StoreKind } from "./stores";
-import { templates } from "../plan";
-import { raftTemplates, type RaftTemplate } from "../raftPlan";
+import { houseMaterials, materialIds, type HouseMaterial } from "../plan";
 
 // Wersja deweloperska (`?warsztat`): wszystko, co da się postawić przed graczem. Listy powstają z danych gry, więc nowe rzeczy trafiają tu same.
 
@@ -18,8 +17,8 @@ export type Ware =
   | { type: "creature"; id: CreatureId }
   | { type: "building"; id: BuildingId }
   | { type: "store"; id: StoreKind }
-  | { type: "house"; index: number }
-  | { type: "raft"; id: RaftTemplate }
+  | { type: "house"; material: HouseMaterial }
+  | { type: "raft"; id: "raft" | "canoe" }
   | { type: "item"; id: ItemId }
   /** Skrzynia ze składnikami i narzędziami do jednej receptury, a obok potrzebne stanowisko. */
   | { type: "kit"; id: RecipeId }
@@ -59,8 +58,8 @@ export const shelves: readonly Shelf[] = [
   { id: "camp", icon: "⛺", name: "Budowle", all: true, wares: [
     ...keys(buildings).map((id): Listed => ({ icon: buildings[id].icon, name: buildings[id].name, ware: { type: "building", id } })),
     ...keys(stores).filter((id) => id !== "bundle").map((id): Listed => ({ icon: stores[id].icon, name: stores[id].name, ware: { type: "store", id } })),
-    ...templates.map(({ name }, index): Listed => ({ icon: "🏠", name: `Dom: ${name.toLowerCase()}`, ware: { type: "house", index } })),
-    ...keys(raftTemplates).map((id): Listed => ({ icon: "🛶", name: `Tratwa: ${raftTemplates[id].name.toLowerCase()}`, ware: { type: "raft", id } })),
+    ...materialIds.map((material): Listed => ({ icon: "🏠", name: `Chatka: ${houseMaterials[material].name.toLowerCase()}`, ware: { type: "house", material } })),
+    { icon: "🛶", name: "Tratwa", ware: { type: "raft", id: "raft" } }, { icon: "🛶", name: "Dłubanka", ware: { type: "raft", id: "canoe" } },
   ] },
   { id: "tools", icon: "🪓", name: "Narzędzia i broń", all: true, wares: keys(items).filter((id) => items[id].category === "tool").map(item) },
   { id: "materials", icon: "🧱", name: "Materiały", all: true, wares: keys(items).filter((id) => items[id].category === "material").map(item) },
