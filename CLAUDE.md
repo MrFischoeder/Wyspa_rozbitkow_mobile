@@ -1,4 +1,13 @@
-# Wyspa Rozbitków
+# Wyspa Rozbitków: lekka gra na telefon
+
+**To osobny projekt.** Repozytorium zaczęło jako kopia dużej gry `MrFischoeder/Wyspa_rozbitkow` z v0.187.0. Tamto zostaje bazą przyszłej, zaawansowanej wersji na komputer, a tutaj powstaje lekka, przyjemna gra na telefon: mniej rzeczy, prostsza obsługa. Zakres ustala właściciel. Nic nie usuwaj ani nie upraszczaj, zanim go ustali.
+
+- Poprawki przenoś między grami tylko na prośbę właściciela.
+- Zapisy obu gier leżą w pamięci tej samej strony (`mrfischoeder.github.io`), więc wszystkie klucze zaczynają się tu od `wyspa-mobile`.
+- Lekka gra nie ma własnego serwera (`src/together/address.ts` jest puste), więc gra we dwoje jest wyłączona. Link do `/razem/`, o którym mowa niżej, dotyczy dużej gry.
+- Dopóki repozytorium jest prywatne, GitHub nie publikuje strony i nie uruchamia testów w przeglądarce (`deploy.yml`). Zrób je wtedy sam.
+
+Reszta tego pliku opisuje stan odziedziczony po dużej grze.
 
 Przeglądarkowa gra survivalowa 3D low-poly. Pełny plan, zasady gry i etapy: `PROMPT_WYSPA_ROZBITKOW.md`. Przeczytaj go przed pracą. Kolejność i wartości nowych materiałów i receptur: `KATALOG_CRAFTINGU.md`. Propozycja fabuły: `FABULA.md`.
 

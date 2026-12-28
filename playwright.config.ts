@@ -13,7 +13,7 @@ export default defineConfig({
   use: {
     // Gra zaczyna się po angielsku, a testy czytają polskie napisy. Angielską wersję sprawdza e2e/english.spec.ts.
     storageState: { cookies: [], origins: [{ origin: "http://localhost:4173", localStorage: [{ name: key, value: "pl" }] }] },
-    baseURL: "http://localhost:4173/Wyspa_rozbitkow/",
+    baseURL: "http://localhost:4173/Wyspa_rozbitkow_mobile/",
     launchOptions: {
       args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
       ...(executablePath ? { executablePath } : {}),
@@ -24,7 +24,7 @@ export default defineConfig({
     { name: "komputer", use: { viewport: { width: 1280, height: 800 } } },
   ],
   webServer: [
-    { command: "npm run preview", url: "http://localhost:4173/Wyspa_rozbitkow/", reuseExistingServer: !process.env.CI },
+    { command: "npm run preview", url: "http://localhost:4173/Wyspa_rozbitkow_mobile/", reuseExistingServer: !process.env.CI },
     // Serwer wspólnej wyspy, zawsze z tą samą wyspą.
     { command: "npm run build:server && npm run server", url: "http://localhost:4180/zdrowie", reuseExistingServer: !process.env.CI, env: { SEED: "7", PORT: "4180" } },
   ],

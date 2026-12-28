@@ -21,11 +21,13 @@ jobs:
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
         with:
           path: dist
   # Testy w przeglądarce trwają najdłużej i zależą od płynności gry. Dlatego każdy układ sprawdzają trzy maszyny, a na każdej działa naraz tylko jeden test.
+  # Repozytorium prywatne ma ograniczone minuty i nie ma strony, więc te dwa kroki ruszą same, gdy stanie się publiczne.
   e2e:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -49,7 +51,7 @@ jobs:
           path: test-results
           if-no-files-found: ignore
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     needs: [build, e2e]
     runs-on: ubuntu-latest
     permissions:

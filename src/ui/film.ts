@@ -12,7 +12,7 @@ export const captions: readonly (readonly [number, string])[] = [
   [25.9, "Droga do domu leży na dnie morza."],
   [30.5, "A góra właśnie się budzi."],
 ];
-const SEEN_KEY = "wyspa-rozbitkow-intro";
+const SEEN_KEY = "wyspa-mobile-intro";
 
 export interface Film {
   /** Film w tle menu. Za pierwszym razem najpierw całe intro z podpisami, bez menu. */

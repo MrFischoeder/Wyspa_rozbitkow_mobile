@@ -43,7 +43,7 @@ import { FINDS, isBush, isRoamer, ROCKS, SPROUTS } from "./tides";
 
 /** Podnieś po każdej zmianie kształtu GameState. */
 export const SAVE_VERSION = 74;
-export const SAVE_KEY = "wyspa-rozbitkow.save";
+export const SAVE_KEY = "wyspa-mobile.save";
 
 /** Tyle z localStorage potrzebuje zapis. Dzięki temu logika nie zna przeglądarki. */
 export interface SaveStore {

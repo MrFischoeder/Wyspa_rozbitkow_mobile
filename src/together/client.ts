@@ -104,14 +104,14 @@ const refusals: Record<Refusal, string> = {
   crowded: "Wszystkie wyspy są teraz zajęte. Spróbuj za kilka minut.",
 };
 const sides = ["na wschodzie", "na południowym wschodzie", "na południu", "na południowym zachodzie", "na zachodzie", "na północnym zachodzie", "na północy", "na północnym wschodzie"];
-const keyName = (code: string) => `wyspa-razem-${code}`;
+const keyName = (code: string) => `wyspa-mobile-razem-${code}`;
 /** W trybie prywatnym przeglądarka może nie pozwolić niczego zapamiętać. */
 const remember = (code: string, key: string) => { try { localStorage.setItem(keyName(code), key); } catch { /* Bez tego po zerwaniu połączenia działa jeszcze klucz z pamięci strony. */ } };
 const recall = (code: string) => { try { return localStorage.getItem(keyName(code)); } catch { return null; } };
 
 /** Wyspy, na których grał ten telefon, od ostatnio granej. Zapis trzyma serwer, a `text` jest pełny tylko wtedy, gdy nie miał on gdzie go schować. */
 interface Kept { text: string; age: number; day: number; when: number; look: LookId; /** Czy wyspę założył ten gracz. Starsze zapisy tego nie wiedzą. */ mine?: boolean }
-const saveName = "wyspa-razem-zapis-";
+const saveName = "wyspa-mobile-razem-zapis-";
 let latest: { code: string; kept: Kept } | null = null;
 const keptIsles = (): { code: string; kept: Kept }[] => {
   try {
@@ -128,7 +128,7 @@ const keepIsle = (wanted: string, kept: Kept) => {
 };
 
 /** Dowody usuniętych wysp: przypominają o nich serwerowi, który wstał od nowa. */
-const goneName = "wyspa-razem-usuniete";
+const goneName = "wyspa-mobile-razem-usuniete";
 const proofs = (): { code: string; proof: string }[] => { try { return JSON.parse(localStorage.getItem(goneName) ?? "[]") as { code: string; proof: string }[]; } catch { return []; } };
 const forget = (gone: string, proof?: string) => {
   try {
@@ -139,7 +139,7 @@ const forget = (gone: string, proof?: string) => {
   if (latest?.code === gone) latest = null;
 };
 /** Wychodzi z wyspy do listy wysp, z powodem, jeśli to nie gracz tak chciał. */
-const farewellName = "wyspa-razem-uwaga";
+const farewellName = "wyspa-mobile-razem-uwaga";
 const toLobby = (why = "") => {
   try { if (why) sessionStorage.setItem(farewellName, why); } catch { /* Wtedy lista pokaże się bez powodu. */ }
   const mine = socket;

@@ -1,7 +1,7 @@
 # Serwer wspólnej wyspy (próba dla dwóch osób) na render.com, plan darmowy.
 services:
   - type: web
-    name: wyspa-rozbitkow
+    name: wyspa-rozbitkow-mobile
     runtime: node
     plan: free
     region: frankfurt

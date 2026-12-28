@@ -2716,7 +2716,7 @@ test("widok z oczu postaci: przełącza się, zapamiętuje i nie przeszkadza w p
 
 test("widok z oczu w domu i przy rąbaniu drzewa", async ({ page }, info) => {
   const errors = collectErrors(page), body = page.locator("body"), { plan } = templates[1]!, place = { ...beach, zone: 0, turn: 0 };
-  await page.addInitScript(() => localStorage.setItem("wyspa-rozbitkow-widok", "oczy"));
+  await page.addInitScript(() => localStorage.setItem("wyspa-mobile-widok", "oczy"));
   await resume(page, { houses: [{ place, plan, built: piecesOf(plan).map(({ id }) => id) }] });
   await expect(body).toHaveAttribute("data-view", "oczy");
   await expect(body).toHaveAttribute("data-indoors", "true");

@@ -19,7 +19,7 @@ const clock = () => {
     const page = await browser.newPage({ viewport: { width, height } });
     page.on("pageerror", (error) => console.log(shot.name, error.message));
     await page.addInitScript(clock);
-    await page.goto(`http://localhost:${port}/Wyspa_rozbitkow/?film&seed=7&${shot.query}`);
+    await page.goto(`http://localhost:${port}/Wyspa_rozbitkow_mobile/?film&seed=7&${shot.query}`);
     await page.waitForFunction(() => window.film && document.body.dataset.ready === "true", null, { timeout: 90_000 });
     // Świat dogrywa się w tle, więc czekamy, aż pojawi się temat ujęcia.
     await page.waitForFunction(`(window.shotAt = (${shot.aim})())`, null, { timeout: 60_000, polling: 500 });

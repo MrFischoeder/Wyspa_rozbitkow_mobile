@@ -3,7 +3,7 @@ import type { GameState } from "./state";
 
 /** Miejsca na zapisy robione przez gracza. Trwająca gra zapisuje się sama osobno, pod `SAVE_KEY`. */
 export const SLOT_COUNT = 5;
-export const slotKey = (slot: number) => `wyspa-rozbitkow.save.${slot}`;
+export const slotKey = (slot: number) => `wyspa-mobile.save.${slot}`;
 
 export interface SavedGame { state: GameState; /** Kiedy gracz zapisał, w milisekundach. */ at: number }
 

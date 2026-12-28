@@ -199,9 +199,9 @@ const siteProblems: Record<SpotProblem, string> = { thing: "Coś tu leży albo r
 const EVENING = CLOCK.dusk - 60;
 
 /** Pod tą nazwą przeglądarka pamięta wybrany widok. */
-const VIEW_KEY = "wyspa-rozbitkow-widok";
+const VIEW_KEY = "wyspa-mobile-widok";
 /** Znak dla następnego wczytania strony, że gracz wybrał już grę w menu. */
-const ENTER_KEY = "wyspa-rozbitkow-wejscie";
+const ENTER_KEY = "wyspa-mobile-wejscie";
 
 /** Sama próba sięgnięcia do localStorage może się nie udać, więc robimy to dopiero w środku funkcji. */
 const browserStore: SaveStore = {

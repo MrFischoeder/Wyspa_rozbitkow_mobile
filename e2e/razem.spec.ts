@@ -33,7 +33,7 @@ test("dwie osoby spotykają się na jednej wyspie, widzą się i dzielą rzeczam
   await expect(page.locator("#panel")).toContainText("Wzór:");
   await page.screenshot({ path: `test-results/razem-siatka-${info.project.name}.png` });
   await page.locator("#panel-close").click();
-  const { viewport, isMobile, hasTouch, deviceScaleFactor, baseURL } = info.project.use, other = await (await browser.newContext({ viewport, isMobile, hasTouch, deviceScaleFactor, baseURL: baseURL ?? "http://localhost:4173/Wyspa_rozbitkow/" })).newPage();
+  const { viewport, isMobile, hasTouch, deviceScaleFactor, baseURL } = info.project.use, other = await (await browser.newContext({ viewport, isMobile, hasTouch, deviceScaleFactor, baseURL: baseURL ?? "http://localhost:4173/Wyspa_rozbitkow_mobile/" })).newPage();
   other.on("pageerror", (error) => errors.push(error.message));
   // Zajęta postać odpada, a po wybraniu innej można wejść.
   await enter(other, "bearded", code);

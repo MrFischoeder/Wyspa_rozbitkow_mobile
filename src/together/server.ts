@@ -35,7 +35,7 @@ export function startServer(port: number, seedOf: () => number = () => randomInt
   const rooms = new Map<string, { room: Room; emptySince: number | null; /** Wiek wyspy przy ostatnim zapisie. */ kept: number }>(), keeper = createKeeper(secret), newKey = () => randomBytes(18).toString("base64url");
   const http = createServer((request, response) => {
     // Kto wpisze adres samego serwera, trafia na stronę gry.
-    if (request.url === "/") return void response.writeHead(302, { location: "https://mrfischoeder.github.io/Wyspa_rozbitkow/razem/" }).end();
+    if (request.url === "/") return void response.writeHead(302, { location: "https://mrfischoeder.github.io/Wyspa_rozbitkow_mobile/razem/" }).end();
     response.writeHead(request.url === "/zdrowie" ? 200 : 404, { "content-type": "text/plain; charset=utf-8" });
     response.end(`Wyspa Rozbitków: serwer działa.${process.env.ISLE_KEY ? ` Zapisy wysp: ${vault ? (vaultWell ? "na serwerze" : "baza nie odpowiada") : "w telefonach"}.` : ""}`);
   });

@@ -1,10 +1,12 @@
-# Wyspa Rozbitków
+# Wyspa Rozbitków: lekka gra na telefon
+
+Osobny projekt, który zaczął jako kopia [dużej wersji](https://github.com/MrFischoeder/Wyspa_rozbitkow) (v0.187.0). Tutaj gra ma być prostsza i krótsza, zrobiona pod telefon.
 
 Gra o przetrwaniu na bezludnej wyspie, w przeglądarce, w 3D low-poly. Wszystkie modele powstają z kodu.
 
-**Zagraj:** https://mrfischoeder.github.io/Wyspa_rozbitkow/
+**Zagraj:** https://mrfischoeder.github.io/Wyspa_rozbitkow_mobile/
 
-**Poradnik** (receptury, zasoby, mapa, fabuła, droga do masztu radiowego): https://mrfischoeder.github.io/Wyspa_rozbitkow/poradnik/
+**Poradnik** (receptury, zasoby, mapa, fabuła, droga do masztu radiowego): https://mrfischoeder.github.io/Wyspa_rozbitkow_mobile/poradnik/
 
 Gra jest w budowie. Plan etapów: [PROMPT_WYSPA_ROZBITKOW.md](PROMPT_WYSPA_ROZBITKOW.md).
 
