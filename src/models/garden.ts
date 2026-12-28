@@ -37,8 +37,8 @@ const grown: Record<CropId, () => BufferGeometry> = {
 /** Roślina w grządce na każdym etapie: rządki sadzonek, podrośnięte i dojrzałe. */
 export function createCropRows(kind: CropId, stage: number): BufferGeometry {
   const one = stage === 0 ? merge([0, 1].map((i) => part(new ConeGeometry(0.05, 0.24, 3), c.jungleLeafLight, { at: [i ? 0.05 : -0.05, 0.1, 0], rotate: [0, 0, i ? -0.5 : 0.5] }))) : grown[kind]();
-  const size = stage === 0 ? 1 : (stage === 1 ? 0.5 : 0.85) * (kind === "corn" ? 0.8 : 0.85), facing = kind === "sunflower" ? 0.4 : 1;
-  return merge([-0.5, 0, 0.5].flatMap((x) => [-0.32, 0.32].map((z) => one.clone().scale(size, size, size).rotateY((x * 7 + z * 3) * facing).translate(x, 0.27, z))));
+  const size = stage === 0 ? 1.4 : (stage === 1 ? 0.6 : 1) * (kind === "corn" ? 0.9 : 1.05), facing = kind === "sunflower" ? 0.4 : 1;
+  return merge([-1.2, -0.4, 0.4, 1.2].flatMap((x) => [-0.95, 0, 0.95].map((z) => one.clone().scale(size, size, size).rotateY((x * 7 + z * 3) * facing).translate(x, 0.27, z))));
 }
 
 /** Zdziczały ogródek: resztki płotka, a w nim wszystko, co się samo wysiało. */

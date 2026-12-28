@@ -291,7 +291,7 @@ function start(): void {
     state = {
       ...state,
       stores: [{ kind: "strongChest", items: filled([["smokedFish", 12], ["corn", 6], ["fish", 6]]), ...at(0, -5) }, { kind: "woodshed", items: filled([["wood", 10], ["stick", 12]]), ...at(5, -5) }, ...[-8, -4, 0, 4, 8].map((dx) => ({ kind: "cot" as const, items: [], ...at(dx, 2.4) }))],
-      buildings: [{ id: "campfire", ...at(-4, -4) }, { id: "workshop", ...at(8, -2) }, bed(-3, 3), bed(0, 1), bed(3, 4), { id: "snare", ...at(-9, -8), trap: { left: 3 } }, ...[-8, -4, 0, 4, 8].map((dx) => ({ id: "shelter" as const, ...at(dx, 5, Math.PI) }))],
+      buildings: [{ id: "campfire", ...at(-4, -4) }, { id: "workshop", ...at(8, -2) }, bed(-4, 3), bed(0, 1), bed(4, 4), { id: "snare", ...at(-9, -8), trap: { left: 3 } }, ...[-8, -4, 0, 4, 8].map((dx) => ({ id: "shelter" as const, ...at(dx, 5, Math.PI) }))],
     };
   }
   // &najazd dokłada do obozu palisadę i wieżę, a za 12 sekund lądują kanibale. &najazd=0 pokazuje ich od razu na brzegu.
@@ -362,7 +362,7 @@ function start(): void {
     const center = zoneCenter(state.zone), at = (dx: number, dz: number) => ({ zone: state.zone, x: center.x + dx, z: center.z + dz, turn: 0 }), full = number("ogrod", 1);
     const bed = (dx: number, dz: number, i: number) => ({ id: "bed" as const, ...at(dx, dz), ...(i !== 4 && { gutter: true as const }), ...(i === 1 && params.has("lisc") && { clogged: true as const }), crop: { kind: sown[i % sown.length]!, grown: crops[sown[i % sown.length]!].days, watered: true, compost: false } });
     const wells = (["waterHole", "dugWell", "well", "collector"] as const).map((id, i) => ({ id, ...at([-7, -4.4, 0, 4][i]!, -5.5), water: Math.floor(full * (id === "collector" ? COLLECTOR.holds : WELLS[id].holds)) }));
-    state = { ...state, buildings: [...state.buildings, ...wells, ...Array.from({ length: 10 }, (_, i) => bed((i % 5) * 2.6 - 5.2, i < 5 ? -9 : -11.8, i))],
+    state = { ...state, buildings: [...state.buildings, ...wells, ...Array.from({ length: 10 }, (_, i) => bed((i % 5) * 3.9 - 7.8, i < 5 ? -9.5 : -13, i))],
       stores: [...state.stores, ...(["woodBarrel", "metalBarrel", "woodBarrel"] as const).map((kind, i) => ({ kind, ...at(6 + i * 1.1, -4.5), items: full ? [{ id: i === 2 ? "dirtyWater" as const : "water" as const, quantity: Math.floor(full * stores[kind].holds!.water!) }] : [] }))],
       inventory: [...state.inventory, { id: "bamboo", quantity: 6 }, { id: "strawberry", quantity: 3 }, { id: "pumpkin", quantity: 2 }] };
   }

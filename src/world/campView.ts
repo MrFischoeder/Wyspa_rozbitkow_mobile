@@ -114,9 +114,9 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   const gutters = (buildings: GameState["buildings"], ground: (x: number, z: number) => number): BufferGeometry[] => {
     const dry = new Set<number>();
     return runsOf(buildings).map(({ bed, from, well }) => {
-      const a = buildings[from]!, b = buildings[bed]!, away = Math.hypot(b.x - a.x, b.z - a.z) || 1, way = { x: (b.x - a.x) / away, z: (b.z - a.z) / away }, trim = Math.min(0.7, away * 0.3);
+      const a = buildings[from]!, b = buildings[bed]!, away = Math.hypot(b.x - a.x, b.z - a.z) || 1, way = { x: (b.x - a.x) / away, z: (b.z - a.z) / away }, rim = (id: typeof a.id) => Math.min(id === "bed" ? 1.45 : 0.7, away * 0.4);
       if (b.clogged || dry.has(from)) dry.add(bed);
-      const start = { x: a.x + way.x * trim, z: a.z + way.z * trim }, end = { x: b.x - way.x * trim, z: b.z - way.z * trim };
+      const start = { x: a.x + way.x * rim(a.id), z: a.z + way.z * rim(a.id) }, end = { x: b.x - way.x * rim("bed"), z: b.z - way.z * rim("bed") };
       const low = ground(b.x, b.z) + 0.52, high = Math.max(ground(a.x, a.z) + (a.id === "well" ? 0.92 : a.id === "bed" ? 0.52 : 0.62), low + 0.1);
       // Nad garbem terenu cała rynienka idzie wyżej.
       const lift = Math.max(0, ...[0.25, 0.5, 0.75].map((t) => ground(start.x + (end.x - start.x) * t, start.z + (end.z - start.z) * t) + 0.25 - (high + (low - high) * t)));

@@ -14,16 +14,16 @@ export interface Crop {
 
 /** Uprawy: numer rzeczy, którą się sadzi, jest też numerem plonu. */
 export const crops: Record<CropId, Crop> = {
-  sweetPotato: { name: "Bataty", days: 5, yields: 4 },
-  corn: { name: "Kukurydza", days: 4, yields: 4 },
-  pineapple: { name: "Ananasy", days: 7, yields: 4 },
-  strawberry: { name: "Truskawki", days: 3, yields: 5 },
-  tomato: { name: "Pomidory", days: 4, yields: 5 },
-  pumpkin: { name: "Dynie", days: 6, yields: 3 },
-  watermelon: { name: "Arbuzy", days: 6, yields: 3 },
-  sunflower: { name: "Słoneczniki", days: 5, yields: 4 },
-  gourd: { name: "Tykwy", days: 5, yields: 3 },
-  aloe: { name: "Aloes", days: 4, yields: 4 },
+  sweetPotato: { name: "Bataty", days: 5, yields: 6 },
+  corn: { name: "Kukurydza", days: 4, yields: 6 },
+  pineapple: { name: "Ananasy", days: 7, yields: 6 },
+  strawberry: { name: "Truskawki", days: 3, yields: 8 },
+  tomato: { name: "Pomidory", days: 4, yields: 8 },
+  pumpkin: { name: "Dynie", days: 6, yields: 5 },
+  watermelon: { name: "Arbuzy", days: 6, yields: 5 },
+  sunflower: { name: "Słoneczniki", days: 5, yields: 6 },
+  gourd: { name: "Tykwy", days: 5, yields: 5 },
+  aloe: { name: "Aloes", days: 4, yields: 6 },
   agave: { name: "Agawa", days: 6, yields: 5, wild: true },
 };
 export const isCrop = (id: ItemId | string): id is CropId => Object.hasOwn(crops, id);

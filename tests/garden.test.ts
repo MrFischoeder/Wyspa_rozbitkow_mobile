@@ -75,13 +75,13 @@ describe("grządki", () => {
     const sowIn = (weather: "rain" | "storm" | "sunny") => plant(game({ weather, buildings: [bed()], inventory: [slot("corn")] }), 0, "corn").state.buildings[0]!.crop!.watered;
     expect([sowIn("rain"), sowIn("storm"), sowIn("sunny")]).toEqual([true, true, false]);
   });
-  it("rosną same o świcie, a pełny ogród wykarmi rozbitka, ale nie dwóch", () => {
+  it("rosną same o świcie, a pełny ogród wykarmi rozbitka z zapasem", () => {
     const { state } = wait(game({ minute: 355, buildings: [bed({ watered: true })] }), 10);
     expect(state.buildings[0]!.crop!.grown).toBe(GROWTH.wet);
     const daily = (PER_HOUR.light.hunger * (CLOCK.dusk - CLOCK.dawn) + PER_HOUR.sleep.hunger * (24 * 60 - CLOCK.dusk + CLOCK.dawn)) / 60;
     for (const [kind, meal] of [["sweetPotato", "bakedPotato"], ["corn", "roastedCorn"], ["pineapple", "pineapple"], ["strawberry", "strawberry"], ["tomato", "tomato"], ["pumpkin", "pumpkin"], ["watermelon", "watermelon"], ["sunflower", "sunflower"]] as const) {
       const { days, yields } = crops[kind];
-      expect((buildings.bed.many! * (yields - 1) * items[meal].restores!.hunger!) / days, kind).toBeLessThan(daily * 2.1);
+      expect((buildings.bed.many! * (yields - 1) * items[meal].restores!.hunger!) / days, kind).toBeLessThan(daily * 3.6);
     }
   });
 });

@@ -1032,7 +1032,7 @@ test("bunkier: windą na dolny poziom, a drabiną z powrotem", async ({ page }, 
 
 test("woda w studni opada na oczach, a rynienkę układa jedno dotknięcie", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action"), here = beach, near = (x: number, z: number) => ({ zone: 0, x: here.x + x, z: here.z + z, turn: 0 });
-  const buildings: GameState["buildings"] = [{ id: "dugWell", ...near(6, -1.6), water: 5 }, { id: "bed", ...near(0, -1.6), crop: { kind: "pumpkin", grown: 1, watered: false } }];
+  const buildings: GameState["buildings"] = [{ id: "dugWell", ...near(7, -2.4), water: 5 }, { id: "bed", ...near(0, -2.4), crop: { kind: "pumpkin", grown: 1, watered: false } }];
   await resume(page, { position: here, minute: 600, buildings, inventory: [{ id: "bamboo", quantity: 3 }] });
   await expect(action).toContainText("Rynienka");
   await expect(action).toContainText("3/3");
@@ -2221,7 +2221,7 @@ test("nowa gra pyta o tryb i postać, a rozbitek budzi się na plaży", async ({
   await expect(page.locator("#thoughts")).toContainText("Statek się rozbił", { timeout: 30_000 });
   await page.waitForTimeout(700);
   await page.screenshot({ path: `test-results/mysli-${info.project.name}.png` });
-  await expect(page.locator("#thoughts")).toContainText("radio na statku", { timeout: 30_000 });
+  await expect(page.locator("#thoughts")).toContainText("Może zbuduję własną łódź", { timeout: 30_000 });
   await expect(page.locator("#thoughts")).toBeHidden({ timeout: 30_000 });
   await expect(body).not.toHaveClass(/waking/, { timeout: 30_000 });
   await expect(page.locator("#bag-open")).toBeVisible();
@@ -2232,7 +2232,7 @@ test("nowa gra pyta o tryb i postać, a rozbitek budzi się na plaży", async ({
   await page.screenshot({ path: `test-results/cel-${info.project.name}.png` });
   await page.locator("#to-goals").click();
   await expect(page.locator("#panel-body")).toContainText("Teraz: zrób nóż.");
-  await expect(page.locator("#panel-body")).toContainText("Wezwij pomoc przez radio.");
+  await expect(page.locator("#panel-body")).toContainText("Wróć do domu.");
   await page.screenshot({ path: `test-results/cele-${info.project.name}.png` });
   await page.locator("#panel-close").click();
   await expect(page.locator("#to-goals")).toBeHidden();
@@ -2543,16 +2543,16 @@ test("poradnik ma mapę, wyszukiwarkę i mieści się na ekranie", async ({ page
   const errors = collectErrors(page);
   await page.goto("./poradnik/");
   await expect(page.locator("h1")).toHaveText("Poradnik rozbitka");
-  await page.locator('#layers [data-layer="maszt"]').click();
+  await page.locator('#layers [data-layer="wraki"]').click();
   await page.locator('.spot[data-zone="8"]').click();
   await expect(page.locator("#picked")).toContainText("Zatoka Cieśli");
-  await expect(page.locator("#picked")).toContainText("segmenty masztu");
+  await expect(page.locator("#picked")).toContainText("Wrak frachtowca");
   await page.locator("#find").fill("zagle");
   await expect(page.locator("#found")).toContainText("Nic nie pasuje");
   await page.locator("#find").fill("plotno");
   await expect(page.locator("#recipes .recipe:visible").first()).toBeVisible();
   // Odsyłacz do schowanej receptury ma ją odsłonić.
-  await page.locator('#maszt a[href="#przepis-axe"]').click();
+  await page.locator('#powrot a[href="#przepis-axe"]').click();
   await expect(page.locator("#przepis-axe")).toBeInViewport();
   const wide = await page.evaluate(() => [...document.querySelectorAll("main *")].filter((one) => !one.closest(".scroll") && one.getBoundingClientRect().right > innerWidth + 1).length);
   expect(wide).toBe(0);
@@ -2710,13 +2710,13 @@ test("najazd: kanibale lądują, a palisadę dostawia się przyciskiem", async (
   const errors = collectErrors(page), at = { x: zoneCenter(3).x + 66, z: zoneCenter(3).z - 30 }, spot = (dx: number, dz: number) => ({ zone: 3, x: at.x + dx, z: at.z + dz, turn: 0 }), body = page.locator("body"), action = page.locator("#action");
   await resume(page, {
     zone: 3, position: at, day: 20, minute: 10 * 60, inventory: [{ id: "axe", quantity: 1 }, { id: "wood", quantity: 4 }, { id: "twine", quantity: 2 }],
-    stores: [{ kind: "chest", items: [{ id: "smokedFish", quantity: 6 }], ...spot(8, -8) }], buildings: [{ id: "palisade", ...spot(0, -1.4) }],
+    stores: [{ kind: "chest", items: [{ id: "smokedFish", quantity: 6 }], ...spot(8, -8) }], buildings: [{ id: "palisade", ...spot(0, -1.4) }, { id: "shelter", ...spot(9, 9) }],
     raid: { day: 20, zone: 3, phase: "coming", left: 24, size: 3, loot: [] },
   });
   await expect(page.locator("#raid")).toContainText("Kanibale za");
   await expect(action).toContainText("Dostaw");
   await action.click();
-  await expect.poll(() => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).buildings.length, SAVE_KEY), { timeout: 20_000 }).toBe(2);
+  await expect.poll(() => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).buildings.length, SAVE_KEY), { timeout: 20_000 }).toBe(3);
   await expect(body).toHaveAttribute("data-raid", /^ashore\|3/, { timeout: 45_000 });
   await expect(page.locator("#raid")).toContainText("3 z 3");
   await page.screenshot({ path: `test-results/najazd-${info.project.name}.png` });
@@ -2801,7 +2801,7 @@ test("pas: nóż w pochwie, małe rzeczy w kieszonkach i pas na postaci", async 
 
 test("ubranie: kurtka z osobnymi kieszeniami, butla zamiast plecaka i worek w lewej ręce", async ({ page }, info) => {
   const errors = collectErrors(page), body = page.locator("body"), tap = (key: string) => page.locator(`#panel [data-key="${key}"]`).click(), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  await resume(page, { position: slipway, minute: 700, inventory: ["hidePack", "airTank", "sack", "pocketJacket", "headlamp", "hideGloves", "hidePants", "snorkel", "bandage"].map((id) => ({ id, quantity: 1 })) as GameState["inventory"] });
+  await resume(page, { position: slipway, minute: 700, inventory: ["hidePack", "airTank", "sack", "pocketJacket", "hideGloves", "hidePants", "snorkel", "bandage"].map((id) => ({ id, quantity: 1 })) as GameState["inventory"] });
   await page.locator("#bag-open").click();
   await page.locator("#tab-clothes").click();
   await expect(page.locator('#panel [data-key="spot-back"]')).toContainText("Plecak ze skóry");
@@ -3365,13 +3365,7 @@ test("stojak na skóry składa się, przenosi cieniem i rozstawia w nowym miejsc
   const errors = collectErrors(page), action = page.locator("#action"), land = createLand(7), walker = createWalker(land, scatterField(land, 1)), { x: cx, z: cz } = zoneCenter(1);
   const spot = Array.from({ length: 1600 }, (_, i) => ({ x: cx + (i % 40) * 5 - 100, z: cz + Math.floor(i / 40) * 5 - 100 })).find((p) => land.shoreAt(p.x, p.z) > 45 && walker.arrival(p).x === p.x && !walker.nearest(p) && [0, 1, 2, 3].every((i) => walker.spotProblem({ x: p.x + Math.sin(i * 1.57) * 2.3, z: p.z + Math.cos(i * 1.57) * 2.3 }, 0.9) === null))!;
   await resume(page, { zone: 1, position: spot, inventory: [{ id: "hammer", quantity: 1 }], buildings: [{ id: "rack", zone: 1, x: spot.x, z: spot.z - 2, turn: 0, hides: { count: 2, dried: 0 } }, { id: "spikes", zone: 1, x: spot.x + 2.4, z: spot.z, turn: 0 }] });
-  // Bez młotka w ręce nie ma czym składać, więc nie ma też przycisku.
-  await page.waitForTimeout(800);
-  await expect(page.locator("#fold")).toBeHidden();
-  await page.locator("#bag-open").click();
-  await page.locator('#panel [data-key="pick-hammer"]').click();
-  await page.locator('#panel [data-key="palm-right"]').click();
-  await page.locator("#panel-close").click();
+  // Młotek wystarczy mieć w plecaku.
   const rack = () => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).buildings[0]!, SAVE_KEY);
   // Z dwóch rzeczy obok przycisk składa tę, na którą patrzy gracz, i ona świeci.
   const { width, height } = page.viewportSize()!, facing = (name: string) => expect(async () => {

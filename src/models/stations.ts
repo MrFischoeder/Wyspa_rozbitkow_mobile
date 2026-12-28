@@ -167,10 +167,11 @@ function createOven(): BufferGeometry {
 }
 
 function createBed(): BufferGeometry {
+  // Ścianki sięgają w głąb ziemi, bo tak duża grządka na pochyłości miałaby z jednej strony szparę.
   return merge([
-    box(1.7, 0.2, 1.3, c.soil, [0, 0.14, 0]), ...[-0.4, 0, 0.4].map((z) => box(1.6, 0.09, 0.2, c.soilDark, [0, 0.27, z])),
-    ...[-1, 1].flatMap((side) => [box(1.84, 0.28, 0.07, c.plank, [0, 0.16, side * 0.68]), box(0.07, 0.28, 1.3, c.plankDark, [side * 0.88, 0.16, 0])]),
-    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => box(0.1, 0.36, 0.1, c.trunkDark, [x * 0.88, 0.18, z * 0.68]))),
+    box(3.3, 0.55, 2.9, c.soil, [0, -0.03, 0]), ...[-0.95, 0, 0.95].map((z) => box(3.2, 0.1, 0.42, c.soilDark, [0, 0.27, z])),
+    ...[-1, 1].flatMap((side) => [box(3.46, 0.7, 0.09, c.plank, [0, -0.02, side * 1.48]), box(0.09, 0.7, 2.9, c.plankDark, [side * 1.68, -0.02, 0])]),
+    ...[-1, 1].flatMap((x) => [-1, 1].map((z) => box(0.14, 0.8, 0.14, c.trunkDark, [x * 1.68, 0.03, z * 1.48]))),
   ]);
 }
 
