@@ -18,7 +18,7 @@ Ustalenia właściciela z 28.12.2026. Pracujemy tylko nad tą grą. Duża wersja
 1. **Narzędzia z plecaka i pewny przycisk (0.1).** Zrobione.
 2. **Sprzątanie (0.2).** Zrobione. Zniknęły: panele, lampy, elektryczna pompa, radio, maszt, generator, latarka z bateriami, silniki, ropa z rafinerią, handel jeńcami i pomocnicy. Końcem gry jest powrót do domu własną łodzią.
 3. **Ogrody i woda (0.3).** Zrobione. Siedem nowych upraw, stare ogródki z sadzonkami, rynienki ze studni do grządek, które po burzy zatykają się liśćmi. Poziom wody w studniach i beczkach opada, a w pustych wody nie widać.
-4. **Hodowla (0.4).** Dzikie kury łapane jednym dotknięciem i kurnik z jajkami, kozy i mleko, ul z miodem przy kwitnących grządkach.
+4. **Hodowla (0.4).** Zrobione. Dzikie kury łapane jednym dotknięciem i kurnik z jajkami, kozy i mleko, ul z miodem przy kwitnących grządkach.
 5. **Wiatraczki (0.5).** Wiatr ma siłę i zmienia się w ciągu dnia. Wiatrak napędza pompę wody, młynek i tartak. Przy wichurze trzeba zwinąć skrzydła, bo się połamią, a w ciszy maszyny stoją.
 6. **Proste receptury (0.6).** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.
 7. **Domki i łodzie jednym przyciskiem (0.7).** Gotowe wzory zamiast rysowania planów.

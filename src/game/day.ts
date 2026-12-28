@@ -12,6 +12,7 @@ import { isStuck } from "./cooking";
 import { armor, chance, changeStat, countItem, damage, hasLight, hasNearby, houseCover, isNight, isSheltered, put, randomInt, softened, useTool, type TurnResult } from "./effects";
 import { stirVolcano } from "./eruption";
 import { growGarden } from "./growth";
+import { farmMorning } from "./herd";
 import type { GameState, InventorySlot } from "./state";
 import { stirRaid } from "./raid";
 import { springTraps } from "./trapping";
@@ -185,6 +186,7 @@ function dawn(turn: TurnResult): void {
   for (const one of next.buildings) if (one.id === "collector") one.water = Math.min(COLLECTOR.holds, (one.water ?? 0) + (rainy ? COLLECTOR.rain : COLLECTOR.dew));
   growGarden(next.buildings, rainy);
   if (stormy) clogGutters(turn);
+  farmMorning(turn);
   dryHides(next.buildings, rainy);
   // Butle napełniają się przez noc same, bez sprężarki.
   for (const one of [...next.inventory, ...next.stores.flatMap(({ items: inside }) => inside), next.worn?.back, next.worn?.spare]) if (one?.id === "airTank") delete one.wear;

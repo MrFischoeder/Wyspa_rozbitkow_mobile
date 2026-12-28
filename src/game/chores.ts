@@ -5,6 +5,8 @@ import { items, type ItemId } from "./data/items";
 import { HIDES } from "./data/carcasses";
 import { buildings } from "./data/recipes";
 import { SIZE } from "./data/sizes";
+import { FARM, farms, isHome } from "./data/farm";
+import { collectGoods, feedHerd, foodFor } from "./farm";
 import { isTrap, preys, TRAPPING, traps } from "./data/traps";
 import { planCraft } from "./crafting";
 import { canInHand, clearGutter, drinkFromWell, gutterCost, harvest, isThirsty, layGutter, plant, plantable, waterBeds } from "./garden";
@@ -21,7 +23,7 @@ import { hoursToDrink, isWell, portionsIn } from "./wells";
 
 // Codzienne prace przy budowlach obozu: co proponuje duży przycisk i co z tego wynika. To samo w zwykłej grze i na wspólnej wyspie.
 
-export const choreIds = ["sow", "water", "harvest", "well", "rain", "hang", "unhang", "haul", "mendTrap", "bait", "gutter", "unclog"] as const;
+export const choreIds = ["sow", "water", "harvest", "well", "rain", "hang", "unhang", "haul", "mendTrap", "bait", "gutter", "unclog", "feed", "collect"] as const;
 export interface Chore { what: (typeof choreIds)[number]; index: number; /** Co posadzić. */ kind?: ItemId }
 /** `dig` to kopanie studni, czyli zwykła receptura. Bez niczego gracz wybiera nasiona w plecaku. */
 export interface Offer { verb: string; detail: string; chore?: Chore; dig?: "waterHole" | "dugWell" | "well" }
@@ -84,6 +86,15 @@ export function rackOffer(state: GameState): Offer | null {
   return count > 0 ? { verb: "Powieś", detail: `Skóry × ${count}`, chore: { what: "hang", index } } : null;
 }
 
+/** Kurnik, zagroda albo ul: najpierw to, co czeka na zebranie, potem karmienie. */
+export function farmOffer(state: GameState): Offer | null {
+  const near = nearest(state, ({ id }) => isHome(id));
+  if (!near || !isHome(near.one.id)) return null;
+  const { one, index } = near, { gives, room } = farms[near.one.id], food = foodFor(state, one.id);
+  if (one.goods) return { verb: "Zbierz", detail: `${items[gives].icon} ${items[gives].name} ${one.goods}/${room}`, chore: { what: "collect", index } };
+  return one.herd && !one.fed && food ? { verb: "Nakarm", detail: `${items[food].icon} ${items[food].name}`, chore: { what: "feed", index } } : null;
+}
+
 /** Pułapka, przy której stoi gracz: zdobycz, naprawa albo przynęta. */
 export function trapOffer(state: GameState): Offer | null {
   const near = nearest(state, ({ id }) => isTrap(id));
@@ -110,6 +121,8 @@ export function choreWork(state: GameState, { what, index }: Chore): { text: str
     case "bait": return { text: "Zakładasz przynętę", work: TRAPPING.work };
     case "gutter": return { text: "Układasz rynienkę", work: GUTTER.work };
     case "unclog": return { text: "Wyjmujesz liście", work: GUTTER.clear };
+    case "feed": return { text: "Karmisz", work: FARM.feed };
+    case "collect": return { text: "Zbierasz", work: FARM.collect };
   }
 }
 export function doChore(state: GameState, { what, index, kind }: Chore): TurnResult {
@@ -126,5 +139,7 @@ export function doChore(state: GameState, { what, index, kind }: Chore): TurnRes
     case "bait": return baitTrap(state, index);
     case "gutter": return layGutter(state, index);
     case "unclog": return clearGutter(state, index);
+    case "feed": return feedHerd(state, index);
+    case "collect": return collectGoods(state, index);
   }
 }

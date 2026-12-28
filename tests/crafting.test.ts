@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { consume, craft, gather } from "../src/game/actions";
 import { AT_ONCE, inBulk, mostTimes, ownedNow, planCraft } from "../src/game/crafting";
 import { countOwned } from "../src/game/effects";
+import { farms, isHome } from "../src/game/data/farm";
 import { START } from "../src/game/data/balance";
 import { items, type ItemId } from "../src/game/data/items";
 import { gatherNodes, type NodeKind } from "../src/game/data/nodes";
@@ -34,6 +35,7 @@ describe("kolejność wytwarzania", () => {
         if (result.kind === "item") have.add(result.id);
         if (result.kind === "building") {
           stands.add(result.id);
+          if (isHome(result.id)) have.add(farms[result.id].gives);
           if (isTrap(result.id)) for (const prey of Object.values(traps[result.id].preys).flat()) for (const one of preys[prey].gives) have.add(one.id);
         }
         // Do naczynia nabiera się wody ze zbiornika.

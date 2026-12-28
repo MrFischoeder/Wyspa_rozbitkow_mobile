@@ -38,6 +38,7 @@ export const topics: readonly { words: string; recipes: readonly RecipeId[] }[] 
   { words: "kowalstwo hutnictwo żelazo stal wytapianie metalowe", recipes: ["forge", "metal", "kiln", "charcoal", "nails", "sheet", "metalKnife", "metalAxe", "metalPickaxe", "metalShovel", "metalSpear", "pliers", "wrench", "crowbar"] },
   { words: "rozbieranie rozbieranie na części demontaż rozebrać złożyć przenieść", recipes: ["crowbar", "hammer"] },
   { words: "garncarstwo ceramika glina", recipes: ["kiln", "pot", "jar", "brick", "shovel"] },
+  { words: "hodowla zwierzęta kura kury jajka koza kozy mleko pszczoły miód gospodarstwo farma", recipes: ["coop", "goatPen", "hive", "omelette", "cheese", "pancakes"] },
   { words: "ogród uprawa rolnictwo sadzenie grządka nawóz", recipes: ["bed", "composter", "compost", "waterHole", "dugWell", "well", "bucket"] },
   { words: "butla tlen powietrze nurkowanie rurka", recipes: ["snorkel", "fins", "hideFins"] },
   { words: "projekt projektowanie plan rysowanie dom chata tratwa łódź statek", recipes: ["drafting"] },

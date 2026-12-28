@@ -9,7 +9,9 @@ import { createGate, createPalisade, defenceModels, fenceMarks } from "../models
 import { createCropRows, createGutter } from "../models/garden";
 import { createRack, quenched, stationModels, waterModels } from "../models/stations";
 import { runsOf } from "../game/gutters";
-import { barrelLevel, waterLevel } from "./levels";
+import { farmStage, barrelLevel, waterLevel } from "./levels";
+import { isHome } from "../game/data/farm";
+import { farmModels } from "../models/farm";
 import { isDry } from "../game/rot";
 import { isTrap } from "../game/data/traps";
 import { isSet } from "../game/trapping";
@@ -172,7 +174,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
             if (building.pot && id !== "tripod") fire.userData.flat = 0.55;
             fires.push(fire);
           }
-          const look = isSet(building) ? lookOf(building.trap) : null, parts = [placed(id === "gate" ? (rows[`gate-${!!building.hurt}`] ??= createGate(!!building.hurt, false)) : building.hurt && id === "palisade" ? (rows["palisade-broken"] ??= createPalisade(true)) : look && isTrap(id) ? (rows[`${id}-${look}`] ??= createTrap(id, look)) : id === "rack" && building.hides ? (rows[`rack-${building.hides.count}-${isDry(building)}`] ??= createRack(building.hides.count, isDry(building))) : id in waterModels ? (rows[`${id}-${waterLevel(building)}`] ??= waterModels[id as "well"](waterLevel(building))) : building.cold && isFurnace(id) ? (rows[`${id}-cold`] ??= quenched(buildingModels[id]())) : (shapes[id] ??= buildingModels[id]()), building, id === "pier" ? PIER.deck : id === "cage" && look !== "broken" ? -SUNK : undefined)];
+          const look = isSet(building) ? lookOf(building.trap) : null, parts = [placed(id === "gate" ? (rows[`gate-${!!building.hurt}`] ??= createGate(!!building.hurt, false)) : building.hurt && id === "palisade" ? (rows["palisade-broken"] ??= createPalisade(true)) : look && isTrap(id) ? (rows[`${id}-${look}`] ??= createTrap(id, look)) : id === "rack" && building.hides ? (rows[`rack-${building.hides.count}-${isDry(building)}`] ??= createRack(building.hides.count, isDry(building))) : id in waterModels ? (rows[`${id}-${waterLevel(building)}`] ??= waterModels[id as "well"](waterLevel(building))) : isHome(id) ? (rows[`${id}-${farmStage(building.goods)}`] ??= farmModels[id](farmStage(building.goods))) : building.cold && isFurnace(id) ? (rows[`${id}-cold`] ??= quenched(buildingModels[id]())) : (shapes[id] ??= buildingModels[id]()), building, id === "pier" ? PIER.deck : id === "cage" && look !== "broken" ? -SUNK : undefined)];
           if (building.pot && holdsPot(id)) { const full = Boolean(building.pot.dish || building.pot.inside.length); parts.push(placed(rows[`kettle-${id}-${full}`] ??= createKettle(id as "tripod", full), building)); }
           if (crop) parts.push(placed(rows[`${crop.kind}${stageOf(crop)}`] ??= createCropRows(crop.kind, stageOf(crop)), building));
           return parts;

@@ -1,4 +1,7 @@
 import { waterLook } from "./world/levels";
+import { yardOf } from "./world/yard";
+import { FARM, homeOf, isFarmAnimal, type FarmAnimal } from "./game/data/farm";
+import { foodFor, isTamed, tame } from "./game/farm";
 import { makeOf } from "./game/data/upkeep";
 import { tapLabel } from "./game/tapping";
 import { burnsFor, fuelIn, type Log } from "./game/hearth";
@@ -41,7 +44,7 @@ import { planCraft } from "./game/crafting";
 import { buildings, recipes, type BuildingId, type RecipeId } from "./game/data/recipes";
 import { SIZE } from "./game/data/sizes";
 import { createBedside } from "./ui/bed";
-import { digOffer, choreWork, doChore, gardenOffer, rackOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
+import { digOffer, choreWork, doChore, farmOffer, gardenOffer, rackOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
 import { loadGame, saveGame, startNewGame, type SaveStore } from "./game/save";
 import { boatNearby, buildRaft, changeRaft, dismantleRaft, embark, hitRock, land, nextRaftPieces, packFood, placeRaft, repairBoat, sail, sailHome } from "./game/sailing";
 import { boatName, canoePlan, isCanoe, cellUnderDeck, DECK, deckCenter, deckSpots, helmCell, builtPlan, builtTraits, finished, movedPlace, raftCost, raftParts, raftTemplates, seaworthy, type RaftTemplate } from "./game/raftPlan";
@@ -366,6 +369,12 @@ function start(): void {
       stores: [...state.stores, ...(["woodBarrel", "metalBarrel", "woodBarrel"] as const).map((kind, i) => ({ kind, ...at(6 + i * 1.1, -4.5), items: full ? [{ id: i === 2 ? "dirtyWater" as const : "water" as const, quantity: Math.floor(full * stores[kind].holds!.water!) }] : [] }))],
       inventory: [...state.inventory, { id: "bamboo", quantity: 6 }, { id: "strawberry", quantity: 3 }, { id: "pumpkin", quantity: 2 }] };
   }
+  // &hodowla stawia przed graczem kurnik, zagrodę i ul z tyloma rzeczami do zebrania (`=0` bez nich), a do tego dwie grządki i jedzenie.
+  if (testing && params.has("hodowla")) {
+    const center = zoneCenter(state.zone), at = (dx: number, dz: number) => ({ zone: state.zone, x: center.x + number("x", 0) + dx, z: center.z + number("z", 0) + dz, turn: 0 }), goods = number("hodowla", 5), ready = goods ? { goods } : {};
+    state = { ...state, inventory: [...state.inventory, { id: "corn", quantity: 6 }, { id: "leaf", quantity: 6 }, { id: "hammer", quantity: 1 }],
+      buildings: [...state.buildings, { id: "coop", ...at(-3.6, -5), herd: 3, ...ready }, { id: "goatPen", ...at(3.2, -6.5), herd: 2, ...ready }, { id: "hive", ...at(-0.4, -4.2), ...ready }, ...[-2, 2].map((dx) => ({ id: "bed" as const, ...at(dx, -11.5), crop: { kind: "sunflower" as const, grown: 9, watered: true, compost: false } }))] };
+  }
   // &rany daje krwawienie, jad i po jednym z każdego leku.
   // &ranne rani stworzenie z ?stwor, żeby było widać ślady krwi.
   const maimed = testing && params.has("ranne");
@@ -530,6 +539,23 @@ function start(): void {
   /** Z kim gracz może teraz porozmawiać. */
   const neighbour = (reach = 2.6): Animal | null => (herd !== wildlife || state.sailing !== null || state.swimming || state.raid?.seen ? null
     : wildlife.near().filter((one) => isPerson(one.spawn) && one.peace && !one.hidden && !one.asleep && one.mood !== "dead" && distanceTo(one) < reach).sort((a, b) => distanceTo(a) - distanceTo(b))[0] ?? null);
+  /** Dzika kura albo koza, którą gracz może teraz oswoić. */
+  const stray = (): Animal | null => (herd !== wildlife || state.sailing !== null || state.swimming || state.carrying ? null
+    : wildlife.near().filter((one) => isFarmAnimal(one.spawn.kind) && !one.spawn.yard && !one.hidden && distanceTo(one) < FARM.reach).sort((a, b) => distanceTo(a) - distanceTo(b))[0] ?? null);
+  async function befriend(one: Animal): Promise<void> {
+    if (busy) return;
+    const beast = beastOf(one), result = await toil(one.spawn.kind === "hen" ? "Łapiesz kurę…" : "Karmisz kozę…", FARM.tame, () => tame(state, beast), one);
+    if (result && apply(result)) { countSlain(); penIn(); }
+  }
+  /** Zwierzęta przy domkach, takie jak w stanie gry. */
+  let penned = "";
+  const penIn = () => {
+    const yard = yardOf(state), sign = JSON.stringify(yard);
+    if (sign === penned) return;
+    penned = sign;
+    wildlife.dismiss(({ yard: at }) => at !== undefined);
+    wildlife.add(yard);
+  };
   const said = new Map<number, number>();
   /** Rozmowa: najpierw przywitanie, potem każdy ma swoje słowa. Zakładka z osadą otwiera się razem z nimi. */
   function talk({ person }: Spawn): void {
@@ -563,7 +589,7 @@ function start(): void {
   const countSlain = () => {
     if (!herd) return;
     const beaten = new Set(fallen(state).map((nth) => raiderId(state.raid!, nth)));
-    herd.setSlain((spawn) => (spawn.raider !== undefined && state.raid ? beaten.has(spawn.id) : isSlain(state, spawn)));
+    herd.setSlain((spawn) => (spawn.raider !== undefined && state.raid ? beaten.has(spawn.id) : isSlain(state, spawn) || (isFarmAnimal(spawn.kind) && !spawn.yard && isTamed(state, spawn))));
   };
   let inmates: Spawn[] = [];
   // ?stwor=wildBoar stawia kilka kroków przed graczem jedno stworzenie, do testów i zrzutów ekranu, a kilka po przecinku stają obok siebie.
@@ -2679,6 +2705,8 @@ function start(): void {
   const findErrand = (): { verb: string; detail: string; run: () => void } | null => {
     if (state.site !== null) return findMachine();
     if (state.tribe.angry && distanceTo(giftStone) < 2.4) return { verb: "Przeproś", detail: amendsFor(state) ? "Połóż dary na kamieniu" : "4 perły albo 20 monet", run: () => void apply(apologize(state)) };
+    const lamb = stray();
+    if (lamb) { const { kind } = lamb.spawn, treat = foodFor(state, homeOf[kind as FarmAnimal]); return { verb: kind === "hen" ? "Złap" : "Oswój", detail: `${creatures[kind].name}${kind === "goat" && treat ? ` · ${items[treat].name.toLowerCase()}` : ""}`, run: () => void befriend(lamb) }; }
     const local = neighbour();
     if (local && !state.tribe.angry) { const { person } = local.spawn; return { verb: state.tribe.met ? "Porozmawiaj" : "Przywitaj się", detail: people[person!]!.name, run: () => talk(local.spawn) }; }
     // Serce Góry wrzuca się z brzegu krateru.
@@ -2715,7 +2743,7 @@ function start(): void {
     if (byLadder) return byLadder;
     const berth = berthOf(state);
     if (berth) return { verb: isNight(state) || state.minute >= SLEEP.evening ? "Śpij" : "Połóż się", detail: berth.kind === "shelter" ? "W szałasie" : berth.mine ? "Twoje łóżko" : BERTHS[berth.kind].title, run: askSleep };
-    const chore = offered(gardenOffer(here()) ?? rackOffer(here()) ?? trapOffer(here()));
+    const chore = offered(farmOffer(here()) ?? gardenOffer(here()) ?? rackOffer(here()) ?? trapOffer(here()));
     if (chore) return chore;
     const fencing = fenceJob();
     if (fencing) return fencing;
@@ -2857,7 +2885,7 @@ function start(): void {
     if (!faced) { const part = !busy && !placing && target && isAttached(target.kind) && !lacksTool(target.kind as NodeKind) ? target : null; view.setGlow(part); if (part) view.setTarget(null); view.setFolding(part || element("fold").hidden || (state.hand !== "hammer" && state.hand !== "crowbar") ? null : state.buildings[foldable()] ?? null); }
     if (picked && (busy || panel.isOpen() || (faced as Faced | null)?.key !== picked)) chooseBox(false);
     const now = performance.now();
-    if (now > waterAt) { waterAt = now + 400; if (waterSeen !== waterLook(state)) showCamp(); }
+    if (now > waterAt) { waterAt = now + 400; if (waterSeen !== waterLook(state)) showCamp(); penIn(); }
     if (now - lidsAt < 1000) return;
     lidsAt = now;
     if (lids.count() && lids.update(now, state.stores.filter((one) => distanceTo(one) < LID.near))) showCamp();
@@ -2902,6 +2930,8 @@ function start(): void {
       const box = near && state.stores[near.index]!, closer = box && !isBoxNode(target.kind) && gatherNodes[target.kind as NodeKind]?.action === "Otwórz" && distanceTo(box) - stores[box.kind].size <= distanceTo(target) - target.radius;
       if (near && (closer || near.look - (isBoxNode(target.kind) ? 0 : lead) <= gaze(player, way, target))) target = null;
     }
+    // Kura tuż obok jest ważniejsza niż drzewo za nią.
+    if (target && !still) { const lamb = stray(); if (lamb && distanceTo(lamb) < distanceTo(target)) target = null; }
     // Zwierzę w zasięgu wygrywa z drzewem i z każdą robotą narzędziem.
     foe = herd?.foe(player, lungeOf(weaponOf(state)), state.carrying ? 0 : target && !(isGatherable(target.kind) && gatherNodes[target.kind].needs) ? distanceTo(target) : Infinity) ?? null;
     const rock = (state.hand === "shell" || (countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0)) && laid < 0 && !target && !foe && !still ? world.walker.rockAt(player) : null;

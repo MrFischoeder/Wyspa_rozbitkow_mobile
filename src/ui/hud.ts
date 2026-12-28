@@ -38,6 +38,9 @@ export const rejections: Partial<Record<Rejection, string>> = {
   tooMuchLying: "Na wyspach leży już za dużo twoich rzeczy. Podnieś coś albo schowaj do skrzyni.",
   backpackInUse: "Najpierw opróżnij plecak. Bez niego tyle nie uniesiesz.",
   missingMaterials: "Brakuje materiałów.",
+  needsCoop: "Zbuduj kurnik albo powiększ hodowlę: nie ma wolnego miejsca dla kury.",
+  needsGoatPen: "Zbuduj zagrodę: nie ma wolnego miejsca dla kozy.",
+  needsTreat: "Koza przyjdzie do liścia palmowego albo warzywa.",
   needsCampfire: "Stań przy ognisku.",
   needsRing: "Do tego trzeba ogniska w kamieniach. Obłóż ognisko sześcioma kamieniami.",
   needsSpit: "Do tego trzeba rusztu. Dostaw stojaki do ogniska w kamieniach.",
@@ -195,6 +198,11 @@ export function describe(event: GameEvent, told = true): string | null {
     case "trapMended": return `${buildings[event.trap].icon} Naprawione: ${buildings[event.trap].name.toLowerCase()}.`;
     case "bedsWatered": return "💧 Grządki podlane do rana.";
     case "gutterLaid": return "🎋 Rynienka gotowa. Woda ze studni sama podleje grządkę.";
+    case "tamed": return event.kind === "hen" ? "🐔 Kura złapana. Od rana będzie znosić jajka w kurniku." : "🐐 Koza idzie z tobą. Od rana będzie dawać mleko w zagrodzie.";
+    case "herdFed": return event.kind === "hen" ? "🐔 Kury najedzone. Rano będzie więcej jajek." : "🐐 Kozy najedzone. Rano będzie więcej mleka.";
+    case "youngBorn": return event.kind === "hen" ? "🐔 W kurniku wykluła się nowa kura!" : "🐐 W zagrodzie urodziło się koźlę!";
+    case "henStolen": return "🦎 W nocy waran porwał kurę. Odstraszy go ogień albo palisada przy kurniku.";
+    case "stung": return "🐝 Pszczoły cię użądliły. Z zapaloną pochodnią w ręce dadzą ci spokój.";
     case "gutterCleared": return "💦 Rynienka oczyszczona, woda znowu płynie.";
     case "guttersClogged": return "🍂 Burza naniosła liści do rynienek. Oczyść je przy grządce.";
     case "drank": return event.thirst >= 1 ? `💧 Napojenie +${Math.round(event.thirst)}` : "Nie chce ci się pić.";

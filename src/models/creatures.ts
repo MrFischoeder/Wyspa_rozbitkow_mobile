@@ -40,6 +40,25 @@ const capybara = () => merge([
   ...both((side) => ball(c.capybaraDark, 0.055, [side * 0.13, 0.94, 0.4], 1, 0)), ...eyes(c.eyeDark, 0.17, 0.83, 0.58, 0.03), ...legs(c.capybaraDark, 0.18, 0.28, 0.32, 0.075, 0.5),
 ]);
 
+/** Kura: pulchna, z grzebieniem i zadartym ogonem. */
+const hen = () => merge([
+  ball(c.trunk, 0.2, [0, 0.34, -0.02], [0.92, 0.95, 1.2]), ball(c.trunkDark, 0.12, [0, 0.46, -0.24], [0.6, 1.25, 0.8]), ball(c.mango, 0.1, [0, 0.46, 0.15], [0.95, 1.5, 0.95]), ball(c.mango, 0.085, [0, 0.62, 0.19]),
+  ...[0, 1, 2].map((i) => ball(c.flag, 0.032, [0, 0.72 - Math.abs(i - 1) * 0.015, 0.15 + i * 0.045], [0.6, 1.2, 1], 0)), ball(c.flag, 0.03, [0, 0.55, 0.27], [0.7, 1.3, 0.7], 0), cone(c.beakYellow, 0.03, 0.09, { at: [0, 0.61, 0.3], rotate: [Math.PI / 2, 0, 0] }), ...eyes(c.eyeDark, 0.07, 0.645, 0.23, 0.016),
+  ...both((side) => [ball(c.trunkDark, 0.13, [side * 0.17, 0.36, -0.04], [0.35, 0.8, 1.15]), rod(c.beakYellow, 0.018, 0.018, 0.2, [side * 0.075, 0.1, 0], [0, 0, 0], { a: 0.2, b: 0, swing: side * 0.8 }), box(c.beakYellow, [0.07, 0.02, 0.11], [side * 0.075, 0.012, 0.03], [0, 0, 0], { a: 0.2, b: 0, swing: side * 0.8 })]).flat(),
+]);
+
+/** Koza: jasna, z łatą, różkami i brodą. */
+const goat = () => merge([
+  ball(c.sail, 0.32, [0, 0.68, -0.06], [0.82, 0.88, 1.4]), ball(c.trunk, 0.25, [0.04, 0.76, -0.24], [0.94, 0.86, 1]), rod(c.sail, 0.12, 0.17, 0.42, [0, 0.94, 0.4], [0.6, 0, 0], undefined, 7), ball(c.sail, 0.16, [0, 1.13, 0.55], [0.8, 0.85, 1.2]), ball(c.bone, 0.1, [0, 1.07, 0.72], [0.85, 0.8, 0.9]),
+  ball(c.tar, 0.03, [0, 1.1, 0.81], [1.2, 0.8, 0.6], 0), cone(c.boneDark, 0.05, 0.2, { at: [0, 0.92, 0.7], rotate: [Math.PI, 0, 0] }), ...eyes(c.eyeDark, 0.12, 1.18, 0.62, 0.025), cone(c.sail, 0.06, 0.18, { at: [0, 0.92, -0.5], rotate: [-0.5, 0, 0] }), ball(c.crabLight, 0.09, [0, 0.42, -0.24], [1, 0.8, 1]),
+  ...both((side) => [cone(c.boneDark, 0.04, 0.26, { at: [side * 0.07, 1.34, 0.46], rotate: [-0.55, 0, side * -0.15] }, undefined, 5), ball(c.trunk, 0.07, [side * 0.19, 1.15, 0.47], [1.5, 0.5, 0.8], 0)]).flat(), ...legs(c.boneDark, 0.16, 0.27, 0.46, 0.055, 0.5),
+]);
+
+/** Rój: kilka pszczół z trzepoczącymi skrzydłami. */
+const bees = () => merge([[0, 0, 0], [0.45, 0.3, -0.2], [-0.4, 0.15, 0.3], [0.1, 0.5, 0.45], [-0.2, -0.25, -0.4]].flatMap(([x, y, z]) => [
+  ball(c.banana, 0.045, [x!, y!, z!], [0.9, 0.9, 1.4]), ball(c.tar, 0.036, [x!, y!, z! - 0.05], [1, 1, 0.9], 0), ...both((side) => box(c.foam, [0.07, 0.008, 0.045], [x! + side * 0.05, y! + 0.045, z!], [0, 0, 0], { a: x! + side * 0.02, b: y! + 0.045, swing: side * 0.8, wing: true })),
+]));
+
 const monkey = () => merge([
   ball(c.monkey, 0.19, [0, 0.42, 0], [0.95, 1.25, 0.85]), ball(c.monkey, 0.15, [0, 0.76, 0.06]), ball(c.monkeyFace, 0.11, [0, 0.74, 0.13], [0.95, 0.9, 0.75]), ...both((side) => ball(c.monkeyFace, 0.05, [side * 0.15, 0.78, 0.04], 1, 0)), ...eyes(c.eyeDark, 0.045, 0.78, 0.21, 0.02),
   ...both((side) => [rod(c.monkey, 0.04, 0.035, 0.42, [side * 0.2, 0.36, 0.1], [-0.35, 0, side * 0.25], { a: 0.55, b: 0, swing: side * 0.8 }), rod(c.monkey, 0.05, 0.04, 0.3, [side * 0.09, 0.15, 0], [0, 0, 0], { a: 0.3, b: 0, swing: -side * 0.7 })]).flat(),
@@ -64,7 +83,7 @@ export const isPerson = (kind: CreatureId): kind is PersonKind => Object.hasOwn(
 export const creatureModels: Record<CreatureId, () => BufferGeometry> = {
   wildBoar: createBoarBeast, jaguar: () => createJaguar(), crocodile: () => createReptile("crocodile"), monitor: () => createReptile("monitor"),
   viper: () => moving(createCrawlingSnake(), { swing: 0.13, wave: true }),
-  crab: createCrab, turtle: () => createTurtle(true), parrot, capybara, monkey, bat: createBat, giantSpider: createSpider,
+  crab: createCrab, turtle: () => createTurtle(true), parrot, capybara, monkey, hen, goat, bees, bat: createBat, giantSpider: createSpider,
   ...(Object.fromEntries(Object.entries(personLooks).map(([kind, look]) => [kind, () => createPerson(look)])) as Record<PersonKind, () => BufferGeometry>),
   reefShark: () => moving(createShark()), dolphin, manta: createManta, seaTurtle: () => createTurtle(false),
 };

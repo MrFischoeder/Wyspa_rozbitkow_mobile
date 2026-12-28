@@ -32,10 +32,10 @@ export const milestones: Record<MilestoneId, Milestone> = {
   needle: { icon: "🪡", goal: "Zrób igłę.", made: ["needle"], unlocks: ["bigSack", "hidePack", "hideBoots", "hideFins", "waterskin", "sealedSkin", "hideGloves", "hidePants", "diveBag", "belt", "sheath", "beltPouch", "knifeBelt", "pouchBelt", "pouchKnifeBelt", "bigBelt", "bigKnifeBelt"] },
   tailor: { icon: "✂️", goal: "Zbuduj stół krawiecki.", built: ["tailor"], unlocks: ["sailcloth", "coat", "hideCap", "hideArmor", "hideJacket", "pocketVest", "pocketJacket"] },
   kiln: { icon: "🧱", goal: "Zbuduj piec.", built: ["kiln"], unlocks: ["brick", "pot", "tripod", "well", "jar", "salt", "saltedFish", "saltedMeat", "cellar", "metal", "forge"] },
-  tripod: { icon: "🫕", goal: "Postaw trójnóg nad ogniem.", built: ["tripod", "kitchen"], unlocks: ["salve", "toadDrops", "strongBrew", "nightSalve", "elixir", "strongAntidote", "moonElixir", "stew", "compote", "soup", "fishSoup", "hunterStew", "kitchen"] },
+  tripod: { icon: "🫕", goal: "Postaw trójnóg nad ogniem.", built: ["tripod", "kitchen"], unlocks: ["omelette", "cheese", "salve", "toadDrops", "strongBrew", "nightSalve", "elixir", "strongAntidote", "moonElixir", "stew", "compote", "soup", "fishSoup", "hunterStew", "kitchen"] },
   oven: { icon: "💨", goal: "Zbuduj kamienny piec.", built: ["oven"], unlocks: ["smokedFish", "smokedMeat", "cornBread", "roast"] },
-  kitchen: { icon: "🍲", goal: "Zbuduj kuchnię.", built: ["kitchen"], unlocks: ["fruitSalad", "jam", "pickles", "pottedMeal"] },
-  garden: { icon: "🌱", goal: "Załóż grządkę.", built: ["bed"], unlocks: ["composter", "compost"] },
+  kitchen: { icon: "🍲", goal: "Zbuduj kuchnię.", built: ["kitchen"], unlocks: ["pancakes", "fruitSalad", "jam", "pickles", "pottedMeal"] },
+  garden: { icon: "🌱", goal: "Załóż grządkę.", built: ["bed"], unlocks: ["composter", "compost", "coop", "goatPen", "hive"] },
   forge: { icon: "⚒️", goal: "Zbuduj kuźnię.", built: ["forge"], unlocks: ["pliers", "wrench", "crowbar", "compass", "metalBarrel", "bell", "nails", "sheet", "saw", "sawnPlank", "sledge", "metalKnife", "metalAxe", "metalPickaxe", "metalShovel", "metalSpear", "helmet", "plateArmor", "crossbow", "bolt", "speargun", "strongChest", "bunk"] },
 };
 /**

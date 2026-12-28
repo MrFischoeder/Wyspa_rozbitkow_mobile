@@ -106,6 +106,10 @@ export interface Building extends Place {
   /** Do grządki dochodzi rynienka i czy zatkały ją liście. */
   gutter?: true;
   clogged?: true;
+  /** Hodowla (`farm.ts`): ile zwierząt tu mieszka, ile jajek, mleka albo miodu czeka i czy dziś już jadły. */
+  herd?: number;
+  goods?: number;
+  fed?: true;
   /** Ułożone, ale jeszcze nierozpalone ognisko, trójnóg albo kuchnia. */
   cold?: true;
   /** Ile drewna zostało w ognisku (`HEARTH`). Bez tej liczby jest pełne. */

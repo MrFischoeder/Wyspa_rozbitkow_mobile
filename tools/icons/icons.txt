@@ -305,3 +305,12 @@
 🍉 watermelon leaf
 🍓 strawberry red
 🌻 sunflower gold
+🐔 chicken red
+🐐 goat bone
+🐝 bee gold
+🥚 big-egg bone
+🍼 milk-carton bone
+🧈 honeypot gold
+🧇 fried-eggs gold
+🧀 cheese-wedge gold
+🥞 stack orange

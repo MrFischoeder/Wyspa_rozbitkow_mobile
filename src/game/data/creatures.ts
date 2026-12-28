@@ -17,7 +17,9 @@ export type CreatureId =
   // Kanibale z długich łodzi. Pojawiają się tylko podczas najazdu (`raid.ts`).
   | "cannibal" | "cannibalBrute"
   // Pełzający wąż. Zwinięte i wiszące na drzewach to zagrożenia z `hazards.ts`.
-  | "viper";
+  | "viper"
+  // Hodowla (`farm.ts`): dzikie da się oswoić, a pszczoły krążą przy ulu.
+  | "hen" | "goat" | "bees";
 
 /** To, co mają tylko stworzenia, które atakują gracza. */
 export interface Threat {
@@ -79,6 +81,9 @@ export const creatures: Record<CreatureId, Creature> = {
   parrot: { name: "Papuga", icon: "🦜", pace: 0.4, shy: 6, flies: true, game: { health: 9, loot: [{ id: "meat", chance: 50 }], returnDays: 14 } },
   capybara: { name: "Kapibara", icon: "🦫", pace: 0.6, shy: 2.2, game: { health: 35, loot: [], returnDays: 14 } },
   monkey: { name: "Małpa", icon: "🐒", pace: 1.4, shy: 4.5, game: { health: 22, loot: [], returnDays: 14 } },
+  hen: { name: "Dzika kura", icon: "🐔", pace: 0.6, shy: 1.4 },
+  goat: { name: "Dzika koza", icon: "🐐", pace: 0.7 },
+  bees: { name: "Pszczoły", icon: "🐝", pace: 0.9, flies: true },
   skeleton: { name: "Szkielet", icon: "💀", pace: 0.7, threat: { health: 45, minDamage: 7, maxDamage: 12, sight: 11, view: 0.9, hearing: 6, habit: "Widzi tylko to, co ma przed sobą.", chase: 3.3, stamina: 14, reach: 1.8, message: "Szkielet ciął cię zardzewiałym ostrzem!", loot: [{ id: "scrap", chance: 35 }], returnDays: 8 } },
   zombie: { name: "Zombi", icon: "🧟", pace: 0.4, threat: { health: 80, minDamage: 9, maxDamage: 15, sight: 3, view: 1, hearing: 12, habit: "Prawie nie widzi, ale słyszy każdy krok.", chase: 2.3, stamina: 30, reach: 1.7, message: "Zombi cię podrapał!", loot: [{ id: "canvas", chance: 40 }], returnDays: 8 } },
   mummy: { name: "Mumia", icon: "🧻", pace: 0.4, threat: { health: 95, minDamage: 10, maxDamage: 17, sight: 9, view: 1.2, hearing: 5, darkSight: 3.5, habit: "Idzie do światła. Po ciemku widzi tylko z bliska.", chase: 2.6, stamina: 24, reach: 1.8, message: "Mumia zacisnęła na tobie bandaże!", loot: [{ id: "canvas", chance: 70 }], returnDays: 8 } },
@@ -156,6 +161,14 @@ export interface Habitat {
 }
 /** Ile żmij pełza po jednym heksie. */
 export const VIPERS: Partial<Record<BiomeId, number>> = { jungle: 6, swamp: 7, savanna: 5, hills: 3 };
+/** Dzikie kury i kozy, które da się oswoić. Doszły później, więc `spawnLand` dodaje je na samym końcu. */
+export const strays: Partial<Record<BiomeId, readonly Habitat[]>> = {
+  beach: [{ kind: "hen", groups: 3, size: [1, 2], shore: [18, 200] }],
+  jungle: [{ kind: "hen", groups: 4, size: [1, 3], shore: [15, 1000] }],
+  savanna: [{ kind: "goat", groups: 3, size: [1, 3], shore: [20, 1000] }, { kind: "hen", groups: 2, size: [1, 2], shore: [15, 1000] }],
+  hills: [{ kind: "goat", groups: 4, size: [1, 2], shore: [15, 1000] }, { kind: "hen", groups: 3, size: [1, 2], shore: [15, 1000] }],
+  mountains: [{ kind: "goat", groups: 5, size: [1, 3], shore: [15, 1000] }],
+};
 export const habitats: Record<BiomeId, readonly Habitat[]> = {
   beach: [
     { kind: "crab", groups: 9, size: [2, 4], shore: [3, 22] },

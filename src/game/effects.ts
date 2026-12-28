@@ -9,6 +9,7 @@ import type { PageId } from "./data/story";
 import type { NodeKind } from "./data/nodes";
 import type { MilestoneId } from "./data/milestones";
 import type { CropId } from "./data/crops";
+import type { FarmAnimal } from "./data/farm";
 import { HANDS, BUNK, CAMP_RANGE, CLOCK, MAX_STAT, SLOTS, TRIAL } from "./data/balance";
 import type { AnimalId } from "./data/animals";
 import type { CreatureId } from "./data/creatures";
@@ -29,7 +30,7 @@ import type { Bin, GameState, InventorySlot, Place } from "./state";
 export type Rejection =
   | "tribalLand" | "tribeAngry" | "giftToday" | "fedToday" | "noTrust" | "tooPoor" | "soldOut" | "emptyPurse"
   | "gameOver" | "notWorn" | "tooHungry" | "tooThirsty" | "tooTired" | "noFreshWater" | "missingItem" | "notFood"
-  | "missingMaterials" | "furnaceCold" | "stillBurning" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsPot" | "needsVessel" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "raftTooWide" | "needsSeaWater" | "needsRope" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
+  | "missingMaterials" | "needsCoop" | "needsGoatPen" | "needsTreat" | "furnaceCold" | "stillBurning" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsPot" | "needsVessel" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "raftTooWide" | "needsSeaWater" | "needsRope" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
   | "foodWouldSpoil" | "notOnBeach" | "farFromBoat" | "alreadyGathered" | "boatHasEnough"
   | "needsFire" | "needsKindling" | "tooWetForFire"
   | "canoeAlone" | "needsCup" | "sapSlow" | "missingTools" | "needsAxe" | "needsKnife" | "needsShovel" | "needsPickaxe" | "needsHammer" | "raftUnfinished" | "notOceanGoing" | "needsProvisions" | "boatDamaged" | "atSea" | "notAtSea"
@@ -106,6 +107,8 @@ export type GameEvent =
   | { type: "bedsWatered"; count: number }
   | { type: "gutterLaid" | "gutterCleared" }
   | { type: "guttersClogged"; count: number }
+  | { type: "tamed" | "herdFed" | "youngBorn"; kind: FarmAnimal }
+  | { type: "henStolen" | "stung" }
   | { type: "trapSprung"; trap: TrapId; prey: PreyId }
   | { type: "trapBaited"; trap: TrapId; bait: ItemId }
   | { type: "trapMended"; trap: TrapId }

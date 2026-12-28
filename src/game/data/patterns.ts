@@ -17,7 +17,7 @@ export const patterns: Partial<Record<RecipeId, string | readonly string[]>> = {
   harpoon: ".c./bab/.a.", snorkel: "a./bc/b.",
   shelter: ".b./bab/aca", campfire: ".a./aaa", fireRing: "aaa/a.a/aaa", spit: "a.a/a.a", pier: "bcb/a.a",
   workshop: "aaa/bcb", loom: "aca/a.a/bbb", tailor: "aca/b.b", kiln: "aaa/a.a/bbb", collector: "bbb/aca", kitchen: "cdc/bab/a.a", dryer: "aba/c.c/a.a", tripod: ".c./a.a/bbb",
-  oven: "aaa/aba/aca", bed: "aba/aba", composter: "a.a/aba", waterHole: ".a./a.a", dugWell: ".a./a.a/.a.", well: "cbc/ded/aba", forge: "aca/a.a/bbb", drafting: "aac/b.b", decorticator: "aba/bcb/ada", 
+  oven: "aaa/aba/aca", bed: "aba/aba", composter: "a.a/aba", coop: "bbb/a.a/aaa", goatPen: "aba/a.a/aba", hive: "bab/.a./c.c", waterHole: ".a./a.a", dugWell: ".a./a.a/.a.", well: "cbc/ded/aba", forge: "aca/a.a/bbb", drafting: "aac/b.b", decorticator: "aba/bcb/ada", 
   
   strongChest: "aca/b.b/aca", bunk: "bbb/aca", cot: "bab/aca/a.a", backpack: "bab/aaa", palmBasket: "aba/a.a/aba", bigSack: "c/a/b", hidePack: "aca/bab/bab", basket: "a.a/aba", cellar: "ccc/aba/aaa", woodshed: "ddd/bcb/aaa", chest: "aba/a.a",
   woodBarrel: "aba/aca/aba", metalBarrel: "bab/a.a",

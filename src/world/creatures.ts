@@ -1,6 +1,7 @@
 import type { FolkJob } from "../models/folkMoves";
 import { RUN } from "../game/data/balance";
-import { CROCODILES, creatures, DRINKERS, LURKERS, dwellers, FIGHT, habitats, JAGUARS, nesting, SNEAK, VIPERS, type CreatureId } from "../game/data/creatures";
+import { isFarmAnimal } from "../game/data/farm";
+import { CROCODILES, creatures, DRINKERS, LURKERS, dwellers, FIGHT, habitats, JAGUARS, nesting, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
 import { zoneAt } from "../game/data/zones";
 import { createRng } from "../game/rng";
 import type { Position } from "../game/state";
@@ -15,7 +16,7 @@ import { WALK_SPEED, type Walker } from "./walker";
 // Stworzenia, które same się ruszają. Czysta matematyka, bez Three.js. Rany i śmierć liczy `src/game/fight.ts`.
 
 /** Skąd pochodzi stworzenie. Numer jest stały dla danego miejsca, więc zapis pamięta, kto został pokonany. */
-export interface Spawn extends Point { id: number; kind: CreatureId; zone?: number; /** Mieszkaniec osady z listy `people`. */ person?: number; /** Który to napastnik w najeździe (`raiders.ts`). */ raider?: number; /** Tubylec z wersji deweloperskiej: chodzi spokojnie i nie walczy. */ tame?: true; /** Nocny łowca: od razu wie, gdzie jest gracz, a rano odchodzi. */ stalker?: true }
+export interface Spawn extends Point { id: number; kind: CreatureId; zone?: number; /** Mieszkaniec osady z listy `people`. */ person?: number; /** Który to napastnik w najeździe (`raiders.ts`). */ raider?: number; /** Tubylec z wersji deweloperskiej: chodzi spokojnie i nie walczy. */ tame?: true; /** Nocny łowca: od razu wie, gdzie jest gracz, a rano odchodzi. */ stalker?: true; /** Zwierzę z hodowli: `x` i `z` to jego domek, a chodzi w tej odległości od niego. Płot i ściany mu nie przeszkadzają. */ yard?: readonly [number, number] }
 
 /** Człowiek, którym rządzi osada, a nie zwykłe zachowanie zwierząt. */
 export const isPerson = ({ person, raider }: Spawn) => person !== undefined || raider !== undefined;
@@ -113,7 +114,7 @@ export interface Herd {
 
 export const wake = (spawn: Spawn): Animal => ({
   spawn, x: spawn.x, z: spawn.z, mood: spawn.stalker ? "alert" : "calm", time: 0, heading: (spawn.id * 2.4) % 6.28, stride: spawn.id, speed: 0,
-  lift: spawn.kind === "bat" ? 1.5 : 0, goal: null, rest: (spawn.id % 5) * 0.7, stamina: creatures[spawn.kind].threat?.stamina ?? 0, hurt: 0, aware: spawn.stalker ? 1 : 0, climb: undefined,
+  lift: spawn.kind === "bat" ? 1.5 : spawn.kind === "bees" ? 1 : 0, goal: null, rest: (spawn.id % 5) * 0.7, stamina: creatures[spawn.kind].threat?.stamina ?? 0, hurt: 0, aware: spawn.stalker ? 1 : 0, climb: undefined,
 });
 
 /** Czy stworzenie właśnie atakuje. */
@@ -181,6 +182,20 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
     }
   };
 
+  /** Zwierzę z hodowli krąży przy swoim domku: przystaje, dziobie i rusza dalej. */
+  const potter = (one: Animal, [least, most]: readonly [number, number], dt: number) => {
+    const { spawn } = one, { pace, flies } = creatures[spawn.kind];
+    if (one.rest > 0) { one.rest -= dt; return; }
+    if (!one.goal) { const angle = Math.atan2(one.x - spawn.x, one.z - spawn.z) + (rng() - 0.5) * 2.2, away = least + rng() * (most - least); one.goal = { x: spawn.x + Math.sin(angle) * away, z: spawn.z + Math.cos(angle) * away }; }
+    const away = distance(one, one.goal), step = Math.min(away, pace * dt);
+    if (away < 0.08) { one.goal = null; one.rest = flies ? 0 : 1 + rng() * 4; return; }
+    turnTo(one, Math.atan2(one.goal.x - one.x, one.goal.z - one.z), dt * 5);
+    one.x += ((one.goal.x - one.x) / away) * step;
+    one.z += ((one.goal.z - one.z) / away) * step;
+    one.speed = pace;
+    one.stride += step * 4;
+  };
+
   /** Jak mocno stworzenie wyczuwa gracza: 0 to wcale, 1 to z samego bliska. Każdy gatunek ma inny wzrok i słuch. */
   const senses = (one: Animal, away: number, around: Surroundings): number => {
     const { player, sneaking = false, moving = true, running = false, lit = true } = around, { sight, view, hearing, darkSight } = creatures[one.spawn.kind].threat!;
@@ -199,6 +214,7 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
     one.speed = 0;
     one.job = undefined;
     if (one.mood === "dead") return false;
+    if (one.spawn.yard) { potter(one, one.spawn.yard, dt); return false; }
     if (isPerson(one.spawn) && (!around.folk || around.folk(one, dt))) return false;
     if (one.spawn.kind === "monkey" && troop(one, dt, around)) return false;
     if (!threat || one.spawn.tame) {
@@ -300,6 +316,8 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
       gone = next;
       for (const one of all) {
         const down = gone(one.spawn);
+        // Oswojone zwierzę znika z łąki, bo jest już w domku.
+        if (isFarmAnimal(one.spawn.kind)) { one.hidden = down; continue; }
         if (down && one.mood !== "dead") { enter(one, "dead"); if (!near.includes(one)) one.time = PACE.dead; }
         else if (!down && one.mood === "dead") Object.assign(one, wake(one.spawn));
       }
@@ -358,6 +376,8 @@ export function spawnLand(land: Land, zone: number): Spawn[] {
   if (!field.wrecked && !village) for (let n = 0; n < (VIPERS[biome] ?? 0); n++) group("viper", 1, [18, 1000]);
   // Dzieci też doszły później.
   settle(true);
+  // Zwierzęta do oswojenia doszły ostatnie. W osadzie ich nie ma.
+  if (!village) for (const { kind, groups, size, shore } of strays[biome] ?? []) for (let n = 0; n < groups; n++) group(kind, size[0] + Math.floor(rng() * (size[1] - size[0] + 1)), shore);
   // Wodopoje przyciągają drapieżniki. Znów na samym końcu.
   if (field.pond && !field.wrecked && !village) DRINKERS[biome].forEach((kind, n) => {
     const angle = 1.3 + n * 2.1 + rng(), away = POND.radius + 7 + rng() * 7, p = { x: field.pond!.x + Math.sin(angle) * away, z: field.pond!.z + Math.cos(angle) * away };

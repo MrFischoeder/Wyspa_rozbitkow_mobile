@@ -52,6 +52,7 @@ const shapes: Partial<Record<ItemId, () => Parts>> = {
   rawSkewer: () => [rod(0.85, 0.012, c.trunk, 0, 0, 0.16), ...[0.3, 0.38, 0.46].map((z, i) => ball(0.045, i === 1 ? c.nutGreen : c.crab, [1, 1, 1], [0, Y, z]))],
   skewers: () => [rod(0.44, 0.01, c.trunk), ...[0.08, 0.16, 0.24].map((z, i) => ball(0.045, i === 1 ? c.mango : c.rust, [1, 1, 1], [0, Y, z]))],
   cornBread: () => [ball(0.1, c.banana, [1, 0.5, 1.2], [0, Y, 0.1])], burntMeal: () => lump(c.tar),
+  egg: () => [ball(0.06, c.sail, [0.95, 0.95, 1.25])], honey: () => jar(c.banana), milk: () => jar(c.foam), cheese: () => [part(new CylinderGeometry(0.1, 0.1, 0.08, 10), c.banana, { at: [0, Y, 0.08] })],
   jam: () => jar(c.berry), pickles: () => jar(c.nutGreen), pottedMeal: () => jar(c.rust), jar: () => jar(c.clay), cannedFood: () => [part(new CylinderGeometry(0.06, 0.06, 0.13, 9), c.iron, { at: [0, Y, 0.06] })],
   bottle: () => [part(new CylinderGeometry(0.05, 0.05, 0.2, 8), c.waterNear, { at: [0, Y + 0.03, 0.05] }), part(new CylinderGeometry(0.02, 0.045, 0.08, 8), c.waterNear, { at: [0, Y + 0.17, 0.05] })],
   pot: () => bowl(c.clay), bucket: () => [part(new CylinderGeometry(0.15, 0.11, 0.24, 9), c.iron, { at: [0, Y - 0.2, 0.02] }), part(new TorusGeometry(0.14, 0.008, 4, 10, Math.PI), c.iron, { at: [0, Y - 0.09, 0.02] })],
@@ -71,7 +72,7 @@ const shapes: Partial<Record<ItemId, () => Parts>> = {
   airTank: () => [part(new CylinderGeometry(0.09, 0.09, 0.42, 9), c.tank, { at: [0, Y - 0.12, 0.02] })],
 };
 /** Kolor dania w misce. */
-const dishes: Partial<Record<ItemId, number>> = { fruitSalad: c.mango, compote: c.berry, mintTea: c.nutGreen, mush: c.boneDark };
+const dishes: Partial<Record<ItemId, number>> = { omelette: c.banana, pancakes: c.mango, fruitSalad: c.mango, compote: c.berry, mintTea: c.nutGreen, mush: c.boneDark };
 const medicines = new Set<ItemId>(["toadDrops", "strongBrew", "nightSalve", "elixir", "strongAntidote", "moonElixir", "poultice", "salve", "antidote", "pills", "balm"]);
 
 /** Kształt rzeczy trzymanej w dłoni. Co nie ma własnego, jest daniem w misce, słoiczkiem z lekiem albo zawiniątkiem. */

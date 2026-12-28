@@ -2066,6 +2066,25 @@ test("grządka: sadzenie, podlewanie i zbiory", async ({ page }, info) => {
   expect(errors).toEqual([]);
 });
 
+test("hodowla: kura trafia do kurnika, karmienie i zbieranie jednym przyciskiem", async ({ page }, info) => {
+  const errors = collectErrors(page), action = page.locator("#action");
+  const saved = () => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).buildings[0], SAVE_KEY);
+  await resume(page, { position: slipway, inventory: [{ id: "corn", quantity: 1 }, { id: "stick", quantity: 1 }], buildings: [{ id: "coop", zone: 0, x: slipway.x + 2.4, z: slipway.z, turn: 0, herd: 2, goods: 3 }] });
+  await expect(action).toContainText("Zbierz");
+  await action.click();
+  await carries(page, "egg", 3, 20_000);
+  await expect(action).toContainText("Nakarm");
+  await action.click();
+  await carries(page, "corn", 0, 20_000);
+  await expect.poll(async () => (await saved())?.fed).toBe(true);
+  await page.goto("./?heks=1&x=95&z=128&kat=0&hodowla=0&stwor=hen&dalej=1.6&spokoj");
+  await expect(action).toContainText("Złap", { timeout: 20_000 });
+  await page.screenshot({ path: `test-results/hodowla-${info.project.name}.png` });
+  await action.click();
+  await expect(page.locator("body")).toContainText("Kura złapana", { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
 test("piec: główny przycisk otwiera okno, piec trzeba rozpalić, a glinę się do niego wkłada", async ({ page }, info) => {
   const errors = collectErrors(page), panel = page.locator("#panel"), action = page.locator("#action"), key = (name: string) => page.locator(`#panel [data-key="${name}"]`), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
   await resume(page, { position: slipway, mastered: [], inventory: [{ id: "clay", quantity: 9 }, { id: "stick", quantity: 6 }, { id: "leaf", quantity: 2 }], buildings: [{ id: "kiln", zone: 0, x: slipway.x, z: slipway.z + 2, turn: Math.PI, cold: true, fuel: 0 }] });
