@@ -1,6 +1,6 @@
-"""Składa wybrane dźwięki w małe pliki dla gry. Uruchom: python3 tools/sounds/pack.py <folder z próbkami>. Wymaga numpy i ffmpeg.
+"""Składa wybrane dźwięki w małe pliki dla gry. Uruchom: python3 tools/sounds/pack.py <folder z próbkami> [nazwa...]. Z nazwami robi tylko te dźwięki, a reszty nie rusza. Wymaga numpy i ffmpeg.
 
-Folder ma podfoldery `runda1`-`runda6` z wynikami `make.py`, `mix.py`, `runda3.py`-`runda6.py` oraz `suno` z plikami WAV pobranymi z Suno (numery są w `ZRODLA.md`). Powstają `src/assets/sounds/*.mp3` i opis `src/audio/pack.json`.
+Folder ma podfoldery `runda1`-`runda6` z wynikami `make.py`, `mix.py`, `runda3.py`-`runda6.py` `eleven` z próbkami z `eleven.py` oraz `suno` z plikami WAV pobranymi z Suno (numery są w `ZRODLA.md`). Powstają `src/assets/sounds/*.mp3` i opis `src/audio/pack.json`.
 Każdy kawałek (`at`, `len` w sekundach, trzecia liczba to ściszanie końca) ma przed sobą chwilę ciszy, bo przeglądarki różnie liczą początek pliku MP3.
 Pętla ma na obu końcach zapas z drugiego końca, więc gra bez szwu od `at` do `at + len`."""
 import json, subprocess, sys, wave
@@ -16,9 +16,13 @@ STEPS = [(.03 + k * .52, .5) for k in range(6)]
 # nazwa: (próbka, kawałki albo None dla pętli, kanały, jakość MP3)
 sounds = {
     "waves": ("runda1/fale", None, 1, 6), "storm": ("runda1/sztorm", None, 1, 7), "wind": ("runda1/wiatr", None, 1, 7),
-    "rain": ("runda2/deszcz-a", None, 1, 7), "night": ("runda2/noc-b", None, 1, 6), "cave": ("runda2/jaskinia-b", None, 1, 6),
+    "rain": ("runda2/deszcz-a", None, 1, 7), "night": ("eleven/noc-a", None, 1, 7), "cave": ("runda2/jaskinia-b", None, 1, 6),
     "fire": ("runda2/ognisko-a", None, 1, 6), "underwater": ("runda2/podwoda-a", None, 1, 7),
-    "leaves": ("runda6/liscie", None, 1, 7), "cicadas": ("runda6/cykady", None, 1, 7), "birdcall": ("runda6/glosy", [(k * 2.5, 2.1, .5) for k in range(6)], 1, 6),
+    "leaves": ("eleven/wiatr-a", None, 1, 7), "cicadas": ("eleven/cykady-c", None, 1, 7),
+    # Głosy dżungli: każda wersja to osobny kawałek, przycięty tam, gdzie zaczyna się i kończy dźwięk.
+    **{name: ([f"eleven/{sample}-{v}" for v in versions], [], 1, 7) for name, sample, versions in (
+        ("songbird", "ptak-spiew", "abc"), ("whistler", "ptak-gwizd", "abc"), ("parrots", "papugi", "abc"), ("toucan", "tukan", "ab"), ("monkeys", "malpy", "abc"),
+        ("howler", "wyjec", "ab"), ("frog", "zaba", "ab"), ("rustle", "krzaki", "ab"), ("woodpecker", "dzieciol", "ab"))},
     "thunder": ("runda2/grzmot-b", [(.6, 6.8)], 1, 5), "gull": ("runda1/mewa", [(.03, 4.2)], 1, 5),
     "axe": ("runda1/siekiera", [(.03 + k * .75, .74) for k in range(4)], 1, 5), "pick": ("runda1/kilof", [(.03 + k * .78, .77) for k in range(4)], 1, 5),
     "swing": ("runda1/zamach", [(.02, .6), (.72, .6)], 1, 5), "blade": ("runda1/ostrze", [(.04, .9)], 1, 5), "shield": ("runda1/tarcza", [(.01, 1.2)], 1, 5),
@@ -41,9 +45,29 @@ def load(name):
     return np.frombuffer(raw, "<f4").astype(float)
 
 
+def trimmed(name):
+    """Sam głos, bez ciszy przed nim i po nim, zawsze tak samo głośny."""
+    x, step = load(name), SR // 50
+    loud = np.sqrt((x[:len(x) // step * step].reshape(-1, step) ** 2).mean(1))
+    on = np.nonzero(loud > loud.max() * .03)[0]
+    x = x[max(0, on[0] * step - 1000):(on[-1] + 1) * step + 3000]
+    return x * .12 / np.sort(loud)[-max(5, len(loud) // 4):].mean()
+
+
+wanted = sys.argv[2:] or list(sounds)
+book = root / "src/audio/pack.json"
+known = json.loads(book.read_text()) if book.exists() else {}
 pack = {}
 for name, (sample, slices, _, quality) in sounds.items():
-    x = load(sample)
+    if name not in wanted:
+        pack[name] = known[name]
+        continue
+    if isinstance(sample, list):
+        voices = [trimmed(one) for one in sample]
+        starts = np.cumsum([0, *map(len, voices)]) / SR
+        x, slices = np.concatenate(voices), [(starts[k], round(len(one) / SR - .001, 3), .1) for k, one in enumerate(voices)]
+    else:
+        x = load(sample)
     if slices is None:
         # Plik MP3 dokłada na końcach ciszę. Obcinamy ją i sklejamy końce, jeśli próbka sama się nie zapętla.
         live = np.nonzero(np.abs(x) > 1e-4)[0]
@@ -73,4 +97,4 @@ for name, (sample, slices, _, quality) in sounds.items():
     pack[name] = info
 (out / "x.wav").unlink()
 (root / "src/audio").mkdir(exist_ok=True)
-(root / "src/audio/pack.json").write_text("{\n" + ",\n".join(f'  "{k}": {json.dumps(v)}' for k, v in pack.items()) + "\n}\n")
+book.write_text("{\n" + ",\n".join(f'  "{k}": {json.dumps(v)}' for k, v in pack.items()) + "\n}\n")

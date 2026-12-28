@@ -25,6 +25,6 @@ function createRow(title: string, what: string, { volume, setVolume }: Pick<Musi
 export function createVolumeRows(sound: Sound, music: Music): HTMLElement {
   const both = document.createElement("div");
   const one = (bus: Bus, title: string, what: string, sample: Cue) => createRow(title, what, { volume: () => sound.volume(bus), setVolume: (to) => sound.setVolume(bus, to) }, () => sound.play(sample));
-  both.append(one("steps", "Kroki", "kroki", { id: "stepGrass", gain: 0.4 }), one("body", "Postać i praca", "postać i praca", { id: "chest", gain: 0.8 }), one("nature", "Przyroda", "przyroda", { id: "birdcall", gain: 0.4 }), createRow("Muzyka", "muzyka", music));
+  both.append(one("steps", "Kroki", "kroki", { id: "stepGrass", gain: 0.4 }), one("body", "Postać i praca", "postać i praca", { id: "chest", gain: 0.8 }), one("nature", "Przyroda", "przyroda", { id: "songbird", gain: 0.4 }), createRow("Muzyka", "muzyka", music));
   return both;
 }

@@ -1,7 +1,7 @@
 import type { CreatureId } from "../game/data/creatures";
 import type { WeatherId } from "../game/data/weather";
 import { windAt } from "../world/wind";
-import { ambience, CICADAS, jobCue, layers, pauseOf, voiceOf, type Scene, type Surface } from "./mix";
+import { ambience, CICADAS, GAPS, jobCue, nextVoice, voiceOf, type Scene, type ShotId, type Surface } from "./mix";
 import type { Sound } from "./sound";
 
 interface Point { x: number; z: number }
@@ -32,7 +32,8 @@ const EARSHOT = 32, STRIDE = { walk: 1.05, run: 1.5 };
 /** Łączy to, co dzieje się na mapie, z dźwiękami: kroki, tło, pracę, zwierzęta i grzmoty. Ten sam dla zwykłej gry i wspólnej wyspy. */
 export function createScape(sound: Sound) {
   let gone = 0, look = 0, strokes = 0, task = 0, flashed = false, lush = false, dark = false, wild = false, singing = false, song = 5, buzz = 0, wet: boolean | null = null, under = false, /** Ile sekund temu postać była w powietrzu. */ landed = 9, levels: ReturnType<typeof ambience> | null = null, here: Moment | null = null;
-  const waits = layers.map(() => 6 + Math.random() * 20), within = ([least, most]: readonly [number, number]) => least + Math.random() * (most - least);
+  let hush = 6 + Math.random() * 8, spoke: ShotId | null = null;
+  const within = ([least, most]: readonly [number, number]) => least + Math.random() * (most - least);
   const moods = new WeakMap<object, boolean>();
   const from = (at: Point, reach = EARSHOT) => {
     if (!here) return { gain: 1, pan: 0 };
@@ -58,15 +59,17 @@ export function createScape(sound: Sound) {
       // Szum liści gra cały czas, a cykady przychodzą falami i cichną na dłużej.
       if ((song -= now.dt) < 0) { singing = !singing; song = within(singing ? CICADAS.sings : CICADAS.rests); }
       buzz = Math.max(0, Math.min(1, buzz + (singing ? now.dt : -now.dt) / CICADAS.fade));
-      // Każde zwierzę ma własny zegar: za każdym razem słychać je z innej strony i z innej odległości, a czasem drugie odpowiada.
-      if (wild) layers.forEach((layer, i) => {
-        const pause = pauseOf(layer, { lush, dark });
-        if (!pause || (waits[i]! -= now.dt) > 0) return;
-        const pan = Math.random() * 1.6 - 0.8, gain = within(layer.gain);
-        waits[i] = within(pause);
-        sound.play({ id: layer.id, gain, rate: 0.9 + Math.random() * 0.2 }, { pan });
-        if (Math.random() < (layer.answers ?? 0)) sound.play({ id: layer.id, gain: gain * 0.5, after: 1.8 + Math.random() * 1.5 }, { pan: -pan });
-      });
+      // Zwierzęta odzywają się na zmianę: za każdym razem inne, z innej strony i z innej odległości, a czasem drugie odpowiada.
+      if (wild && (hush -= now.dt) < 0) {
+        hush = within(GAPS[dark ? "night" : lush ? "lush" : "open"]);
+        const layer = nextVoice({ lush, dark }, spoke, Math.random());
+        if (layer) {
+          const pan = Math.random() * 1.6 - 0.8, gain = within(layer.gain);
+          spoke = layer.id;
+          sound.play({ id: layer.id, gain, rate: 0.93 + Math.random() * 0.14 }, { pan });
+          if (Math.random() < (layer.answers ?? 0)) sound.play({ id: layer.id, gain: gain * 0.5, after: 2.5 + Math.random() * 2 }, { pan: -pan });
+        }
+      }
       landed = now.leaping ? 0 : landed + now.dt;
       const soaked = now.swimming || now.diving;
       // Skok do wody słychać głośno, a samo wejście i zanurzenie cicho.

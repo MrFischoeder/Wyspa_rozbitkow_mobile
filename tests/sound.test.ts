@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ambience, busOf, SEA_REACH, cueOf, doorCue, jobCue, layers, loops, pauseOf, surfaceOf, voiceOf, type Scene, type SoundId } from "../src/audio/mix";
+import { ambience, busOf, SEA_REACH, cueOf, doorCue, jobCue, GAPS, layers, loops, nextVoice, surfaceOf, voiceOf, type Scene, type SoundId } from "../src/audio/mix";
 import pack from "../src/audio/pack.json";
 
 const beach: Scene = { place: "land", shore: 8, height: 2, weather: "sunny", dark: false, lush: false, indoors: false, fire: Infinity };
@@ -13,7 +13,9 @@ describe("pliki dźwięków", () => {
     expect(readdirSync("src/assets/sounds").length).toBe(ids.length);
   });
   it("razem ważą mało, żeby telefon szybko je pobrał", () => {
-    expect(ids.reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(1_700_000);
+    expect(ids.reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(2_150_000);
+    // Zaraz po starcie idą tylko krótkie dźwięki: pętle i głosy dżungli dochodzą później.
+    expect(ids.filter((id) => !(loops as readonly string[]).includes(id) && !layers.some((one) => one.id === id)).reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(700_000);
   });
   it("w pętli grają tylko te z listy tła", () => {
     expect(ids.filter((id) => "loop" in pack[id]).sort()).toEqual([...loops].sort());
@@ -33,15 +35,26 @@ describe("tło", () => {
   });
   it("w liściach szumi zawsze, mocniej przy podmuchu, a cykady są cichsze od liści", () => {
     const jungle = { ...beach, shore: 120, lush: true }, calm = ambience({ ...jungle, gust: 0 }), gusty = ambience({ ...jungle, gust: 1 });
-    expect(calm.leaves).toBeGreaterThan(0.1);
+    // Właściciel prosił o szum subtelniejszy niż dawniej (było do 0,46).
+    expect(calm.leaves).toBeGreaterThan(0.06);
+    expect(gusty.leaves).toBeLessThan(0.35);
     expect(gusty.leaves).toBeGreaterThan(calm.leaves * 2);
     expect(ambience({ ...jungle, buzz: 1 }).cicadas).toBeLessThan(ambience(jungle).leaves);
     expect(ambience({ ...jungle, buzz: 0 }).cicadas).toBe(0);
-    for (const layer of layers) {
-      expect(pauseOf(layer, { lush: true, dark: false })![0]).toBeGreaterThan(10);
-      expect(layer.gain[1]).toBeLessThan(0.5);
-      if (!layer.night) expect(pauseOf(layer, { lush: true, dark: true })).toBeNull();
-    }
+    for (const layer of layers) expect(layer.gain[1]).toBeLessThan(0.5);
+  });
+  it("zwierzęta odzywają się na zmianę, każde o swojej porze i z przerwami", () => {
+    for (const [least, most] of Object.values(GAPS)) expect([least >= 8, most > least * 2]).toEqual([true, true]);
+    const heard = (lush: boolean, dark: boolean) => {
+      const list: string[] = [];
+      for (let i = 0; i < 400; i++) list.push(nextVoice({ lush, dark }, (list.at(-1) ?? null) as never, (i * 0.618034) % 1)!.id);
+      for (let i = 1; i < list.length; i++) expect(list[i]).not.toBe(list[i - 1]);
+      return [...new Set(list)].sort();
+    };
+    expect(heard(true, false)).toEqual(layers.filter(({ hours }) => hours !== "night").map(({ id }) => id).sort());
+    expect(heard(true, true)).toEqual(["frog", "howler", "rustle"]);
+    expect(heard(false, false)).toEqual(["parrots", "rustle", "songbird", "whistler", "woodpecker"]);
+    expect(heard(false, true)).toEqual(["frog", "rustle"]);
   });
   it("w burzę słychać deszcz i sztorm, a pod dachem ciszej", () => {
     const out = ambience({ ...beach, weather: "storm" }), inside = ambience({ ...beach, weather: "storm", indoors: true });
@@ -92,7 +105,7 @@ it("zebrana rzecz szeleści, jedzenie chrupie, a woda i leki nie", () => {
 });
 it("kanibale krzyczą, gdy wysiądą na brzeg", () => { expect(cueOf({ type: "raidLanded", size: 4 }, bare)?.id).toBe("warcry"); });
 it("kroki, postać i przyroda mają osobne głośności", () => {
-  expect([busOf("stepSand"), busOf("hammer"), busOf("swing"), busOf("waves"), busOf("birdcall"), busOf("jaguar")]).toEqual(["steps", "body", "body", "nature", "nature", "nature"]);
+  expect([busOf("stepSand"), busOf("hammer"), busOf("swing"), busOf("waves"), busOf("songbird"), busOf("jaguar")]).toEqual(["steps", "body", "body", "nature", "nature", "nature"]);
 });
 it("drzwi zamykają się głośniej, niż się otwierają, a brama brzmi niżej", () => {
   expect(doorCue("house", false).gain!).toBeGreaterThan(doorCue("house", true).gain!);

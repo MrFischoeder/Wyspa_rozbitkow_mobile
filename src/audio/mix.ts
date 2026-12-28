@@ -36,18 +36,33 @@ export const SEA_REACH = 50;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 /** Kto ma własną głośność w menu: kroki, postać i jej praca, przyroda. */
 export type Bus = "steps" | "body" | "nature";
-const natural: ReadonlySet<SoundId> = new Set<SoundId>([...loops, "gull", "birdcall", "thunder", "boar", "snake", "jaguar", "predator", "crocodile", "zombie"]);
+const natural: ReadonlySet<SoundId> = new Set<SoundId>([...loops, "gull", "songbird", "whistler", "parrots", "toucan", "monkeys", "howler", "frog", "rustle", "woodpecker", "thunder", "boar", "snake", "jaguar", "predator", "crocodile", "zombie"]);
 export const busOf = (id: SoundId): Bus => (id.startsWith("step") ? "steps" : natural.has(id) ? "nature" : "body");
 type Span = readonly [least: number, most: number];
-/** Głos dżungli: osobna warstwa, która odzywa się rzadko i losowo nad szumem liści. Sekundy przerwy liczą się od końca poprzedniego głosu. */
-export interface Layer { id: ShotId; /** Przerwa w dżungli i poza nią. Bez `open` ten głos słychać tylko w dżungli. */ lush: Span; open?: Span; gain: Span; /** Szansa, że drugi odpowie z innej strony. */ answers?: number; /** Odzywa się też w nocy. */ night?: true }
-/** Nowe nagranie zwierzęcia wystarczy dopisać tutaj. */
+/** Głos dżungli nad szumem liści. Liczby `lush` i `open` mówią, jak często wypada w dżungli i poza nią, względem pozostałych. */
+export interface Layer { id: ShotId; lush: number; open?: number; gain: Span; /** Szansa, że drugi odpowie z innej strony. */ answers?: number; /** Kiedy się odzywa. Bez tego tylko w dzień. */ hours?: "night" | "always" }
+/** Nowe nagranie zwierzęcia wystarczy dopisać tutaj. Właściciel wybrał wszystkie głosy na zmianę. */
 export const layers: readonly Layer[] = [
-  { id: "birdcall", lush: [16, 42], open: [35, 80], gain: [0.1, 0.3], answers: 0.3 },
+  { id: "songbird", lush: 3, open: 4, gain: [0.12, 0.3], answers: 0.3 },
+  { id: "whistler", lush: 3, open: 2, gain: [0.12, 0.28], answers: 0.3 },
+  { id: "parrots", lush: 2, open: 1, gain: [0.1, 0.26] },
+  { id: "toucan", lush: 2, gain: [0.1, 0.24], answers: 0.2 },
+  { id: "monkeys", lush: 2, gain: [0.1, 0.24] },
+  { id: "woodpecker", lush: 1.5, open: 1, gain: [0.1, 0.24] },
+  { id: "howler", lush: 1, gain: [0.08, 0.18], hours: "always" },
+  { id: "rustle", lush: 1.5, open: 1, gain: [0.1, 0.22], hours: "always" },
+  { id: "frog", lush: 3, open: 2, gain: [0.1, 0.24], answers: 0.4, hours: "night" },
 ];
+/** Tyle sekund ciszy mija między głosami, żeby nie nudziły. */
+export const GAPS: Record<"lush" | "open" | "night", Span> = { lush: [8, 26], open: [20, 50], night: [16, 45] };
+/** Następny głos: losowy, ale nigdy ten sam dwa razy z rzędu. `luck` to liczba od 0 do 1. */
+export function nextVoice({ lush, dark }: { lush: boolean; dark: boolean }, last: ShotId | null, luck: number): Layer | null {
+  const heard = layers.filter(({ id, hours }) => id !== last && (hours === "always" || (hours === "night") === dark)), share = (one: Layer) => (lush ? one.lush : one.open ?? 0);
+  let left = luck * heard.reduce((sum, one) => sum + share(one), 0);
+  return heard.find((one) => share(one) > 0 && (left -= share(one)) < 0) ?? null;
+}
 /** Cykady grają falami: tyle sekund granie, a tyle cisza. */
 export const CICADAS = { sings: [8, 18], rests: [25, 70], fade: 4 } as const;
-export const pauseOf = (layer: Layer, { lush, dark }: { lush: boolean; dark: boolean }): Span | null => (dark && !layer.night ? null : lush ? layer.lush : layer.open ?? null);
 /** Głośność każdej pętli, od 0 do 1. */
 export function ambience(scene: Scene): Record<LoopId, number> {
   const { place, shore, height, weather, dark, lush, indoors, gust = 0.5, buzz = 0.5 } = scene, fire = clamp(1 - scene.fire / 14) ** 2 * 0.8;
@@ -61,9 +76,9 @@ export function ambience(scene: Scene): Record<LoopId, number> {
     storm: gale ? clamp(1 - Math.max(0, shore) / 60) * 0.85 * wall : 0,
     wind: Math.min(0.9, (gale ? 0.75 : weather === "sunny" ? 0.05 : 0.16) + clamp((height - 8) / 26) * 0.45) * wall,
     rain: bad ? (gale ? 0.85 : 0.65) * (indoors ? 0.6 : 1) : 0,
-    night: dark && !bad ? (0.32 + 0.2 * buzz) * (1 - near * 0.5) * wall : 0,
-    leaves: shore > 0 ? (lush ? 0.34 : 0.17) * (weather === "sunny" ? 1 : weather === "storm" ? 1.7 : 1.3) * (0.45 + 0.9 * gust) * (1 - near * 0.5) * wall : 0,
-    cicadas: !dark && !bad && shore > 0 ? (lush ? 0.16 : 0.06) * buzz * (1 - near * 0.7) * wall : 0,
+    night: dark && !bad ? (0.3 + 0.16 * buzz) * (1 - near * 0.5) * wall : 0,
+    leaves: shore > 0 ? (lush ? 0.22 : 0.11) * (weather === "sunny" ? 1 : weather === "storm" ? 1.7 : 1.3) * (0.45 + 0.9 * gust) * (1 - near * 0.5) * wall : 0,
+    cicadas: !dark && !bad && shore > 0 ? (lush ? 0.12 : 0.05) * buzz * (1 - near * 0.7) * wall : 0,
     fire,
   };
 }

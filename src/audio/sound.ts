@@ -1,5 +1,5 @@
 import { VOLUMES, readVolume, writeVolume } from "./volume";
-import { busOf, loops, type Bus, type Cue, type LoopId, type SoundId } from "./mix";
+import { busOf, layers, loops, type Bus, type Cue, type LoopId, type SoundId } from "./mix";
 import pack from "./pack.json";
 
 const files = import.meta.glob<string>("../assets/sounds/*.mp3", { eager: true, query: "?url", import: "default" });
@@ -43,7 +43,10 @@ export function createSound(): Sound {
       const press = context.createDynamicsCompressor();
       press.connect(context.destination);
       for (const bus of buses) { const gate = context.createGain(); gate.gain.value = loudOf(bus); gate.connect(press); gates.set(bus, gate); }
-      for (const id of Object.keys(pack) as SoundId[]) if (!(loops as readonly string[]).includes(id)) load(id);
+      // Głosy dżungli dochodzą chwilę później, żeby nie spowalniać startu na telefonie.
+      const later = new Set<string>(layers.map(({ id }) => id));
+      for (const id of Object.keys(pack) as SoundId[]) if (!(loops as readonly string[]).includes(id) && !later.has(id)) load(id);
+      setTimeout(() => { for (const { id } of layers) load(id); }, 4000);
     }
     if (context.state !== "running" && !document.hidden) void context.resume().catch(() => { /* Uda się przy następnym dotknięciu. */ });
   };
