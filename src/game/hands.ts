@@ -56,8 +56,16 @@ export function dropLost(state: GameState): void {
   if (state.offhand && state.offhand === state.hand && countItem(state, state.hand) < 2) state[sideOf(state.hand) === "right" ? "offhand" : "hand"] = null;
 }
 
-/** Rośliny, które tnie się nożem. Z bronią w ręce nie zabierają przycisku, żeby nie przeszkadzały w pogoni i w walce. */
-const cuttings = new Set<NodeKind>(["bambooClump", "reedBed", "agavePlant", "fallenLog", "rubberTree"]);
-/** Czy przycisk ma w ogóle pomijać tę rzecz. Drzewa istnieją dla niego tylko z siekierą w ręce. */
-export const ignores = ({ hand }: Pick<GameState, "hand">, kind: NodeKind): boolean =>
-  gatherNodes[kind].needs === "axe" ? hand !== "axe" : cuttings.has(kind) && hand !== null && !["knife", "shellBlade", "axe", "hammer"].includes(hand) && (items[hand].strike ?? 0) > 0;
+/** Czy przycisk ma w ogóle pomijać tę rzecz. Drzewa istnieją dla niego dopiero, gdy gracz ma siekierę, choćby w plecaku. */
+export const ignores = (state: GameState, kind: NodeKind): boolean => gatherNodes[kind].needs === "axe" && countItem(state, "axe") === 0;
+/** Najsilniejsza broń, jaką gracz ma przy sobie. Do walki wyjmuje się sama. Nie wypiera światła z lewej ręki, a kruche ostrze z muszli zostaje na robotę. */
+export function weaponOf(state: GameState): ItemId | null {
+  const { hand, offhand } = state, power = (id: ItemId | null) => (id && items[id].strike) || 0;
+  const own = state.inventory.map(({ id }) => id).filter((id) => items[id].category === "tool" && id !== "shellBlade" && power(id) > 0 && fits(id, "right") && (!offhand || together(id, offhand)));
+  return own.reduce<ItemId | null>((best, id) => (power(id) > power(best) ? id : best), hand);
+}
+/** Bierze tę broń do ręki. */
+export function drawWeapon(state: GameState): void {
+  const best = weaponOf(state);
+  if (best && best !== state.hand) setHand(state, "right", best);
+}

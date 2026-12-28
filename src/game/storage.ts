@@ -118,8 +118,13 @@ export function moveBetween(state: GameState, from: ContainerRef, to: ContainerR
   });
 }
 
-/** Naczynie na wodę, które gracz trzyma w ręce. Tylko nim przelewa się wodę do beczki i z beczki. */
-export const heldVessel = ({ hand, offhand }: Pick<GameState, "hand" | "offhand">): ItemId | null => [hand, offhand].find((id) => id !== null && vessels[id]) ?? null;
+/** Naczynie, którym gracz przelewa wodę do beczki i z beczki: to z ręki, a bez niego pełne albo puste z plecaka. */
+export function heldVessel(state: GameState): ItemId | null {
+  const held = [state.hand, state.offhand].find((id) => id !== null && vessels[id]);
+  if (held) return held;
+  const all = fillings(state.inventory);
+  return (all.find(({ wet, foul }) => wet + foul > 0) ?? all[0])?.id ?? null;
+}
 /** Woda w trzymanym naczyniu i wolne w nim miejsce na wodę z beczki. */
 export function inHeld(state: GameState, kind: Water = "water"): { inside: Filling; room: number } {
   const id = heldVessel(state), all = id && fillings(state.inventory).find((one) => one.id === id);

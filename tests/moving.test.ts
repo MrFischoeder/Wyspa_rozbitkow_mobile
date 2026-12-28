@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { recipes, type BuildingId } from "../src/game/data/recipes";
-import { breakDown, canFold, foldUp, foldWork, setUp } from "../src/game/moving";
+import { breakDown, breaksNow, canFold, foldUp, foldWork, setUp } from "../src/game/moving";
 import type { Building } from "../src/game/state";
-import { eventsOf, game, rejection } from "./helpers";
+import { eventsOf, game as plain, rejection } from "./helpers";
 import { createWalker } from "../src/world/walker";
 import { worldOf } from "./world";
 
+const game = (changes: Parameters<typeof plain>[0] = {}) => plain({ inventory: [{ id: "hammer", quantity: 1 }], ...changes });
 const rack = { id: "rack", zone: 0, x: 3, z: 0, turn: 0, hides: { count: 2, dried: 1 } } as Building, collector = { id: "collector", zone: 0, x: -3, z: 0, turn: 0, water: 4 } as Building;
 
 describe("przenoszenie budowli", () => {
@@ -32,11 +33,10 @@ describe("przenoszenie budowli", () => {
   });
 });
 
-it("wszystko składa się tylko z młotkiem w ręce", () => {
-  const fold = (id: BuildingId, hand: "hammer" | "axe" | null) => rejection(foldUp(game({ buildings: [{ id, zone: 0, x: 2, z: 0, turn: 0 } as Building], inventory: [{ id: "hammer", quantity: 1 }, { id: "axe", quantity: 1 }], hand }), 0));
-  for (const id of ["spikes", "palisade", "gate", "rack", "workshop"] as BuildingId[]) {
-    expect(fold(id, "hammer")).toBeUndefined();
-    for (const hand of [null, "axe"] as const) expect(fold(id, hand)).toBe("missingTools");
+it("składa się młotkiem, który wystarczy mieć w plecaku", () => {
+  for (const id of ["spikes", "palisade", "gate", "rack", "workshop"] as BuildingId[]) for (const own of [true, false]) {
+    const state = game({ buildings: [{ id, zone: 0, x: 2, z: 0, turn: 0 } as Building], inventory: own ? [{ id: "hammer", quantity: 1 }] : [{ id: "axe", quantity: 1 }] });
+    expect(rejection(foldUp(state, 0))).toBe(own ? undefined : "missingTools");
   }
 });
 
@@ -51,9 +51,10 @@ describe("łom", () => {
     expect(taken.returned.length).toBeGreaterThan(0);
     expect(done.state.inventory.find(({ id }) => id === "crowbar")!.wear).toBeGreaterThan(0);
   });
-  it("bez łomu w ręce nie rozbierze nic, a młotek tylko składa", () => {
-    for (const hand of ["hammer", null] as const) expect(rejection(breakDown(at(near("workshop"), hand), 0))).toBe("missingTools");
-    expect(rejection(foldUp(at(near("workshop")), 0))).toBe("missingTools");
+  it("bez łomu nic się nie rozbierze, a kto ma też młotek, ten rozbiera dopiero z łomem w ręce", () => {
+    expect(rejection(breakDown(game({ buildings: [near("workshop")] }), 0))).toBe("missingTools");
+    expect((["crowbar", "hammer", null] as const).map((hand) => breaksNow(at(near("workshop"), hand), "workshop"))).toEqual([true, false, false]);
+    expect(breaksNow(game({ inventory: [{ id: "crowbar", quantity: 1 }] }), "workshop")).toBe(true);
   });
   it("nie rusza ognia, który się pali, pełnego stojaka, dołów ani masztu", () => {
     expect(rejection(breakDown(at(near("campfire")), 0))).toBe("stillBurning");

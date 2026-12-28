@@ -1,11 +1,14 @@
 # Wyspa Rozbitków: lekka gra na telefon
 
-**To osobny projekt.** Repozytorium zaczęło jako kopia dużej gry `MrFischoeder/Wyspa_rozbitkow` z v0.187.0. Tamto zostaje bazą przyszłej, zaawansowanej wersji na komputer, a tutaj powstaje lekka, przyjemna gra na telefon: mniej rzeczy, prostsza obsługa. Zakres ustala właściciel. Nic nie usuwaj ani nie upraszczaj, zanim go ustali.
+**To osobny projekt.** Repozytorium zaczęło jako kopia dużej gry `MrFischoeder/Wyspa_rozbitkow` z v0.187.0. Tamto zostaje bazą przyszłej, zaawansowanej wersji na komputer, a tutaj powstaje lekka, przyjemna gra na telefon: mniej rzeczy, prostsza obsługa. Zakres i etapy ustalone z właścicielem są w `PLAN_MOBILNY.md`: przeczytaj go najpierw. Gdy plan i opis niżej się różnią, ważniejszy jest plan. Numery wersji liczą się tu od 0.1.0.
 
 - Poprawki przenoś między grami tylko na prośbę właściciela.
 - Zapisy obu gier leżą w pamięci tej samej strony (`mrfischoeder.github.io`), więc wszystkie klucze zaczynają się tu od `wyspa-mobile`.
 - Lekka gra nie ma własnego serwera (`src/together/address.ts` jest puste), więc gra we dwoje jest wyłączona. Link do `/razem/`, o którym mowa niżej, dotyczy dużej gry.
 - Dopóki repozytorium jest prywatne, GitHub nie publikuje strony i nie uruchamia testów w przeglądarce (`deploy.yml`). Zrób je wtedy sam.
+
+- **Narzędzia działają z plecaka (0.1.0).** Rąbanie, składanie, rozbieranie, podlewanie, przelewanie wody, pieczenie i łowienie wędką nie pytają, co jest w ręce. Do walki sama wyjmuje się najlepsza broń (`weaponOf` i `drawWeapon` w `hands.ts`), a pod ziemią światło (`crossDoor`).
+- **Pewny przycisk (0.1.0).** W `look` w `main.ts` nic do roboty nie trafia na przycisk, gdy trwa walka (`rival`), przez `FIGHT.calm` sekund po ostatnim ciosie (`catching`) i w pogoni za zwierzyną (`stalking`). `meant` pilnuje, żeby dotknięcie zaczęte jako cios nie skończyło się pracą. Każdą nową czynność na przycisku podepnij pod te same warunki.
 
 Reszta tego pliku opisuje stan odziedziczony po dużej grze.
 

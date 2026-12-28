@@ -26,8 +26,8 @@ const reload = (state: Parameters<typeof saveGame>[1]) => { const store = memory
 const known = { trust: 10, met: true, angry: false };
 
 describe("zaufanie osady", () => {
-  it("wita tego, kto schował broń, i tylko raz", () => {
-    expect(rejection(greet(visit({ hand: "spear", inventory: bag(["spear", 1]) })))).toBe("weaponOut");
+  it("wita każdego, i tylko raz", () => {
+    expect(rejection(greet(visit({ hand: "spear", inventory: bag(["spear", 1]) })))).toBeUndefined();
     const { state, events } = greet(visit());
     expect(state.tribe).toMatchObject({ met: true, trust: TRIBE.greeting });
     expect(events).toContainEqual({ type: "tribeTrust", why: "greeting", gained: TRIBE.greeting });

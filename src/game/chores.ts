@@ -15,7 +15,7 @@ import { isDry as isCured } from "./rot";
 import type { Building, GameState } from "./state";
 import { isSet } from "./trapping";
 import { baitFor, baitTrap, emptyTrap, mendTrap } from "./traps";
-import { countOwned, craftSeconds, waterRoom, type TurnResult } from "./turn";
+import { countItem, countOwned, craftSeconds, waterRoom, type TurnResult } from "./turn";
 import { hoursToDrink, isWell, portionsIn } from "./wells";
 
 // Codzienne prace przy budowlach obozu: co proponuje duży przycisk i co z tego wynika. To samo w zwykłej grze i na wspólnej wyspie.
@@ -51,14 +51,14 @@ export function digOffer(state: GameState, id: "waterHole" | "dugWell" | "well")
   const plan = planCraft(state, id), wants = needsList(plan.missing).map(([one, count]) => `${items[one].icon} ${items[one].name.toLowerCase()} ${count}`).join(", ");
   return { ready: !wants && !plan.tools.length, verb: id === "waterHole" ? "Kop" : "Pogłęb", detail: wants ? `${buildings[id].name}, brakuje: ${wants}` : `${buildings[id].name} · ${Math.round(craftSeconds(id, plan.work))} s`, dig: id };
 }
-/** Studnie przy graczu: picie, a z łopatą w ręce pogłębianie. */
+/** Studnie przy graczu: picie, a z łopatą pogłębianie. */
 export function wellOffer(state: GameState): Offer | null {
   const near = nearest(state, ({ id }) => isWell(id));
   if (!near) return null;
-  const { one, index } = near, deeper = state.hand === "shovel" && one.id !== "well" ? digOffer(state, one.id === "waterHole" ? "dugWell" : "well") : null, left = portionsIn(one);
-  if (deeper?.ready) return deeper;
+  const { one, index } = near, deeper = countItem(state, "shovel") > 0 && one.id !== "well" ? digOffer(state, one.id === "waterHole" ? "dugWell" : "well") : null, left = portionsIn(one);
+  // Najpierw picie i nabieranie. Pogłębia ten, kto nie potrzebuje wody, a sam dołek także ten, kto wziął łopatę do ręki.
   const deep = one.id === "well", drinks = state.thirst < 95 || waterRoom(state) > 0;
-  if (deeper && !(left > 0 && drinks)) return deeper;
+  if (deeper && ((one.id === "waterHole" && state.hand === "shovel") || !((left > 0 || deep) && drinks))) return deeper;
   return { verb: waterRoom(state) ? "Nabierz" : "Pij", detail: `${buildings[one.id].name}${deep ? "" : left ? ` ${left}/${WELLS[one.id as "dugWell"].holds}` : `: pusto, woda za ${Math.max(1, Math.ceil(hoursToDrink(one)))} godz.`}`, chore: { what: "well", index } };
 }
 /** Zbieracz, w którym jest deszczówka. */

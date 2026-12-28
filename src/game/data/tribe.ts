@@ -57,7 +57,7 @@ export const lines: Record<Role | "all" | "friend", readonly string[]> = {
     "Kościół zbudował ojciec Wawrzyniec. Runął, kiedy Góra pierwszy raz się rozgniewała.",
     "Gdy ziemia drży, chowamy się w chatach. Ty też szukaj dachu.",
     "Strzeż się ludzi w długich łodziach. To nie my. Oni nie rozmawiają.",
-    "Nieś broń na plecach, a nie w ręce, to każdy ci tu poda dłoń.",
+    "Przynoś dary, to każdy ci tu poda dłoń.",
   ],
   friend: ["Dobrze cię widzieć, przyjacielu. Usiądź z nami przy ogniu.", "Dla przyjaciół zawsze znajdzie się miska gulaszu."],
   chief: ["Jestem wodzem, bo najdłużej pamiętam. Pamiętam nawet organy w kościele.", "Kto przynosi dary, ten przynosi pokój. Perły cieszą nas najbardziej."],

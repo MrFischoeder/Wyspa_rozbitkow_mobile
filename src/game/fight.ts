@@ -1,5 +1,6 @@
 import { carcassOf } from "./data/carcasses";
 import { layDown } from "./shooting";
+import { drawWeapon, weaponOf } from "./hands";
 import { bite, heldTool } from "./upkeep";
 import { randomInt, armor, bagRoom, chance, damage, put, removeItem, useTool, type TurnResult } from "./effects";
 import { creatures, FIGHT, FIST, lifeOf, type CreatureId } from "./data/creatures";
@@ -65,7 +66,7 @@ export function wound(turn: TurnResult, beast: Beast, strength: number): boolean
   return true;
 }
 
-/** Gracz uderza tym, co trzyma, albo pięścią. Rany groźnych stworzeń goją się do rana, a pokonane na lądzie wracają po kilku dniach. */
+/** Gracz uderza najsilniejszą bronią, jaką ma przy sobie, albo pięścią. Rany groźnych stworzeń goją się do rana, a pokonane na lądzie wracają po kilku dniach. */
 export function hitCreature(state: GameState, beast: Beast, { heavy = false, ambush = false, shot }: Blow = {}): TurnResult {
   // Zmęczony też się broni, tylko słabiej. Mocny cios wymaga sił.
   const threat = lifeOf(beast.kind), weary = !shot && !heavy && state.stamina < FIGHT.stamina;
@@ -78,6 +79,7 @@ export function hitCreature(state: GameState, beast: Beast, { heavy = false, amb
       if (!threat) return;
     }
     if (!threat || hurtOf(state, beast) >= threat.health) return "alreadyGathered";
+    if (!shot) drawWeapon(turn.state);
     const next = turn.state, weapon = next.hand, power = shot ? (shot.with ? shooterFor(shot.with)!.shooter : shooters[shot.by]!).power * shot.pull * (ambush ? SHOOTING.ambush : 1) : ((weapon && items[weapon].strike) || FIST) * (weary ? FIGHT.weary : 1) * bite(heldTool(next)?.condition ?? 100) * (heavy ? FIGHT.heavy : 1) * (ambush ? FIGHT.ambush : 1);
     if (!shot && weapon && items[weapon].strike && items[weapon].stack === 1) useTool(turn, weapon, heavy ? 2 : 1);
     // Kruche ostrze z muszli starcza na jeden cios.
@@ -87,12 +89,12 @@ export function hitCreature(state: GameState, beast: Beast, { heavy = false, amb
   });
 }
 
-/** Stworzenie dosięgło gracza. Broń w ręce osłabia ranę. */
+/** Stworzenie dosięgło gracza. Broń, nawet z plecaka, osłabia ranę. */
 export function sufferBite(state: GameState, kind: CreatureId): TurnResult {
   const { threat } = creatures[kind];
   return takeTurn(state, { underwater: true }, (turn) => {
     if (!threat) return "alreadyGathered";
-    const { hand, offhand } = turn.state, block = offhand && items[offhand].block, strength = randomInt(turn, threat.minDamage, threat.maxDamage);
+    const { offhand } = turn.state, hand = weaponOf(turn.state), block = offhand && items[offhand].block, strength = randomInt(turn, threat.minDamage, threat.maxDamage);
     damage(turn, Math.max(1, Math.round(strength * (hand ? armor(hand) : 1) * (block ?? 1))), kind);
     // Tarcza zatrzymuje część ciosu i powoli się niszczy.
     if (offhand && block) useTool(turn, offhand, items[offhand].wear?.hit ?? 0);

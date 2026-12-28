@@ -25,7 +25,7 @@ import { ARMS, BERTH, CLOCK, DIVE, PLACING, RUN, SLEEP, TIRED_SPEED, WORK } from
 import { gatherNodes, treeKinds } from "../game/data/nodes";
 import type { LookId } from "../game/data/looks";
 import { buildings, recipes } from "../game/data/recipes";
-import { breakDown, canBreak, foldUp, foldWork, setUp } from "../game/moving";
+import { breakDown, breaksNow, foldUp, foldWork, setUp } from "../game/moving";
 import { sideOf } from "../game/hands";
 import { crackShell, feedHearth, fireSource, KINDLE, lightHearth } from "../game/fire";
 import { COOKING } from "../game/data/balance";
@@ -724,7 +724,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
         const radius = SIZE[thing.id];
         // Ktoś inny mógł ją w tym czasie przestawić, więc przed końcem pracy trzeba poznać tę samą rzecz.
         const same = () => { const index = common().buildings.findIndex((o) => o.id === thing.id && o.x === thing.x && o.z === thing.z); return index < 0 ? Infinity : index; };
-        if (wish.t === "fold" && canBreak(now(), thing.id)) return Math.hypot(thing.x - here().x, thing.z - here().z) < radius + REACH_SLACK + 2 ? begin(one, said("Rozbierasz: {0}", buildings[thing.id].name), foldWork(thing.id), "crowbar", thing, () => breakDown(now(), same())) : undefined;
+        if (wish.t === "fold" && breaksNow(now(), thing.id)) return Math.hypot(thing.x - here().x, thing.z - here().z) < radius + REACH_SLACK + 2 ? begin(one, said("Rozbierasz: {0}", buildings[thing.id].name), foldWork(thing.id), "crowbar", thing, () => breakDown(now(), same())) : undefined;
         if (wish.t === "fold") return Math.hypot(thing.x - here().x, thing.z - here().z) < radius + REACH_SLACK + 2 ? begin(one, said("Składasz: {0}", buildings[thing.id].name), foldWork(thing.id), "hammer", thing, () => foldUp(now(), same())) : undefined;
         const { x, z, turn } = wish;
         if (isFence(thing.id) ? Math.hypot(x - here().x, z - here().z) > radius + PLACING.reach || !isle.fitsFence(now(), { x, z, turn }, wish.index) : !free({ x, z }, radius, wish.index)) return void one.send?.({ t: "cramped" });

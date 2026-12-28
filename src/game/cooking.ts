@@ -22,7 +22,7 @@ export const roastOf = (raw: ItemId | null | undefined): RecipeId | null => (isS
 /** Rzecz na patyku, z której piecze się to danie. Null, gdy to nie jest pieczenie. */
 export const rawOf = (id: RecipeId): Stuck | null => (roasts.includes(id) ? (Object.keys(recipes[id].requirements) as ItemId[]).find(isStuck) ?? null : null);
 /** Patyk z jedzeniem, który gracz ma w ręce. */
-export const toRoast = ({ hand, offhand }: Pick<GameState, "hand" | "offhand">): Stuck | null => [hand, offhand].find(isStuck) ?? null;
+export const toRoast = ({ hand, offhand, inventory }: Pick<GameState, "hand" | "offhand" | "inventory">): Stuck | null => [hand, offhand, ...inventory.map(({ id }) => id)].find(isStuck) ?? null;
 /** Palące się ognisko, nad którym gracz może kucnąć: to najszybsze z tych, które są tuż obok. */
 export function roastFire({ buildings, position }: Pick<GameState, "buildings" | "position">, slack = 0): Building | null {
   const near = buildings.filter((one) => burns(one) && position && Math.hypot(one.x - position.x, one.z - position.z) <= ROAST.near + slack);
@@ -39,7 +39,7 @@ export function roastProblem(state: GameState, raw: ItemId): Rejection | null {
   if (!dish) return "needsSkewer";
   if (state.sailing !== null || state.site !== null) return "notHere";
   if (!atStation(state, recipes[dish].station!)) return recipes[dish].station === "spit" ? "needsSpit" : "needsCampfire";
-  return (state.hand === raw || state.offhand === raw) && countItem(state, raw) > 0 ? null : "needsSkewer";
+  return countItem(state, raw) > 0 ? null : "needsSkewer";
 }
 
 /** Zdejmuje pieczeń z ognia. Patyk zostaje, a przypalonego jedzenia nie da się zjeść. */

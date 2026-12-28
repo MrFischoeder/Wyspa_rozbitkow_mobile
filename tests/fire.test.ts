@@ -153,10 +153,11 @@ describe("ostrze z muszli", () => {
   });
 });
 
-it("muszla trzymana w ręce rozbija się o skałę na ostrze, bez kamienia w plecaku", () => {
+it("muszla rozbija się o skałę na ostrze, bez kamienia w plecaku", () => {
   const held = hold(game({ inventory: [slot("shell", 2)] }), "shell").state, { state } = crackShell(held);
   expect([countItem(state, "shell"), countItem(state, "shellBlade"), state.hand]).toEqual([1, 1, "shellBlade"]);
-  expect(rejection(crackShell(game({ inventory: [slot("shell")] })))).toBe("missingItem");
+  expect(crackShell(game({ inventory: [slot("shell")] })).state.hand).toBe("shellBlade");
+  expect(rejection(crackShell(game()))).toBe("missingItem");
   const { land, itemsOf } = worldOf(7), items = itemsOf(0), rock = items.find(({ kind }) => kind === "rock" || kind === "boulder")!, walker = createWalker(land, items);
   expect(walker.rockAt({ x: rock.x + rock.radius + 0.8, z: rock.z })).not.toBeNull();
   expect(walker.rockAt({ x: rock.x + 400, z: rock.z })).toBeNull();

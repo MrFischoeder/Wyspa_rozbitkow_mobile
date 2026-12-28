@@ -31,7 +31,7 @@ import { burnsFor, fuelIn } from "../game/hearth";
 import { laidNear, readyShooter, throwerOf } from "../game/shooting";
 import type { Building, GameState, House, HousePlan, Raft, RaftPlan, Place, Position, Store } from "../game/state";
 import { buildings, recipes, type BuildingId } from "../game/data/recipes";
-import { canBreak, canFoldNow } from "../game/moving";
+import { breaksNow, canBreak, canFoldNow } from "../game/moving";
 import { countItem, isNight, takesWood } from "../game/turn";
 import { COOKING } from "../game/data/balance";
 import { roastProblem, roastFire, roastLook, toRoast, verdict, type Stove } from "../game/cooking";
@@ -526,7 +526,7 @@ function play(first: ToPhone & { t: "room" }): void {
   element("place-cancel").addEventListener("click", stopPlacing);
   /** Budowla przy graczu, którą da się złożyć. */
   const foldable = () => state.carrying || arms ? -1 : state.buildings.findIndex((one) => (canFoldNow(state, one.id) || canBreak(state, one.id)) && !isHot(one) && Math.hypot(one.x - player.x, one.z - player.z) < SIZE[one.id] + 1.8);
-  element("fold").addEventListener("click", () => { const index = foldable(); element("fold").blur(); if (index < 0 || job || placing) return; if (!holdsCrowbar(state)) folding = state.buildings[index]!; ask({ t: "fold", index }); });
+  element("fold").addEventListener("click", () => { const index = foldable(); element("fold").blur(); if (index < 0 || job || placing) return; if (!breaksNow(state, state.buildings[index]!.id)) folding = state.buildings[index]!; ask({ t: "fold", index }); });
 
   const showFinds = () => {
     const all = [...isle.settled.values()];
@@ -1291,7 +1291,7 @@ function play(first: ToPhone & { t: "room" }): void {
     // Rzecz, którą złoży przycisk, świeci, a jej nazwa jest na przycisku.
     const apart = element("fold").hidden ? null : state.buildings[foldable()] ?? null;
     view.setFolding(target && isAttached(target.kind) ? null : apart);
-    if (apart) { const text = `${holdsCrowbar(state) ? "🪝 Rozbierz" : "📦 Złóż"}: ${buildings[apart.id].name.toLowerCase()}`; if (element("fold").textContent !== text) element("fold").textContent = text; }
+    if (apart) { const text = `${breaksNow(state, apart.id) ? "🪝 Rozbierz" : "📦 Złóż"}: ${buildings[apart.id].name.toLowerCase()}`; if (element("fold").textContent !== text) element("fold").textContent = text; }
     const mate = mates[0], away = mate ? Math.hypot(mate.x - player.x, mate.z - player.z) : 0;
     hud.setNotice(document.body.dataset.link === "off" ? "📡 Brak połączenia. Łączę ponownie…" : aiming && aimNote ? aimNote : (asleep ? (mates.every(({ lies, away }) => lies || away) ? "💤 Śpisz. Zegar płynie teraz szybciej." : "💤 Śpisz. Zegar przyspieszy, gdy położą się wszyscy.") : mate?.lies ? `💤 ${looks[mate.look].name} śpi. Połóż się i ty, a noc minie szybciej.` : under ? deepNote(under.at) : state.sailing !== null ? sailNote() : afloat && !cellar ? `${shoreNote()}${duckNote()}` : null) ?? (cellar ? ride ? "" : caveNote({ ...state, position: player }, cellar, player, afloat) : null) ?? tideNotice(state, player) ?? raftLack({ ...state, position: player }) ?? houseLack({ ...state, position: player }) ?? doorNote(cellars, player) ?? (!mate ? (now < codeUntil ? `Kod wyspy: ${first.code}. Zaproszenie jest w plecaku, w zakładce Wyspa.` : "") : mate.away ? `💤 ${looks[mate.look].name}: brak połączenia` : mate.site !== undefined && mate.site !== siteNow() ? `${looks[mate.look].name}: ${siteAt(mate.site).name}` : away > 25 ? `${looks[mate.look].name}: ${Math.round(away)} m ${sides[(Math.round(Math.atan2(mate.z - player.z, mate.x - player.x) / (Math.PI / 4)) + 8) % 8]}` : ""));
     if (cellar) {

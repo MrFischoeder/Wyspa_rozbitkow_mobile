@@ -93,10 +93,10 @@ export function lightInDark(turn: TurnResult): void {
 /** Czy pokazać przycisk zapalania. */
 export const canKindle = (state: GameState): boolean => state.offhand === "torch" && state.light <= 0 && state.sailing === null && !state.swimming && state.inventory.some(({ id }) => id === "torch");
 
-/** Uderza trzymaną muszlą o skałę. Zostaje ostrze, od razu w ręce. Że skała jest obok, pilnuje świat. */
+/** Uderza muszlą o skałę. Zostaje ostrze, od razu w ręce. Że skała jest obok, pilnuje świat. */
 export function crackShell(state: GameState): TurnResult {
   return takeTurn(state, { work: 4 }, (turn) => {
-    if (state.hand !== "shell" || !removeItem(turn, "shell", 1)) return "missingItem";
+    if (!removeItem(turn, "shell", 1)) return "missingItem";
     if (!addItem(turn, "shellBlade", 1)) return "inventoryFull";
     turn.state.hand = "shellBlade";
     turn.events.push({ type: "itemFound", itemId: "shellBlade", quantity: 1 });

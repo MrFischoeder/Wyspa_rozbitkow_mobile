@@ -27,10 +27,11 @@ export function readyShooter(state: GameState): Shooter | null {
   return (shooter.fire ? state.light > 0 : countItem(state, shooter.ammo) > 0) ? shooter : null;
 }
 
-/** Broń z plecaka, po którą da się sięgnąć w wodzie, gdy w ręce jest coś, co tam nie działa. */
+/** Broń z plecaka, którą wyjmuje przycisk celowania, gdy z tego, co jest w ręce, nie da się strzelić. */
 export function waterWeapon(state: GameState): ItemId | null {
-  if ((!state.swimming && !state.dive) || readyShooter(state)) return null;
-  return (["speargun", "harpoon"] as const).find((id) => countItem(state, id) > 0) ?? null;
+  if (readyShooter(state) || state.carrying) return null;
+  if (state.swimming || state.dive) return (["speargun", "harpoon"] as const).find((id) => countItem(state, id) > 0) ?? null;
+  return (["crossbow", "bow", "spear", "bambooSpear", "stickSpear"] as const).find((id) => countItem(state, id) > 0 && readyShooter({ ...state, hand: id }) !== null) ?? null;
 }
 
 /** Siła i prędkość strzału zależą od naciągu od 0 do 1. */

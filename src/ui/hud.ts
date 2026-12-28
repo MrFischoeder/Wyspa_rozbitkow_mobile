@@ -42,7 +42,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   needsCampfire: "Stań przy ognisku.",
   needsRing: "Do tego trzeba ogniska w kamieniach. Obłóż ognisko sześcioma kamieniami.",
   needsSpit: "Do tego trzeba rusztu. Dostaw stojaki do ogniska w kamieniach.",
-  needsSkewer: "Nabij jedzenie na zaostrzony patyk i weź go do ręki.",
+  needsSkewer: "Nabij jedzenie na zaostrzony patyk.",
   noKettle: "Nad ogniem nie ma garnka. Przenieś go tu z plecaka.",
   potFull: "Więcej do garnka nie wejdzie.",
   potBusy: "Garnek jest zajęty.",
@@ -82,12 +82,11 @@ export const rejections: Partial<Record<Rejection, string>> = {
   tooPoor: "Brakuje ci monet albo pereł.",
   soldOut: "Na dziś to już wszystko. Przyjdź jutro.",
   emptyPurse: "Osada nie ma już dziś monet.",
-  weaponOut: "Z bronią w ręce nikt z tobą nie porozmawia. Schowaj ją.",
   needsVesselInBox: "Woda rozlałaby się w środku. Włóż tam najpierw naczynie, a woda z niego przejdzie razem z nim.",
   needsEmptyVessel: "Potrzebne puste naczynie. Brudna woda zepsułaby tę, którą już niesiesz.",
   dirtyWater: "To brudna woda z bagna. Nie da się jej pić, ale możesz nią podlać grządki.",
-  holdVessel: "Weź do ręki naczynie na wodę, na przykład wiadro albo butelkę.",
-  emptyVessel: "Naczynie w ręce jest puste.",
+  holdVessel: "Potrzebne jest naczynie na wodę, na przykład wiadro albo butelka.",
+  emptyVessel: "To naczynie jest puste.",
   needsVessel: "Nie masz wolnego naczynia na wodę. Zrób wiadro albo zjedz kokos i zachowaj skorupę.",
   needsCanister: "Nie masz pustego kanistra. Zrobisz go w kuźni.",
   wrongLiquid: "Do beczki wejdzie tylko jeden rodzaj płynu naraz.",
@@ -105,9 +104,9 @@ export const rejections: Partial<Record<Rejection, string>> = {
   noPower: "Za mało prądu. Panel z akumulatorem musi stać do 25 m stąd i się naładować.",
   needsWrench: "Potrzebny jest klucz. Jest w skrzynkach z narzędziami przy wrakach.",
   needsComposter: "Stań przy kompostowniku.",
-  needsWater: "Weź do ręki naczynie z wodą, na przykład wiadro.",
+  needsWater: "Potrzebne jest naczynie z wodą, na przykład wiadro.",
   wellEmpty: "Sucho. Woda podchodzi powoli, wróć za kilka godzin.",
-  needsWaterHole: "Najpierw wykop dołek na wodę: weź łopatę do ręki, odejdź od morza i naciśnij „Kop”.",
+  needsWaterHole: "Najpierw wykop dołek na wodę: odejdź od morza i wybierz go w księdze receptur. Potrzebna jest łopata.",
   needsDugWell: "Najpierw pogłęb dołek na wodę, a dopiero potem buduj nad nim studnię.",
   collectorEmpty: "Zbieracz jest pusty. Woda przybywa o świcie.",
   alreadyBuilt: "To już stoi obok.",
@@ -117,7 +116,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   farFromBoat: "Trzeba stać przy tratwie.",
   missingTools: "Brakuje narzędzia.",
   unknownRecipe: "Tej receptury jeszcze nie znasz. Zobacz kroki milowe w księdze.",
-  needsAxe: "Potrzebna jest siekiera w ręce. Zrobisz ją w księdze receptur.",
+  needsAxe: "Potrzebna jest siekiera. Zrobisz ją w księdze receptur.",
   needsShovel: "Potrzebna jest łopata. Zrobisz ją w warsztacie.",
   needsPickaxe: "Potrzebny jest kilof. Zrobisz go w księdze receptur.",
   needsCup: "Potrzebny jest pusty kokos na sok. Zostaje po zjedzonym kokosie.",
@@ -215,7 +214,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "radioHeard": return `📡 Jutro: ${weathers[event.weather].icon} ${weathers[event.weather].name.toLowerCase()}.${event.first ? " Na mapie morza są teraz wszystkie wyspy, wraki i ruiny!" : ""}`;
     case "refueled": return `⛽ Wlewasz kanister paliwa. ${event.left > 0 ? `Zostało ich: ${event.left}` : "To ostatni!"}`;
     case "fuelOut": return "⛽ Bak jest pusty, silnik nie działa. Kanistry leżą przy wrakach.";
-    case "planted": return `🌱 Posadzone: ${crops[event.kind].name.toLowerCase()}${event.compost ? " z kompostem" : ""}. Podlewaj codziennie z naczynia w ręce, chyba że pada.`;
+    case "planted": return `🌱 Posadzone: ${crops[event.kind].name.toLowerCase()}${event.compost ? " z kompostem" : ""}. Podlewaj codziennie z wiadra albo innego naczynia, chyba że pada.`;
     case "trapSprung": return `${preys[event.prey].icon} Coś się złapało: ${buildings[event.trap].name.toLowerCase()}.`;
     case "trapBaited": return `${items[event.bait].icon} Przynęta założona. Zajrzyj tu rano albo wieczorem.`;
     case "trapMended": return `${buildings[event.trap].icon} Naprawione: ${buildings[event.trap].name.toLowerCase()}.`;

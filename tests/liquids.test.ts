@@ -61,10 +61,11 @@ describe("beczki", () => {
     expect(rejection(putAway(filled, first, "fuel", 1))).toBe("wrongLiquid");
     expect(rejection(putAway(by("woodBarrel", [], [slot("fuel")]), first, "fuel", 1))).toBe("wrongLiquid");
   });
-  it("wodę przelewa tylko naczynie trzymane w ręce: pełne się wlewa, a puste napełnia", () => {
+  it("wodę przelewa naczynie z ręki, a bez niego z plecaka: pełne się wlewa, a puste napełnia", () => {
     const box = [slot("water", 9)], own = [slot("bottle"), slot("bucket")];
-    expect(barrelWork(by("woodBarrel", box, own), first)).toEqual({ pour: null, fill: null });
-    expect(rejection(pourHeld(by("woodBarrel", box, [...own, slot("water", 5)]), first))).toBe("holdVessel");
+    expect(barrelWork(by("woodBarrel", box, [slot("stone")]), first)).toEqual({ pour: null, fill: null });
+    expect(barrelWork(by("woodBarrel", box, [slot("bucket")]), first)).toEqual({ pour: null, fill: { kind: "water", count: 5 } });
+    expect(pourHeld(by("woodBarrel", [], [slot("bucket"), slot("water", 5)]), first).state.stores[0]!.items).toEqual([slot("water", 5)]);
     const empty = by("woodBarrel", box, own, { hand: "bucket" });
     expect(barrelWork(empty, first)).toEqual({ pour: null, fill: { kind: "water", count: 5 } });
     expect(rejection(pourHeld(empty, first))).toBe("missingItem");

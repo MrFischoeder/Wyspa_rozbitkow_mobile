@@ -27,7 +27,7 @@ import type { Bin, GameState, InventorySlot, Place } from "./state";
 // Zdarzenia i drobne zmiany stanu, z których składają się akcje.
 
 export type Rejection =
-  | "tribalLand" | "tribeAngry" | "giftToday" | "fedToday" | "weaponOut" | "noTrust" | "notFriend" | "tooPoor" | "soldOut" | "emptyPurse" | "needsGranary" | "needsRoof" | "needsBed" | "needsStock" | "oneGranary"
+  | "tribalLand" | "tribeAngry" | "giftToday" | "fedToday" | "noTrust" | "notFriend" | "tooPoor" | "soldOut" | "emptyPurse" | "needsGranary" | "needsRoof" | "needsBed" | "needsStock" | "oneGranary"
   | "gameOver" | "notWorn" | "tooHungry" | "tooThirsty" | "tooTired" | "noFreshWater" | "missingItem" | "notFood"
   | "missingMaterials" | "furnaceCold" | "stillBurning" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsRefinery" | "needsPot" | "needsVessel" | "needsCanister" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "noPower" | "weakPower" | "needsMast" | "needsGirders" | "raftTooWide" | "needsSeaWater" | "needsRope" | "towFull" | "stillTowing" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
   | "foodWouldSpoil" | "notOnBeach" | "farFromBoat" | "alreadyGathered" | "boatHasEnough"
@@ -226,10 +226,9 @@ export const isFurnace = (id: BuildingId): boolean => id === "kiln" || id === "o
 export const takesWood = (id: BuildingId): boolean => isHearth(id) || isFurnace(id);
 /** Ognisko albo piec, w którym teraz się pali. */
 export const isHot = ({ id, cold }: { id: BuildingId; cold?: true }): boolean => takesWood(id) && !cold;
-/** Młotek w ręce: tylko z nim coś się składa albo rozbiera. */
-/** Rozbiera tylko łom trzymany w ręce. */
-export const holdsCrowbar = ({ hand }: Pick<GameState, "hand">): boolean => hand === "crowbar";
-export const holdsHammer = ({ hand }: Pick<GameState, "hand">): boolean => hand === "hammer";
+/** Rozbiera łom, a składa i przenosi młotek. Wystarczy mieć je przy sobie. */
+export const holdsCrowbar = (state: GameState): boolean => countItem(state, "crowbar") > 0;
+export const holdsHammer = (state: GameState): boolean => countItem(state, "hammer") > 0;
 /** Jednorazowe zastępstwa: ostrze z muszli za nóż i zestaw do szycia za igłę. */
 export const makeshift: Partial<Record<ItemId, ItemId>> = { knife: "shellBlade", needle: "sewingKit" };
 /** Czy jest czym pracować. Garnek może też stać na ogniu obok. */

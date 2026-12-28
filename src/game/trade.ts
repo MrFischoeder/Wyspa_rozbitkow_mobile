@@ -2,7 +2,7 @@ import { captives, CAPTIVES } from "./data/captives";
 import type { ItemId } from "./data/items";
 import { MARKET, wanted, wares } from "./data/market";
 import { TRIBE } from "./data/tribe";
-import { isArmed, isFriend, inVillage } from "./tribe";
+import { isFriend, inVillage } from "./tribe";
 import { countItem, removeItem, stow, takeTurn, type Rejection, type TurnResult } from "./turn";
 import type { GameState } from "./state";
 
@@ -27,7 +27,7 @@ function pay(turn: TurnResult, price: number): boolean {
 /** Czy osada chce teraz handlować. */
 function unwilling(state: GameState): Rejection | null {
   if (!inVillage(state) || !state.tribe.met) return "notHere";
-  return state.tribe.angry ? "tribeAngry" : isArmed(state) ? "weaponOut" : state.tribe.trust < MARKET.from ? "noTrust" : null;
+  return state.tribe.angry ? "tribeAngry" : state.tribe.trust < MARKET.from ? "noTrust" : null;
 }
 /** Dzisiejsze zakupy. Każdego dnia zaczynają się od nowa. */
 const today = ({ tribe, day }: GameState) => (tribe.market?.day === day ? tribe.market : { day, bought: {}, earned: 0 });

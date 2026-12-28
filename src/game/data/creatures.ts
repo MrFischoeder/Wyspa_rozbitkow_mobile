@@ -130,6 +130,8 @@ export const FIGHT = {
   pause: 0.65,
   /** Z tylu metrów przeciwnik zatrzymuje inne zajęcia, i ile sekund po ciosie trwa kłótnia z kimś, kto tylko ucieka. */
   engaged: 9, quarrel: 6,
+  /** Z tylu metrów liczy się ktoś, kto już pędzi na gracza, i ile sekund po ostatnim ciosie przycisk nie zaczyna żadnej pracy. */
+  charging: 14, calm: 1.8,
   /** Zasięg ciosu ponad odległość, z której gryzie samo stworzenie. */
   reach: 0.9,
   /** Z tylu metrów sięga się zwierzęcia, które nie atakuje. */

@@ -134,7 +134,7 @@ export function createHearthPage({ body, button, redraw, feed, light, pot: tend,
     }
     const spare = skewers.map((id) => recipes[id].result.id as ItemId).filter((id) => countItem(s, id) > 0);
     const ways = skewers.filter((id) => barbed(id).every((item) => countOwned(s, item) > 0));
-    body.append(make("p", "lead", spare.length ? "Weź patyk z jedzeniem do ręki, żeby zacząć pieczenie." : "Nabij rybę, mięso albo warzywo na zaostrzony patyk, weź go do ręki i podejdź do ognia."));
+    body.append(make("p", "lead", spare.length ? "Weź patyk z jedzeniem do ręki, żeby zacząć pieczenie." : "Nabij rybę, mięso albo warzywo na zaostrzony patyk i podejdź do ognia."));
     if (spare.length) body.append(make("div", "groups", ...spare.map((id) => button(`grab-${id}`, `${items[id].icon} Weź do ręki: ${items[id].name}`, () => { grab(id); redraw(); }))));
     if (!spare.length && ways.length) body.append(make("div", "groups", ...ways.map((id) => button(`stick-${id}`, `${madeBy(id).icon} Nabij: ${recipeName(id)}`, () => lay(id)))));
   };

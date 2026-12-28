@@ -13,9 +13,9 @@ const visit = (trust: number, inventory: ReturnType<typeof bag>, changes = {}) =
 const cheap = wares.findIndex(({ price }) => price === 4);
 
 describe("handel z osadą", () => {
-  it("zaczyna się od odrobiny zaufania i bez broni w ręce", () => {
+  it("zaczyna się od odrobiny zaufania", () => {
     expect(rejection(buy(visit(MARKET.from - 1, bag(["gold", 50])), 0))).toBe("noTrust");
-    expect(rejection(buy(visit(MARKET.from, bag(["gold", 50], ["spear", 1]), { hand: "spear" }), 0))).toBe("weaponOut");
+    expect(rejection(buy(visit(MARKET.from, bag(["gold", 50], ["spear", 1]), { hand: "spear" }), 0))).toBeUndefined();
     expect(rejection(buy({ ...visit(50, bag(["gold", 50])), tribe: { trust: 0, met: true, angry: true } }, 0))).toBe("tribeAngry");
     expect(rejection(buy(visit(50, bag(["gold", 50]), { zone: 0 }), 0))).toBe("notHere");
   });

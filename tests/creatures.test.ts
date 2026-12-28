@@ -11,7 +11,7 @@ import { hulks } from "../src/game/data/hulks";
 import { gatherNodes, type NodeKind } from "../src/game/data/nodes";
 import { sites } from "../src/game/data/sites";
 import { zoneAt, zones } from "../src/game/data/zones";
-import { ignores } from "../src/game/hands";
+import { ignores, weaponOf } from "../src/game/hands";
 import { dodge, hitCreature, hurtOf, isSlain, lungeOf, sufferBite, swingOf, vigor } from "../src/game/fight";
 import { loadGame, saveGame } from "../src/game/save";
 import type { GameState, Position } from "../src/game/state";
@@ -427,11 +427,17 @@ describe("polowanie i proste włócznie", () => {
 });
 
 describe("walka ma pierwszeństwo", () => {
-  it("drzewa ścina tylko siekiera trzymana w ręce", () => {
-    const bag = [{ id: "axe" as const, quantity: 1 }, { id: "spear" as const, quantity: 1 }], tree = { id: 1, kind: "tree" as const };
-    for (const hand of [null, "spear"] as const) expect(rejection(gather(game({ inventory: bag, hand }), tree))).toBe("needsAxe");
-    expect(rejection(gather(game({ inventory: bag, hand: "axe" }), tree))).toBeUndefined();
-    expect([ignores({ hand: "spear" }, "tree"), ignores({ hand: "spear" }, "bambooClump"), ignores({ hand: "knife" }, "bambooClump"), ignores({ hand: "spear" }, "stone"), ignores({ hand: "axe" }, "tree")]).toEqual([true, true, false, false, false]);
+  it("drzewa ścina siekiera z plecaka, a bez niej przycisk ich nie widzi", () => {
+    const tree = { id: 1, kind: "tree" as const }, own = game({ inventory: [{ id: "axe", quantity: 1 }], hand: null });
+    expect(rejection(gather(own, tree))).toBeUndefined();
+    expect(rejection(gather(game(), tree))).toBe("needsAxe");
+    expect([ignores(own, "tree"), ignores(game(), "tree"), ignores(game(), "bambooClump")]).toEqual([false, true, false]);
+  });
+  it("do walki sama wyjmuje się najlepsza broń, ale światło zostaje w lewej ręce", () => {
+    const bag = (["knife", "spear", "axe", "shellBlade"] as const).map((id) => ({ id, quantity: 1 }));
+    expect([weaponOf(game({ inventory: bag, hand: "axe" })), weaponOf(game({ hand: null })), weaponOf(game({ inventory: [{ id: "shellBlade", quantity: 1 }] }))]).toEqual(["spear", null, null]);
+    expect(hitCreature(game({ inventory: bag, hand: "axe" }), { id: 1, kind: "wildBoar" }).state.hand).toBe("spear");
+    expect(weaponOf(game({ inventory: [{ id: "knife", quantity: 1 }, { id: "sledge", quantity: 1 }], offhand: "torch" }))).toBe("knife");
   });
   it("nocny łowca od razu wie, gdzie jest gracz", () => {
     expect([wake({ id: 1, kind: "wildBoar", x: 0, z: 0, zone: 0, stalker: true }).mood, wake({ id: 1, kind: "wildBoar", x: 0, z: 0, zone: 0 }).mood]).toEqual(["alert", "calm"]);

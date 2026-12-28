@@ -134,7 +134,7 @@ export function foeNear(near: readonly Animal[], walker: Walker, player: Positio
 }
 /** Kto właśnie atakuje gracza z bliska. Przy takim przeciwniku nie robi się nic innego. `quarrel` to ktoś, z kim walka trwa, choć sam tylko ucieka. */
 export function attackerOf(near: readonly Animal[], walker: Walker, player: Position, quarrel: Animal | null = null): Animal | null {
-  return near.filter((one) => one.mood !== "dead" && !one.hidden && !one.peace && between(one, player) < FIGHT.engaged && sameFloor(walker, one, player) && ((creatures[one.spawn.kind].threat && !one.spawn.tame && isHunting(one)) || quarrel === one))
+  return near.filter((one) => one.mood !== "dead" && !one.hidden && !one.peace && between(one, player) < (one.mood === "chase" || one.mood === "lunge" ? FIGHT.charging : FIGHT.engaged) && sameFloor(walker, one, player) && ((creatures[one.spawn.kind].threat && !one.spawn.tame && isHunting(one)) || quarrel === one))
     .sort((a, b) => between(a, player) - between(b, player))[0] ?? null;
 }
 /** Komu z graczy przygląda się stworzenie: temu, kto jest bliżej, ale w pogoni nie zmienia celu przy byle okazji. */

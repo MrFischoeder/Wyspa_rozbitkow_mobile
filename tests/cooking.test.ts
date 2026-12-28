@@ -100,12 +100,13 @@ describe("garnek na ogniu", () => {
 
 describe("pieczenie na patyku", () => {
   const holding = (raw: ItemId, id: Building["id"] = "campfire") => ({ ...stand(id, [slot(raw)]), hand: raw });
-  it("najpierw nabija się jedzenie, a piecze tylko to, co jest w ręce", () => {
+  it("najpierw nabija się jedzenie, a piecze to, co ma się przy sobie", () => {
     for (const [raw, food] of Object.entries(onStick) as [ItemId, ItemId][]) {
       if (raw === "rawSkewer") continue;
       const made = craft(game({ inventory: [slot("sharpStick"), slot(food)] }), raw as "fishOnStick").state;
       expect([countItem(made, raw), countItem(made, "sharpStick"), countItem(made, food)], raw).toEqual([1, 0, 0]);
-      expect(roastProblem({ ...stand("campfire", made.inventory) }, raw)).toBe("needsSkewer");
+      expect(roastProblem({ ...stand("campfire", made.inventory) }, raw)).toBeNull();
+      expect(roastProblem(stand("campfire", []), raw)).toBe("needsSkewer");
       const dish = roastOf(raw)!, done = roast(holding(raw), raw, "good").state;
       expect([countItem(done, recipes[dish].result.id as ItemId), countItem(done, "sharpStick"), countItem(done, raw)], raw).toEqual([1, 1, 0]);
       expect(rawOf(dish)).toBe(raw);

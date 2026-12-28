@@ -12,8 +12,8 @@ import { takeTurn, type TurnResult } from "./turn";
 /** Tego nie da się złożyć: dziury w ziemi, murowane piece, wieże i pomost. */
 const rooted: ReadonlySet<BuildingId> = new Set(["pier", "waterHole", "dugWell", "well", "pit", "bed", "kiln", "oven", "kitchen", "forge", "refinery", "tower", "watchtower"]);
 export const canFold = (id: BuildingId) => !rooted.has(id);
-/** Wszystko składa się i rozbiera tylko z młotkiem w ręce. Bez niego nie ma nawet przycisku. */
-export const canFoldNow = (state: Pick<GameState, "hand">, id: BuildingId) => canFold(id) && holdsHammer(state);
+/** Składa się młotkiem. Bez niego nie ma nawet przycisku. */
+export const canFoldNow = (state: GameState, id: BuildingId) => canFold(id) && holdsHammer(state);
 /** Złożenie i rozstawienie to razem mniej pracy niż budowa od nowa. */
 export const foldWork = (id: BuildingId) => Math.max(8, Math.round(recipes[id].work / 3));
 
@@ -30,7 +30,9 @@ export function foldUp(state: GameState, index: number): TurnResult {
 }
 /** Tego nie rozbiera łom: dziury w ziemi zostają, a maszt trzymają trzy stalowe segmenty. */
 const whole: ReadonlySet<BuildingId> = new Set(["waterHole", "dugWell", "pit", "tower"]);
-export const canBreak = (state: Pick<GameState, "hand">, id: BuildingId) => !whole.has(id) && holdsCrowbar(state);
+export const canBreak = (state: GameState, id: BuildingId) => !whole.has(id) && holdsCrowbar(state);
+/** Kto ma i młotek, i łom, ten składa. Rozbiera dopiero z łomem w ręce, żeby nic nie zniszczyć przypadkiem. */
+export const breaksNow = (state: GameState, id: BuildingId) => canBreak(state, id) && (state.hand === "crowbar" || !canFoldNow(state, id));
 /** Rozbiera budowlę na części. Wraca połowa materiałów, a gdy nie ma na nie miejsca, przepada. */
 export function breakDown(state: GameState, index: number): TurnResult {
   const thing = one(state, index);

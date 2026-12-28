@@ -1344,9 +1344,8 @@ test("łowienie wędką z brzegu i z tratwy", async ({ page }, info) => {
   };
   await resume(page, { position: spot, inventory: [{ id: "fishingRod", quantity: 1 }] });
   const fish = page.getByRole("button", { name: "Łów ryby" });
-  // Bez wędki w ręce przycisk nie wisi na plaży.
-  await expect(fish).toBeHidden();
-  await resume(page, { position: spot, inventory: [{ id: "fishingRod", quantity: 1 }], hand: "fishingRod" });
+  // Wędka w plecaku wystarcza.
+  await expect(fish).toBeVisible();
   expect((await fish.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await fish.click();
   await expect(page.locator("#angling")).toBeVisible();
@@ -1869,10 +1868,13 @@ test("pierwsze narzędzie powstaje z tego, co leży na ziemi", async ({ page }, 
   await page.screenshot({ path: `test-results/noz-${info.project.name}.png` });
   await page.getByRole("button", { name: "Zrób: Nóż" }).click();
   await expect(log).toContainText("Gotowe: Nóż", { timeout: 45_000 });
-  // Bez siekiery w ręce przycisk nie widzi drzewa, żeby nie przeszkadzało w walce.
+  // Bez siekiery w plecaku przycisk nie widzi drzewa.
   await resume(page, { position: { x: tree.x, z: tree.z + 1.9 }, inventory: [{ id: "wood", quantity: 6 }, { id: "fiber", quantity: 7 }] });
   await page.waitForTimeout(1000);
   await expect(action).not.toContainText(/Rąb|siekiera/);
+  // Siekiera w plecaku wystarcza.
+  await resume(page, { position: { x: tree.x, z: tree.z + 1.9 }, inventory: [{ id: "axe", quantity: 1 }] });
+  await expect(action).toContainText("Rąb");
   await resume(page, { position: { x: tree.x, z: tree.z + 1.9 }, hand: "axe", inventory: [{ id: "wood", quantity: 6 }, { id: "fiber", quantity: 7 }, { id: "axe", quantity: 1, wear: 55 }] });
   await book(page);
   await page.getByRole("button", { name: "Materiały" }).click();
@@ -2782,12 +2784,6 @@ test("osada: przywitanie, dar i zakaz budowania", async ({ page }, info) => {
   // Jadwiga gotuje przy ognisku od rana do wieczora.
   await resume(page, { zone: VILLAGE_ZONE, position: village.toWorld(-2.4, 1), minute: 600, hand: "spear", inventory: [{ id: "spear", quantity: 1 }, { id: "pearl", quantity: 1 }, { id: "stick", quantity: 12 }, { id: "stone", quantity: 12 }] });
   await expect(action).toContainText("Jadwiga");
-  await action.click();
-  await expect(page.locator("body")).toContainText("Schowaj ją");
-  await page.getByRole("button", { name: /Plecak/ }).first().click();
-  await page.locator("[data-key=palm-right]").click();
-  await page.locator("[data-key=hold-none]").click();
-  await page.locator("#panel-close").click();
   await action.click();
   await expect(page.locator("#panel")).toContainText("Szczęść Boże");
   await page.waitForTimeout(700);

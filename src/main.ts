@@ -40,7 +40,7 @@ import { planCraft } from "./game/crafting";
 import { buildings, recipes, type BuildingId, type RecipeId } from "./game/data/recipes";
 import { SIZE } from "./game/data/sizes";
 import { createBedside } from "./ui/bed";
-import { choreWork, digOffer, doChore, gardenOffer, rackOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
+import { digOffer, choreWork, doChore, gardenOffer, rackOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
 import { loadGame, saveGame, startNewGame, type SaveStore } from "./game/save";
 import { boatNearby, buildRaft, changeRaft, dismantleRaft, embark, hitRock, land, nextRaftPieces, packFood, placeRaft, repairBoat, sail, sailHome } from "./game/sailing";
 import { boatName, canoePlan, isCanoe, cellUnderDeck, DECK, deckCenter, deckSpots, hasEngine, helmCell, builtPlan, builtTraits, finished, movedPlace, raftCost, raftParts, raftTemplates, seaworthy, type RaftTemplate } from "./game/raftPlan";
@@ -56,9 +56,10 @@ import { createControls } from "./ui/controls";
 import { BLOODY, creatures, lifeOf, FIGHT, SNEAK, type CreatureId } from "./game/data/creatures";
 import type { HazardKind } from "./game/data/hazards";
 import { shooterFor, shooters, type Shooter, spears } from "./game/data/ranged";
-import { holdable, holdsCrowbar, slungOf } from "./game/effects";
+import { canPower, holdable, holdsCrowbar, slungOf } from "./game/effects";
+import { canHold } from "./game/turn";
 import { atBog, atSpring, heldWater, pileName } from "./ui/piles";
-import { ignores, inHand, sideOf } from "./game/hands";
+import { ignores, inHand, sideOf, weaponOf } from "./game/hands";
 import { handful, harpoonHazard, knockNut, laidNear, landShot, lyingNear, onRaft, pickUp, pullOf, putDown, readyShooter, shoot, throwerOf, waterWeapon } from "./game/shooting";
 import { aimedAt, bodyOf, fly, launch, lineOfSight, WATER_DRAG, type Flight, type Mark } from "./world/projectiles";
 import { endFishing, fishingTool, fishOn, isFishingTool, isPole, startAngling, strikeFish, tiredness, waterOf, type Angling } from "./game/fishing";
@@ -75,7 +76,7 @@ import { putOnPack, takeOffPack } from "./game/packs";
 import { stash } from "./game/bins";
 import { airIn, tanksIn, tanksOn } from "./game/air";
 import { placeOn, wears, wornIds } from "./game/armour";
-import { breakDown, canBreak, canFoldNow, foldUp, foldWork, setUp } from "./game/moving";
+import { breakDown, breaksNow, canBreak, canFoldNow, foldUp, foldWork, setUp } from "./game/moving";
 import { cellUnder, corridorsSeen } from "./world/caveMap";
 import { fenceAhead, fenceBlocks, fenceFits } from "./world/fences";
 import { createFencing, fenceOffer } from "./ui/fencing";
@@ -833,10 +834,10 @@ function start(): void {
   };
   /** Którym narzędziem postać macha przy zbieraniu, a którym przy wytwarzaniu. Null to praca rękami. */
   const isGatherable = (kind: string): kind is NodeKind => Object.hasOwn(gatherNodes, kind);
-  /** Czy na tę rzecz nie ma teraz czym pracować. Nóż zastępuje raz ostrze z muszli, a drzewo ścina tylko siekiera trzymana w ręce, żeby w pogoni za zwierzęciem nie zabierało przycisku. */
+  /** Czy na tę rzecz nie ma teraz czym pracować. Nóż zastępuje raz ostrze z muszli. */
   const lacksTool = (kind: NodeKind): boolean => {
     const { needs, orNeeds } = gatherNodes[kind], has = (id: ItemId) => countItem(state, id) > 0;
-    return needs === "axe" ? state.hand !== "axe" : needs !== undefined && !has(needs) && !(orNeeds && has(orNeeds)) && !(needs === "knife" && has("shellBlade"));
+    return needs !== undefined && !has(needs) && !(orNeeds && has(orNeeds)) && !(needs === "knife" && has("shellBlade"));
   };
   const jobAt = (kind: NodeKind): Job | null => {
     const { needs: tool, orNeeds: other } = gatherNodes[kind], used = tool && countItem(state, tool) === 0 && other ? other : tool;
@@ -1543,7 +1544,7 @@ function start(): void {
     const towers = towersOf(state.buildings), up = towerBeside(towers, player), on = towerUnder(towers, player);
     const move = (to: Position) => { player = to; state = { ...state, position: player }; refresh(); };
     if (on) return { verb: "Zejdź", detail: "Na ziemię", run: () => move(mainland.walker.arrival(ladderFoot(on))) };
-    return up ? { verb: "Wejdź", detail: "Na wieżę", run: () => { move(onDeckOf(up, up)); if (!readyShooter(state)) hud.say("🗼 Tu cię nie dosięgną. Weź do ręki łuk albo kuszę i strzelaj z góry."); } } : null;
+    return up ? { verb: "Wejdź", detail: "Na wieżę", run: () => { move(onDeckOf(up, up)); if (!readyShooter(state)) hud.say("🗼 Tu cię nie dosięgną. Z łukiem albo kuszą postrzelasz z góry."); } } : null;
   };
   /** Budowla albo pojemnik z receptury: cień stoi tuż przed graczem, a palisada i pułapki morskie same szukają miejsca. */
   const thingProject = (made: { kind: "building"; id: BuildingId } | { kind: "store"; id: StoreKind }, { effort, ready, settle, verb = "Postaw tu" }: { effort: number; ready(place: Omit<Place, "zone">): boolean; settle(place: Omit<Place, "zone">): Promise<void>; verb?: string }): Project => {
@@ -1572,7 +1573,7 @@ function start(): void {
   /** Postawiona rzecz przy graczu, którą da się złożyć, jako numer w `buildings`. */
   const foldable = (): number => {
     if (state.site !== null || state.sailing !== null || state.swimming || state.dive || state.carrying || player.level) return -1;
-    // Z kilku rzeczy obok siebie składa się ta, na którą gracz patrzy. Bez narzędzia w ręce nie składa się nic (`canFoldNow`).
+    // Z kilku rzeczy obok siebie składa się ta, na którą gracz patrzy. Bez narzędzia nie składa się nic (`canFoldNow`).
     const way = inFront();
     let best = -1, least = Infinity;
     state.buildings.forEach((one, index) => {
@@ -1587,7 +1588,7 @@ function start(): void {
     const thing = state.buildings[index];
     if (!thing || busy || placing || hauled) return;
     const { id, x, z } = thing, where = () => state.buildings.findIndex((one) => one.id === id && one.x === x && one.z === z);
-    if (holdsCrowbar(state)) {
+    if (breaksNow(state, id)) {
       const broken = await toil(`Rozbierasz: ${buildings[id].name}`, foldWork(id), () => breakDown(state, where()), thing, "crowbar");
       if (broken) { apply(broken); showCamp(); }
       return;
@@ -1643,7 +1644,7 @@ function start(): void {
   element("place-turn").addEventListener("click", () => { if (placing) { placing.quarter++; placing.checked = 0; } });
   element("place-cancel").addEventListener("click", stopPlacing);
   /** Pod przyciskiem jest nazwa rzeczy, która się złoży, a ona sama świeci. */
-  const nameFold = () => { const thing = state.buildings[foldable()], text = thing ? `${holdsCrowbar(state) ? "🪝 Rozbierz" : "📦 Złóż"}: ${buildings[thing.id].name.toLowerCase()}` : "📦 Złóż"; if (element("fold").textContent !== text) element("fold").textContent = text; };
+  const nameFold = () => { const thing = state.buildings[foldable()], text = thing ? `${breaksNow(state, thing.id) ? "🪝 Rozbierz" : "📦 Złóż"}: ${buildings[thing.id].name.toLowerCase()}` : "📦 Złóż"; if (element("fold").textContent !== text) element("fold").textContent = text; };
   element("boat-open").addEventListener("click", () => { element("boat-open").blur(); if (!busy) panel.open("boats"); });
   element("fold").addEventListener("click", () => { element("fold").blur(); void relocate(foldable()); });
   const planner = createPlanner(element, (id) => countOwned(state, id));
@@ -1812,6 +1813,9 @@ function start(): void {
     settleHerd();
     view.enter(world, new Set(state.gathered[placeKey(state)] ?? []), player, null);
     apply({ state, events: [] });
+    // Pod ziemią światło wyjmuje się samo.
+    const lamp = next && canLight(state) ? (["flashlight", "torch"] as const).find((id) => canHold(state, id) && (id === "torch" || canPower(state))) : undefined;
+    if (lamp && state.offhand !== lamp) apply(hold(state, lamp));
   }
 
   /** Łowienie trwa, dopóki ryba nie wpadnie albo nie ucieknie. Czas płynie jak przy pracy. */
@@ -1934,14 +1938,14 @@ function start(): void {
     element("split").blur();
   });
   element("stroll").addEventListener("click", () => { if (!busy) stroll(!onDeck); element("stroll").blur(); });
-  /** Czym i gdzie gracz może teraz zarzucić. Z brzegu tylko tym, co trzyma w ręce, żeby przycisk nie wisiał na każdej plaży. */
+  /** Czym i gdzie gracz może teraz zarzucić. Wędka i sieć działają z plecaka. Włócznią łowi ten, kto ma ją w ręce, żeby przycisk nie wisiał na każdej plaży. */
   const fishery = (): { tool: FishingTool; at: Point | null } | null => {
     const tool = fishingTool(state);
     if (!tool || state.dive || state.swimming || state.site !== null || state.carrying || state.position?.level) return null;
     // Od steru włócznią nie sięgnie się do wody.
     if (state.sailing !== null) return isPole(tool) && !onDeck ? null : { tool, at: null };
-    const piers = piersOf(state.buildings), stage = pierUnder(piers, player);
-    if (!isFishingTool(state.hand) && !(stage && !isPole(tool))) return null;
+    const piers = piersOf(state.buildings);
+    if (!isFishingTool(state.hand) && isPole(tool)) return null;
     // Tratwa przy pomoście zasłaniałaby wodę.
     const clear = (at: Point) => !pierUnder(piers, at, 0.8) && !state.boats.some((boat) => Math.hypot(boat.x - (player.x + at.x) / 2, boat.z - (player.z + at.z) / 2) < 3.4);
     const at = castSpot(isles, tool, player, inFront(), clear);
@@ -2015,6 +2019,10 @@ function start(): void {
   let foe: Animal | null = null;
   /** Ostatnio uderzone stworzenie: dopóki jest blisko, walka trwa, nawet gdy ono tylko ucieka. */
   let quarrel: { one: Animal; until: number } | null = null;
+  /** Chwila po ostatnim ciosie. Kto jeszcze stuka w przycisk, gdy przeciwnik już padł, nie zacznie przez to ścinać drzewa. */
+  const catching = () => performance.now() / 1000 - struck < FIGHT.calm;
+  /** Czy obok ucieka zwierzyna. W pogoni drzewa i rośliny do cięcia nie zabierają przycisku. */
+  const stalking = () => moving && (herd?.near() ?? []).some((one) => one.mood === "flee" && creatures[one.spawn.kind].game && distanceTo(one) < 8);
   const BRAWL = "⚔️ Najpierw walka. Resztę zrobisz, gdy przeciwnik zginie albo odejdzie.";
   /** Z kim gracz teraz walczy. W walce przycisk służy tylko do bicia, a żadnej pracy nie da się zacząć. */
   const rival = (hostile = false): Animal | null => {
@@ -2046,7 +2054,7 @@ function start(): void {
     hud.say(`${creatures[kind].icon} Z ciemności wychodzi ${creatures[kind].name.toLowerCase()}! Broń się, odskocz albo uciekaj do ognia.`);
   }
   /** Zamach, gdy przeciwnik jest jeszcze za daleko na cios. */
-  const swipe = (at: Point) => { const now = performance.now() / 1000; if (now - struck < swingOf(state.hand)) return; struck = now; scape.play({ id: "swing" }); view.strike(player, at); };
+  const swipe = (at: Point) => { const now = performance.now() / 1000; if (now - struck < swingOf(weaponOf(state))) return; struck = now; scape.play({ id: "swing" }); view.strike(player, at); };
   /** Skradanie: wolniejszy, cichy chód. Nie da się skradać w wodzie ani na tratwie. */
   let moving = false, sneaking = false, pressed = Infinity, evade: { left: number; way: Point } | null = null, safeUntil = 0;
   const canSneak = () => state.sailing === null && !state.swimming && !state.dive;
@@ -2301,7 +2309,7 @@ function start(): void {
   element("dodge").addEventListener("click", evadeNow);
   function fight(rival: Animal, heavy = false): void {
     const now = performance.now() / 1000;
-    if (now - struck < swingOf(state.hand)) return;
+    if (now - struck < swingOf(weaponOf(state))) return;
     struck = now;
     scape.play({ id: "swing", gain: 0.7 });
     view.strike(player, rival);
@@ -2437,12 +2445,17 @@ function start(): void {
     if (raid?.seen && alive.length === 0 && now > joinAt + 3) { darts.length = 0; apply(endRaid(state)); showCamp(); }
   }
 
+  /** Do czego służy teraz przycisk, i do czego służył, gdy palec go dotknął. */
+  const purpose = () => (foe || rival() ? "fight" : target ? `${target.kind}:${target.id}` : "job");
+  let meant: string | null = null;
   async function act(): Promise<void> {
     if (dozing) return getUp();
     if (stove) return takeOff();
     if (angling) return tapFishing();
     if (aiming) return;
     if (busy || resting() || state.status !== "playing") return;
+    // Przycisk zmienił znaczenie między dotknięciem a puszczeniem.
+    if (meant !== null && meant !== purpose() && !foe && (meant === "fight" || (target && isTree(target.kind)))) return;
     if (inArms) return setDown();
     if (hauled) return grab(null);
     if (placing) return void settleProject();
@@ -2470,11 +2483,12 @@ function start(): void {
     spent = performance.now() + 350;
     fight(victim, true);
   });
-  action.addEventListener("click", () => { if (performance.now() > spent) void act(); });
+  action.addEventListener("click", () => { if (performance.now() > spent) void act(); meant = null; });
   // Holowanie ryby: przycisk trzeba trzymać.
   action.addEventListener("pointerdown", (e) => {
     pulling = true;
     pressed = performance.now();
+    meant = purpose();
     if (!aiming) return;
     action.setPointerCapture(e.pointerId);
     finger = { x: e.clientX, z: e.clientY };
@@ -2714,7 +2728,6 @@ function start(): void {
   const atVillage = (): string | null => {
     if (world.field.place !== "land" || state.zone !== VILLAGE_ZONE || folk.away(player) > 42) return null;
     if (state.tribe.angry) return "⚔️ Osada jest na ciebie zła. Uciekaj albo połóż dary na kamieniu przed bramą.";
-    if (isArmed(state)) return "🛖 Strażnicy patrzą na twoją broń. Schowaj ją.";
     return state.tribe.met ? `🛖 Osada · zaufanie ${Math.round(state.tribe.trust)}/${TRIBE.most}${isFriend(state) ? " · przyjaciel" : ""}` : "🛖 Osada tubylców. Podejdź do kogoś i się przywitaj.";
   };
   /** Praca przy budowli, obok której stoi gracz. */
@@ -2921,7 +2934,7 @@ function start(): void {
     faced = null;
     look(time);
     view.setFocus(faced && !busy ? { ...(faced as Faced).place, kind: (faced as Faced).kind, open: lids.isOpen((faced as Faced).place) } : null);
-    if (!faced) { const part = !busy && !placing && target && isAttached(target.kind) && !lacksTool(target.kind as NodeKind) ? target : null; view.setGlow(part); if (part) view.setTarget(null); view.setFolding(part || element("fold").hidden ? null : state.buildings[foldable()] ?? null); }
+    if (!faced) { const part = !busy && !placing && target && isAttached(target.kind) && !lacksTool(target.kind as NodeKind) ? target : null; view.setGlow(part); if (part) view.setTarget(null); view.setFolding(part || element("fold").hidden || (state.hand !== "hammer" && state.hand !== "crowbar") ? null : state.buildings[foldable()] ?? null); }
     if (picked && (busy || panel.isOpen() || (faced as Faced | null)?.key !== picked)) chooseBox(false);
     const now = performance.now();
     if (now - lidsAt < 1000) return;
@@ -2949,15 +2962,15 @@ function start(): void {
       return hud.setNotice(shoreward ? "Idź przed siebie, aż cała tratwa będzie na wodzie." : "Idź przodem, żeby pchać, albo tyłem, żeby ciągnąć.");
     }
     nextShade = null;
-    const brawl = rival();
-    let laid = state.carrying || brawl ? -1 : laidNear(state, world.walker.footing(player));
+    const brawl = rival(), still = brawl !== null || catching(), hunt = stalking();
+    let laid = state.carrying || still ? -1 : laidNear(state, world.walker.footing(player));
     // Pień przygotowany na dłubankę ma w nią wejść, a nie wracać do rąk.
     // Rzecz leżąca obok skrzyni nie zasłania skrzyni, na którą patrzy gracz.
-    const way = inFront(), near = state.carrying || brawl ? null : facedStore();
+    const way = inFront(), near = state.carrying || still ? null : facedStore();
     if (laid >= 0 && near && near.look - BOX_FIRST <= gaze(player, way, { x: state.dropped[laid]!.x, z: state.dropped[laid]!.z, radius: 0.2 })) laid = -1;
     const site = laid >= 0 && state.dropped[laid]!.itemId === "trunk" ? boatNearby(state) : null;
     if (site && isCanoe(site.boat) && distanceTo(site.boat) <= CAMP_RANGE - 0.5 && nextRaftPieces(state, site.boat).length && !problemOf(buildRaft(state))) laid = -1;
-    target = laid >= 0 || state.carrying || brawl ? null : world.walker.nearest(player, (kind) => (!isGatherable(kind) ? true : ignores(state, kind) ? null : !lacksTool(kind)));
+    target = laid >= 0 || state.carrying || still ? null : world.walker.nearest(player, (kind) => (!isGatherable(kind) ? true : ignores(state, kind) || (hunt && gatherNodes[kind].needs) ? null : !lacksTool(kind)));
     if (target) {
       // Z drzewa i skrzyni obok siebie wygrywa to, na co patrzy gracz, a przy podobnym wyniku skrzynia.
       const chest = world.walker.nearest(player, isBoxNode);
@@ -2968,18 +2981,18 @@ function start(): void {
       const box = near && state.stores[near.index]!, closer = box && !isBoxNode(target.kind) && gatherNodes[target.kind as NodeKind]?.action === "Otwórz" && distanceTo(box) - stores[box.kind].size <= distanceTo(target) - target.radius;
       if (near && (closer || near.look - (isBoxNode(target.kind) ? 0 : lead) <= gaze(player, way, target))) target = null;
     }
-    foe = herd?.foe(player, lungeOf(state.hand), state.carrying ? 0 : target ? distanceTo(target) : Infinity) ?? null;
-    const rock = state.hand === "shell" && laid < 0 && !foe && !brawl ? world.walker.rockAt(player) : null;
-    if (rock) target = null;
+    // Zwierzę w zasięgu wygrywa z drzewem i z każdą robotą narzędziem.
+    foe = herd?.foe(player, lungeOf(weaponOf(state)), state.carrying ? 0 : target && !(isGatherable(target.kind) && gatherNodes[target.kind].needs) ? distanceTo(target) : Infinity) ?? null;
+    const rock = (state.hand === "shell" || (countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0)) && laid < 0 && !target && !foe && !still ? world.walker.rockAt(player) : null;
     const heap = laid >= 0 ? handful(state, laid).reduce((sum, i) => sum + state.dropped[i]!.quantity!, 0) : 0;
     const job = state.carrying ? { verb: "Połóż", detail: items[state.carrying].name, run: () => void apply(putDown(state, { ...dropSpot(), turn: Math.atan2(inFront().x, inFront().z) + Math.PI / 2 })) }
       : laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && hasTool(state, "knife") ? { verb: "Oprawiaj", detail: `${items[state.dropped[laid]!.itemId].name} · ${duration(HIDES.dress)}`, run: () => void butcher(laid) }
-      : laid >= 0 ? { verb: "Podnieś", detail: `${pileName({ id: state.dropped[laid]!.itemId, inside: state.dropped[laid]!.filled ?? {}, slot: { id: state.dropped[laid]!.itemId, quantity: 1, make: state.dropped[laid]!.make } })}${heap > 1 ? ` ×${heap}` : ""}`, run: () => void apply(pickUp(state, laid)) } : rock ? { verb: "Rozbij", detail: "Muszla o skałę", run: () => { view.strike(player, rock); void apply(crackShell(state)); } } : target ? null : findErrand();
-    // Gołą ręką nikt nie zaczepia spokojnego zwierzęcia, gdy obok jest coś do zrobienia.
-    if (foe && job && !isArmed(state) && !creatures[foe.spawn.kind].threat) foe = null;
+      : laid >= 0 ? { verb: "Podnieś", detail: `${pileName({ id: state.dropped[laid]!.itemId, inside: state.dropped[laid]!.filled ?? {}, slot: { id: state.dropped[laid]!.itemId, quantity: 1, make: state.dropped[laid]!.make } })}${heap > 1 ? ` ×${heap}` : ""}`, run: () => void apply(pickUp(state, laid)) } : rock ? { verb: "Rozbij", detail: "Muszla o skałę", run: () => { view.strike(player, rock); void apply(crackShell(state)); } } : target || still ? null : findErrand();
+    // Nikt nie zaczepia spokojnego zwierzęcia, gdy obok jest coś do zrobienia.
+    if (foe && job && !still && !creatures[foe.spawn.kind].threat) foe = null;
     errand = job?.run ?? null;
     // Krzak dopiero wtedy, gdy obok nie ma nic innego do zrobienia.
-    if (!target && !job && !foe && !brawl) target = world.walker.bushAt(player);
+    if (!target && !job && !foe && !still) target = world.walker.bushAt(player);
     if (!foe && target && isBoxNode(target.kind)) faced = foundBox(target);
     if (foe || brawl) faced = null;
     if (brawl && !state.carrying) errand = () => swipe(brawl);

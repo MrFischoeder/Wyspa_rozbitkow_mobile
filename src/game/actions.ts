@@ -183,8 +183,6 @@ export function gather(state: GameState, node: Thing<NodeKind>): TurnResult {
     }
     // Ropę da się nabrać do glinianego naczynia, wiadra albo kanistra.
     const tool = orNeeds && countItem(state, orNeeds) > 0 ? orNeeds : needs === "knife" && countItem(state, "knife") === 0 && countItem(state, "shellBlade") > 0 ? "shellBlade" : needs;
-    // Siekiera w plecaku nie wystarcza, żeby w walce nikt nie ścinał drzew przypadkiem.
-    if (needs === "axe" && state.hand !== "axe") return "needsAxe";
     if (tool && needs && countItem(state, tool) === 0 && !(needs === "pot" && (countItem(state, "bucket") > 0 || countItem(state, "canister") > 0))) return lacks[needs] ?? "missingTools";
     const helpers = (Object.keys(items) as ItemId[]).filter((id) => countItem(state, id) > 0 && (items[id].gatherBonus?.quantity?.[node.kind] || (percent !== undefined && items[id].gatherBonus?.chance?.[gives[0]!])));
     const tools = helpers.map((id) => items[id].gatherBonus);

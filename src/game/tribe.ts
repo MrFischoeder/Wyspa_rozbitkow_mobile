@@ -23,7 +23,6 @@ export function greet(state: GameState): TurnResult {
   return takeTurn(state, { work: TRIBE.work }, (turn) => {
     if (!inVillage(state) || state.tribe.met) return "notHere";
     if (state.tribe.angry) return "tribeAngry";
-    if (isArmed(state)) return "weaponOut";
     turn.state.tribe.met = true;
     turn.events.push({ type: "tribeTrust", why: "greeting", gained: gain(turn.state, TRIBE.greeting) });
   });
@@ -35,7 +34,6 @@ export function give(state: GameState, itemId: ItemId): TurnResult {
     const { tribe } = turn.state, worth = gifts[itemId];
     if (!inVillage(state) || !tribe.met || !worth) return "notHere";
     if (tribe.angry) return "tribeAngry";
-    if (isArmed(state)) return "weaponOut";
     if (tribe.gave === state.day) return "giftToday";
     if (!removeItem(turn, itemId, 1)) return "missingItem";
     tribe.gave = state.day;
