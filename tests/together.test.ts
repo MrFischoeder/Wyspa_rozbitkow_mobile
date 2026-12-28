@@ -4,12 +4,14 @@ import type { ItemId } from "../src/game/data/items";
 import { CRATE, cratesAshore, washAway } from "../src/game/crates";
 import { describe, expect, it } from "vitest";
 import { idInZone, zoneOf } from "../src/world/fieldItems";
-import { isNode } from "../src/world/walker";
+import { gatherNodes } from "../src/game/data/nodes";
+import { isNode, SWIM_PACE, WALK_SPEED } from "../src/world/walker";
 import type { BoxRef, ToPhone, Wish } from "../src/together/protocol";
-import { readWish, tidyCode } from "../src/together/protocol";
+import { readPlan, readWish, tidyCode } from "../src/together/protocol";
 import { createIsle } from "../src/together/isle";
+import { createDepths } from "../src/together/depths";
 import { createRoom, type Room } from "../src/together/room";
-import { isMurky, placeIslands, zones, zoneCenter } from "../src/game/data/zones";
+import { isMurky, placeIslands, zones, zoneCenter, zoneUnder } from "../src/game/data/zones";
 import { afterEach } from "vitest";
 import { creatures, FIGHT } from "../src/game/data/creatures";
 import { spawnLand } from "../src/world/creatures";
@@ -21,6 +23,16 @@ import { newGame, type GameState } from "../src/game/state";
 import { FINDS, nutTurn } from "../src/game/tides";
 import { findsOn } from "../src/world/finds";
 import { bogNear } from "../src/world/field";
+import { houseCost, missingPieces } from "../src/game/house";
+import { cellCenter, fromPlan, templates } from "../src/game/plan";
+import { SPAN } from "../src/world/fences";
+import { ladderFoot } from "../src/world/tower";
+import { recipes } from "../src/game/data/recipes";
+import { builtTraits, canoePlan, finished, raftCost, raftPieces, raftTemplates, seaworthy } from "../src/game/raftPlan";
+import { missingRaftPieces } from "../src/game/sailing";
+import { createOcean, seaward } from "../src/world/ocean";
+import { pierSpot } from "../src/world/pier";
+import { shoreProblem } from "../src/world/shore";
 
 afterEach(() => placeIslands(null));
 
@@ -94,13 +106,14 @@ describe("wspólna wyspa", () => {
     expect(Math.hypot(where(room, 0).x - from.x, where(room, 0).z - from.z)).toBeLessThan(10);
   });
 
-  it("nie wchodzi się na głęboką wodę", () => {
+  it("na głębokiej wodzie jest się tylko wpław", () => {
     const { room, isle } = island(), from = where(room, 0);
     for (let turn = 0; turn < 8; turn++) {
       const angle = (turn * Math.PI) / 4;
       goTo(room, 0, { x: from.x + Math.sin(angle) * 150, z: from.z + Math.cos(angle) * 150 }, 140);
       const at = where(room, 0);
-      expect(isle.land.heightAt(at.x, at.z)).toBeGreaterThan(-0.75);
+      expect(isle.isAfloat(at, room.view(0).swimming === true)).toBe(room.view(0).swimming === true);
+      if (isle.land.heightAt(at.x, at.z) < -1.2) expect(room.view(0).swimming).toBe(true);
     }
   });
 
@@ -742,5 +755,510 @@ describe("strzelanie na wspólnej wyspie", () => {
     expect(JSON.stringify(heard[1]!.filter((m) => m.t === "mates").at(-1))).not.toContain("aim");
     expect(readWish('{"t":"shoot","x":1,"y":2,"z":3,"draw":0.5,"what":"beast","id":7}')).toEqual({ t: "shoot", x: 1, y: 2, z: 3, draw: 0.5, what: "beast", id: 7 });
     for (const bad of ['{"t":"shoot","x":1,"y":2,"z":3,"draw":2}', '{"t":"shoot","x":1,"z":3,"draw":1}', '{"t":"aim","turn":"a"}']) expect(readWish(bad)).toBeNull();
+  });
+});
+
+/** Płynie prosto w morze, aż brzeg zostanie `far` metrów za plecami. */
+const swimOut = (room: Room, isle: ReturnType<typeof createIsle>, id: number, far: number) => {
+  for (let i = 0; i < 1500 && isle.land.shoreAt(where(room, id).x, where(room, id).z) > -far; i++) {
+    const at = where(room, id), shore = (x: number, z: number) => isle.land.shoreAt(x, z), dx = shore(at.x - 2, at.z) - shore(at.x + 2, at.z), dz = shore(at.x, at.z - 2) - shore(at.x, at.z + 2), long = Math.hypot(dx, dz) || 1;
+    room.move(id, at.x + (dx / long) * 0.3, at.z + (dz / long) * 0.3);
+    room.tick(0.1);
+  }
+};
+describe("pływanie na wspólnej wyspie", () => {
+  it("z plaży można wypłynąć i wrócić, a druga osoba to widzi", () => {
+    const { room, heard, isle } = island();
+    swimOut(room, isle, 0, 25);
+    const out = where(room, 0);
+    expect(isle.land.shoreAt(out.x, out.z)).toBeLessThan(-24);
+    expect(room.view(0).swimming).toBe(true);
+    expect(room.view(1).swimming).toBe(false);
+    expect(room.view(0).stamina).toBeLessThan(room.view(1).stamina);
+    expect(heard[1]!.filter((m) => m.t === "mates").at(-1)).toMatchObject({ list: [{ id: 0, swims: true }] });
+    // Na głębokiej wodzie nikt się nie kładzie spać, a rzecz wyrzucona z plecaka opada na dno.
+    room.wish(0, { t: "drop", item: "compass" });
+    room.wish(0, { t: "sleep", nap: false });
+    expect(rejections(heard[0]!)).toEqual(["swimming"]);
+    expect(room.view(1).dropped.find(({ itemId }) => itemId === "compass")!.y).toBeLessThan(-2);
+    const home = isle.land.landing(out);
+    goTo(room, 0, home, 1);
+    expect(room.view(0).swimming).toBe(false);
+  });
+  it("ze skrzynią w rękach nie wchodzi się na głęboką wodę", () => {
+    const { room, heard, isle } = island(), at = where(room, 0), box = { index: 0, kind: "chest" as const, x: at.x + 1.2, z: at.z };
+    room.view(0).stores.push({ kind: "chest", x: box.x, z: box.z, zone: room.view(0).zone, turn: 0, items: [] } as never);
+    room.wish(0, { t: "box", box, do: "carry" });
+    run(room, 3);
+    expect(heard[0]!.some((m) => m.t === "arms" && m.box)).toBe(true);
+    swimOut(room, isle, 0, 25);
+    expect(room.view(0).swimming).toBe(false);
+    expect(isle.land.heightAt(where(room, 0).x, where(room, 0).z)).toBeGreaterThan(-0.8);
+  });
+  it("płynąc, nikt nie przyspieszy ponad możliwości", () => {
+    const { room, isle } = island();
+    swimOut(room, isle, 0, 25);
+    const from = where(room, 0), home = isle.land.landing(from), away = Math.hypot(from.x - home.x, from.z - home.z);
+    for (let i = 0; i < 20; i++) { const at = where(room, 0); room.move(0, at.x + ((from.x - home.x) / away) * 1.5, at.z + ((from.z - home.z) / away) * 1.5); room.tick(0.1); }
+    const at = where(room, 0);
+    expect(room.view(0).swimming).toBe(true);
+    expect(Math.hypot(at.x - from.x, at.z - from.z)).toBeLessThan(WALK_SPEED * SWIM_PACE * 1.15 * 3.3);
+  });
+  it("rekina widzą obie osoby, a gryzie tylko pływającą, i nie od razu", () => {
+    const { room, heard, isle } = island(), rows = (id: number) => heard[id]!.flatMap((m) => (m.t === "wild" ? m.list.filter(([, kind]) => kind === "reefShark") : []));
+    swimOut(room, isle, 0, 22);
+    const mauled = () => heard[0]!.some((m) => m.t === "events" && m.list.some((e) => e.type === "damaged" && e.cause === "reefShark"));
+    let calm = 0;
+    while (!mauled() && calm < 90) { room.tick(0.1); calm += 0.1; }
+    expect(mauled()).toBe(true);
+    expect(calm).toBeGreaterThan(8);
+    expect(rows(0).some((row) => row[7] === 1 && row[10] === 1)).toBe(true);
+    expect(rows(1).some((row) => row[7] === 1 && row[10] === 0)).toBe(true);
+    expect(room.view(1).health).toBe(100);
+  });
+  it("kto zginie w morzu, tego rzeczy czekają na brzegu", () => {
+    const { room, isle } = island(), saved = room.pack();
+    swimOut(room, isle, 0, 25);
+    const at = where(room, 0), pack = room.pack();
+    pack.players[0]!.own = { ...pack.players[0]!.own, health: 0.01, stamina: 0 };
+    room.load({ ...pack, age: saved.age + 100 });
+    run(room, 4);
+    const bundle = room.view(1).stores.find(({ kind }) => kind === "bundle")!;
+    expect(bundle).toBeDefined();
+    expect(isle.land.heightAt(bundle.x, bundle.z)).toBeGreaterThan(0);
+    expect(Math.hypot(bundle.x - at.x, bundle.z - at.z)).toBeLessThan(60);
+    expect(room.view(0).swimming).toBe(false);
+  });
+});
+
+describe("nurkowanie na wspólnej wyspie", () => {
+  /** Dno widziane z zewnątrz, takie samo jak na serwerze. */
+  const bottom = (room: Room, isle: ReturnType<typeof createIsle>) => createDepths(isle, 7, () => room.view(0).gathered);
+  /** Zanurza gracza tam, gdzie pływa. */
+  const duckHere = (room: Room, id: number) => { const at = where(room, id); room.move(id, at.x, at.z, -0.9); room.tick(0.1); };
+  it("z powierzchni nurkuje się w dół, druga osoba to widzi, a powietrze ubywa", () => {
+    const { room, heard, isle } = island();
+    swimOut(room, isle, 0, 40);
+    duckHere(room, 0);
+    expect(room.view(0).dive).toMatchObject({ y: -0.9 });
+    const from = where(room, 0);
+    for (let i = 0; i < 20; i++) { room.move(0, from.x, from.z, Math.max(-4, -0.9 - i * 0.25)); room.tick(0.1); }
+    expect(room.view(0).dive!.y).toBeLessThan(-3);
+    expect(heard[1]!.filter((m) => m.t === "mates").at(-1)).toMatchObject({ list: [{ id: 0, y: room.view(0).dive!.y }] });
+    run(room, 5);
+    expect(room.view(0).dive!.breath).toBeLessThan(37);
+    expect(room.view(1).dive).toBeNull();
+    // Z głębi nie wyskakuje się od razu na powierzchnię.
+    room.move(0, from.x, from.z);
+    expect(room.view(0).dive).not.toBeNull();
+    for (let i = 0; i < 20; i++) { room.move(0, from.x, from.z, Math.min(-0.6, room.view(0).dive!.y + 0.3)); room.tick(0.1); }
+    room.move(0, from.x, from.z);
+    expect(room.view(0)).toMatchObject({ dive: null, swimming: true });
+  });
+  it("przez dno, ściany i zbyt szybko nikt nie przepłynie", () => {
+    const { room, heard, isle } = island();
+    swimOut(room, isle, 0, 40);
+    duckHere(room, 0);
+    const from = where(room, 0);
+    room.move(0, from.x, from.z, -60);
+    expect(room.view(0).dive!.y).toBeGreaterThan(-2);
+    expect(heard[0]!.at(-1)).toMatchObject({ t: "pull", y: -0.9 });
+    for (let i = 0; i < 120; i++) { room.move(0, from.x, from.z, room.view(0).dive!.y - 0.3); room.tick(0.1); }
+    expect(room.view(0).dive!.y).toBeGreaterThan(bottom(room, isle).seabed().heightAt(from.x, from.z));
+  });
+  it("rzecz z dna bierze tylko jedna osoba, a drugiej znika", () => {
+    const { room, heard, isle } = island();
+    swimOut(room, isle, 0, 45);
+    swimOut(room, isle, 1, 45);
+    const depths = bottom(room, isle), prize = depths.seabed().pieceAt(0).items.filter(isNode).find(({ kind }) => gatherNodes[kind].work <= 12 && !gatherNodes[kind].needs)!;
+    expect(prize).toBeDefined();
+    // Z powierzchni nie da się sięgnąć dna.
+    room.wish(0, { t: "gather", id: prize.id });
+    expect(heard[0]!.some((m) => m.t === "work")).toBe(false);
+    for (const id of [0, 1]) {
+      const pack = room.pack();
+      pack.players[id]!.own = { ...pack.players[id]!.own, position: { x: prize.x + id * 0.4, z: prize.z }, swimming: true, stamina: 100, dive: { wreck: depths.seabed().spotAt(prize), y: prize.y + 0.9, breath: 40 } };
+      room.load(pack);
+    }
+    room.wish(0, { t: "gather", id: prize.id });
+    room.wish(1, { t: "gather", id: prize.id });
+    run(room, 8);
+    const took = (id: number) => heard[id]!.some((m) => m.t === "events" && m.list.some((e) => e.type === "itemFound"));
+    expect([took(0), took(1)].filter(Boolean)).toHaveLength(1);
+    expect(depths.find(prize.id, { x: prize.x, y: prize.y, z: prize.z })).toBeNull();
+    room.wish(1, { t: "gather", id: prize.id });
+    expect(heard[1]!.at(-1)).toMatchObject({ t: "gone" });
+  });
+  it("meduza parzy nurka, który jej dotknie, a harpun ją usuwa u obu osób", () => {
+    const { room, heard, isle } = island();
+    swimOut(room, isle, 0, 60);
+    const depths = bottom(room, isle), at = where(room, 0), pack = room.pack();
+    const jelly = depths.at(3, at).prey(pack.age + 1).sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0]!;
+    expect(jelly).toBeDefined();
+    pack.players[0]!.own = { ...pack.players[0]!.own, position: { x: jelly.x, z: jelly.z }, swimming: true, stamina: 100, dive: { wreck: depths.seabed().spotAt(jelly), y: jelly.y, breath: 40 } };
+    room.load(pack);
+    heard[0]!.length = 0;
+    // Tuż po wejściu na wyspę nic jeszcze nikogo nie rani.
+    run(room, 1);
+    expect(heard[0]!.some((m) => m.t === "events" && m.list.some((e) => e.type === "damaged"))).toBe(false);
+    for (let i = 0; i < 80; i++) {
+      const now = depths.at(3, where(room, 0)).prey(room.age()).find(({ id }) => id === jelly.id);
+      if (now) room.move(0, now.x, now.z, now.y);
+      room.tick(0.1);
+    }
+    expect(heard[0]!.some((m) => m.t === "events" && m.list.some((e) => e.type === "damaged" && e.cause === jelly.kind))).toBe(true);
+    expect(depths.at(4, jelly).prey(room.age()).some(({ id }) => id === jelly.id)).toBe(false);
+  });
+  it("wyrzucona pod wodą rzecz leży na dnie i podnosi ją druga osoba", () => {
+    const { room, isle } = island();
+    swimOut(room, isle, 0, 40);
+    duckHere(room, 0);
+    const at = where(room, 0);
+    room.wish(0, { t: "drop", item: "compass", amount: 1 });
+    const { dropped } = room.view(1), index = dropped.findIndex(({ itemId }) => itemId === "compass"), lying = dropped[index]!, pack = room.pack();
+    expect(lying.y).toBeLessThan(-3);
+    pack.players[1]!.own = { ...pack.players[1]!.own, position: { x: at.x, z: at.z }, swimming: true, dive: { wreck: room.view(0).dive!.wreck, y: lying.y + 0.8, breath: 40 } };
+    room.load(pack);
+    room.wish(1, { t: "pick", index });
+    expect(room.view(1).inventory.filter(({ id }) => id === "compass").reduce((sum, { quantity }) => sum + quantity, 0)).toBe(2);
+  });
+});
+
+describe("domy na wspólnej wyspie", () => {
+  const hut = templates[0]!.plan, tower = templates[3]!.plan;
+  /** Miejsce pod dom najbliżej gracza i gracz przy nim, z kilofem i ze stołem projektowym na wyspie. */
+  const plotted = (plan = hut) => {
+    const all = island(), { room, isle } = all, from = where(room, 0);
+    const spots = Array.from({ length: 41 * 41 }, (_, i) => ({ x: from.x + ((i % 41) - 20) * 4, z: from.z + (Math.floor(i / 41) - 20) * 4, turn: 0 })).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z));
+    const place = spots.find((one) => Math.hypot(one.x - from.x, one.z - from.z) > 8 && !isle.walker.siteProblem(plan, one))!;
+    const zone = room.view(0).zone;
+    room.view(0).buildings.push({ id: "drafting", x: from.x + 1.5, z: from.z, turn: 0, zone } as never);
+    return { ...all, place, zone };
+  };
+  /** Dom stoi gotowy, bez wydawania materiałów. */
+  const raised = (plan = hut) => {
+    const all = plotted(plan);
+    goTo(all.room, 0, all.place, 9);
+    all.room.wish(0, { t: "house", do: "place", plan, ...all.place });
+    run(all.room, 6);
+    const house = all.room.view(0).houses[0]!;
+    house.built.push(...missingPieces(house).map((piece) => piece.id));
+    return { ...all, house };
+  };
+
+  const arm = (room: Room, id: number, item: ItemId) => { room.view(id).inventory.push({ id: item, quantity: 1 } as never); room.wish(id, { t: "hold", item, side: "right" }); };
+
+  it("plan z telefonu musi mieć właściwy kształt", () => {
+    expect(readPlan(JSON.parse(JSON.stringify(hut)))).toEqual(hut);
+    for (const bad of [null, {}, { ...hut, rooms: [[1]] }, { ...hut, rooms: [[99], [], [], []] }, { ...hut, edges: [{ zły: "door" }, {}, {}, {}] }, { ...hut, edges: [{ "h2,3": "portal" }, {}, {}, {}] }, { ...hut, stairs: [{ cell: 3, way: 7 }, null, null, null] }, { ...hut, material: "gold" }]) expect(readPlan(bad)).toBeNull();
+    expect(readWish(JSON.stringify({ t: "house", do: "refit", x: 0, z: 0, level: 0, edge: "h2,3", kind: "open" }))).toBeNull();
+    expect(readWish(JSON.stringify({ t: "house", do: "build", x: 1, z: 2 }))).toEqual({ t: "house", do: "build", x: 1, z: 2 });
+  });
+  it("jedna osoba wytycza dom, a obie go budują", () => {
+    const { room, heard, place, zone } = plotted();
+    goTo(room, 0, place, 9);
+    room.wish(0, { t: "house", do: "place", plan: hut, ...place });
+    run(room, 6);
+    expect(room.view(1).houses).toHaveLength(1);
+    const { x, z } = room.view(1).houses[0]!.place;
+    // Druga osoba przychodzi z materiałami.
+    room.view(1).stores.push({ kind: "chest", x: x + 4.5, z, zone, turn: 0, items: Object.entries(houseCost(room.view(1).houses[0]!, missingPieces(room.view(1).houses[0]!)).needs).map(([id, quantity]) => ({ id, quantity: quantity! })) } as never);
+    goTo(room, 1, { x, z }, 4.5);
+    arm(room, 1, "hammer");
+    for (let i = 0; i < 12 && missingPieces(room.view(1).houses[0]!).length; i++) { room.wish(1, { t: "house", do: "build", x, z }); run(room, 8); }
+    expect(rejections(heard[1]!)).toEqual([]);
+    expect(missingPieces(room.view(0).houses[0]!)).toEqual([]);
+  });
+  it("domu nie da się postawić w drzewie, daleko ani bez stołu na wyspie", () => {
+    const { room, heard, place, isle } = plotted(), from = where(room, 0);
+    room.wish(0, { t: "house", do: "place", plan: hut, x: from.x + 90, z: from.z, turn: 0 });
+    const taken = Array.from({ length: 400 }, (_, i) => ({ x: from.x + (i % 20) - 10, z: from.z + Math.floor(i / 20) - 10, turn: 0 })).find((one) => isle.walker.siteProblem(hut, one))!;
+    room.wish(0, { t: "house", do: "place", plan: hut, ...taken });
+    run(room, 6);
+    expect(heard[0]!.some((m) => m.t === "cramped")).toBe(true);
+    room.view(0).buildings.length = 0;
+    goTo(room, 0, place, 9);
+    room.wish(0, { t: "house", do: "place", plan: hut, ...place });
+    run(room, 6);
+    expect(room.view(0).houses).toEqual([]);
+  });
+  it("po drabinie wchodzi się na piętro, a serwer pilnuje poziomu", () => {
+    const { room, heard, phones, house } = raised(tower);
+    // Po powrocie serwer czyta ściany gotowego domu.
+    const again = createRoom("TEST2", 7, () => "x");
+    again.load(room.pack());
+    expect(again.join("bearded", "klucz0", phones[0]!)).toEqual({ id: 0 });
+    expect(again.join("curly", "klucz1", phones[1]!)).toEqual({ id: 1 });
+    const rise = house.plan.stairs[0]!, foot = fromPlan(house.place, { x: cellCenter(rise.cell).x, z: cellCenter(rise.cell).z - 0.8 });
+    again.wish(0, { t: "climb" });
+    expect(where(again, 0).level).toBeUndefined();
+    const door = fromPlan(house.place, { x: cellCenter(rise.cell).x, z: cellCenter(rise.cell).z + 4 });
+    goTo(again, 0, door, 0.4);
+    goTo(again, 0, foot, 0.4);
+    again.wish(0, { t: "climb" });
+    expect(where(again, 0).level).toBe(1);
+    expect(heard[0]!.filter((m) => m.t === "pull").at(-1)).toMatchObject({ level: 1 });
+    run(again, 1);
+    expect(heard[1]!.filter((m) => m.t === "mates").at(-1)).toMatchObject({ list: [{ id: 0, level: 1 }] });
+    // Telefon, który myśli, że stoi na dole, dostaje poprawkę.
+    const at = where(again, 0), count = heard[0]!.length;
+    again.move(0, at.x, at.z);
+    expect(heard[0]!.slice(count)).toContainEqual({ t: "pull", x: at.x, z: at.z, level: 1 });
+    // Kosz z rąk staje tam, gdzie gracz: na piętrze.
+    again.view(0).stores.push({ kind: "basket", x: at.x, z: at.z, zone: again.view(0).zone, turn: 0, items: [], level: 1 } as never);
+    again.wish(1, { t: "box", box: { index: 0, kind: "basket", x: at.x, z: at.z }, do: "carry" });
+    again.wish(0, { t: "box", box: { index: 0, kind: "basket", x: at.x, z: at.z }, do: "carry" });
+    run(again, 3);
+    expect(heard[0]!.some((m) => m.t === "arms" && m.box)).toBe(true);
+    again.wish(0, { t: "climb" });
+    expect(where(again, 0).level).toBeUndefined();
+    expect(again.view(0).stores).toEqual([]);
+    again.wish(0, { t: "climb" });
+    // Na górze jest tylko jeden pokój: kosz staje w nim, na podłodze piętra.
+    const up = where(again, 0), middle = fromPlan(house.place, cellCenter(rise.cell));
+    again.wish(0, { t: "setBox", x: middle.x + 0.9, z: middle.z + 0.9, turn: 0 });
+    expect(up.level).toBe(1);
+    expect(again.view(0).stores[0]).toMatchObject({ kind: "basket", level: 1 });
+  });
+  it("wymiana ściany i rozbiórka działają na dom z tego miejsca", () => {
+    const { room, heard, house } = raised(), { x, z } = house.place;
+    goTo(room, 0, { x, z: z + 3.2 }, 0.5);
+    for (const id of ["plank", "wood", "rope", "leaf", "stick"] as ItemId[]) room.view(0).inventory.push({ id, quantity: 30 } as never);
+    arm(room, 0, "hammer");
+    const edge = Object.entries(house.plan.edges[0]).find(([, kind]) => kind === "window")![0];
+    room.wish(0, { t: "house", do: "refit", x, z, level: 0, edge, kind: "wall" });
+    run(room, 6);
+    room.wish(0, { t: "house", do: "raze", x, z });
+    run(room, 12);
+    expect(room.view(1).houses).toHaveLength(1);
+    arm(room, 0, "crowbar");
+    room.wish(0, { t: "house", do: "raze", x, z });
+    run(room, 12);
+    expect(rejections(heard[0]!)).toEqual([]);
+    expect(room.view(1).houses).toEqual([]);
+    room.wish(1, { t: "house", do: "build", x, z });
+    expect(heard[1]!.at(-1)).toMatchObject({ t: "gone" });
+  });
+});
+
+describe("palisada i wieża na wspólnej wyspie", () => {
+  const load = (room: Room, phones: ((m: ToPhone) => void)[]) => { const again = createRoom("TEST2", 7, () => "x"); again.load(room.pack()); again.join("bearded", "klucz0", phones[0]!); again.join("curly", "klucz1", phones[1]!); return again; };
+  /** Płaskie miejsce na trzy odcinki obok siebie, blisko gracza. */
+  const line = (isle: ReturnType<typeof createIsle>, room: Room) => {
+    const at = where(room, 0);
+    for (const zone of new Set([zoneUnder(at), room.view(0).zone])) isle.settle(zone, room.view(0));
+    return Array.from({ length: 900 }, (_, i) => ({ x: at.x + (i % 30) - 15, z: at.z + Math.floor(i / 30) - 15 })).map(({ x, z }) => [-1, 0, 1].map((n) => ({ x: x + n * SPAN, z, turn: 0 }))).find((spots) => spots.every((spot) => isle.fitsFence(room.view(0), spot)) && Math.hypot(spots[1]!.x - at.x, spots[1]!.z - at.z) > 4)!;
+  };
+  it("znacznik widzą obie osoby, a pale wkopuje przy nim druga", () => {
+    const { room, heard, isle } = island(), spots = line(isle, room);
+    room.wish(0, { t: "fence", spots: [...spots, { x: spots[0]!.x + 500, z: 0, turn: 0 }] });
+    room.tick(0.1);
+    expect(room.view(1).fencePlan).toEqual(spots);
+    goTo(room, 1, { x: spots[1]!.x, z: spots[1]!.z + 1.5 }, 0.5);
+    for (const id of ["wood", "rope", "twine", "stick", "axe", "hammer"] as ItemId[]) room.view(1).inventory.push({ id, quantity: id === "axe" || id === "hammer" ? 1 : 20 } as never);
+    room.wish(1, { t: "craft", recipe: "palisade", ...spots[1]! });
+    run(room, 30);
+    expect(rejections(heard[1]!)).toEqual([]);
+    expect(room.view(0).buildings).toMatchObject([{ id: "palisade", x: spots[1]!.x, z: spots[1]!.z, turn: 0 }]);
+    expect(room.view(0).fencePlan).toHaveLength(2);
+    // W to samo miejsce ani daleko od siebie nikt niczego nie wkopie.
+    room.wish(1, { t: "craft", recipe: "palisade", ...spots[1]! });
+    room.wish(1, { t: "craft", recipe: "palisade", x: spots[1]!.x + 40, z: spots[1]!.z, turn: 0 });
+    run(room, 30);
+    expect(room.view(0).buildings).toHaveLength(1);
+    room.wish(0, { t: "fence", spots: [] });
+    expect(room.view(1).fencePlan).toBeUndefined();
+    expect(readWish(JSON.stringify({ t: "fence", spots: [{ x: 1 }] }))).toBeNull();
+  });
+  it("mur zatrzymuje, a brama przepuszcza graczy, ale nie zwierzęta", () => {
+    const { room, isle, phones } = island(), spots = line(isle, room), zone = room.view(0).zone;
+    const fenced = (id: "palisade" | "gate") => { room.view(0).buildings.splice(0, 9, ...spots.map((spot) => ({ id, ...spot, zone }))); return load(room, phones); };
+    const middle = spots[1]!, start = { x: middle.x, z: middle.z + 1.6 }, over = { x: middle.x, z: middle.z - 1.6 };
+    for (const [id, passes] of [["palisade", false], ["gate", true]] as const) {
+      const again = fenced(id);
+      goTo(again, 0, start, 0.3);
+      for (let i = 0; i < 12; i++) { const at = where(again, 0); again.move(0, at.x, at.z - 0.35); again.tick(0.1); }
+      expect(where(again, 0).z < over.z + 0.8, id).toBe(passes);
+      isle.sync({ ...again.view(0), buildings: [] }, again.view(0));
+      // Kilka kroków: dłużej idąc, zwierzę obeszłoby taki krótki mur.
+      let beast = { ...start };
+      for (let i = 0; i < 6; i++) beast = isle.walker.step(beast, { x: 0, z: -1 }, 0.1, true);
+      expect(beast.z, id).toBeGreaterThan(middle.z);
+    }
+  });
+  it("na wieżę wchodzi się i schodzi po drabinie, a mur się naprawia", () => {
+    const { room, isle, phones, heard } = island(), spots = line(isle, room), zone = room.view(0).zone, one = { ...spots[1]!, zone };
+    room.view(0).buildings.push({ id: "watchtower", ...one } as never, { id: "palisade", x: one.x + 6, z: one.z, turn: 0, zone, hurt: 3 } as never);
+    const again = load(room, phones), foot = ladderFoot(one);
+    goTo(again, 0, foot, 0.4);
+    again.wish(0, { t: "climb" });
+    expect(where(again, 0)).toMatchObject({ x: one.x, z: one.z, level: 1 });
+    for (let i = 0; i < 20; i++) { const at = where(again, 0); again.move(0, at.x + 0.2, at.z, undefined, 1); again.tick(0.1); }
+    expect(where(again, 0).x).toBeLessThan(one.x + 1);
+    again.wish(0, { t: "climb" });
+    expect(where(again, 0).level).toBeUndefined();
+    goTo(again, 0, { x: one.x + 6, z: one.z + 1 }, 0.5);
+    for (const id of ["wood", "hammer"] as ItemId[]) again.view(0).inventory.push({ id, quantity: 2 } as never);
+    again.wish(0, { t: "mendWall", index: 1 });
+    run(again, 10);
+    expect(rejections(heard[0]!)).toEqual([]);
+    expect(again.view(1).buildings[1]!.hurt).toBeUndefined();
+  });
+});
+
+describe("łodzie i pomost na wspólnej wyspie", () => {
+  const again = (room: Room, phones: ((m: ToPhone) => void)[]) => { const next = createRoom("TEST2", 7, () => "x"); next.load(room.pack()); next.join("bearded", "klucz0", phones[0]!); next.join("curly", "klucz1", phones[1]!); return next; };
+  const plan = raftTemplates.small.plan;
+  /** Miejsce na łódź najbliżej gracza i gracze obok niego. */
+  const shore = (seed = 7) => {
+    const all = island(seed), { room, isle } = all, sea = createOcean(isle.land), from = where(room, 0);
+    const spots = Array.from({ length: 61 * 61 }, (_, i) => ({ x: from.x + ((i % 61) - 30) * 2, z: from.z + (Math.floor(i / 61) - 30) * 2 })).sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z)).map((one) => ({ ...one, turn: seaward(sea, one) }));
+    const place = spots.find((one) => Math.hypot(one.x - from.x, one.z - from.z) > 6 && shoreProblem(isle.land, canoePlan, one, isle.walker.obstacles(one)) === null && shoreProblem(isle.land, plan, one, isle.walker.obstacles(one)) === null)!;
+    for (const id of [0, 1]) goTo(room, id, place, 6);
+    return { ...all, place, sea };
+  };
+  /** Gotowa łódź na brzegu. */
+  const launched = (canoe = true) => {
+    const all = shore(), { room, place, phones } = all, whole = canoe ? canoePlan : plan;
+    room.view(0).boats.push({ ...finished(whole), hull: builtTraits(finished(whole)).hull, zone: room.view(0).zone, ...place } as never);
+    return { ...all, room: again(room, phones) };
+  };
+  const rows = (list: ToPhone[]) => { const last = list.filter((m) => m.t === "mates").at(-1); return last?.t === "mates" ? last.ships ?? [] : []; };
+  const seat = (room: Room) => { room.wish(0, { t: "embark" }); run(room, 3); goTo(room, 1, room.view(0).position!, 2.5); for (let i = 0; i < 60 && room.view(1).sailing === null; i++) { room.wish(1, { t: "embark" }); room.tick(0.1); } };
+  /** Steruje w stronę otwartego morza. */
+  const out = (room: Room, isle: ReturnType<typeof createIsle>, id: number, far: number) => {
+    for (let i = 0; i < 1500 && room.view(id).sailing !== null; i++) {
+      const { x, z } = where(room, id), at = isle.land.shoreAt(x, z);
+      if (at < -far) return;
+      room.wish(id, { t: "steer", x: isle.land.shoreAt(x - 3, z) - isle.land.shoreAt(x + 3, z), z: isle.land.shoreAt(x, z - 3) - isle.land.shoreAt(x, z + 3) });
+      room.tick(0.1);
+    }
+  };
+
+  it("plan łodzi z telefonu musi mieć właściwy kształt", () => {
+    const ask = (raw: unknown) => readWish(JSON.stringify({ t: "raft", do: "place", x: 1, z: 2, turn: 0, plan: raw }));
+    expect(ask(plan)).toMatchObject({ t: "raft", do: "place", plan });
+    expect(ask(canoePlan)).toMatchObject({ plan: { canoe: true } });
+    for (const bad of [null, { deck: "x" }, { deck: [1, 1e9], tops: {}, strong: [] }, { deck: [0], tops: { 0: "bomba" }, strong: [] }]) expect(ask(bad)).toBeNull();
+    expect(readWish('{"t":"steer","x":1e99,"z":"a"}')).toBeNull();
+  });
+  it("jedna osoba wytycza dłubankę, a druga ją buduje", () => {
+    const { room, heard, place } = shore();
+    room.view(0).inventory.push({ id: "axe", quantity: 1 } as never);
+    room.wish(0, { t: "raft", do: "place", plan: canoePlan, ...place });
+    run(room, 10);
+    expect(rejections(heard[0]!)).toEqual([]);
+    expect(room.view(1).boats).toHaveLength(1);
+    for (const [id, quantity] of Object.entries({ ...raftCost(raftPieces(canoePlan)).needs, axe: 1, hammer: 1 })) room.view(1).inventory.push({ id: id as ItemId, quantity } as never);
+    const { x, z } = room.view(0).boats[0]!;
+    for (let i = 0; i < 6 && missingRaftPieces(room.view(0).boats[0]!).length; i++) { room.wish(1, { t: "raft", do: "build", x, z }); run(room, 25); }
+    expect(rejections(heard[1]!)).toEqual([]);
+    expect(seaworthy(room.view(0).boats[0]!)).toBe(true);
+  });
+  it("tratwy nie da się wytyczyć bez stołu ani daleko od siebie", () => {
+    const { room, place } = shore();
+    room.wish(0, { t: "raft", do: "place", plan, ...place });
+    room.wish(0, { t: "raft", do: "place", plan: canoePlan, ...place, x: place.x + 60 });
+    run(room, 10);
+    expect(room.view(0).boats).toEqual([]);
+  });
+  for (const canoe of [true, false]) it(`dwie osoby płyną ${canoe ? "dłubanką" : "tratwą"}, zamieniają się przy sterze i razem wysiadają`, () => {
+    const { room, heard, isle } = launched(canoe);
+    seat(room);
+    expect([room.view(0).sailing, room.view(1).sailing]).toEqual([0, 0]);
+    expect(rows(heard[1]!)).toMatchObject([{ i: 0, crew: [0, 1] }]);
+    expect(room.view(1).boats[0]!.crew).toBe(true);
+    const start = where(room, 0);
+    // Pasażer nie skręci łodzią, dopóki steruje druga osoba.
+    room.wish(1, { t: "steer", x: 1, z: 0 });
+    out(room, isle, 0, 40);
+    expect(Math.hypot(where(room, 0).x - start.x, where(room, 0).z - start.z)).toBeGreaterThan(15);
+    expect(where(room, 1)).toEqual(where(room, 0));
+    room.wish(1, { t: "helm" });
+    expect(rows(heard[1]!)[0]!.crew[0]).toBe(0);
+    room.wish(0, { t: "steer", x: 0, z: 0 });
+    run(room, 15);
+    room.wish(1, { t: "helm" });
+    room.tick(0.1); room.tick(0.1);
+    expect(rows(heard[0]!)[0]!.crew).toEqual([1, 0]);
+    // Druga osoba wraca na brzeg i przybija.
+    for (let i = 0; i < 1500 && isle.land.shoreAt(where(room, 1).x, where(room, 1).z) < -10; i++) {
+      const { x, z } = where(room, 1);
+      room.wish(1, { t: "steer", x: isle.land.shoreAt(x + 3, z) - isle.land.shoreAt(x - 3, z), z: isle.land.shoreAt(x, z + 3) - isle.land.shoreAt(x, z - 3) });
+      room.tick(0.1);
+    }
+    room.wish(1, { t: "dock" });
+    run(room, 3);
+    expect([room.view(0).sailing, room.view(1).sailing]).toEqual([null, null]);
+    for (const id of [0, 1]) expect(isle.isAfloat(where(room, id), false)).toBe(false);
+    expect(room.view(0).boats[0]!.crew).toBeUndefined();
+    expect(rows(heard[0]!)).toEqual([]);
+    expect(rejections([...heard[0]!, ...heard[1]!])).toEqual([]);
+  });
+  it("kto straci połączenie, oddaje ster, a jego kieszenie zostają jego", () => {
+    const { room, phones, isle } = launched();
+    seat(room);
+    out(room, isle, 0, 30);
+    room.leave(0, phones[0]!);
+    run(room, 1);
+    out(room, isle, 1, 60);
+    expect(isle.land.shoreAt(where(room, 1).x, where(room, 1).z)).toBeLessThan(-59);
+    expect(room.view(0).sailing).toBe(0);
+    // Po zapisie i powrocie oboje dalej siedzą w łodzi.
+    const next = again(room, phones);
+    next.tick(0.1);
+    expect([next.view(0).sailing, next.view(1).sailing]).toEqual([0, 0]);
+  });
+  it("z łodzi nurkuje się przez burtę, a pasażer przejmuje ster i można wrócić z wody", () => {
+    const { room, heard, isle } = launched();
+    seat(room);
+    out(room, isle, 0, 60);
+    room.wish(0, { t: "steer", x: 0, z: 0 });
+    run(room, 12);
+    room.wish(0, { t: "hop", turn: 0 });
+    room.tick(0.1); room.tick(0.1);
+    expect(room.view(0)).toMatchObject({ sailing: null, dive: { y: expect.any(Number) } });
+    expect(rows(heard[1]!)[0]!.crew).toEqual([1]);
+    const { x, z } = where(room, 0);
+    room.move(0, x, z);
+    expect(room.view(0)).toMatchObject({ dive: null, swimming: true });
+    room.wish(0, { t: "embark" });
+    room.tick(0.1); room.tick(0.1);
+    expect(rows(heard[1]!)[0]!.crew).toEqual([1, 0]);
+  });
+  it("w burzę dłubanka się wywraca i obie osoby wpadają do wody", () => {
+    const { room, isle } = launched();
+    seat(room);
+    out(room, isle, 0, 60);
+    (room.view(0).boats[0] as { hull: number }).hull = 1000;
+    const packed = room.pack();
+    (packed.shared as { weather: string }).weather = "storm";
+    room.load(packed);
+    for (let i = 0; i < 6000 && room.view(0).sailing !== null; i++) room.tick(0.1);
+    for (const id of [0, 1]) expect(room.view(id)).toMatchObject({ sailing: null, status: "playing" });
+    expect(room.view(0).boats.some(({ crew }) => crew)).toBe(false);
+  });
+  it("pomost buduje się z plaży, schodzi się z niego do wody i wchodzi z powrotem", () => {
+    const { room, heard, isle, phones } = shore(), near = where(room, 0);
+    const spot = Array.from({ length: 80 * 80 }, (_, i) => ({ x: near.x + (i % 80) - 40, z: near.z + Math.floor(i / 80) - 40 })).sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z)).find((p) => isle.land.shoreAt(p.x, p.z) > 1 && pierSpot(isle.land, [], p, isle.walker.obstacles(p), true));
+    goTo(room, 0, spot!, 0.3);
+    for (const [id, quantity] of Object.entries({ ...recipes.pier.requirements, axe: 1, hammer: 1 })) room.view(0).inventory.push({ id: id as ItemId, quantity: quantity * 9 } as never);
+    let next = room;
+    for (let i = 0; i < 6; i++) {
+      const before = next.view(0).buildings.length, way = pierSpot(isle.land, next.view(0).buildings, where(next, 0), isle.walker.obstacles(where(next, 0)), true);
+      next.wish(0, { t: "craft", recipe: "pier", turn: way?.turn ?? 0 });
+      run(next, 25);
+      expect(rejections(heard[0]!)).toEqual([]);
+      expect(next.view(1).buildings.length).toBe(before + 1);
+      goTo(next, 0, next.view(0).buildings.at(-1)!, 0.3);
+    }
+    const end = next.view(0).buildings.at(-1)!;
+    expect(next.view(0).swimming).toBe(false);
+    for (let i = 0; i < 20; i++) { const at = where(next, 0); next.move(0, at.x + Math.sin(end.turn) * 0.2, at.z + Math.cos(end.turn) * 0.2); next.tick(0.1); }
+    next.wish(0, { t: "hop", turn: end.turn });
+    expect(next.view(0).swimming).toBe(true);
+    next.wish(0, { t: "hop", turn: 0 });
+    expect(next.view(0).swimming).toBe(false);
+    void phones;
   });
 });

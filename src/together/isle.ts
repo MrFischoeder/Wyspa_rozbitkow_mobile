@@ -1,8 +1,14 @@
+import { isFence } from "../game/data/raid";
+import { isTribal } from "../game/data/tribe";
+import { fenceBlocks, fenceFits, type Spot } from "../world/fences";
+import { isPier, piersOf } from "../world/pier";
+import { raftBlocks } from "../world/shore";
+import { towersOf } from "../world/tower";
 import { stores, type StoreKind } from "../game/data/stores";
 import { recipes, type BuildingId, type RecipeId } from "../game/data/recipes";
 import { SIZE } from "../game/data/sizes";
 import { gatherNodes, type NodeKind } from "../game/data/nodes";
-import { placeIslands, zones } from "../game/data/zones";
+import { zoneUnder, placeIslands, zones } from "../game/data/zones";
 import { rollLayout } from "../game/layout";
 import type { ItemId } from "../game/data/items";
 import type { Dropped, GameState, Position } from "../game/state";
@@ -29,23 +35,31 @@ export interface Isle {
   /** Uzgadnia mapę ze stanem gry. Zwraca numery rzeczy, które zniknęły i wróciły, i heksy z nowymi drobiazgami. */
   sync(before: GameState, now: GameState): { removed: number[]; restored: number[]; moved: number[] };
   find(id: number): FieldItem | null;
-  /** Krok po lądzie. Na głęboką wodę na razie nie wolno. */
-  step(from: Position, way: Point, seconds: number): Position;
+  /** Krok po lądzie, a z `swims` także wpław. Z pojemnikiem w rękach na głęboką wodę się nie wejdzie. */
+  step(from: Position, way: Point, seconds: number, swims?: boolean): Position;
+  /** Czy w tym miejscu traci się grunt pod nogami. `was` mówi, czy ktoś już płynie: mały zapas, żeby na granicy nic nie migało. */
+  isAfloat(at: Position, was: boolean): boolean;
   /** Rzecz w takiej postaci, jakiej chcą zasady gry. */
   node(item: FieldItem & { kind: NodeKind }, from: Point): { id: number; zone: number; kind: NodeKind; at?: Point & { turn: number }; lands?: (id: ItemId, index: number) => Point & { y: number }; nuts?: number[]; fungi?: number[] };
   inReach(item: FieldItem, from: Point, slack?: number): boolean;
   /** Czy budowla zmieści się w tym miejscu. `except` to numer tej, którą się właśnie przenosi. */
   isFree(state: GameState, p: Point, radius: number, except?: number): boolean;
+  /** Czy zmieści się tu odcinek muru. `except` to budowla, której miejsce się nie liczy, bo właśnie się ją przestawia. */
+  fitsFence(state: GameState, spot: Spot, except?: number): boolean;
+  /** Czy zmieści się tu pojemnik. W domu stoi on na podłodze, na tym samym piętrze co gracz. */
+  isRoom(from: Position, p: Point, radius: number): boolean;
 }
 
 export const NEAR = 75;
-/** Budowle, które na wspólnej wyspie czekają na swój etap: razem z domami, morzem, najazdami i ratunkiem. */
-const later: ReadonlySet<BuildingId> = new Set(["drafting", "pier", "cage", "net", "compressor", "tower", "radio", "palisade", "gate", "spikes", "watchtower", "bell"]);
+/** Budowle, które na wspólnej wyspie czekają na swój etap: razem z morzem, najazdami i ratunkiem. */
+const later: ReadonlySet<BuildingId> = new Set(["cage", "net", "compressor", "tower", "radio", "spikes", "bell"]);
 export const isTogether = (id: RecipeId): boolean => { const { result } = recipes[id]; return result.kind === "item" || (result.kind === "building" && !later.has(result.id)) || (result.kind === "store" && result.id !== "girder"); };
 /** Promień tego, co się stawia: budowli albo pojemnika. */
 export const sizeOf = (id: BuildingId | StoreKind): number => (id in stores ? stores[id as StoreKind].size : SIZE[id as BuildingId]);
-/** Wszystko, co zagradza drogę: pojemniki i budowle. */
-export const blocksIn = (state: GameState): Block[] => [...state.stores.map(({ kind, x, z }) => ({ x, z, radius: stores[kind].size, store: true as const })), ...state.buildings.map(({ id, x, z }) => ({ x, z, radius: SIZE[id] }))];
+/** Wszystko, co zagradza drogę: pojemniki, budowle i łodzie, którymi nikt teraz nie płynie. Po pomoście się chodzi. */
+export const blocksIn = (state: GameState): Block[] => [...state.stores.map(({ kind, x, z, level }) => ({ x, z, radius: stores[kind].size, store: true as const, ...(level && { level }) })), ...state.buildings.flatMap((one) => (isPier(one) ? [] : isFence(one.id) ? fenceBlocks(one) : [{ x: one.x, z: one.z, radius: SIZE[one.id] }])), ...state.boats.flatMap((raft, index) => (raft.crew ? [] : raftBlocks(raft, index)))];
+/** Łodzie, które stoją: tylko one zagradzają drogę. */
+const ashore = ({ boats }: GameState) => boats.map(({ x, z, turn, crew, plan }, i) => (crew ? i : `${i} ${x} ${z} ${turn} ${plan.deck.join()}`)).join("|");
 const same = (a: readonly number[], b: readonly number[]) => a === b || (a.length === b.length && a.every((id, i) => id === b[i]));
 
 export function createIsle(seed: number, wide = true): Isle {
@@ -54,7 +68,7 @@ export function createIsle(seed: number, wide = true): Isle {
   const land = createLand(seed), walker = createWalker(land, []), settled = new Map<number, Settled>();
   const refind = (zone: number, state: GameState) => {
     const here = settled.get(zone)!, taken = new Set((state.gathered[zone] ?? []).map((id) => worldId(zone, id))), blocks = blocksIn(state);
-    const next = findsOn(land, zone, here.fixed, state, taken).filter((one) => !taken.has(one.id) && !(keepsOff(one.kind) && blocks.some((o) => Math.hypot(o.x - one.x, o.z - one.z) < o.radius + 2)));
+    const next = findsOn(land, zone, here.fixed, state, taken).filter((one) => !taken.has(one.id) && !(keepsOff(one.kind) && (blocks.some((o) => Math.hypot(o.x - one.x, o.z - one.z) < o.radius + 2) || walker.homes().some((home) => home.distance(one) < 2))));
     walker.swap(here.loose, next);
     settled.set(zone, { ...here, loose: next, nuts: hangingOn(land, zone, here.fixed, state.day, taken, state.plenty) });
   };
@@ -70,6 +84,8 @@ export function createIsle(seed: number, wide = true): Isle {
     settle(zone, state, items = scatterField(land, zone)) {
       if (settled.has(zone)) return false;
       walker.add(items);
+      // Trawa i krzaki pod podłogą domu znikają dopiero, gdy ten teren się wczyta.
+      if (state.houses.length) walker.setHouses(state.houses);
       const gone = new Set((state.gathered[zone] ?? []).map((id) => worldId(zone, id)));
       // Grzyb z pnia, który ścięto, zanim grzyby zaczęły rosnąć na drzewach.
       if (gone.size) for (const one of items) if (one.kind === "treeFungus" && gone.has(hostOf(one, items)?.id ?? -1)) gone.add(one.id);
@@ -86,9 +102,12 @@ export function createIsle(seed: number, wide = true): Isle {
       walker.setBlocks(blocksIn(state));
       return free;
     },
+    fitsFence: (state, spot, except) => !isTribal(zoneUnder(spot)) && fenceFits(land, spot, state.buildings.filter((_, i) => i !== except), walker.obstacles(spot)),
+    isRoom: (from, p, radius) => walker.storeProblem(from, p, radius) === null,
     sync(before, now) {
       const removed: number[] = [], restored: number[] = [], moved: number[] = [];
-      if (before.buildings !== now.buildings || before.stores !== now.stores) walker.setBlocks(blocksIn(now));
+      if (before.buildings !== now.buildings || before.stores !== now.stores || (before.boats !== now.boats && ashore(before) !== ashore(now))) { walker.setBlocks(blocksIn(now)); walker.setTowers(towersOf(now.buildings)); walker.setPiers(piersOf(now.buildings)); }
+      if (before.houses !== now.houses) walker.setHouses(now.houses);
       const stirred = before.day !== now.day || before.storms !== now.storms || before.sprouts.length !== now.sprouts.length || before.sprouted !== now.sprouted;
       for (const zone of settled.keys()) {
         const old = before.gathered[zone] ?? [], next = now.gathered[zone] ?? [];
@@ -109,11 +128,12 @@ export function createIsle(seed: number, wide = true): Isle {
       const here = settled.get(zoneOf(id));
       return here ? here.loose.find((one) => one.id === id) ?? here.fixed.find((one) => one.id === id) ?? null : null;
     },
-    step(from, way, seconds) {
+    isAfloat: (at, was) => walker.footing(at) < (land.waterAt?.(at.x, at.z) ?? 0) + WADE_DEPTH + (was ? 0.08 : 0),
+    step(from, way, seconds, swims = false) {
       let at = from;
       for (let left = seconds; left > 1e-6; left -= 0.05) {
         const next = walker.step(at, way, Math.min(left, 0.05));
-        if (!wades(next)) break;
+        if (!swims && !wades(next)) break;
         at = next;
       }
       return at;
@@ -133,9 +153,9 @@ export function createIsle(seed: number, wide = true): Isle {
 }
 
 /** Droga z miejsca do miejsca, w krokach takich jak na telefonie. */
-export function towards(isle: Isle, from: Position, to: Point): Position {
+export function towards(isle: Pick<Isle, "step">, from: Position, to: Point, swims = false): Position {
   const away = Math.hypot(to.x - from.x, to.z - from.z);
-  return away < 1e-3 ? from : isle.step(from, { x: (to.x - from.x) / away, z: (to.z - from.z) / away }, away / WALK_SPEED);
+  return away < 1e-3 ? from : isle.step(from, { x: (to.x - from.x) / away, z: (to.z - from.z) / away }, away / WALK_SPEED, swims);
 }
 /** Co morze wyrzuca razem z nowym rozbitkiem: szczątki łodzi i trochę jedzenia, dla każdego, kto je znajdzie. Pierwsze leżą tuż obok, żeby od razu je zauważył. */
 const wreckage: readonly [ItemId, number][] = [["coconut", 2], ["coconut", 1], ["cannedFood", 1], ["plank", 2], ["stick", 3]];

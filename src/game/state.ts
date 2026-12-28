@@ -205,6 +205,8 @@ export interface Raft extends Place {
   tow?: number;
   /** Zdjęte plecaki, które leżą na pokładzie, dopóki gracz nosi butle. */
   packs?: { kind: PackKind; items: InventorySlot[] }[];
+  /** Ktoś teraz nią płynie. Ustawia to tylko serwer wspólnej wyspy. */
+  crew?: true;
   /** Zawartość skrzyń na pokładzie. Tonie razem z tratwą. */
   cargo: InventorySlot[];
 }
@@ -335,6 +337,8 @@ export interface GameState {
   eruptions: { id: number; day: number }[];
   /** Tylko na wspólnej wyspie: ile osób naprawdę tu ostatnio grało. */
   castaways?: number;
+  /** Podziemia, w których ktoś teraz jest. Ustawia to tylko serwer wspólnej wyspy. */
+  occupied?: number[];
   /** Tylko na wspólnej wyspie: ile razy więcej jest jedzenia niż dla jednej osoby. Pierwszy jest dzisiejszy dzień, dalej poprzednie. */
   plenty?: number[];
   /** Ranne i pokonane stworzenia z miejsc jak w `gathered`. `day` to dzień, od którego stworzenie znów jest zdrowe. */
