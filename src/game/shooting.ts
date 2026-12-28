@@ -1,3 +1,4 @@
+import { crops, isSown } from "./data/crops";
 import { bagSlots, bagUsed } from "./effects";
 import { makeOf } from "./data/upkeep";
 import { isCanoe } from "./raftPlan";
@@ -99,6 +100,11 @@ export function handOver(turn: TurnResult, itemId: ItemId, quantity: number, fee
   for (let i = 0; i < (single ? left : 1); i++) if (!layDown(turn, { itemId, site: state.site, x: x + i * 0.35, y, z, quantity: single ? 1 : left, ...(wear !== undefined && { wear }), ...(make && { make }) })) return false;
   turn.events.push({ type: "laidAtFeet", itemId, quantity: left });
   return true;
+}
+/** Nasiona albo sadzonki ze zebranej rośliny. Czego nie zmieści plecak, to leży pod nogami. */
+export function dropSeeds(turn: TurnResult, crop: ItemId, quantity: number, feet?: Feet): void {
+  const seed = isSown(crop) ? crops[crop].seed! : null, room = seed ? Math.min(quantity, bagRoom(turn.state, seed)) : 0;
+  if (seed && handOver(turn, seed, quantity, feet) && room > 0) turn.events.push({ type: "itemFound", itemId: seed, quantity: room });
 }
 /** Najbliższa rzecz położona na ziemi albo leżąca na dnie, którą gracz może podnieść przyciskiem. */
 export function laidNear(state: GameState, y: number): number {

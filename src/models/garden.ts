@@ -28,10 +28,13 @@ export const melonAt = (x: number, y: number, z: number, size: number): Parts =>
 export const sunflowerAt = (x: number, y: number, z: number, size: number): Parts => [...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return part(new ConeGeometry(0.05 * size, 0.16 * size, 3), i % 2 ? c.banana : c.mango, { at: [x + Math.sin(a) * 0.17 * size, y + Math.cos(a) * 0.17 * size, z], rotate: [0, 0, -a], scale: [1, 1, 0.4] }); }), part(new CylinderGeometry(0.12 * size, 0.12 * size, 0.05 * size, 9), c.trunkDark, { at: [x, y, z + 0.01], rotate: [Math.PI / 2, 0, 0] })];
 const sunflower = (): Parts => [part(new CylinderGeometry(0.025, 0.04, 1.3, 5), c.palmLeaf, { at: [0, 0.65, 0] }), ...[0.35, 0.6, 0.85].map((y, i) => part(new ConeGeometry(0.1, 0.32, 4), i % 2 ? c.bigLeaf : c.palmLeaf, { at: [i % 2 ? 0.14 : -0.14, y, 0.02], rotate: [0, 0, i % 2 ? -1.1 : 1.1], scale: [1, 1, 0.3] })), ...sunflowerAt(0, 1.32, 0.05, 1.15)];
 
+/** Trzy cienkie pędy z kolankami i pióropuszem liści. */
+const bambooStalks = (): Parts => [[0, 0, 1.5], [0.13, 0.07, 1.15], [-0.11, 0.1, 0.9]].flatMap(([x, z, high], i) => [part(new CylinderGeometry(0.028, 0.036, high!, 5), i ? c.bambooDark : c.bamboo, { at: [x!, high! / 2, z!] }), ...[0.55, 0.78, 1].map((up, j) => part(new ConeGeometry(0.05, 0.36, 4), j % 2 ? c.palmLeaf : c.jungleLeafLight, { at: [x! + Math.sin(i * 2 + j * 2.4) * 0.12, high! * up, z! + Math.cos(i * 2 + j * 2.4) * 0.12], rotate: [Math.cos(i * 2 + j * 2.4) * 1.1, 0, -Math.sin(i * 2 + j * 2.4) * 1.1], scale: [1, 1, 0.35] }))]);
+
 const grown: Record<CropId, () => BufferGeometry> = {
   sweetPotato: () => createPotatoPlant({ seed: 40 }), corn: () => createCornPlant({ seed: 40 }), pineapple: () => createPineapple({ seed: 40 }), agave: () => createAgave({ seed: 40 }),
   aloe: () => createAloe({ seed: 40 }).scale(0.8, 0.8, 0.8), gourd: () => createGourdVine({ seed: 40 }).scale(0.5, 0.75, 0.4),
-  strawberry: () => merge(strawberries()), tomato: () => merge(tomatoes()), sunflower: () => merge(sunflower()),
+  bamboo: () => merge(bambooStalks()), strawberry: () => merge(strawberries()), tomato: () => merge(tomatoes()), sunflower: () => merge(sunflower()),
   pumpkin: () => merge(vineWith(72, () => pumpkinAt(0.05, 0.13, 0.1, 1))), watermelon: () => merge(vineWith(73, () => melonAt(0.05, 0.16, 0.08, 1))),
 };
 /** Roślina w grządce na każdym etapie: rządki sadzonek, podrośnięte i dojrzałe. */

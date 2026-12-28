@@ -19,7 +19,7 @@ import { atWindow, benchFor, AT_ONCE, inBulk, mostTimes, ownedNow as countOwned,
 import { milestoneIds, milestones, TECH_TREE, type MilestoneId } from "../game/data/milestones";
 import { knows, taughtBy } from "../game/milestones";
 import { needsList } from "../game/parts";
-import { isSown } from "../game/data/crops";
+import { cropOf } from "../game/data/crops";
 import { emptyBed } from "../game/garden";
 import { zoneAt, zoneCenter } from "../game/data/zones";
 import { isCanoe, builtTraits, homeNeeds, MAX_SPEED, oceanGoing, raftParts, seaworthy } from "../game/raftPlan";
@@ -419,7 +419,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     if (beside) { const go = button("lift", `${stores[beside.kind].icon} Weź w ręce: ${stores[beside.kind].name.toLowerCase()}`, () => actions.lift()); go.classList.add("wide"); grip.append(go); }
     body.append(grip);
     body.append(...pack.shelves(s, both !== null));
-    const seeds = emptyBed(s) >= 0 ? s.inventory.flatMap(({ id }) => (isSown(id) ? [button(`plant-${id}`, `🌱 Posadź: ${items[id].name.toLowerCase()}`, () => actions.plant(id))] : [])) : [];
+    const seeds = emptyBed(s) >= 0 ? s.inventory.flatMap(({ id }) => (cropOf(id) ? [button(`plant-${id}`, `🌱 Posadź: ${items[id].name.toLowerCase()}`, () => actions.plant(id))] : [])) : [];
     if (seeds.length) body.append(make("div", "ends", ...seeds));
     const card = pack.card(s);
     if (card) body.append(card);

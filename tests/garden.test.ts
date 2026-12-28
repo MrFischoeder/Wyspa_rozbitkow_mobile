@@ -2,9 +2,9 @@ import type { GameState } from "../src/game/state";
 import { hoursToDrink, portionsIn, seep } from "../src/game/wells";
 import { craftSeconds } from "../src/game/turn";
 import { describe, expect, it } from "vitest";
-import { craft, wait } from "../src/game/actions";
+import { craft, gather, wait } from "../src/game/actions";
 import { CLOCK, PER_HOUR } from "../src/game/data/balance";
-import { crops, GROWTH, GUTTER, sown, WELLS, type CropId } from "../src/game/data/crops";
+import { crops, GROWTH, GUTTER, SEEDS, sown, WELLS, type CropId } from "../src/game/data/crops";
 import { items, type ItemId } from "../src/game/data/items";
 import { buildings, recipes } from "../src/game/data/recipes";
 import { zones } from "../src/game/data/zones";
@@ -15,7 +15,7 @@ import { canInHand, clearGutter, drinkFromWell, emptyBed, harvest, layGutter, pl
 import { daysLeft, growGarden, isRipe, stageOf } from "../src/game/growth";
 import { loadGame, SAVE_KEY, SAVE_VERSION } from "../src/game/save";
 import type { Building, Crop } from "../src/game/state";
-import { countItem } from "../src/game/turn";
+import { bagSlots, bagUsed, countItem } from "../src/game/turn";
 import { worldOf } from "./world";
 import { eventsOf, game, memoryStore, nearby, rejection, seeds, tools } from "./helpers";
 
@@ -33,9 +33,9 @@ describe("grządki", () => {
   });
   it("od sadzenia do zbiorów: podlewana roślina dojrzewa w podanym czasie", () => {
     for (const kind of kinds) {
-      let state = plant(game({ buildings: [bed()], inventory: [slot(kind)] }), 0, kind).state;
-      expect(countItem(state, kind)).toBe(0);
-      expect(rejection(plant({ ...state, inventory: [slot(kind)] }, 0, kind))).toBe("notHere");
+      let state = plant(game({ buildings: [bed()], inventory: [slot(crops[kind].seed!)] }), 0, crops[kind].seed!).state;
+      expect(countItem(state, crops[kind].seed!)).toBe(0);
+      expect(rejection(plant({ ...state, inventory: [slot(crops[kind].seed!)] }, 0, crops[kind].seed!))).toBe("notHere");
       const promised = daysLeft(state.buildings[0]!.crop!);
       expect(promised).toBe(crops[kind].days);
       for (let day = 0; day < promised; day++) {
@@ -46,8 +46,22 @@ describe("grządki", () => {
       }
       expect(isRipe(state.buildings[0]!.crop!)).toBe(true);
       state = harvest(state, 0).state;
+      expect(countItem(state, crops[kind].seed!)).toBe(SEEDS.bed);
       expect([countItem(state, kind), state.buildings[0]!.crop, emptyBed(state)]).toEqual([crops[kind].yields, undefined, 0]);
     }
+  });
+  it("z dzikich roślin wypadają nasiona, samego owocu nie da się posadzić, a przy pełnym plecaku nasiona spadają pod nogi", () => {
+    const corn = gather(game({ inventory: [] }), { id: 3, kind: "wildCorn" }).state, old = gather(game({ inventory: [] }), { id: 4, kind: "wildGarden" }).state;
+    expect(countItem(gather(game({ inventory: [slot("knife")] }), { id: 5, kind: "bambooClump" }).state, "bambooShoot")).toBeGreaterThanOrEqual(SEEDS.bamboo[0]);
+    expect(countItem(corn, "cornSeed")).toBeGreaterThanOrEqual(1);
+    expect(["strawberryRunner", "tomatoSeed", "pumpkinSeed", "watermelonSeed", "sunflowerSeed"].map((id) => countItem(old, id as ItemId))).toEqual([1, 1, 1, 1, 1]);
+    expect(rejection(plant(game({ buildings: [bed()], inventory: [slot("corn")] }), 0, "corn"))).toBe("missingItem");
+    const ripe = bed({ grown: crops.corn.days }), names = (Object.keys(items) as ItemId[]).filter((id) => items[id].category === "material" && !items[id].heavy && id !== "corn" && id !== "cornSeed" && !(id in crops));
+    let full = game({ buildings: [ripe], inventory: [slot("corn", 1)] });
+    for (const id of names) if (bagUsed(full) < bagSlots(full)) full = { ...full, inventory: [...full.inventory, slot(id)] };
+    const { state } = harvest(full, 0, { x: 1, y: 2, z: 3 });
+    expect([countItem(state, "corn"), countItem(state, "cornSeed")]).toEqual([1 + crops.corn.yields, 0]);
+    expect(state.dropped).toMatchObject([{ itemId: "cornSeed", quantity: SEEDS.bed, x: 1, y: 2, z: 3 }]);
   });
   it("sucha rośnie wolniej, kompost przyspiesza, a deszcz podlewa sam", () => {
     const grown = (crop: Partial<Crop>, rainy = false) => { const list = [bed(crop)]; growGarden(list, rainy); return list[0]!.crop!; };
@@ -56,7 +70,7 @@ describe("grządki", () => {
     expect(grown({ watered: true, compost: true }).grown).toBe(GROWTH.wet + GROWTH.compost);
     expect([grown({ watered: true }).watered, grown({}, true).watered]).toEqual([false, true]);
     expect([0, 2, 4].map((days) => stageOf({ kind: "corn", grown: days, watered: false }))).toEqual([0, 1, 2]);
-    const { state } = plant(game({ buildings: [bed()], inventory: [slot("corn"), slot("compost", 2)] }), 0, "corn");
+    const { state } = plant(game({ buildings: [bed()], inventory: [slot("cornSeed"), slot("compost", 2)] }), 0, "cornSeed");
     expect([state.buildings[0]!.crop!.compost, countItem(state, "compost")]).toEqual([true, 1]);
   });
   it("podlewa naczynie z wodą, z ręki albo z plecaka: jedna porcja na wszystkie grządki obok", () => {
@@ -72,7 +86,7 @@ describe("grządki", () => {
     expect(rejection(waterBeds(game({ buildings: [...beds, { ...nearby("dugWell"), water: 2 }], inventory: [slot("bucket")], hand: "bucket" })))).toBe("needsWater");
   });
   it("deszcz podlewa sam, także świeżo posadzone", () => {
-    const sowIn = (weather: "rain" | "storm" | "sunny") => plant(game({ weather, buildings: [bed()], inventory: [slot("corn")] }), 0, "corn").state.buildings[0]!.crop!.watered;
+    const sowIn = (weather: "rain" | "storm" | "sunny") => plant(game({ weather, buildings: [bed()], inventory: [slot("cornSeed")] }), 0, "cornSeed").state.buildings[0]!.crop!.watered;
     expect([sowIn("rain"), sowIn("storm"), sowIn("sunny")]).toEqual([true, true, false]);
   });
   it("rosną same o świcie, a pełny ogród wykarmi rozbitka z zapasem", () => {

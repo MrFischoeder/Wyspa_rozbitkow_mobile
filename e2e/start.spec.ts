@@ -2049,11 +2049,11 @@ test("celowanie: żaden napis nie zasłania celownika", async ({ page }, info) =
 test("grządka: sadzenie, podlewanie i zbiory", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action");
   const beds: GameState["buildings"] = [{ id: "bed", zone: 0, x: slipway.x + 2.4, z: slipway.z, turn: 0 }];
-  await resume(page, { position: slipway, inventory: [{ id: "corn", quantity: 1 }, { id: "sweetPotato", quantity: 1 }, { id: "bucket", quantity: 1 }, { id: "water", quantity: 1 }], hand: "bucket", buildings: beds });
+  await resume(page, { position: slipway, inventory: [{ id: "cornSeed", quantity: 1 }, { id: "potatoSlip", quantity: 1 }, { id: "bucket", quantity: 1 }, { id: "water", quantity: 1 }], hand: "bucket", buildings: beds });
   // Dwie różne sadzonki, więc wybiera się w ekwipunku.
   await expect(action).toContainText("Posadź");
   await action.click();
-  await page.locator('#panel [data-key="plant-corn"]').click();
+  await page.locator('#panel [data-key="plant-cornSeed"]').click();
   await expect(action).toContainText("Podlej", { timeout: 20_000 });
   await action.click();
   await carries(page, "water", 0, 20_000);
@@ -2063,6 +2063,7 @@ test("grządka: sadzenie, podlewanie i zbiory", async ({ page }, info) => {
   await expect(action).toContainText("Zbierz");
   await action.click();
   await carries(page, "corn", 6, 20_000);
+  await carries(page, "cornSeed", 2, 20_000);
   expect(errors).toEqual([]);
 });
 

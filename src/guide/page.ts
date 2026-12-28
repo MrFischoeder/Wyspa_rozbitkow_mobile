@@ -19,7 +19,7 @@ import { nextFullMoon } from "../game/moon";
 import { animals, nightAnimals } from "../game/data/animals";
 import { FIGHT, FIST, creatures, strays, type CreatureId } from "../game/data/creatures";
 import { carcasses, carcassOf, HIDES } from "../game/data/carcasses";
-import { crops, GROWTH, GUTTER, sown, WELL, WELLS } from "../game/data/crops";
+import { crops, GROWTH, GUTTER, SEEDS, sown, WELL, WELLS } from "../game/data/crops";
 import { FARM, farms, type HomeId } from "../game/data/farm";
 import { hazards } from "../game/data/hazards";
 import { standing, strandings, hulks } from "../game/data/hulks";
@@ -219,7 +219,7 @@ function food(atlas: Atlas): string {
 }
 
 function garden(): string {
-  return `<h3>Grządki</h3>${table(["Roślina", "Dni", "Plon"], sown.map((id) => [`${items[id].icon} ${crops[id].name}`, String(crops[id].days), `${crops[id].yields} szt.`]))}<p>Każdą roślinę sadzi się z niej samej: zjedz albo wetknij w ziemię. Bataty i kukurydza rosną dziko wszędzie, a truskawki, pomidory, dynie, arbuzy i słoneczniki znajdziesz w starych ogródkach w dżungli, na wzgórzach i na sawannie. Sprzedaje je też osada. Podlewasz, gdy masz przy sobie naczynie z wodą: jedna porcja wystarcza na wszystkie grządki obok. W deszcz i w burzę podlewa niebo. Na suchej ziemi roślina rośnie o ${Math.round((1 - GROWTH.dry) * 100)}% wolniej, a kompost przyspiesza ją o ${GROWTH.compost * 100}%.</p><p><strong>Rynienki.</strong> Gdy grządka stoi najwyżej ${GUTTER.span} m od studni albo od grządki z rynienką, dotknij „Rynienka” (${GUTTER.count} bambusy). Woda sama podleje roślinę i ubędzie jej w studni, więc dużo grządek może ją opróżnić. Po burzy rynienki czasem zatykają się liśćmi: dotknij „Oczyść”.</p>`;
+  return `<h3>Grządki</h3>${table(["Roślina", "Sadzi się", "Dni", "Plon"], sown.map((id) => [`${items[id].icon} ${crops[id].name}`, `${items[crops[id].seed!].icon} ${items[crops[id].seed!].name}`, String(crops[id].days), `${crops[id].yields} szt.`]))}<p>Przy zbieraniu z roślin wypadają nasiona, sadzonki albo szczepki. Owoce zjadasz, a z nasion wyrasta następna grządka. Dzika roślina daje ich ${SEEDS.wild.join("-")}, kępa bambusa ${SEEDS.bamboo.join("-")}, a grządka zawsze ${SEEDS.bed}, więc ogród sam się powiększa. Bataty i kukurydza rosną dziko wszędzie, a truskawki, pomidory, dynie, arbuzy i słoneczniki znajdziesz w starych ogródkach w dżungli, na wzgórzach i na sawannie. Podlewasz, gdy masz przy sobie naczynie z wodą: jedna porcja wystarcza na wszystkie grządki obok. W deszcz i w burzę podlewa niebo. Na suchej ziemi roślina rośnie o ${Math.round((1 - GROWTH.dry) * 100)}% wolniej, a kompost przyspiesza ją o ${GROWTH.compost * 100}%.</p><p><strong>Rynienki.</strong> Gdy grządka stoi najwyżej ${GUTTER.span} m od studni albo od grządki z rynienką, dotknij „Rynienka” (${GUTTER.count} bambusy). Woda sama podleje roślinę i ubędzie jej w studni, więc dużo grządek może ją opróżnić. Po burzy rynienki czasem zatykają się liśćmi: dotknij „Oczyść”.</p>`;
 }
 
 function farming(): string {

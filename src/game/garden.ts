@@ -1,19 +1,20 @@
 import type { ItemId } from "./data/items";
-import { crops, GUTTER, isSown, sown, WELL, type CropId } from "./data/crops";
+import { cropOf, crops, GUTTER, SEEDS, sown, WELL } from "./data/crops";
 import { DRINK_THIRST, WORK } from "./data/balance";
 import { fillPots } from "./actions";
 import { isRipe, isRainy } from "./growth";
 import { canLead, irrigate } from "./gutters";
 import { vessels } from "./data/liquids";
 import { drawFrom, isWell, portionsIn } from "./wells";
+import { dropSeeds, type Feet } from "./shooting";
 import type { Building, GameState } from "./state";
 import { addItem, changeStat, countItem, countOwned, isNear, portions, removeItem, spend, takeTurn, waterIn, type TurnResult } from "./turn";
 
 // Grządki i studnia. Rośliny rosną o świcie (`growGarden` w `growth.ts`), a podlewać trzeba je codziennie, chyba że pada.
 
 const bedsNear = (state: GameState): Building[] => state.buildings.filter((one) => one.id === "bed" && isNear(state, one));
-/** Uprawy, które gracz ma przy sobie i może posadzić. */
-export const plantable = (state: GameState): CropId[] => sown.filter((id) => countItem(state, id) > 0);
+/** Nasiona i sadzonki, które gracz ma przy sobie. */
+export const plantable = (state: GameState): ItemId[] => sown.map((id) => crops[id].seed!).filter((id) => countItem(state, id) > 0);
 export const emptyBed = (state: GameState): number => state.buildings.findIndex((one) => one.id === "bed" && !one.crop && isNear(state, one));
 /** Czy jest co podlać: suchą, jeszcze niedojrzałą roślinę obok. */
 export const isThirsty = ({ crop }: Building): boolean => crop !== undefined && !crop.watered && !isRipe(crop);
@@ -21,11 +22,12 @@ export const isThirsty = ({ crop }: Building): boolean => crop !== undefined && 
 export const canInHand = (state: GameState): ItemId | null => [state.hand, state.offhand, ...state.inventory.map((one) => one.id)].find((id) => id !== null && id in vessels && portions(waterIn(state.inventory, id, countItem(state, id))) > 0) ?? null;
 
 /** Sadzi roślinę w grządce. Kompost, jeśli gracz go ma, trafia do ziemi od razu. */
-export function plant(state: GameState, index: number, kind: ItemId): TurnResult {
+export function plant(state: GameState, index: number, seed: ItemId): TurnResult {
   return takeTurn(state, { work: WORK.garden }, (turn) => {
     const bed = turn.state.buildings[index];
     if (state.sailing !== null || state.site !== null || bed?.id !== "bed" || bed.crop || !isNear(state, bed)) return "notHere";
-    if (!isSown(kind) || !removeItem(turn, kind, 1)) return "missingItem";
+    const kind = cropOf(seed);
+    if (!kind || !removeItem(turn, seed, 1)) return "missingItem";
     const compost = removeItem(turn, "compost", 1);
     bed.crop = { kind, grown: 0, watered: isRainy(state), ...(compost && { compost }) };
     turn.events.push({ type: "planted", kind, compost });
@@ -46,7 +48,8 @@ export function waterBeds(state: GameState): TurnResult {
   });
 }
 
-export function harvest(state: GameState, index: number): TurnResult {
+/** Plon trafia do plecaka, a nasiona, na które nie ma miejsca, spadają pod nogi. */
+export function harvest(state: GameState, index: number, feet?: Feet): TurnResult {
   return takeTurn(state, { work: WORK.garden }, (turn) => {
     const bed = turn.state.buildings[index];
     if (state.sailing !== null || state.site !== null || !bed?.crop || !isRipe(bed.crop) || !isNear(state, bed)) return "notHere";
@@ -54,6 +57,7 @@ export function harvest(state: GameState, index: number): TurnResult {
     delete bed.crop;
     if (!addItem(turn, kind, quantity)) return "inventoryFull";
     turn.events.push({ type: "itemFound", itemId: kind, quantity });
+    dropSeeds(turn, kind, SEEDS.bed, feet);
   });
 }
 

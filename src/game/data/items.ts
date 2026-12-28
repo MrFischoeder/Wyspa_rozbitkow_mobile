@@ -4,7 +4,7 @@ import type { NodeKind } from "./nodes";
 export type ItemId =
   | "crowbar" | "gourd" | "gourdFlask" | "waterskin" | "sealedSkin" | "coconut" | "fish" | "berries" | "water" | "dirtyWater" | "cookedFish" | "skewers" | "meat" | "roastMeat" | "cannedFood" | "medkit" | "aloe" | "guaco" | "redBerries" | "darkBerries" | "mint" | "plantain" | "bolete" | "amanita" | "reishi" | "mooncap" | "strongAntidote" | "moonElixir" | "herbBandage" | "mintTea" | "toadDrops" | "strongBrew" | "nightSalve" | "elixir" | "bandage" | "poultice" | "salve" | "antidote" | "pills" | "balm"
   | "egg" | "milk" | "honey" | "omelette" | "cheese" | "pancakes" | "strawberry" | "tomato" | "pumpkin" | "watermelon" | "sunflower" | "banana" | "mango" | "pineapple" | "driedFruit" | "smokedFish" | "smokedMeat" | "cornBread" | "roast" | "fruitSalad" | "stew" | "compote" | "bakedPotato" | "roastedCorn" | "soup"
-  | "trunk" | "sledge" | "wood" | "stick" | "branch" | "plank" | "fiber" | "twine" | "vine" | "weave" | "blade" | "obsidianBlade" | "bamboo" | "reed" | "bark" | "resin" | "latex" | "rawRubber" | "rubber" | "clay" | "brick" | "canvas" | "charcoal" | "compost" | "sweetPotato" | "corn" | "scrap" | "metal" | "nails" | "sheet" | "salt" | "jar" | "saltedFish" | "saltedMeat" | "jam" | "pickles" | "fishSoup" | "hunterStew" | "pottedMeal" | "mush" | "burntMeal" | "stone" | "rope" | "leaf" | "shell" | "tar" | "obsidian" | "hardwood" | "sailcloth" | "gold" | "pearl"
+  | "trunk" | "sledge" | "wood" | "stick" | "branch" | "plank" | "fiber" | "twine" | "vine" | "weave" | "blade" | "obsidianBlade" | "bamboo" | "reed" | "bark" | "resin" | "latex" | "rawRubber" | "rubber" | "clay" | "brick" | "canvas" | "charcoal" | "compost" | "sweetPotato" | "corn" | "potatoSlip" | "cornSeed" | "pineappleCrown" | "strawberryRunner" | "tomatoSeed" | "pumpkinSeed" | "watermelonSeed" | "sunflowerSeed" | "gourdSeed" | "aloePup" | "bambooShoot" | "scrap" | "metal" | "nails" | "sheet" | "salt" | "jar" | "saltedFish" | "saltedMeat" | "jam" | "pickles" | "fishSoup" | "hunterStew" | "pottedMeal" | "mush" | "burntMeal" | "stone" | "rope" | "leaf" | "shell" | "tar" | "obsidian" | "hardwood" | "sailcloth" | "gold" | "pearl"
   | "axe" | "hammer" | "woodShield" | "fishingRod" | "castNet" | "knife" | "torch" | "lighter" | "matches" | "fireSteel" | "tinder" | "shellBlade" | "sharpStick" | "fishOnStick" | "lobsterOnStick" | "meatOnStick" | "potatoOnStick" | "cornOnStick" | "rawSkewer" | "shavings" | "spear" | "stickSpear" | "bambooSpear" | "bow" | "arrow" | "obsidianArrow" | "obsidianClub" | "crossbow" | "bolt" | "harpoon" | "speargun" | "compass"
   | "snorkel" | "airTank" | "fins" | "backpack" | "hideJacket" | "pocketVest" | "kevlar" | "cuirass" | "morion" | "sandals" | "hideBoots" | "sack" | "palmBasket" | "bigSack" | "hidePack" | "shovel" | "pickaxe" | "needle" | "sewingKit" | "pot" | "lobster" | "cookedLobster" | "coconutCup" | "bottle" | "bucket" | "coat" | "saw" | "pliers" | "wrench" | "map"
   | "hide" | "boarCarcass" | "jaguarCarcass" | "crocodileCarcass" | "monitorCarcass" | "capybaraCarcass" | "monkeyCarcass" | "turtleCarcass" | "rawHide" | "oldHide" | "scrapedHide" | "bone" | "sinew" | "thread" | "agave" | "barkArmor" | "hideArmor" | "plateArmor" | "hideCap" | "helmet"
@@ -84,11 +84,11 @@ export const items: Record<ItemId, Item> = {
   banana: { name: "Banan", icon: "🍌", category: "food", stack: 12, restores: { hunger: 12 }, spoils: true },
   mango: { name: "Mango", icon: "🥭", category: "food", stack: 12, restores: { hunger: 8, thirst: 15 }, spoils: true },
   pineapple: { name: "Ananas", icon: "🍍", category: "food", stack: 8, restores: { hunger: 10, thirst: 20 }, spoils: true },
-  strawberry: { name: "Truskawki", icon: "🍓", category: "food", stack: 12, restores: { hunger: 8, thirst: 5, health: 1 }, spoils: true, purpose: "Zjedz albo posadź w grządce. Dojrzewają najszybciej." },
-  tomato: { name: "Pomidor", icon: "🍅", category: "food", stack: 12, restores: { hunger: 8, thirst: 10 }, spoils: true, purpose: "Zjedz albo posadź w grządce." },
-  pumpkin: { name: "Dynia", icon: "🎃", category: "food", stack: 6, restores: { hunger: 26 }, purpose: "Długo się nie psuje. Możesz ją też posadzić." },
-  watermelon: { name: "Arbuz", icon: "🍉", category: "food", stack: 6, restores: { hunger: 12, thirst: 34 }, purpose: "Pełen wody i długo się nie psuje. Możesz go też posadzić." },
-  sunflower: { name: "Słonecznik", icon: "🌻", category: "food", stack: 12, restores: { hunger: 14 }, purpose: "Pestki to dobry zapas na drogę. Możesz go też posadzić." },
+  strawberry: { name: "Truskawki", icon: "🍓", category: "food", stack: 12, restores: { hunger: 8, thirst: 5, health: 1 }, spoils: true, purpose: "Dojrzewają najszybciej ze wszystkich upraw." },
+  tomato: { name: "Pomidor", icon: "🍅", category: "food", stack: 12, restores: { hunger: 8, thirst: 10 }, spoils: true },
+  pumpkin: { name: "Dynia", icon: "🎃", category: "food", stack: 6, restores: { hunger: 26 }, purpose: "Długo się nie psuje." },
+  watermelon: { name: "Arbuz", icon: "🍉", category: "food", stack: 6, restores: { hunger: 12, thirst: 34 }, purpose: "Pełen wody i długo się nie psuje." },
+  sunflower: { name: "Słonecznik", icon: "🌻", category: "food", stack: 12, restores: { hunger: 14 }, purpose: "Dobry zapas na drogę, nie psuje się." },
   driedFruit: { name: "Suszone owoce", icon: "🌰", category: "food", stack: 16, restores: { hunger: 14 }, purpose: "Lekki zapas, nie psuje się." },
   smokedFish: { name: "Wędzona ryba", icon: "🥓", category: "food", stack: 12, restores: { hunger: 70, health: 5 }, purpose: "Najlepszy zapas na drogę." },
   egg: { name: "Jajko", icon: "🥚", category: "food", stack: 12, restores: { hunger: 9 }, purpose: "Z kurnika. Zrobisz z niego jajecznicę i placki. Nie psuje się." },
@@ -151,7 +151,7 @@ export const items: Record<ItemId, Item> = {
   weave: { name: "Plecionka", icon: "🟩", category: "material", stack: 10, purpose: "Na kosz, plecak i żagiel." },
   obsidianBlade: { name: "Obsydianowe ostrze", icon: "🔸", category: "material", stack: 20, purpose: "Na mocniejszy nóż, siekierę, strzały i maczugę." },
   blade: { name: "Kamienne ostrze", icon: "🔻", category: "material", stack: 20, purpose: "Na nóż i siekierę." },
-  bamboo: { name: "Bambus", icon: "🎋", category: "material", stack: 20, purpose: "Na ściany, podłogi i lekki pokład tratwy." },
+  bamboo: { name: "Bambus", icon: "🎋", category: "material", stack: 20, purpose: "Na rynienki, które prowadzą wodę do grządek, i do budowania. Możesz go sadzić." },
   reed: { name: "Trzcina", icon: "🎍", category: "material", stack: 20, purpose: "Z czterech trzcin jest plecionka." },
   bark: { name: "Kora", icon: "🟤", category: "material", stack: 20, purpose: "Na rozpałkę. Nożem zrobisz z niej 3 włókna." },
   latex: { name: "Sok kauczukowca", icon: "🥛", category: "material", stack: 8, purpose: "Kapie z naciętego kauczukowca do kubka. Nad ogniskiem gęstnieje na kauczuk." },
@@ -163,8 +163,19 @@ export const items: Record<ItemId, Item> = {
   canvas: { name: "Płótno", icon: "⬜", category: "material", stack: 10, purpose: "Prosto z krosna. Na żagiel, płaszcz i apteczkę." },
   charcoal: { name: "Węgiel drzewny", icon: "⚫", category: "material", stack: 20, purpose: "Na długi ogień i mapę." },
   compost: { name: "Kompost", icon: "🌑", category: "material", stack: 10, purpose: "Trafia do grządki przy sadzeniu, a rośliny rosną o połowę szybciej." },
-  sweetPotato: { name: "Batat", icon: "🍠", category: "material", stack: 12, purpose: "Upiecz go albo posadź w grządce. Nie psuje się." },
-  corn: { name: "Kukurydza", icon: "🌽", category: "material", stack: 12, purpose: "Upiecz ją albo posadź w grządce. Nie psuje się." },
+  sweetPotato: { name: "Batat", icon: "🍠", category: "material", stack: 12, purpose: "Upiecz go. Nie psuje się." },
+  potatoSlip: { name: "Sadzonki batata", icon: "🥬", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },
+  cornSeed: { name: "Ziarna kukurydzy", icon: "🫑", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },
+  pineappleCrown: { name: "Czubki ananasa", icon: "🌵", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },
+  strawberryRunner: { name: "Sadzonki truskawek", icon: "🌷", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },
+  tomatoSeed: { name: "Nasiona pomidora", icon: "🌸", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },
+  pumpkinSeed: { name: "Pestki dyni", icon: "🌼", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },
+  watermelonSeed: { name: "Pestki arbuza", icon: "🥦", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },
+  sunflowerSeed: { name: "Pestki słonecznika", icon: "🥕", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },
+  gourdSeed: { name: "Pestki tykwy", icon: "🍈", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },
+  aloePup: { name: "Szczepki aloesu", icon: "🧅", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },
+  bambooShoot: { name: "Sadzonki bambusa", icon: "🪻", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },
+  corn: { name: "Kukurydza", icon: "🌽", category: "material", stack: 12, purpose: "Upiecz ją albo nakarm nią kury i kozy. Nie psuje się." },
   scrap: { name: "Złom", icon: "🔩", category: "material", stack: 15, purpose: "Z dwóch kawałków jest metal. Leży przy wrakach." },
   metal: { name: "Metal", icon: "⬛", category: "material", stack: 12, purpose: "Na gwoździe, blachę i mocne narzędzia." },
   nails: { name: "Gwoździe", icon: "📌", category: "material", stack: 40, purpose: "Na kadłub łodzi, wzmocnioną skrzynię i łóżko." },

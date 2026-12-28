@@ -51,6 +51,8 @@ export interface GatherNode {
   min: number;
   max: number;
   /** Co jeszcze przy okazji trafia do gracza, jeśli ma na to miejsce. */
+  /** Roślina z grządki rosnąca dziko: przy zbieraniu wypadają z niej nasiona albo sadzonki (`SEEDS`). */
+  seeds?: true;
   extra?: { id: ItemId; min: number; max: number };
   /** Szansa w procentach. Brak oznacza, że zawsze się udaje. Po porażce rzecz zostaje na mapie. */
   chance?: number;
@@ -95,14 +97,14 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   vestCase: { name: "Skrzynia z kamizelką", action: "Otwórz", work: 10, effort: "light", gives: ["kevlar"], min: 1, max: 1, box: "crate" },
   armourStand: { name: "Zbroja konkwistadora", action: "Zdejmij", work: 15, effort: "light", gives: ["cuirass", "morion"], all: true, min: 1, max: 1 },
   oldSack: { name: "Stary worek", action: "Weź", work: 5, effort: "light", gives: ["sack"], min: 1, max: 1 },
-  aloePlant: { name: "Aloes", action: "Zerwij", work: 10, effort: "light", gives: ["aloe"], min: 1, max: 2, regrowDays: 5, roams: true },
+  aloePlant: { name: "Aloes", action: "Zerwij", work: 10, effort: "light", gives: ["aloe"], min: 1, max: 2, regrowDays: 5, roams: true, seeds: true },
   guacoPlant: { name: "Guako", action: "Zerwij", work: 10, effort: "light", gives: ["guaco"], min: 1, max: 2, regrowDays: 5, roams: true },
   redBerryBush: { name: "Czerwone jagody", action: "Zbierz", work: 12, effort: "light", gives: ["redBerries"], min: 2, max: 4, regrowDays: 7, roams: true },
   wolfBerryBush: { name: "Wilcze jagody", action: "Zbierz", work: 12, effort: "light", gives: ["darkBerries"], min: 2, max: 3, regrowDays: 7, roams: true },
   mintPatch: { name: "Mięta", action: "Zerwij", work: 8, effort: "light", gives: ["mint"], min: 2, max: 4, regrowDays: 5, roams: true },
-  /** Zdziczały ogródek po dawnych mieszkańcach: sadzonki, których nie ma nigdzie indziej. */
-  wildGarden: { name: "Stary ogródek", action: "Zbierz", work: 20, effort: "light", gives: ["strawberry", "tomato", "pumpkin", "watermelon", "sunflower"], all: true, min: 1, max: 1, regrowDays: 9 },
-  gourdVine: { name: "Tykwy", action: "Zbierz", work: 12, effort: "light", gives: ["gourd"], min: 1, max: 2, regrowDays: 28 },
+  /** Zdziczały ogródek po dawnych mieszkańcach: uprawy, których nie ma nigdzie indziej. */
+  wildGarden: { name: "Stary ogródek", action: "Zbierz", work: 20, effort: "light", gives: ["strawberry", "tomato", "pumpkin", "watermelon", "sunflower"], all: true, min: 1, max: 1, regrowDays: 9, seeds: true },
+  gourdVine: { name: "Tykwy", action: "Zbierz", work: 12, effort: "light", gives: ["gourd"], min: 1, max: 2, regrowDays: 28, seeds: true },
   plantainPatch: { name: "Babka", action: "Zerwij", work: 8, effort: "light", gives: ["plantain"], min: 2, max: 4, regrowDays: 5, roams: true },
   boleteRing: { name: "Brązowe grzyby", action: "Zbierz", work: 8, effort: "light", gives: ["bolete"], min: 1, max: 3, regrowDays: 6, roams: true },
   amanitaRing: { name: "Czerwone grzyby", action: "Zbierz", work: 8, effort: "light", gives: ["amanita"], min: 1, max: 2, regrowDays: 6, roams: true },
@@ -115,7 +117,7 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   compassCase: { name: "Kompas z mostka", action: "Weź", work: 6, effort: "light", gives: ["compass"], min: 1, max: 1 },
   mapCase: { name: "Zwinięta mapa", action: "Weź", work: 5, effort: "light", gives: ["map"], min: 1, max: 1 },
   agavePlant: { name: "Agawa", action: "Zetnij", work: 18, effort: "light", gives: ["agave"], min: 2, max: 3, needs: "knife", regrowDays: 6, roams: true },
-  bambooClump: { name: "Bambus", action: "Zetnij", work: 25, effort: "hard", gives: ["bamboo"], min: 6, max: 8, needs: "knife", regrowDays: 5, roams: true },
+  bambooClump: { name: "Bambus", action: "Zetnij", work: 25, effort: "hard", gives: ["bamboo"], min: 6, max: 8, needs: "knife", regrowDays: 5, roams: true, seeds: true },
   reedBed: { name: "Trzciny", action: "Zetnij", work: 14, effort: "light", gives: ["reed"], min: 5, max: 7, needs: "knife", regrowDays: 4 },
   fallenLog: { name: "Zwalony pień", action: "Okoruj", work: 18, effort: "light", gives: ["bark"], min: 4, max: 6, needs: "knife", regrowDays: 8 },
   // Zbieranie soku opisuje `tapping.ts`: drzewo zostaje, a sok kapie do kubka.
@@ -125,10 +127,10 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   boulder: { name: "Głaz", action: "Rozbij", work: 40, effort: "hard", gives: ["stone"], min: 8, max: 11, needs: "pickaxe", orNeeds: "sledge", spills: true },
   bananaPlant: { name: "Bananowiec", action: "Zbierz", work: 15, effort: "light", gives: ["banana"], min: 2, max: 3, regrowDays: 10 },
   mangoTree: { name: "Drzewko mango", action: "Zbierz", work: 15, effort: "light", gives: ["mango"], min: 2, max: 3, regrowDays: 10 },
-  pineapplePlant: { name: "Ananas", action: "Zerwij", work: 10, effort: "light", gives: ["pineapple"], min: 1, max: 2, regrowDays: 10 },
+  pineapplePlant: { name: "Ananas", action: "Zerwij", work: 10, effort: "light", gives: ["pineapple"], min: 1, max: 2, regrowDays: 10, seeds: true },
   // Dzikie uprawy nie odrastają: dalej rosną już tylko w grządkach.
-  wildPotato: { name: "Dziki batat", action: "Wykop", work: 20, effort: "hard", gives: ["sweetPotato"], min: 2, max: 3, needs: "shovel" },
-  wildCorn: { name: "Dzika kukurydza", action: "Zerwij", work: 12, effort: "light", gives: ["corn"], min: 1, max: 2 },
+  wildPotato: { name: "Dziki batat", action: "Wykop", work: 20, effort: "hard", gives: ["sweetPotato"], min: 2, max: 3, needs: "shovel", seeds: true },
+  wildCorn: { name: "Dzika kukurydza", action: "Zerwij", work: 12, effort: "light", gives: ["corn"], min: 1, max: 2, seeds: true },
   // Przy każdym wraku na lądzie. Nie odrastają.
   toolbox: { name: "Skrzynka z narzędziami", action: "Otwórz", work: 10, effort: "light", gives: ["saw", "pliers", "wrench", "crowbar"], all: true, min: 1, max: 1, box: "toolbox" },
   scrapPile: { name: "Złom", action: "Zbierz", work: 15, effort: "light", gives: ["scrap"], min: 3, max: 4 },

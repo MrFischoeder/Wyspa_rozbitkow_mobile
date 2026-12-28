@@ -314,3 +314,14 @@
 🧇 fried-eggs gold
 🧀 cheese-wedge gold
 🥞 stack orange
+🥬 plant-roots amber
+🫑 grain gold
+🌵 sprout-disc leaf
+🌷 seedling red
+🌸 plant-seed red
+🌼 apple-seeds orange
+🥦 apple-seeds leaf
+🥕 plant-seed gold
+🍈 apple-seeds bone
+🧅 sprout leaf
+🪻 ground-sprout leaf

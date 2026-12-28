@@ -18,7 +18,7 @@ export interface Farm {
   eats: readonly ItemId[];
 }
 export const farms: Record<HomeId, Farm> = {
-  coop: { lives: "hen", holds: 4, gives: "egg", room: 8, eats: ["corn", "sunflower", "berries", "strawberry", "tomato"] },
+  coop: { lives: "hen", holds: 4, gives: "egg", room: 8, eats: ["corn", "sunflower", "berries", "strawberry", "tomato", "cornSeed", "sunflowerSeed"] },
   goatPen: { lives: "goat", holds: 3, gives: "milk", room: 6, eats: ["leaf", "corn", "sweetPotato", "tomato", "pumpkin"] },
   hive: { lives: null, holds: 0, gives: "honey", room: 6, eats: [] },
 };

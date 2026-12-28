@@ -1,29 +1,32 @@
 import type { ItemId } from "./items";
 
-export type CropId = "sweetPotato" | "corn" | "pineapple" | "strawberry" | "tomato" | "pumpkin" | "watermelon" | "sunflower" | "gourd" | "aloe" | "agave";
+export type CropId = "sweetPotato" | "corn" | "pineapple" | "strawberry" | "tomato" | "pumpkin" | "watermelon" | "sunflower" | "gourd" | "aloe" | "agave" | "bamboo";
 
 export interface Crop {
   name: string;
   /** Po tylu dobrych dniach można zbierać. */
   days: number;
-  /** Ile sztuk daje jedna grządka. Jedna idzie na następne sadzenie. */
+  /** Ile sztuk daje jedna grządka. Nasiona liczą się osobno. */
   yields: number;
+  /** Co się sadzi: nasiona, sadzonki albo szczepki. Bez tego roślina rośnie tylko dziko. */
+  seed?: ItemId;
   /** Rośnie tylko dziko. */
   wild?: true;
 }
 
-/** Uprawy: numer rzeczy, którą się sadzi, jest też numerem plonu. */
+/** Uprawy: numer uprawy jest też numerem plonu, a sadzi się `seed`. */
 export const crops: Record<CropId, Crop> = {
-  sweetPotato: { name: "Bataty", days: 5, yields: 6 },
-  corn: { name: "Kukurydza", days: 4, yields: 6 },
-  pineapple: { name: "Ananasy", days: 7, yields: 6 },
-  strawberry: { name: "Truskawki", days: 3, yields: 8 },
-  tomato: { name: "Pomidory", days: 4, yields: 8 },
-  pumpkin: { name: "Dynie", days: 6, yields: 5 },
-  watermelon: { name: "Arbuzy", days: 6, yields: 5 },
-  sunflower: { name: "Słoneczniki", days: 5, yields: 6 },
-  gourd: { name: "Tykwy", days: 5, yields: 5 },
-  aloe: { name: "Aloes", days: 4, yields: 6 },
+  sweetPotato: { name: "Bataty", days: 5, yields: 6, seed: "potatoSlip" },
+  corn: { name: "Kukurydza", days: 4, yields: 6, seed: "cornSeed" },
+  pineapple: { name: "Ananasy", days: 7, yields: 6, seed: "pineappleCrown" },
+  strawberry: { name: "Truskawki", days: 3, yields: 8, seed: "strawberryRunner" },
+  tomato: { name: "Pomidory", days: 4, yields: 8, seed: "tomatoSeed" },
+  pumpkin: { name: "Dynie", days: 6, yields: 5, seed: "pumpkinSeed" },
+  watermelon: { name: "Arbuzy", days: 6, yields: 5, seed: "watermelonSeed" },
+  sunflower: { name: "Słoneczniki", days: 5, yields: 6, seed: "sunflowerSeed" },
+  gourd: { name: "Tykwy", days: 5, yields: 5, seed: "gourdSeed" },
+  aloe: { name: "Aloes", days: 4, yields: 6, seed: "aloePup" },
+  bamboo: { name: "Bambus", days: 3, yields: 8, seed: "bambooShoot" },
   agave: { name: "Agawa", days: 6, yields: 5, wild: true },
 };
 export const isCrop = (id: ItemId | string): id is CropId => Object.hasOwn(crops, id);
@@ -39,4 +42,8 @@ export const GUTTER = { span: 12, sip: 1, clogs: 35, needs: "bamboo", count: 3, 
 export type WellKind = "waterHole" | "dugWell" | "well";
 /** Rośliny, które da się posadzić w grządce. */
 export const sown = (Object.keys(crops) as CropId[]).filter((id) => !crops[id].wild);
+/** Co wyrośnie z tych nasion albo sadzonek. */
+export const cropOf = (seed: ItemId | string): CropId | null => sown.find((id) => crops[id].seed === seed) ?? null;
+/** Ile nasion wypada przy zbieraniu: z dzikiej rośliny od jednego do dwóch, z kępy bambusa kilka, a z grządki zawsze dwa, więc ogród da się powiększać. */
+export const SEEDS = { wild: [1, 2], bamboo: [2, 3], bed: 2 } as const;
 export const isSown = (id: ItemId | string): id is CropId => isCrop(id) && !crops[id].wild;

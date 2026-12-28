@@ -215,8 +215,8 @@ describe("wspólna wyspa", () => {
     goTo(room, 1, at, 1.5);
     const put = (one: object) => room.view(0).buildings.push({ zone: 0, turn: 0, x: at.x + 1, z: at.z, ...one } as never) - 1;
     const bed = put({ id: "bed" }), rain = put({ id: "collector", water: 3, z: at.z + 1 }), snare = put({ id: "snare", z: at.z - 1, trap: { left: 4 } });
-    room.view(0).inventory.push({ id: "corn", quantity: 1 });
-    room.wish(0, { t: "tend", what: "sow", index: bed, kind: "corn" });
+    room.view(0).inventory.push({ id: "cornSeed", quantity: 1 });
+    room.wish(0, { t: "tend", what: "sow", index: bed, kind: "cornSeed" });
     run(room, 6);
     expect(room.view(1).buildings[bed]!.crop).toMatchObject({ kind: "corn", grown: 0 });
     room.view(1).inventory.push({ id: "bottle", quantity: 1 });

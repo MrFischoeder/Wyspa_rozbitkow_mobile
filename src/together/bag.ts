@@ -17,7 +17,7 @@ import { createGrid, make, partChip, sketch } from "../ui/grid";
 import { createSearch, MOST_USES, search } from "../ui/search";
 import { madeBy, recipeName } from "../ui/hud";
 import { SIZE } from "../game/data/sizes";
-import { isSown } from "../game/data/crops";
+import { cropOf } from "../game/data/crops";
 import { emptyBed } from "../game/garden";
 import { isTribal } from "../game/data/tribe";
 import { isTogether } from "./isle";
@@ -98,7 +98,7 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     else if (s.carrying) grip.append(row(items[s.carrying].icon, items[s.carrying].name, [make("p", "", "Obie ręce są zajęte.")], [button("set-down", "Połóż", () => { ask({ t: "setDown", turn: facing() }); close(); })]));
     else grip.append(pack.hands(s));
     body.append(grip, ...pack.shelves(s, s.carrying !== null || held !== null));
-    const seeds = emptyBed(s) >= 0 ? s.inventory.flatMap(({ id }) => (isSown(id) ? [button(`plant-${id}`, `🌱 Posadź: ${items[id].name.toLowerCase()}`, () => { ask({ t: "tend", what: "sow", index: emptyBed(s), kind: id }); close(); })] : [])) : [];
+    const seeds = emptyBed(s) >= 0 ? s.inventory.flatMap(({ id }) => (cropOf(id) ? [button(`plant-${id}`, `🌱 Posadź: ${items[id].name.toLowerCase()}`, () => { ask({ t: "tend", what: "sow", index: emptyBed(s), kind: id }); close(); })] : [])) : [];
     if (seeds.length) body.append(make("div", "ends", ...seeds));
     // Posłania nie da się otworzyć jak skrzyni, więc bierze się je w ręce stąd.
     const cot = held || s.carrying || !s.position ? -1 : s.stores.findIndex(({ kind, x, z }) => kind === "cot" && Math.hypot(x - s.position!.x, z - s.position!.z) < 2);

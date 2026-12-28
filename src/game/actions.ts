@@ -6,7 +6,7 @@ import { tapTree } from "./tapping";
 import { lightInDark } from "./fire";
 import { fits, setBack, setHand, sideOf, slings, type Side } from "./hands";
 import { cure, fallIll } from "./ailments";
-import { layDown, handOver, type Feet } from "./shooting";
+import { dropSeeds, layDown, handOver, type Feet } from "./shooting";
 import { isTribal } from "./data/tribe";
 import { isFence } from "./data/raid";
 import { isHeavy } from "./armour";
@@ -20,6 +20,7 @@ import { BOTTLED, CUPS, husks, waters } from "./data/liquids";
 import { isTrap, traps } from "./data/traps";
 import { hazards, type HazardKind } from "./data/hazards";
 import { shooters } from "./data/ranged";
+import { SEEDS } from "./data/crops";
 import { items, type ItemId } from "./data/items";
 import { gatherNodes, type NodeKind } from "./data/nodes";
 import { SPROUTS, type Roamer, shareOf, BUSHES, isBush, isYoung } from "./tides";
@@ -166,8 +167,8 @@ function sowBush(turn: TurnResult, zone: number, id: number, kind: Roamer, days:
   state.regrowing.push({ zone, id, day: Math.max(state.day + 1, full - randomInt(turn, ...BUSHES.shows)), kind, full });
 }
 /** Zabiera jedną rzecz z mapy. Przy nieudanej próbie albo pełnym ekwipunku rzecz zostaje na miejscu. */
-export function gather(state: GameState, node: Thing<NodeKind>): TurnResult {
-  const { work, effort, gives, min, max, chance: percent, regrowDays, roams, needs, orNeeds, spills, extra, all, leaves, box, key: lock, hint, page, heart } = gatherNodes[node.kind];
+export function gather(state: GameState, node: Thing<NodeKind>, feet?: Feet): TurnResult {
+  const { work, effort, gives, min, max, chance: percent, regrowDays, roams, needs, orNeeds, spills, extra, all, seeds, leaves, box, key: lock, hint, page, heart } = gatherNodes[node.kind];
   return takeTurn(state, { work, effort, underwater: true }, (turn) => {
     const key = keyOf(state, node), taken = turn.state.gathered[key] ?? [];
     if (taken.includes(node.id)) return "alreadyGathered";
@@ -231,7 +232,9 @@ export function gather(state: GameState, node: Thing<NodeKind>): TurnResult {
       for (const id of gives) if (!addItem(turn, id, 1)) return "inventoryFull";
       turn.state.gathered[key] = [...taken, node.id];
       if (regrowDays !== undefined) turn.state.regrowing.push({ zone: key, id: node.id, day: turn.state.day + regrowDays });
-      return void turn.events.push(...gives.map((itemId) => ({ type: "itemFound" as const, itemId, quantity: 1 })));
+      turn.events.push(...gives.map((itemId) => ({ type: "itemFound" as const, itemId, quantity: 1 })));
+      if (seeds) for (const id of gives) dropSeeds(turn, id, 1, feet);
+      return;
     }
     const itemId = gives[randomInt(turn, 0, gives.length - 1)]!;
     const bonus = tools.reduce((sum, tool) => sum + (tool?.quantity?.[node.kind] ?? 0), 0);
@@ -268,6 +271,8 @@ export function gather(state: GameState, node: Thing<NodeKind>): TurnResult {
       turn.state.regrowing.push({ zone: key, id: node.id, day: turn.state.day + (isAgaveSpot(node.id) ? randomInt(turn, ...AGAVE.back) : regrowDays! + randomInt(turn, 0, SPROUTS.late)), kind: node.kind as Roamer });
     } else if (regrowDays !== undefined) turn.state.regrowing.push({ zone: key, id: node.id, day: turn.state.day + returns! });
     turn.events.push({ type: "itemFound", itemId, quantity, ...(returns !== undefined && { regrowDays: returns }), ...(roams && { roams }) });
+    const [few, many] = node.kind === "bambooClump" ? SEEDS.bamboo : SEEDS.wild;
+    if (seeds) dropSeeds(turn, itemId, randomInt(turn, few, many), feet);
   });
 }
 

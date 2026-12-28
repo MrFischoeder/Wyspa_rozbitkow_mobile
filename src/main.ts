@@ -365,9 +365,9 @@ function start(): void {
     const center = zoneCenter(state.zone), at = (dx: number, dz: number) => ({ zone: state.zone, x: center.x + dx, z: center.z + dz, turn: 0 }), full = number("ogrod", 1);
     const bed = (dx: number, dz: number, i: number) => ({ id: "bed" as const, ...at(dx, dz), ...(i !== 4 && { gutter: true as const }), ...(i === 1 && params.has("lisc") && { clogged: true as const }), crop: { kind: sown[i % sown.length]!, grown: crops[sown[i % sown.length]!].days, watered: true, compost: false } });
     const wells = (["waterHole", "dugWell", "well", "collector"] as const).map((id, i) => ({ id, ...at([-7, -4.4, 0, 4][i]!, -5.5), water: Math.floor(full * (id === "collector" ? COLLECTOR.holds : WELLS[id].holds)) }));
-    state = { ...state, buildings: [...state.buildings, ...wells, ...Array.from({ length: 10 }, (_, i) => bed((i % 5) * 3.9 - 7.8, i < 5 ? -9.5 : -13, i))],
+    state = { ...state, buildings: [...state.buildings, ...wells, ...sown.map((_, i) => bed(i === 10 ? 5 : (i % 5) * 3.9 - 7.8, i === 10 ? -1.5 : i < 5 ? -9.5 : -13, i))],
       stores: [...state.stores, ...(["woodBarrel", "metalBarrel", "woodBarrel"] as const).map((kind, i) => ({ kind, ...at(6 + i * 1.1, -4.5), items: full ? [{ id: i === 2 ? "dirtyWater" as const : "water" as const, quantity: Math.floor(full * stores[kind].holds!.water!) }] : [] }))],
-      inventory: [...state.inventory, { id: "bamboo", quantity: 6 }, { id: "strawberry", quantity: 3 }, { id: "pumpkin", quantity: 2 }] };
+      inventory: [...state.inventory, { id: "bamboo", quantity: 6 }, { id: "strawberryRunner", quantity: 3 }, { id: "pumpkinSeed", quantity: 2 }, { id: "bambooShoot", quantity: 2 }] };
   }
   // &hodowla stawia przed graczem kurnik, zagrodę i ul z tyloma rzeczami do zebrania (`=0` bez nich), a do tego dwie grządki i jedzenie.
   if (testing && params.has("hodowla")) {
@@ -975,9 +975,11 @@ function start(): void {
     if (result) apply(result);
   }
   const sow = (index: number, kind: ItemId) => tendTo({ what: "sow", index, kind });
+  /** Gdzie spada to, co nie zmieści się w plecaku. */
+  const feetHere = () => ({ x: player.x, y: world.walker.footing(player), z: player.z });
   /** Praca przy budowli z listy `chores.ts`: grządka, studnia, stojak, pułapka albo zbieracz. */
   function tendTo(chore: Chore): void {
-    const { text, work } = choreWork(state, chore), run = () => doChore(state, chore);
+    const { text, work } = choreWork(state, chore), run = () => doChore(state, chore, feetHere());
     void (["haul", "mendTrap", "bait"].includes(chore.what) ? haulTrap(text, chore.index, run) : tend(text, work, chore.index, run));
   }
   const offered = (one: Offer | null): { verb: string; detail: string; run: () => void } | null => one && { verb: one.verb, detail: one.detail, run: () => { const { chore, dig } = one; if (dig) void make(dig); else if (chore) tendTo(chore); else panel.open("bag"); } };
@@ -1959,7 +1961,7 @@ function start(): void {
     const landing = spills ? landingsOf(item, player, grounds, isDryLand) : null, used = new Map<string, Fallen>();
     const lands = landing && ((id: ItemId, index: number) => { const resting = id === "coconut" ? lyingNuts[index - ripe.length] : undefined, spot: Fallen = resting ? { x: resting.x, y: resting.y, z: resting.z } : landing(id, index); used.set(`${id}${index}`, spot); return spot; });
     const node = { ...inGame(item, kind), at: { x: item.x, z: item.z, turn: item.turn }, ...(lands && { lands, nuts: [...ripe, ...lyingNuts].map(({ id }) => idInZone(id)), fungi: fungi.map(({ id }) => idInZone(id)) }) }, { action: verb, work: effort } = gatherNodes[kind];
-    const result = await toil(`${verb}: ${gatherNodes[kind].name}`, effort, () => gather(state, node), item, jobAt(kind));
+    const result = await toil(`${verb}: ${gatherNodes[kind].name}`, effort, () => gather(state, node, feetHere()), item, jobAt(kind));
     if (!result) return;
     busy = action.disabled = true;
     if (result.state.gathered[node.zone ?? placeKey(state)]?.includes(node.id)) {
@@ -2769,7 +2771,7 @@ function start(): void {
   /** Czego brakuje do dokończenia domu albo tratwy, przy której stoi gracz. */
   const lacking = (): string | null => {
     const bed = state.buildings.find((o) => o.id === "bed" && distanceTo(o) < SIZE.bed + OPENING);
-    if (bed) return bed.crop ? `🌱 ${crops[bed.crop.kind].name}: ${isRipe(bed.crop) ? "można zbierać" : `${bed.crop.watered ? "podlane" : "sucho"}${tells(state) ? `, zbiory za ${daysLeft(bed.crop)} dni` : ""}`}.` : plantable(state).length ? null : "🌱 Pusta grządka. Poszukaj dzikich warzyw albo starego ogródka.";
+    if (bed) return bed.crop ? `🌱 ${crops[bed.crop.kind].name}: ${isRipe(bed.crop) ? "można zbierać" : `${bed.crop.watered ? "podlane" : "sucho"}${tells(state) ? `, zbiory za ${daysLeft(bed.crop)} dni` : ""}`}.` : plantable(state).length ? null : "🌱 Pusta grządka. Nasiona i sadzonki wypadają przy zbieraniu dzikich warzyw i starych ogródków.";
     return raftLack(state) ?? houseLack(state);
   };
   const directionTo = (o: Point) => directions[(Math.round(Math.atan2(o.z - player.z, o.x - player.x) / (Math.PI / 4)) + 8) % 8]!;

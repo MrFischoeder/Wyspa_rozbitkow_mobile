@@ -5,6 +5,7 @@ import { items, type ItemId } from "./data/items";
 import { HIDES } from "./data/carcasses";
 import { buildings } from "./data/recipes";
 import { SIZE } from "./data/sizes";
+import type { Feet } from "./shooting";
 import { FARM, farms, isHome } from "./data/farm";
 import { collectGoods, feedHerd, foodFor } from "./farm";
 import { isTrap, preys, TRAPPING, traps } from "./data/traps";
@@ -44,7 +45,7 @@ export function gardenOffer(state: GameState): Offer | null {
   if (bed.clogged) return { verb: "Oczyść", detail: "Liście w rynience", chore: { what: "unclog", index } };
   if (!crop) {
     const seeds = plantable(state), [first] = seeds;
-    return first ? { verb: "Posadź", detail: seeds.length > 1 ? "Wybierz, co ma rosnąć" : crops[first].name, ...(seeds.length === 1 && { chore: { what: "sow", index, kind: first } }) } : gutterOffer(state, index);
+    return first ? { verb: "Posadź", detail: seeds.length > 1 ? "Wybierz, co ma rosnąć" : items[first].name, ...(seeds.length === 1 && { chore: { what: "sow", index, kind: first } }) } : gutterOffer(state, index);
   }
   if (isRipe(crop)) return { verb: "Zbierz", detail: `${crops[crop.kind].name} × ${crops[crop.kind].yields}`, chore: { what: "harvest", index } };
   return isThirsty(bed) && canInHand(state) ? { verb: "Podlej", detail: "Wszystkie grządki obok", chore: { what: "water", index } } : gutterOffer(state, index);
@@ -125,11 +126,11 @@ export function choreWork(state: GameState, { what, index }: Chore): { text: str
     case "collect": return { text: "Zbierasz", work: FARM.collect };
   }
 }
-export function doChore(state: GameState, { what, index, kind }: Chore): TurnResult {
+export function doChore(state: GameState, { what, index, kind }: Chore, feet?: Feet): TurnResult {
   switch (what) {
     case "sow": return plant(state, index, kind ?? "stick");
     case "water": return waterBeds(state);
-    case "harvest": return harvest(state, index);
+    case "harvest": return harvest(state, index, feet);
     case "well": return drinkFromWell(state, index);
     case "rain": return drawWater(state, index);
     case "hang": return hangHides(state, index);
