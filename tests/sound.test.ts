@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ambience, birdPause, busOf, SEA_REACH, cueOf, doorCue, jobCue, loops, surfaceOf, voiceOf, type Scene, type SoundId } from "../src/audio/mix";
+import { ambience, busOf, SEA_REACH, cueOf, doorCue, jobCue, layers, loops, pauseOf, surfaceOf, voiceOf, type Scene, type SoundId } from "../src/audio/mix";
 import pack from "../src/audio/pack.json";
 
 const beach: Scene = { place: "land", shore: 8, height: 2, weather: "sunny", dark: false, lush: false, indoors: false, fire: Infinity };
@@ -36,7 +36,12 @@ describe("tło", () => {
     expect(calm.leaves).toBeGreaterThan(0.1);
     expect(gusty.leaves).toBeGreaterThan(calm.leaves * 2);
     expect(ambience({ ...jungle, buzz: 1 }).cicadas).toBeLessThan(ambience(jungle).leaves);
-    expect(birdPause(true)[0]).toBeGreaterThan(10);
+    expect(ambience({ ...jungle, buzz: 0 }).cicadas).toBe(0);
+    for (const layer of layers) {
+      expect(pauseOf(layer, { lush: true, dark: false })![0]).toBeGreaterThan(10);
+      expect(layer.gain[1]).toBeLessThan(0.5);
+      if (!layer.night) expect(pauseOf(layer, { lush: true, dark: true })).toBeNull();
+    }
   });
   it("w burzę słychać deszcz i sztorm, a pod dachem ciszej", () => {
     const out = ambience({ ...beach, weather: "storm" }), inside = ambience({ ...beach, weather: "storm", indoors: true });

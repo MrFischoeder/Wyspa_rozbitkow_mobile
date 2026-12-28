@@ -28,7 +28,7 @@ export interface Scene {
   fire: number;
   /** Podmuch wiatru od 0 do 1, ten sam, który porusza liśćmi. */
   gust?: number;
-  /** Owady raz grają głośniej, raz prawie milkną: od 0 do 1. */
+  /** Fala cykania: 0 to cisza, 1 to pełny głos. */
   buzz?: number;
 }
 /** Tyle metrów w głąb lądu słychać fale. */
@@ -38,8 +38,16 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x));
 export type Bus = "steps" | "body" | "nature";
 const natural: ReadonlySet<SoundId> = new Set<SoundId>([...loops, "gull", "birdcall", "thunder", "boar", "snake", "jaguar", "predator", "crocodile", "zombie"]);
 export const busOf = (id: SoundId): Bus => (id.startsWith("step") ? "steps" : natural.has(id) ? "nature" : "body");
-/** Co ile sekund odzywa się ptak: od, do. W dżungli częściej, ale i tak rzadko. */
-export const birdPause = (lush: boolean): readonly [number, number] => (lush ? [16, 42] : [35, 80]);
+type Span = readonly [least: number, most: number];
+/** Głos dżungli: osobna warstwa, która odzywa się rzadko i losowo nad szumem liści. Sekundy przerwy liczą się od końca poprzedniego głosu. */
+export interface Layer { id: ShotId; /** Przerwa w dżungli i poza nią. Bez `open` ten głos słychać tylko w dżungli. */ lush: Span; open?: Span; gain: Span; /** Szansa, że drugi odpowie z innej strony. */ answers?: number; /** Odzywa się też w nocy. */ night?: true }
+/** Nowe nagranie zwierzęcia wystarczy dopisać tutaj. */
+export const layers: readonly Layer[] = [
+  { id: "birdcall", lush: [16, 42], open: [35, 80], gain: [0.1, 0.3], answers: 0.3 },
+];
+/** Cykady grają falami: tyle sekund granie, a tyle cisza. */
+export const CICADAS = { sings: [8, 18], rests: [25, 70], fade: 4 } as const;
+export const pauseOf = (layer: Layer, { lush, dark }: { lush: boolean; dark: boolean }): Span | null => (dark && !layer.night ? null : lush ? layer.lush : layer.open ?? null);
 /** Głośność każdej pętli, od 0 do 1. */
 export function ambience(scene: Scene): Record<LoopId, number> {
   const { place, shore, height, weather, dark, lush, indoors, gust = 0.5, buzz = 0.5 } = scene, fire = clamp(1 - scene.fire / 14) ** 2 * 0.8;
