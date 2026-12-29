@@ -7,6 +7,8 @@ import { meshyData } from "./meshyData";
 
 export type MeshyId = keyof typeof meshyData;
 interface Shape { points: Float32Array; faces: Uint16Array; colors: Float32Array }
+/** Ile rogów powstało dotąd z modeli z Meshy. Po tym `origin.ts` poznaje, skąd jest model. */
+export const tally = { corners: 0 };
 const shapes = new Map<MeshyId, Shape>();
 
 function read(id: MeshyId): Shape {
@@ -29,6 +31,7 @@ export const trianglesOf = (id: MeshyId) => read(id).faces.length / 3;
 /** Model gotowy do sklejenia. `bend` przesuwa każdy róg, zanim model zostanie ustawiony. */
 export function meshy(id: MeshyId, { at = [0, 0, 0], rotate = [0, 0, 0], scale = 1 }: Placement = {}, bend?: (point: Vector3) => void): BufferGeometry {
   const { points, faces, colors } = read(id), size = typeof scale === "number" ? new Vector3(scale, scale, scale) : new Vector3(...scale);
+  tally.corners += faces.length;
   const place = new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(...rotate)), size), corner = new Vector3();
   const position = new Float32Array(faces.length * 3), color = new Float32Array(faces.length * 3);
   faces.forEach((point, i) => {

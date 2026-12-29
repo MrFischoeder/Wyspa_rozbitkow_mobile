@@ -1,6 +1,8 @@
 import { BoxGeometry, CylinderGeometry, IcosahedronGeometry, Quaternion, Vector3, type BufferGeometry } from "three";
 import { palette } from "../world/palette";
+import { carve } from "./clip";
 import { merge, part } from "./mesh";
+import { meshy, type MeshyId } from "./meshy";
 
 // Pancerze, hełmy i buty na postaci oraz te, które stoją w podziemiach.
 
@@ -11,46 +13,46 @@ const vest = (color: number, trim: number, extra: () => BufferGeometry[]) => () 
   ...[-0.3, 0.3].map((x) => part(new IcosahedronGeometry(0.15, 0), trim, { at: [x, 1.36, 0], scale: [1, 0.6, 1.1] })),
   ...extra(),
 ];
+/** Osłony z Meshy stoją na tułowiu figurki, a do ciała dopasowuje je `fitted` i proporcje postaci. */
 export const vests = {
-  // Pasy kory związane liną.
-  barkArmor: vest(palette.trunk, palette.trunkDark, () => [0.92, 1.2].map((y) => part(new CylinderGeometry(0.335, 0.335, 0.05, 8), palette.thatch, { at: [0, y, 0] }))),
-  // Skóra ze szwem na środku i kołnierzem.
-  hideArmor: vest(palette.hide, palette.hideDark, () => [part(new BoxGeometry(0.05, 0.56, 0.05), palette.thatch, { at: [0, 1.07, 0.3] }), part(new CylinderGeometry(0.2, 0.27, 0.09, 8), palette.hideDark, { at: [0, 1.4, 0] })]),
-  // Napierśnik i plecy z blachy na nitach.
-  plateArmor: vest(palette.plate, palette.plateDark, () => [part(new BoxGeometry(0.42, 0.4, 0.1), palette.plate, { at: [0, 1.14, 0.28] }), ...[-0.16, 0.16].flatMap((x) => [1, 1.28].map((y) => part(new IcosahedronGeometry(0.03, 0), palette.plateDark, { at: [x, y, 0.34] })))]),
-  // Rozpięta kurtka z szerokim kołnierzem.
-  hideJacket: vest(palette.hide, palette.hideDark, () => [part(new BoxGeometry(0.13, 0.52, 0.04), palette.hat, { at: [0, 1.1, 0.31] }), ...[-0.12, 0.12].map((x) => part(new BoxGeometry(0.13, 0.2, 0.05), palette.hideDark, { at: [x, 1.32, 0.29], rotate: [0, 0, x * 3] }))]),
-  // Kurtka z kieszeniami na piersi i na bokach.
-  pocketJacket: vest(palette.hide, palette.hideDark, () => [part(new BoxGeometry(0.06, 0.52, 0.04), palette.hat, { at: [0, 1.1, 0.32] }), part(new CylinderGeometry(0.2, 0.27, 0.09, 8), palette.hideDark, { at: [0, 1.4, 0] }), ...[-0.17, 0.17].flatMap((x) => [0.9, 1.08, 1.26].flatMap((y) => [part(new BoxGeometry(0.17, 0.14, 0.09), palette.hideDark, { at: [x, y, 0.3] }), part(new BoxGeometry(0.19, 0.045, 0.105), palette.hat, { at: [x, y + 0.06, 0.3] })]))]),
-  // Cztery naszyte kieszenie z klapkami.
-  pocketVest: vest(palette.thatchDark, palette.hideDark, () => [-0.15, 0.15].flatMap((x) => [0.92, 1.2].flatMap((y) => [part(new BoxGeometry(0.2, 0.18, 0.1), palette.hide, { at: [x, y, 0.31] }), part(new BoxGeometry(0.22, 0.06, 0.12), palette.hideDark, { at: [x, y + 0.08, 0.32] })]))),
+  barkArmor: () => [meshy("vestBark", { at: [0, 1.09, 0], scale: [1.45, 1, 1.75] })],
+  hideArmor: () => [meshy("vestHide", { at: [0, 1.09, 0], scale: [1.35, 1, 1.75] })],
+  plateArmor: () => [meshy("vestPlate", { at: [0, 1.09, 0], scale: [1.25, 1, 1.5] })],
+  hideJacket: () => [meshy("vestJacket", { at: [0, 1.09, 0], scale: [1.25, 1, 1.4] })],
+  pocketJacket: () => [meshy("vestPocketJacket", { at: [0, 1.09, 0], scale: [1.42, 1, 1.75] })],
+  pocketVest: () => [meshy("vestPockets", { at: [0, 1.08, 0], scale: [1.08, 1, 1.28] })],
   // Czarna, z płytami z przodu i z tyłu i taśmami na ładownice.
   kevlar: vest(palette.kevlar, palette.kevlarDark, () => [...[-0.28, 0.28].map((z) => part(new BoxGeometry(0.44, 0.46, 0.12), palette.kevlar, { at: [0, 1.12, z] })), ...[1, 1.12, 1.24].map((y) => part(new BoxGeometry(0.46, 0.035, 0.02), palette.kevlarDark, { at: [0, y, 0.35] })), part(new CylinderGeometry(0.2, 0.26, 0.1, 8), palette.kevlarDark, { at: [0, 1.4, 0] })]),
   // Wypukły napierśnik z ością i fartuchem z blachy.
   cuirass: vest(palette.steel, palette.brass, () => [part(new IcosahedronGeometry(0.3, 1), palette.steel, { at: [0, 1.12, 0.1], scale: [0.95, 0.95, 0.85] }), part(new BoxGeometry(0.03, 0.44, 0.04), palette.brass, { at: [0, 1.12, 0.35] }), part(new CylinderGeometry(0.36, 0.42, 0.18, 8), palette.plateDark, { at: [0, 0.7, 0] })]),
 };
 type P3 = readonly [number, number, number];
-/** Rura od punktu do punktu, trochę szersza od ręki albo nogi. `a` i `b` to części odcinka, na których się zaczyna i kończy, a `back` odsuwa ją od kości, bo łydka leży za nią. */
-function tube(from: P3, to: P3, a: number, b: number, thick: readonly [number, number], color: number, back = 0): BufferGeometry {
-  const at = (t: number) => new Vector3(...from).lerp(new Vector3(...to), t), start = at(a), end = at(b), way = end.clone().sub(start), length = way.length();
-  const mid = start.add(end).multiplyScalar(0.5);
-  return part(new CylinderGeometry(thick[1], thick[0], length, 10), color).applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), way.normalize())).translate(mid.x, mid.y, mid.z - back);
+/** Kawałek ubrania z Meshy naciągnięty na kość: jego dół (y = 0) trafia w `a`, a góra (y = 1) w `b`. */
+function pull(geometry: BufferGeometry, from: P3, to: P3, a: number, b: number, wide: number, back = 0): BufferGeometry {
+  const at = (t: number) => new Vector3(...from).lerp(new Vector3(...to), t), start = at(a), way = at(b).sub(start);
+  return geometry.scale(wide, way.length(), wide).applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, way.y < 0 ? -1 : 1, 0), way.clone().normalize())).translate(start.x, start.y, start.z - back);
 }
+/** Szerokość modelu na trzech wysokościach (dół, środek, góra), żeby ubranie przylegało do ręki i nogi. `off` prostuje jego oś. */
+const tailored = (id: MeshyId, [low, middle, high]: P3, off: (y: number) => readonly [number, number]) => meshy(id, {}, (point) => {
+  const { y } = point, wide = y < 0.5 ? low + (middle - low) * y * 2 : middle + (high - middle) * (y - 0.5) * 2, [x, z] = off(y);
+  point.set((point.x + x) * wide, y, (point.z + z) * wide);
+});
+/** Część modelu między dwiema wysokościami, rozciągnięta na 0-1. */
+const slice = (geometry: BufferGeometry, low: number, high: number): BufferGeometry => carve(geometry, [-9, 9, low, high, -9, 9]).inside.translate(0, -low, 0).scale(1, 1 / (high - low), 1);
+const leg = () => tailored("legHide", [1.06, 1.27, 0.93], (y) => [0.02 * (1 - y), y < 0.5 ? 0.035 * (1 - 2 * y) : 0]);
 /** Kawałek ubrania na jednej kończynie: jej początek i koniec, numer (2 i 3 to uda, 4 i 5 łydki) i tęgość postaci. */
 type Sleeve = (from: P3, to: P3, at: number, wide: number) => BufferGeometry[];
 /** Rękawice bez palców: mankiet na przedramieniu i dłoń. Odcinek to łokieć i nadgarstek. */
 export const gloves: Record<"hideGloves", Sleeve> = {
-  hideGloves: (from, to, _, wide) => [tube(from, to, 0.5, 1.08, [0.082 * wide, 0.066 * wide], palette.hide), tube(from, to, 0.44, 0.58, [0.09 * wide, 0.088 * wide], palette.hideDark), tube(from, to, 1.04, 1.5, [0.07 * wide, 0.084 * wide], palette.hide, 0.01)],
+  hideGloves: (from, to, _, wide) => [pull(tailored("gloveHide", [0.58, 0.8, 0.82], () => [0.03, 0]), from, to, 0.4, 1.5, wide)],
 };
 export const trousers: Record<"hidePants", Sleeve> = {
-  hidePants: (from, to, at, wide) => at < 4
-    ? [tube(from, to, 0.06, 1.03, [0.146 * wide, 0.124 * wide], palette.hide, -0.005), tube(from, to, 0.86, 1.1, [0.13 * wide, 0.124 * wide], palette.hideDark, 0.012)]
-    : [tube(from, to, -0.03, 0.84, [0.124 * wide, 0.104 * wide], palette.hide, 0.03), tube(from, to, 0.78, 0.9, [0.112 * wide, 0.11 * wide], palette.hideDark, 0.025)],
+  hidePants: (from, to, at, wide) => at < 4 ? [pull(slice(leg(), 0.45, 1), to, from, -0.06, 0.96, wide, 0.03)] : [pull(slice(leg(), 0, 0.47), to, from, 0.1, 1.05, wide, 0.03)],
 };
 export const caps = {
   /** Latarka na skórzanym pasku wokół głowy. */
-  hideCap: () => [part(new IcosahedronGeometry(0.31, 1), palette.hide, { at: [0, 1.72, -0.02], scale: [1, 0.72, 1.02] }), part(new CylinderGeometry(0.31, 0.32, 0.08, 8), palette.hideDark, { at: [0, 1.7, -0.01] }), ...[-0.27, 0.27].map((x) => part(new BoxGeometry(0.06, 0.22, 0.16), palette.hideDark, { at: [x, 1.6, -0.02] }))],
-  helmet: () => [part(new IcosahedronGeometry(0.33, 1), palette.plate, { at: [0, 1.74, -0.02], scale: [1, 0.82, 1.05] }), part(new CylinderGeometry(0.36, 0.4, 0.06, 8), palette.plateDark, { at: [0, 1.7, 0] }), part(new BoxGeometry(0.05, 0.12, 0.5), palette.plateDark, { at: [0, 1.98, -0.02] })],
+  hideCap: () => [meshy("capHide", { at: [0, 1.76, -0.02] })],
+  helmet: () => [meshy("capPlate", { at: [0, 1.8, -0.05], scale: 0.93 })],
   // Hełm z wysokim grzebieniem i rondem zadartym z przodu i z tyłu.
   morion: () => [
     part(new IcosahedronGeometry(0.31, 1), palette.steel, { at: [0, 1.76, -0.02], scale: [0.95, 0.85, 1.05] }),
@@ -61,16 +63,8 @@ export const caps = {
 };
 /** Buty na stopach modelu: z cholewką albo same podeszwy z rzemieniami. Zero jest na ziemi, `side` to -1 albo 1. */
 export const shoes = {
-  hideBoots: (side: number) => [
-    part(new BoxGeometry(0.18, 0.13, 0.35), palette.hide, { at: [side * 0.13, 0.075, 0.04] }),
-    part(new BoxGeometry(0.2, 0.04, 0.39), palette.hideDark, { at: [side * 0.13, 0.02, 0.045] }),
-    part(new CylinderGeometry(0.118, 0.102, 0.26, 8), palette.hide, { at: [side * 0.13, 0.25, -0.05] }),
-    part(new CylinderGeometry(0.13, 0.124, 0.06, 8), palette.hideDark, { at: [side * 0.13, 0.36, -0.05] }),
-  ],
-  sandals: (side: number) => [
-    part(new BoxGeometry(0.17, 0.04, 0.35), palette.thatch, { at: [side * 0.13, 0.02, 0.065] }),
-    ...[0.12, 0.02].map((z) => part(new BoxGeometry(0.16, 0.03, 0.04), palette.thatchDark, { at: [side * 0.13, 0.11, z] })),
-  ],
+  hideBoots: (side: number) => [meshy("bootHide", { at: [side * 0.13, 0, 0.04], rotate: [0, -Math.PI / 2, 0], scale: [0.68, 0.95, 0.76] })],
+  sandals: (side: number) => [meshy("sandalPalm", { at: [side * 0.13, 0, 0.06], scale: [1.12, 0.85, 0.97] })],
 };
 
 /** Pas na biodrach: zaczepy, kieszonki dookoła i pochwa z nożem na prawym boku. */

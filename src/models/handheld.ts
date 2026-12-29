@@ -71,7 +71,7 @@ const shapes: Partial<Record<ItemId, () => Parts>> = {
   medkit: () => [block([0.2, 0.14, 0.24], c.sail), block([0.206, 0.03, 0.1], c.flag), block([0.206, 0.1, 0.03], c.flag)],
   lighter: () => [block([0.03, 0.09, 0.045], c.flag, [0, 0.03, 0.05])], matches: () => [block([0.05, 0.025, 0.09], c.flag, [0, 0, 0.06])], needle: () => [rod(0.12, 0.006, c.bone)], fireSteel: () => [rod(0.14, 0.014, c.iron)],
   pliers: () => [-1, 1].map((x) => part(new CylinderGeometry(0.012, 0.012, 0.26, 5), c.iron, { at: [0, Y, 0.1], rotate: [Math.PI / 2, 0, x * 0.18] })), wrench: () => [rod(0.28, 0.016, c.iron), block([0.07, 0.03, 0.05], c.iron, [0, 0, 0.26])],
-  airTank: () => [part(new CylinderGeometry(0.09, 0.09, 0.42, 9), c.tank, { at: [0, Y - 0.12, 0.02] })],
+  airTank: () => [meshy("airBottle", { at: [0, Y - 0.12, 0.02], scale: 0.62 })],
 };
 /** Kolor dania w misce. */
 const dishes: Partial<Record<ItemId, number>> = { omelette: c.banana, pancakes: c.mango, fruitSalad: c.mango, compote: c.berry, mintTea: c.nutGreen, mush: c.boneDark };

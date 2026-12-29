@@ -400,7 +400,10 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
   /** Złożenie zabiera całą rzecz, więc świeci ona mocniej, na złoto, żeby nie zlewała się z jasnym drewnem. */
   const foldMaterial = glowMaterial.clone();
   foldMaterial.color.set("#ffb41f");
+  /** Delikatna poświata na wybranej skrzyni. Widzi ją tylko ten gracz, bo nie ma jej w stanie gry. */
+  const sheenMaterial = glowMaterial.clone();
   let halo: Mesh | null = null, focused = "";
+  const unlight = () => { if (!halo) return; scene.remove(halo); for (const one of [halo, ...halo.children] as Mesh[]) one.geometry.dispose(); halo = null; };
   const fishing = createFishingLine();
   scene.add(fishing.object);
   const shots = createShotView();
@@ -1242,6 +1245,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       if (wreckage.object.visible) wreckage.update(walker.wrecks(), player, camera.position);
       if (crates.object.visible) crates.update(player, camera.position);
       if (halo?.material === foldMaterial) foldMaterial.opacity = reducedMotion() ? 0.6 : 0.55 + Math.sin(now * 0.005) * 0.2;
+      if (halo?.material === haloMaterial) sheenMaterial.opacity = reducedMotion() ? 0.24 : 0.22 + Math.sin(now * 0.004) * 0.12;
       if (halo?.material === glowMaterial) glowMaterial.opacity = reducedMotion() ? 0.35 : 0.32 + Math.sin(now * 0.005) * 0.16;
       rain.update(field.place !== "land" || below || roofed || reducedMotion() ? 0 : air.rain, air.wind, breeze.way, camera.position, now, dt);
       fire.object.visible = open;
@@ -1339,15 +1343,15 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       const next = box ? `${box.kind}|${box.open}|${box.x}|${box.y}|${box.z}|${box.turn}|${box.shelf}` : "";
       if (next === focused || (!box && /^(glow|fold)/.test(focused))) return;
       focused = next;
-      if (halo) { scene.remove(halo); halo.geometry.dispose(); halo = null; }
+      unlight();
       if (!box) return;
       // Obrys to ten sam kształt odrobinę napęczniały i odwrócony na lewą stronę.
-      const shape = ((box.open && openModels[box.kind]) || storeModels[box.kind])(), points = shape.getAttribute("position"), { size } = stores[box.kind], swell = 0.05;
+      const shape = ((box.open && openModels[box.kind]) || storeModels[box.kind])(), sheen = new Mesh(shape.clone(), sheenMaterial), points = shape.getAttribute("position"), { size } = stores[box.kind], swell = 0.05;
       for (let i = 0; i < points.count; i++) {
         const [x, y, z] = [points.getX(i), points.getY(i), points.getZ(i)];
         points.setXYZ(i, x * (1 + swell / size), y * 1.05 - 0.01, z * (1 + (swell * 1.5) / size));
       }
-      halo = new Mesh(shape, haloMaterial);
+      halo = new Mesh(shape, haloMaterial).add(sheen);
       halo.position.set(box.x, box.y, box.z);
       halo.rotation.y = box.turn;
       if (box.shelf !== undefined) { halo.position.y += heightOf(box.shelf); halo.scale.setScalar(shelfScale(box.kind)); }
@@ -1357,7 +1361,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       const next = item ? `glow${item.id}` : "";
       if (next === focused || (!item && !focused.startsWith("glow"))) return;
       focused = next;
-      if (halo) { scene.remove(halo); halo.geometry.dispose(); halo = null; }
+      unlight();
       if (!item) return;
       halo = new Mesh(isDrift(item.kind) ? createDrift(item.kind, shapeOf(item)) : itemModels[item.kind]()[0]!.near, glowMaterial);
       halo.position.set(item.x, item.y - (ofCrate.has(item.kind) ? 0 : 0.05), item.z);
@@ -1369,7 +1373,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       const next = building ? `fold${building.id}|${building.x}|${building.z}` : "";
       if (next === focused || (!building && !focused.startsWith("fold"))) return;
       focused = next;
-      if (halo) { scene.remove(halo); halo.geometry.dispose(); halo = null; }
+      unlight();
       if (!building) return;
       halo = new Mesh(buildingModels[building.id](), foldMaterial);
       halo.position.set(building.x, overWater(building) ? deckOf(building) : building.id === "cage" ? -SUNK : Math.max(0, field.heightAt(building.x, building.z)), building.z);

@@ -20,6 +20,12 @@ test("wersja deweloperska: pusta mapa, stawianie, podnoszenie i czyszczenie", as
   await open.click();
   for (const button of await menu.getByRole("button").all()) { const box = (await button.boundingBox())!; expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44); }
   await page.screenshot({ path: `test-results/warsztat-menu-${info.project.name}.png` });
+  // Każdy kafelek mówi, czy model jest z Meshy, a filtr zostawia tylko te do zrobienia.
+  const marks = menu.locator("#lab-body .grid em"), all = await marks.count();
+  await menu.getByRole("button", { name: /Tylko bez modelu z Meshy/ }).click();
+  await expect(menu.locator(".from-meshy")).toHaveCount(0);
+  expect(await marks.count()).toBeLessThan(all);
+  await menu.getByRole("button", { name: /Tylko bez modelu z Meshy/ }).click();
   await menu.getByRole("button", { name: "Świat i ustawienia" }).click();
   await menu.getByRole("button", { name: "Nikt nie atakuje" }).click();
   await expect(menu.getByRole("button", { name: "Nikt nie atakuje" })).toHaveAttribute("aria-pressed", "true");

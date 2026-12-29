@@ -10,6 +10,8 @@ import { preys } from "../game/data/traps";
 import { heldTool } from "../game/upkeep";
 import { pages } from "../game/data/story";
 import { locks } from "../game/data/locks";
+import type { StoreKind } from "../game/data/stores";
+import { canLift } from "../game/hauling";
 import { creatures, type CreatureId } from "../game/data/creatures";
 import { crops } from "../game/data/crops";
 import { animals } from "../game/data/animals";
@@ -348,6 +350,11 @@ export interface Hud {
   setNotice(text: string): void;
 }
 
+/** Znaleziona skrzynia, której jeszcze nikt nie podważył. */
+export const CLOSED = "Jeszcze zamknięte";
+/** Przycisk przy skrzyni nosi jej nazwę, bo dopiero po dotknięciu wybiera się, co z nią zrobić. Co da się tylko otworzyć, ma od razu „Otwórz”. */
+export const boxLabel = (kind: StoreKind, name: string, detail: string) => (canLift(kind) ? { verb: name, detail } : { verb: "Otwórz", detail: detail ? `${name} ${detail}` : name });
+
 /** W strefie kontenera: ile zostało czasu, zanim zabiorą ją fale. */
 export function tideNotice(state: Parameters<typeof crateAround>[0] & Pick<GameState, "mode">, at: { x: number; z: number }): string | null {
   const crate = crateAround(state, at);
@@ -417,6 +424,8 @@ export function createHud(find: (id: string) => HTMLElement): Hud {
       action.hidden = label === null;
       if (!label) return;
       find("action-verb").textContent = label.verb;
+      // Długa nazwa skrzyni ma mniejsze litery, żeby zmieściła się na krążku.
+      action.classList.toggle("wordy", label.verb.length > 11);
       find("action-name").textContent = label.detail;
     },
     setClock(minute) {

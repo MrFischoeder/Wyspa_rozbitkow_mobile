@@ -72,6 +72,7 @@ body:has(#bed:not([hidden])) :is(#stick, #action, #aim, #haul, #fold, #raze, #bo
 #action:active { transform: scale(0.95); }
 #action:disabled { opacity: 0.55; }
 #action b { font-size: 1.35rem; line-height: 0.95; }
+#action.wordy b { font-size: 1.08rem; text-align: center; }
 #action span { font-size: 0.92rem; line-height: 1.05; text-align: center; }
 
 #end { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: radial-gradient(rgb(20 9 2 / 0.8), rgb(20 9 2 / 0.45)); text-align: center; }
@@ -409,6 +410,9 @@ body.aiming #messages p { font-size: 1.05rem; }
 #lab p { margin-bottom: 8px; line-height: 1.35; }
 #lab .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
 #lab .grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 72px; padding: 6px 3px; border-radius: 8px; border: 2px solid rgb(42 23 12 / 0.3); background: rgb(255 246 222 / 0.6); font-size: 1rem; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+#lab .grid em { padding: 0 7px; border-radius: 9px; font-size: 0.8rem; font-style: normal; color: #fff6de; background: #3f7a35; }
+#lab .grid .from-mixed { color: #2a170c; background: #f0b93a; }
+#lab .grid .from-code { background: #a8402c; }
 #lab .grid b { font-size: 1.7rem; }
 #lab .wide { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 #lab .wide button { flex: 1 1 46%; min-height: 46px; padding: 4px 8px; border-radius: 8px; border: 2px solid #2a170c; background: #e8b45c; font-size: 1.1rem; }

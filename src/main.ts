@@ -113,7 +113,7 @@ import { track, tumbles, type Tumbler } from "./world/tumble";
 import { createStoveBar } from "./ui/stove";
 import { createCompass } from "./ui/compass";
 import { createStarName } from "./ui/starName";
-import { canLight, causes, rejections, createHud, describe, hoursOf, describeRisk, describeSleep, duration, timed, sapling, tideNotice } from "./ui/hud";
+import { boxLabel, canLight, causes, CLOSED, rejections, createHud, describe, hoursOf, describeRisk, describeSleep, duration, timed, sapling, tideNotice } from "./ui/hud";
 import { goFullscreen } from "./ui/fullscreen";
 import { createSound } from "./audio/sound";
 import { createPresses } from "./ui/press";
@@ -124,6 +124,7 @@ import { cueOf, doorCue, surfaceOf, voiceOf } from "./audio/mix";
 import { createVolumeRows } from "./ui/volumeRow";
 import { createPanel } from "./ui/panel";
 import { createWorkshop } from "./ui/workshop";
+import { originOf } from "./world/origin";
 import { choices, isLook, lookIds, looks } from "./game/data/looks";
 import { createMenu } from "./ui/menu";
 import { portraits } from "./ui/portraits";
@@ -1185,9 +1186,9 @@ function start(): void {
   const boxMenu = element("box-menu");
   const facedBox = (index: number): Faced => {
     const store = state.stores[index]!, { name } = stores[store.kind], box = containersNearby(state).find(({ ref }) => ref.kind === "store" && ref.index === index);
-    return { kind: store.kind, name, detail: box ? `${name} ${fullness(box).join("/")}` : name, key: `store${index}`, place: { ...store, y: Math.max(0, mainland.walker.footing(store)) }, index, found: null };
+    return { kind: store.kind, name, detail: box ? fullness(box).join("/") : "", key: `store${index}`, place: { ...store, y: Math.max(0, mainland.walker.footing(store)) }, index, found: null };
   };
-  const foundBox = (item: Target): Faced => { const node = gatherNodes[item.kind as NodeKind]; return { kind: node.box!, name: node.name, detail: node.name, key: `item${item.id}`, place: { x: item.x, z: item.z, y: item.y, turn: item.turn, zone: state.zone }, index: -1, found: item }; };
+  const foundBox = (item: Target): Faced => { const node = gatherNodes[item.kind as NodeKind]; return { kind: node.box!, name: node.name, detail: CLOSED, key: `item${item.id}`, place: { x: item.x, z: item.z, y: item.y, turn: item.turn, zone: state.zone }, index: -1, found: item }; };
   const isBoxNode = (kind: Target["kind"]) => state.site === null && !state.dive && kind in gatherNodes && gatherNodes[kind as NodeKind].box !== undefined;
   function chooseBox(on: boolean): void {
     picked = on && faced ? faced.key : "";
@@ -2736,6 +2737,7 @@ function start(): void {
     const flip = (name: "undying" | "frozen" | "peaceful", label: string) => ({ label, on: () => lab[name], run: () => { lab[name] = !lab[name]; } });
     return createWorkshop({
       put,
+      origin: originOf,
       knobs: [
         { title: "Mapa", list: [
           { label: "Usuń to, co przede mną", run: nearest },
@@ -2849,7 +2851,7 @@ function start(): void {
       const vessel = heldVessel(state)!, [now, room] = fullness({ ...stores[state.stores[barrelRef.index]!.kind], items: state.stores[barrelRef.index]!.items });
       return { verb: pour ? "Wlej" : "Napełnij", detail: `${pour ? pileName({ id: vessel, inside: heldWater(state, vessel) }) : items[vessel].name} · beczka ${now}/${room}`, run: () => void apply(pour ? pourHeld(state, barrelRef) : fillHeld(state, barrelRef)) };
     }
-    if (watched) { faced = facedBox(watched.index); return { verb: "Otwórz", detail: faced.detail, run: tapBox }; }
+    if (watched) { faced = facedBox(watched.index); return { ...boxLabel(faced.kind, faced.name, faced.detail), run: tapBox }; }
     const raising = houseOffer(state);
     if (raising) return { verb: "Napraw", detail: raising.detail, run: () => void build("Naprawiasz chatkę", raising.effort, () => buildHouse(state, raising.index), raising.house.place) };
     if (byLadder) return byLadder;
@@ -3065,7 +3067,8 @@ function start(): void {
     action.classList.toggle("charged", ready);
     if (foe) hud.setAction({ verb: ready ? "Mocny cios" : unaware(foe) ? "Zaskocz" : "Uderz", detail: `${creatures[foe.spawn.kind].name} ❤️ ${vigor(state, beastOf(foe))}%` });
     else if (brawl) hud.setAction({ verb: "Uderz", detail: `${creatures[brawl.spawn.kind].name} · ${Math.max(1, Math.round(distanceTo(brawl)))} m` });
-    else if (picked && faced && picked === (faced as Faced).key) hud.setAction({ verb: "Zamknij", detail: (faced as Faced).detail });
+    else if (picked && faced && picked === (faced as Faced).key) hud.setAction({ verb: "Zamknij", detail: (faced as Faced).name });
+    else if (faced) hud.setAction(boxLabel((faced as Faced).kind, (faced as Faced).name, (faced as Faced).detail));
     else if (target?.kind === "water") hud.setAction(atSpring(state));
     else if (target?.kind === "rubberTree") hud.setAction(tapLabel(state, zoneOf(target.id), idInZone(target.id)));
     else if (target && isYoung(state, zoneOf(target.id), idInZone(target.id))) hud.setAction(sapling);

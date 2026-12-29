@@ -233,7 +233,7 @@ type Weapon = keyof typeof weapons;
 type Prop = Exclude<Job, MealMove> | "paddle" | "fishingRod" | "castNet" | "roast";
 const isWeapon = (id: string): id is Weapon => Object.hasOwn(weapons, id);
 /** Każda rzecz ma w dłoni swój kształt: broń i narzędzia powyżej, a reszta w `handheld.ts`. */
-const inPalm = (id: ItemId) => (isWeapon(id) ? weapons[id]() : createHandheld(id, items[id].category === "food"));
+export const inPalm = (id: ItemId) => (isWeapon(id) ? weapons[id]() : createHandheld(id, items[id].category === "food"));
 
 let haloLook: SpriteMaterial | null = null;
 /** Okrągła, miękka poświata: jasna w środku i niewidoczna na brzegu. Jedna na całą grę. */
@@ -359,10 +359,7 @@ export function createCastaway(): Castaway {
     part(new BoxGeometry(0.4, 0.17, 0.14), palette.rubber, { at: [0, 1.68, 0.22] }),
     part(new BoxGeometry(0.32, 0.1, 0.04), palette.waterNear, { at: [0, 1.68, 0.3] }),
     part(new CylinderGeometry(0.035, 0.035, 0.62, 5), palette.fins, { at: [0.3, 1.86, 0.05], rotate: [-0.4, 0, 0] }),
-  ])), tank = mesh(merge([
-    part(new CylinderGeometry(0.15, 0.15, 0.62, 7), palette.tank, { at: [0, 1.08, -0.36] }),
-    part(new CylinderGeometry(0.05, 0.05, 0.14, 5), palette.iron, { at: [0, 1.45, -0.36] }),
-  ])), flippers = legs.map((leg) => {
+  ])), tank = mesh(meshy("airBottle", { at: [0, 1.1, -0.37] })), flippers = legs.map((leg) => {
     const flipper = mesh(part(new BoxGeometry(0.26, 0.5, 0.05), palette.fins, { at: [0, -0.92, 0.04] }));
     leg.add(flipper);
     return flipper;

@@ -3037,6 +3037,9 @@ test("otwiera się ta skrzynia, na którą patrzy gracz, nawet tuż przy drugiej
   const box = (aside: number, things: { id: "stone" | "wood" | "rope"; quantity: number }[]) => ({ kind: "chest" as const, zone: 0, turn: way + Math.PI, x: spot.x + Math.sin(way) * 1.4 + Math.cos(way) * aside, z: spot.z + Math.cos(way) * 1.4 - Math.sin(way) * aside, items: things });
   await resume(page, { position: spot, inventory: [{ id: "stick", quantity: 2 }], stores: [box(1.1, [{ id: "wood", quantity: 3 }, { id: "rope", quantity: 1 }]), box(0, [{ id: "stone", quantity: 5 }])] });
   await expect(action).toContainText("Skrzynia 1/16");
+  // Na przycisku jest nazwa skrzyni, a co z nią zrobić, wybiera się dopiero po dotknięciu.
+  await expect(page.locator("#action-verb")).toHaveText("Skrzynia");
+  await expect(page.locator("#box-menu")).toBeHidden();
   await page.screenshot({ path: `test-results/skrzynia-przy-drzewie-${info.project.name}.png` });
   await action.click();
   await page.locator("#box-open").click();
@@ -3540,7 +3543,7 @@ test("na pokładzie wraku skrzynię da się podnieść, położyć i zejść z n
   const way = (200 * Math.PI) / 180 + Math.PI, ahead = (p: { x: number; z: number }) => ({ x: p.x + Math.sin(way) * 1.3, z: p.z + Math.cos(way) * 1.3, level: 1 as const });
   const spots = Array.from({ length: 300 }, (_, i) => on(8.2 + (i % 20) * 0.25, -2.4 + Math.floor(i / 20) * 0.32)), start = spots.find((p) => [p, ahead(p)].every((q) => Math.abs(near.footing(q) - deck) < 0.05 && near.arrival(q).x === q.x) && near.deckFits(p, ahead(p), 0.55))!;
   await resume(page, { zone: 8, position: start, minute: 11 * 60, stores: [{ kind: "strongChest", items: [], zone: 8, turn: 0, ...ahead(start) }] });
-  const lift = async () => { await expect(action).toContainText("Otwórz", { timeout: 20_000 }); await action.click(); await page.locator("#box-carry").click(); await expect(body).toHaveAttribute("data-arms", "0", { timeout: 20_000 }); };
+  const lift = async () => { await expect(action).toContainText("Wzmocniona skrzynia", { timeout: 20_000 }); await action.click(); await page.locator("#box-carry").click(); await expect(body).toHaveAttribute("data-arms", "0", { timeout: 20_000 }); };
   await lift();
   await expect(action).toContainText("Połóż");
   await page.screenshot({ path: `test-results/skrzynia-poklad-${info.project.name}.png` });

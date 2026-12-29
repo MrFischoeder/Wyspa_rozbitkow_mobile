@@ -2991,5 +2991,10 @@
  "Najpierw zdejmij skrzynie z regału.": "Take the chests off the rack first.",
  "Podejdź ze skrzynią w rękach, a sama wskoczy na wolną półkę. Żeby wybrać skrzynię, spójrz niżej albo wyżej.": "Walk up with a chest in your hands and it snaps onto a free shelf. To pick a chest, look lower or higher.",
  "Trzy półki na skrzynie, jedna nad drugą. Podejdź ze skrzynią, a sama wskoczy równo na swoje miejsce.": "Three shelves for chests, one above another. Walk up with a chest and it snaps neatly into place.",
- "Regał na skrzynie": "Chest rack"
+ "Regał na skrzynie": "Chest rack",
+ "Jeszcze zamknięte": "Still closed",
+ "częściowo": "partly",
+ "z kodu": "from code",
+ "{0}Tylko bez modelu z Meshy ({1})": "{0}Only without a Meshy model ({1})",
+ "Z Meshy: {0}, częściowo: {1}, z kodu: {2}.": "From Meshy: {0}, partly: {1}, from code: {2}."
 }

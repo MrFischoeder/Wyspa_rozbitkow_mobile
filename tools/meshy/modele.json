@@ -115,5 +115,22 @@
   "suitcaseBrownLow": {"file": "walizka", "triangles": 130, "size": ["x", 1]},
   "basketWovenLow": {"file": "kosz", "triangles": 130, "size": ["x", 1], "tint": [1.15, 1.12, 1]},
   "barrelWoodLow": {"file": "beczka", "triangles": 130, "size": ["y", 1]},
-  "barrelMetalLow": {"file": "blaszana", "triangles": 130, "size": ["y", 1]}
+  "barrelMetalLow": {"file": "blaszana", "triangles": 130, "size": ["y", 1]},
+  "vestHide": {"file": "hideArmor", "triangles": 560, "size": ["y", 0.72], "base": "center"},
+  "vestJacket": {"file": "hideJacket", "triangles": 560, "size": ["y", 0.74], "base": "center"},
+  "vestPocketJacket": {"file": "kurtka", "triangles": 640, "size": ["y", 0.74], "base": "center"},
+  "capHide": {"file": "hideCap", "triangles": 240, "size": ["x", 0.66], "base": "center"},
+  "bootHide": {"file": "hideBoot", "triangles": 300, "size": ["y", 0.38], "base": "bottom"},
+  "gloveHide": {"file": "rekawica", "triangles": 300, "size": ["y", 1], "slice": [["y", 0.5]]},
+  "legHide": {"file": "nogawka", "triangles": 260, "size": ["y", 1], "slice": [["y", 0.45]]},
+  "vestBark": {"file": "barkArmor", "triangles": 560, "size": ["y", 0.7], "base": "center"},
+  "vestPlate": {"file": "plateArmor", "triangles": 600, "size": ["y", 0.74], "base": "center"},
+  "vestPockets": {"file": "pocketVest", "triangles": 560, "size": ["y", 0.7], "base": "center"},
+  "capPlate": {"file": "helmet", "triangles": 320, "size": ["x", 0.7], "base": "center"},
+  "sandalPalm": {"file": "sandal", "triangles": 240, "size": ["z", 0.38], "base": "bottom"},
+  "packSack": {"file": "sack", "triangles": 400, "size": ["y", 0.62], "base": "center"},
+  "packBigSack": {"file": "bigSack", "triangles": 400, "size": ["y", 0.72], "base": "center"},
+  "packBasket": {"file": "palmBasket", "triangles": 460, "size": ["y", 0.7], "base": "center"},
+  "packDive": {"file": "diveBag", "triangles": 400, "size": ["y", 0.62], "base": "center"},
+  "airBottle": {"file": "airTank", "triangles": 300, "size": ["y", 0.72], "base": "center"}
 }

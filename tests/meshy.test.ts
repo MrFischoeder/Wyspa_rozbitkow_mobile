@@ -25,7 +25,7 @@ it.each(ids)("%s: model z Meshy jest mały, pokolorowany i bez błędnych liczb"
   const large = ["hutBody", "chiefHutBody", "shipwreckBody", "raftCabin"].includes(id);
   // Do wraków na lądzie wchodzi się pieszo, a w okolicy stoi najwyżej jeden. Ich wyposażenie widać tylko w środku.
   const wreck = id.startsWith("wreck"), fitting = ["raftDeck", "raftRudder", "raftSail", "planeSeats", "planeYokes", "shipHelm", "shipEngine", "shipBunk", "hatchDoor"].includes(id);
-  const box = /^(chest|pack|suitcase|basket|barrel)/.test(id);
+  const box = /^(chest|pack|suitcase|basket|barrel|vest)/.test(id);
   expect(trianglesOf(id)).toBeLessThanOrEqual(wreck ? 2500 : box ? 800 : fitting ? 700 : large ? 1400 : id.endsWith("Body") ? 800 : 400);
   expect(meshyData[id].length).toBeLessThan(wreck ? 45_000 : box ? 14_000 : fitting ? 13_000 : large ? 25_000 : id.endsWith("Body") ? 14_000 : 8000);
   expect(position.count).toBe(trianglesOf(id) * 3);
@@ -35,7 +35,8 @@ it.each(ids)("%s: model z Meshy jest mały, pokolorowany i bez błędnych liczb"
   const size = geometry.boundingBox!.getSize(new Vector3());
   // Jeden wybrany wymiar ma długość 1, a pozostałe są podobne albo mniejsze. Ludzie, zwierzęta i chaty są od razu w metrach.
   const longest = Math.max(size.x, size.y, size.z);
-  expect(longest).toBeGreaterThan(0.95);
+  // Ubrania i plecaki są od razu w metrach, na miarę postaci.
+  expect(longest).toBeGreaterThan(/^(vest|cap|boot|sandal|pack|airBottle)/.test(id) ? 0.35 : 0.95);
   expect(longest).toBeLessThan(large ? 9.1 : id.endsWith("Body") || id.startsWith("bush") || id === "longSpear" || id === "raftRudder" || id === "seaSlab" ? 4.3 : 1.2);
 });
 it("rośliny i owoce z Meshy są lekkie, bo grządka powtarza je dwanaście razy", () => {

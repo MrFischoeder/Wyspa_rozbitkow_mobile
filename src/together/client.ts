@@ -59,7 +59,7 @@ import { jobTime, type Job } from "../models/moves";
 import { isWet } from "../game/data/weather";
 import { lightning } from "../world/weatherView";
 import { isYoung } from "../game/tides";
-import { createHud, describe, describeSleep, duration, hoursOf, sapling, timed, tideNotice } from "../ui/hud";
+import { boxLabel, CLOSED, createHud, describe, describeSleep, duration, hoursOf, sapling, timed, tideNotice } from "../ui/hud";
 import { make } from "../ui/chips";
 import { portraits } from "../ui/portraits";
 import { bogNear, depthInZone } from "../world/field";
@@ -372,7 +372,7 @@ function play(first: ToPhone & { t: "room" }): void {
   element("to-menu").addEventListener("click", () => { element("to-menu").blur(); bag.showIsle(); });
   /** Pojemnik w rękach: zna go tylko ten, kto go niesie. */
   let arms: Store | null = null, faced: Faced | null = null, picked = "", then: "open" | "carry" | "stow" | null = null;
-  interface Faced { key: string; kind: StoreKind; name: string; place: Place; index: number; item: FieldItem | null }
+  interface Faced { key: string; kind: StoreKind; name: string; detail: string; place: Place; index: number; item: FieldItem | null }
   const lids = createLids(), boxMenu = element("box-menu"), boxRef = (index: number): BoxRef => { const { kind, x, z } = state.stores[index]!; return { index, kind, x, z }; };
   /** Budowlę najpierw ustawia się cieniem, a resztę serwer robi od razu. */
   const request = (wish: Wish) => { if (wish.t === "craft" && recipes[wish.recipe].result.kind !== "item" && !recipes[wish.recipe].upgrades && wish.recipe !== "pier") startPlacing(recipes[wish.recipe].result.id as BuildingId | StoreKind, wish); else ask(wish); };
@@ -522,14 +522,14 @@ function play(first: ToPhone & { t: "room" }): void {
   const faceBox = (closed: FieldItem | null): Faced | null => {
     const way = inFront();
     let best: Faced | null = null, look = closed ? gaze(player, way, { ...closed, radius: closed.radius }) + (gatherNodes[closed.kind as NodeKind]?.box ? 0 : BOX_FIRST) : Infinity;
-    if (closed && isNode(closed)) { const { box, name } = gatherNodes[closed.kind]; if (box) best = { key: `item${closed.id}`, kind: box, name, place: { x: closed.x, z: closed.z, turn: closed.turn, zone: state.zone }, index: -1, item: closed }; }
+    if (closed && isNode(closed)) { const { box, name } = gatherNodes[closed.kind]; if (box) best = { key: `item${closed.id}`, kind: box, name, detail: CLOSED, place: { x: closed.x, z: closed.z, turn: closed.turn, zone: state.zone }, index: -1, item: closed }; }
     state.stores.forEach((one, index) => {
       const { slots, size, name } = stores[one.kind];
       // Z regału liczy się tylko ta skrzynia, na której wysokość patrzy gracz.
       if (one.shelf !== undefined && pickShelf(state, index, view.pitch()) !== index) return;
       if (!slots || (one.level ?? 0) !== (player.level ?? 0) || Math.hypot(one.x - player.x, one.z - player.z) >= size + OPENING) return;
       const now = gaze(player, way, { x: one.x, z: one.z, radius: size });
-      if (now < look) { look = now; best = { key: `store${one.kind}${one.x}|${one.z}`, kind: one.kind, name: `${name} ${fullness({ ...stores[one.kind], items: one.items }).join("/")}`, place: one, index, item: null }; }
+      if (now < look) { look = now; best = { key: `store${one.kind}${one.x}|${one.z}`, kind: one.kind, name, detail: fullness({ ...stores[one.kind], items: one.items }).join("/"), place: one, index, item: null }; }
     });
     return best;
   };
@@ -1072,12 +1072,12 @@ function play(first: ToPhone & { t: "room" }): void {
     if (countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0 && walker.rockAt(player)) { view.setTarget(null); return offer("Rozbij", "Muszla o skałę", { t: "crack" }); }
     faced = faceBox(target);
     if (faced) {
-      const { key, kind, name } = faced;
+      const { key, kind, name, detail } = faced;
       target = null;
       view.setTarget(null);
       view.setGlow(null);
       errand = () => { if (picked) chooseBox(false); else if (canLift(kind)) chooseBox(true); else useBox("open"); };
-      return hud.setAction(picked === key ? { verb: "Zamknij", detail: name } : { verb: "Otwórz", detail: name });
+      return hud.setAction(picked === key ? { verb: "Zamknij", detail: name } : boxLabel(kind, name, detail));
     }
     const ladder = ladderOffer(here);
     if (ladder && ladder.away < 0.75) { view.setTarget(null); return offer(ladder.verb, ladder.detail, { t: "climb" }); }
