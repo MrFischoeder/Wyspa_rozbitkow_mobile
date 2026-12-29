@@ -75,8 +75,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   tanksOnBack: "Najpierw zdejmij butle. Plecak i butle nie zmieszczą się razem na plecach.",
   tooMuchForTank: "Z butlami na plecach masz tylko kilka miejsc przy pasie. Zostaw resztę rzeczy w skrzyni.",
   binFull: "Tam nie ma już wolnego miejsca.",
-  cantSling: "Na plecach powiesisz tylko duże narzędzie albo broń.",
-  wrongHand: "Światło i tarcza są do lewej ręki, a broń i narzędzia do prawej.",
+  wrongHand: "Tej rzeczy nie da się teraz użyć.",
   noTrust: "Za mało ci ufają, żeby handlować. Przynieś im dar.",
   tooPoor: "Brakuje ci monet albo pereł.",
   soldOut: "Na dziś to już wszystko. Przyjdź jutro.",
@@ -173,8 +172,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "fireLit": return event.source === "hearth" ? null : `🔥 Rozpalasz ogień ${litBy[event.source]}.`;
     case "torchCold": return "🌑 Pochodnia się nie pali. Zapal ją przyciskiem obok.";
     case "torchSoaked": return "💦 Woda zgasiła pochodnię.";
-    case "slung": return event.on ? `🎒 Na plecach: ${items[event.itemId].icon} ${items[event.itemId].name.toLowerCase()}` : `${items[event.itemId].icon} Schowane w plecaku`;
-    case "held": return event.itemId ? `✊ W ${event.side === "left" ? "lewej" : "prawej"} ręce: ${lookOf(event.itemId, event.make).icon} ${lookOf(event.itemId, event.make).name.toLowerCase()}` : `${event.side === "left" ? "Lewa" : "Prawa"} ręka jest pusta.`;
+    case "held": return event.itemId ? `✊ Używasz: ${lookOf(event.itemId, event.make).icon} ${lookOf(event.itemId, event.make).name.toLowerCase()}` : "Schowane do plecaka.";
     case "lightLow": return `${"Pochodnia zaraz zgaśnie"}${told ? `: ${event.minutes} min` : ""}.`;
     case "lightOut": return `🌑 Nie masz światła!${told ? " Zrób pochodnię: 1 patyk i 1 liść." : ""}`;
     case "itemFound": return `${items[event.itemId].icon} ${items[event.itemId].name} +${event.quantity}${waters.includes(event.itemId) ? " · w naczyniach" : ""}${!told ? "" : event.roams ? event.regrowDays === 7 ? " · nowy krzak urośnie za tydzień w innym miejscu" : " · nowa wyrośnie za kilka dni w innym miejscu" : event.regrowDays ? ` · odrośnie za ${event.regrowDays} dni` : ""}`;

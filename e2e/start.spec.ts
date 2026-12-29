@@ -246,7 +246,7 @@ test("noc jest grywalna: zmrok, pochodnia, chodzenie i sen", async ({ page }, in
   await expect(page.locator("#log")).toContainText("Tu jest bezpiecznie");
   await page.locator("#bag-open").click();
   await page.locator('#panel [data-key="pick-torch"]').click();
-  await page.locator('#panel [data-key="palm-left"]').click();
+  await page.locator('#panel [data-key="grip-torch"]').click();
   await page.locator("#panel-close").click();
   await expect(page.locator("#log")).toContainText("Zapalasz pochodnię");
   await carries(page, "torch", 1);
@@ -639,13 +639,7 @@ test("pełną skrzynię bierze się w ręce, niesie i stawia gdzie indziej", asy
   await expect.poll(async () => (await lift.boundingBox())?.height ?? 0, { timeout: 20_000 }).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: `test-results/przy-skrzyni-${info.project.name}.png` });
   await page.locator("#bag-open").click();
-  await expect(page.locator(".grip")).toContainText("Siekiera");
-  await page.screenshot({ path: `test-results/w-rekach-${info.project.name}.png` });
-  // Z siekierą w ręce skrzyni się nie podniesie.
-  await page.locator('[data-key="lift"]').click();
-  await expect(page.locator("#log")).toContainText("obu pustych rąk");
-  await expect(body).toHaveAttribute("data-arms", "");
-  await page.locator(".grip").getByRole("button", { name: "Schowaj" }).click();
+  // Siekiery nie trzeba chować: sama zostaje w plecaku.
   await page.locator('[data-key="lift"]').click();
   await expect(body).toHaveAttribute("data-arms", "0");
   await expect(page.locator("#action")).toContainText("Połóż");
@@ -850,9 +844,6 @@ test("woda jest w butelce: jedna rzecz w plecaku, w ręce i na ziemi", async ({ 
   await page.locator("[data-key=pick-bottle-wet]").click();
   await expect(panel).toContainText("W środku: woda 2 z 2");
   await page.screenshot({ path: `test-results/butelka-${info.project.name}.png` });
-  await page.locator("[data-key=palm-left]").click();
-  await expect(page.locator("[data-key=palm-left]")).toContainText("Butelka: woda");
-  await page.locator("[data-key=palm-left]").click();
   await page.locator("[data-key=eat-water]").click();
   await expect(panel).toContainText("W środku: woda 1 z 2");
   const toss = page.locator("[data-key=drop-bottle]");
@@ -1660,7 +1651,7 @@ test("chatka: wybór, miejsce, gotowa od razu i bezpieczna noc", async ({ page }
   expect(errors).toEqual([]);
 });
 
-test("w ekwipunku wybiera się broń albo pochodnię do ręki", async ({ page }, info) => {
+test("w plecaku wybiera się broń albo pochodnię do użycia", async ({ page }, info) => {
   const errors = collectErrors(page);
   await resume(page, { inventory: [{ id: "spear", quantity: 1 }, { id: "torch", quantity: 2 }, { id: "shellBlade", quantity: 2 }, { id: "coconut", quantity: 3 }, { id: "stone", quantity: 5 }] });
   await page.locator("#bag-open").click();
@@ -1674,15 +1665,17 @@ test("w ekwipunku wybiera się broń albo pochodnię do ręki", async ({ page },
   await expect(page.locator("body")).toHaveAttribute("data-hand", "spear");
   await expect(page.locator("#panel-body")).toContainText("słabiej o 50%");
   await page.screenshot({ path: `test-results/reka-${info.project.name}.png` });
-  // Pochodnia idzie do lewej ręki, więc włócznia zostaje w prawej.
+  // Pochodnia świeci, a włócznia jest dalej w użyciu.
   await take("torch");
   await expect(page.locator("body")).toHaveAttribute("data-offhand", "torch");
-  // Rzecz z ręki znika z plecaka, a odłożona wraca prosto do niego.
-  await expect(page.locator('[data-key="pick-spear"]')).toHaveCount(0);
+  // Używana rzecz zostaje w plecaku, ze znakiem na kafelku.
+  await expect(page.locator('[data-key="pick-spear"]')).toHaveCount(1);
   await expect(page.locator("body")).toHaveAttribute("data-hand", "spear");
-  for (const box of await page.locator(".palms button, .picks button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
+  for (const box of await page.locator(".picks button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.locator('[data-key="hold-none"]').click();
+  await page.locator('[data-key="pick-spear"]').click();
+  await page.locator('[data-key="stow-spear"]').click();
+  await expect(page.locator("body")).toHaveAttribute("data-hand", "");
   await expect(page.locator('[data-key="pick-spear"]')).toHaveCount(1);
   await page.locator("#panel-close").click();
   await expect(page.locator("body")).toHaveAttribute("data-offhand", "torch");
@@ -2096,7 +2089,7 @@ test("metalowa siekiera z kuźni", async ({ page }, info) => {
   await carries(page, "axe", undefined, 45_000);
   if (!(await panel.isVisible())) await page.locator("#bag-open").click();
   await page.locator("#tab-bag").click();
-  await page.locator("[data-key=palm-right]").click();
+  await page.locator("[data-key=pick-axe]").click();
   await expect(panel).toContainText("Metalowa siekiera · stan 300, mocne ostrze");
   await page.screenshot({ path: `test-results/kuznia-${info.project.name}.png` });
   expect(errors).toEqual([]);
@@ -2563,18 +2556,18 @@ test("stan broni w ręce, ostrzenie kamieniem i naprawa w warsztacie", async ({ 
   const stats = (await page.locator("#stats").boundingBox())!;
   expect(stats.x + stats.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.locator("#bag-open").click();
-  await page.locator("[data-key=palm-right]").click();
+  await page.locator("[data-key=pick-spear]").click();
   await page.screenshot({ path: `test-results/naprawa-${info.project.name}.png` });
   for (const name of ["Naostrz", "Napraw"]) expect((await page.getByRole("button", { name, exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.getByRole("button", { name: "Naostrz", exact: true }).click();
   await expect(tool).toHaveText("🔱 35", { timeout: 45_000 });
   await expect(tool).not.toHaveClass(/low/);
   await page.locator("#bag-open").click();
-  await page.locator("[data-key=palm-right]").click();
+  await page.locator("[data-key=pick-spear]").click();
   await page.getByRole("button", { name: "Napraw", exact: true }).click();
   await expect(tool).toHaveText("🔱 95", { timeout: 45_000 });
   await page.locator("#bag-open").click();
-  await page.locator("[data-key=palm-right]").click();
+  await page.locator("[data-key=pick-spear]").click();
   await expect(page.getByRole("button", { name: "Napraw", exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -2733,8 +2726,8 @@ test("pas: nóż w pochwie, małe rzeczy w kieszonkach i pas na postaci", async 
   expect(errors).toEqual([]);
 });
 
-test("ubranie: kurtka z osobnymi kieszeniami, butla zamiast plecaka i worek w lewej ręce", async ({ page }, info) => {
-  const errors = collectErrors(page), body = page.locator("body"), tap = (key: string) => page.locator(`#panel [data-key="${key}"]`).click(), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
+test("ubranie: kurtka z osobnymi kieszeniami, butla zamiast plecaka", async ({ page }, info) => {
+  const errors = collectErrors(page), tap = (key: string) => page.locator(`#panel [data-key="${key}"]`).click(), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
   await resume(page, { position: slipway, minute: 700, inventory: ["hidePack", "airTank", "sack", "pocketJacket", "hideGloves", "hidePants", "snorkel", "bandage"].map((id) => ({ id, quantity: 1 })) as GameState["inventory"] });
   await page.locator("#bag-open").click();
   await page.locator("#tab-clothes").click();
@@ -2758,14 +2751,10 @@ test("ubranie: kurtka z osobnymi kieszeniami, butla zamiast plecaka i worek w le
   await page.locator("#panel").getByRole("button", { name: "Załóż" }).first().click();
   await expect(page.locator("#log")).toContainText("Butle zajmują plecy");
   await expect(page.locator('#panel [data-key="spot-back"]')).toContainText("Butla");
-  await tap("spot-back");
-  await tap("spot-left");
-  await page.locator("#panel").getByRole("button", { name: "Do ręki" }).click();
-  await expect(body).toHaveAttribute("data-offhand", "sack");
+  await expect(page.locator('#panel [data-key="spot-left"]')).toHaveCount(0);
   await shot("ubranie-nurek");
   await page.locator("#tab-bag").click();
   await expect(page.locator("#panel")).toContainText("Kurtka z kieszeniami 1/6");
-  await expect(page.locator("#panel")).toContainText("W lewej ręce: mały worek 0/4");
   await shot("kieszenie-nurek");
   expect(errors).toEqual([]);
 });
@@ -2858,8 +2847,8 @@ test("rozdzielanie stosów: osobne okienka, zniszczony nóż do ręki i powrót 
   await page.screenshot({ path: `test-results/stosy-${info.project.name}.png` });
   await knives.filter({ hasText: "stan 20" }).click();
   await key("grip-knife").click();
-  await expect(knives).toHaveCount(2);
-  await expect(knives.filter({ hasText: "stan 20" })).toHaveCount(0);
+  await expect(page.locator("body")).toHaveAttribute("data-hand", "knife");
+  await expect(knives).toHaveCount(3);
   for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
   expect(errors).toEqual([]);
 });
@@ -3117,60 +3106,41 @@ test("tykwa z dżungli: zjedzona zostawia naczynie na wodę", async ({ page }, i
   expect(errors).toEqual([]);
 });
 
-test("plecy: duże narzędzie wisi na plecach i zamienia się miejscem z tym z ręki", async ({ page }, info) => {
-  const errors = collectErrors(page), body = page.locator("body"), panel = page.locator("#panel"), back = page.locator("[data-key=palm-back]");
-  await resume(page, { inventory: [{ id: "axe", quantity: 1 }, { id: "bow", quantity: 1 }, { id: "stone", quantity: 3 }] });
+test("rzeczy bierze się prosto z plecaka: jeden przycisk, bez rąk i pleców", async ({ page }, info) => {
+  const errors = collectErrors(page), body = page.locator("body"), panel = page.locator("#panel"), key = (name: string) => panel.locator(`[data-key="${name}"]`);
+  await resume(page, { position: slipway, inventory: [{ id: "hidePack", quantity: 1 }, { id: "axe", quantity: 1 }, { id: "woodShield", quantity: 1 }, { id: "stone", quantity: 3 }], stores: [{ kind: "sack", zone: 0, x: slipway.x + 0.3, z: slipway.z + 1.2, turn: 0, items: [] }] });
   await page.locator("#bag-open").click();
-  await page.locator("[data-key=pick-stone]").click();
-  await expect(back).not.toHaveClass(/ready/);
-  await page.locator("[data-key=pick-axe]").click();
-  await expect(back).toHaveClass(/ready/);
-  await back.click();
-  await expect(back).toContainText("Siekiera");
-  await expect(panel).toContainText("Plecak 2/");
-  await page.locator("[data-key=pick-bow]").click();
-  await page.locator("[data-key=palm-right]").click();
-  await expect(panel).toContainText("Plecak 1/");
-  await page.screenshot({ path: `test-results/plecy-${info.project.name}.png` });
-  await page.locator("[data-key=unsling]").click();
+  await expect(panel).toContainText("Plecak 3/");
+  for (const gone of ["palm-left", "palm-right", "palm-back"]) await expect(key(gone)).toHaveCount(0);
+  await key("pick-axe").click();
+  await key("grip-axe").click();
   await expect(body).toHaveAttribute("data-hand", "axe");
-  await expect(back).toContainText("Łuk");
-  await back.click();
-  await page.locator("[data-key=sling-off]").click();
-  await expect(back).toContainText("duże narzędzie");
-  await expect(panel).toContainText("Plecak 2/");
-  for (const box of await page.locator(".grip button").evaluateAll((all) => all.map((b) => [b.getBoundingClientRect().height, b.getBoundingClientRect().right]))) { expect(box[0]).toBeGreaterThanOrEqual(44); expect(box[1]).toBeLessThanOrEqual(page.viewportSize()!.width); }
+  await expect(panel).toContainText("Plecak 3/");
+  await key("pick-woodShield").click();
+  await key("grip-woodShield").click();
+  await expect(body).toHaveAttribute("data-offhand", "woodShield");
+  await page.screenshot({ path: `test-results/uzyj-${info.project.name}.png` });
+  // Pusty worek z ziemi chowa się do plecaka i zajmuje tam jedno miejsce.
+  await key("ground-tuck-0").click();
+  await expect(panel).toContainText("Plecak 4/");
+  await expect(key("pick-sack")).toHaveCount(1);
+  for (const box of await panel.locator("button").evaluateAll((all) => all.map((b) => [b.getBoundingClientRect().height, b.getBoundingClientRect().right]))) { expect(box[0]).toBeGreaterThanOrEqual(44); expect(box[1]).toBeLessThanOrEqual(page.viewportSize()!.width); }
   expect(errors).toEqual([]);
 });
 
-test("dwie ręce: rzecz z plecaka trafia do właściwej dłoni i zwalnia miejsce", async ({ page }, info) => {
-  const errors = collectErrors(page), body = page.locator("body"), panel = page.locator("#panel");
-  await resume(page, { inventory: [{ id: "axe", quantity: 1 }, { id: "woodShield", quantity: 1 }, { id: "stone", quantity: 3 }] });
+test("niesiona skrzynia spada na ziemię, gdy atakuje dzik i gracz chwyta broń", async ({ page }, info) => {
+  const errors = collectErrors(page), body = page.locator("body"), action = page.locator("#action");
+  await page.goto("?heks=1&x=95&z=128&kat=0&godzina=11&skrzynie=1&stwor=wildBoar&dalej=9&obok=60&spokoj&mam=spear");
   await page.locator("#bag-open").click();
-  await expect(panel).toContainText("Plecak 3/");
-  await page.locator("[data-key=pick-axe]").click();
-  await expect(page.locator("[data-key=palm-right]")).toHaveClass(/ready/);
-  await expect(page.locator("[data-key=palm-left]")).not.toHaveClass(/ready/);
-  await page.locator("[data-key=palm-right]").click();
-  await page.locator("[data-key=pick-woodShield]").click();
-  await page.locator("[data-key=palm-left]").click();
-  await expect(body).toHaveAttribute("data-hand", "axe");
-  await expect(body).toHaveAttribute("data-offhand", "woodShield");
-  await expect(panel).toContainText("Plecak 1/");
-  await expect(page.locator("[data-key=pick-axe]")).toHaveCount(0);
-  // Kamień pasuje do obu rąk, a schowana siekiera wraca do plecaka.
-  await page.locator("[data-key=pick-stone]").click();
-  for (const side of ["left", "right"]) await expect(page.locator(`[data-key=palm-${side}]`)).toHaveClass(/ready/);
-  await page.locator("[data-key=palm-left]").click();
-  await expect(body).toHaveAttribute("data-offhand", "stone");
-  await page.locator("[data-key=pick-woodShield]").click();
-  await page.locator("[data-key=palm-left]").click();
-  await expect(body).toHaveAttribute("data-offhand", "woodShield");
-  for (const height of await page.locator(".grip button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
-  await page.screenshot({ path: `test-results/rece-${info.project.name}.png` });
-  await page.locator("[data-key=hold-none-left]").click();
-  await expect(body).toHaveAttribute("data-offhand", "");
-  await expect(panel).toContainText("Plecak 2/");
+  await page.locator('[data-key="lift"]').click();
+  await expect(body).toHaveAttribute("data-arms", "0");
+  await expect(action).toContainText("Uderz", { timeout: 60_000 });
+  await page.screenshot({ path: `test-results/ladunek-w-walce-${info.project.name}.png` });
+  await action.click();
+  await expect(body).toHaveAttribute("data-arms", "");
+  await expect(body).toHaveAttribute("data-hand", "spear");
+  await expect(page.locator("#log")).toContainText("leży na ziemi");
+  await page.screenshot({ path: `test-results/ladunek-spadl-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });
 

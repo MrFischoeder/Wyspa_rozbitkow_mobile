@@ -67,6 +67,12 @@ function withoutTrinkets(value: unknown): unknown {
   if (Array.isArray(value)) return value.filter((one) => !old(one) && !(isRecord(one) && (old(one.id) || old(one.itemId)))).map(withoutTrinkets);
   return isRecord(value) ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, (key === "hand" || key === "offhand") && old(one) ? null : withoutTrinkets(one)])) : value;
 }
+/** Do 0.16 jedna rzecz wisiała na plecach, a worek trzymało się w lewej ręce. Teraz wszystko jest w plecaku. */
+function withoutHands(state: unknown): unknown {
+  if (!isRecord(state) || !Array.isArray(state.inventory)) return state;
+  const { offhand } = state, bag = typeof offhand === "string" && Object.hasOwn(items, offhand) && items[offhand as ItemId].carry !== undefined;
+  return { ...state, ...(bag && { offhand: null }), inventory: state.inventory.map((slot) => { if (!isRecord(slot)) return slot; const { back: _, bin, ...kept } = slot; return { ...kept, ...(bin !== undefined && bin !== "hand" && { bin }) }; }) };
+}
 /** Do 0.4.1 był stół projektowy. Z dawnego zapisu znika, a cała reszta gry zostaje. */
 function withoutDrafting(state: unknown): unknown {
   if (!isRecord(state) || !Array.isArray(state.buildings)) return state;
@@ -93,7 +99,7 @@ export function loadGame(store: SaveStore, key = SAVE_KEY): GameState | null {
     if (!isRecord(data)) return null;
     const { version } = data;
     const { state: raw } = data;
-    const state = version === SAVE_VERSION ? withoutMastered(withGreenIsle(withoutDrafting(withoutTrinkets(raw)))) : null;
+    const state = version === SAVE_VERSION ? withoutMastered(withGreenIsle(withoutDrafting(withoutHands(withoutTrinkets(raw))))) : null;
     return isPlayableState(state) ? state : null;
   } catch {
     return null;
@@ -140,7 +146,7 @@ function isPlayableState(value: unknown): value is GameState {
   };
   const isMake = (id: unknown, make: unknown) => make === undefined || makes[id as ItemId]?.[make as Make] !== undefined;
   // Lepsze narzędzia rozkładają się na osobne okienka także w pełnej skrzyni, więc mogą zająć w niej trochę więcej.
-  const isItems = (list: unknown, slots: number) => Array.isArray(list) && list.length <= 2000 && list.every((slot) => isRecord(slot) && typeof slot.id === "string" && Object.hasOwn(items, slot.id) && isInt(slot.quantity, 1) && (slot.old === undefined || isInt(slot.old, 0, slot.quantity as number)) && (slot.foul === undefined || (vessels[slot.id as ItemId] !== undefined && isInt(slot.foul, 1, slot.quantity as number))) && (slot.apart === undefined || isInt(slot.apart, 1, 1_000_000)) && (slot.held === undefined || slot.held === true) && (slot.back === undefined || slot.back === true) && (slot.bin === undefined || bins.includes(slot.bin as Bin)) && isMake(slot.id, slot.make) && (slot.wear === undefined || (isNumber(slot.wear, -200, 100) && (slot.wear !== 100 || slot.id === "airTank") && slot.quantity === 1))) && slotsUsed(list as InventorySlot[]) <= slots + (list as InventorySlot[]).filter(({ make }) => make).length;
+  const isItems = (list: unknown, slots: number) => Array.isArray(list) && list.length <= 2000 && list.every((slot) => isRecord(slot) && typeof slot.id === "string" && Object.hasOwn(items, slot.id) && isInt(slot.quantity, 1) && (slot.old === undefined || isInt(slot.old, 0, slot.quantity as number)) && (slot.foul === undefined || (vessels[slot.id as ItemId] !== undefined && isInt(slot.foul, 1, slot.quantity as number))) && (slot.apart === undefined || isInt(slot.apart, 1, 1_000_000)) && (slot.held === undefined || slot.held === true) && (slot.bin === undefined || bins.includes(slot.bin as Bin)) && isMake(slot.id, slot.make) && (slot.wear === undefined || (isNumber(slot.wear, -200, 100) && (slot.wear !== 100 || slot.id === "airTank") && slot.quantity === 1))) && slotsUsed(list as InventorySlot[]) <= slots + (list as InventorySlot[]).filter(({ make }) => make).length;
   /** W beczce jest najwyżej jeden płyn, za to więcej, niż wynosi zwykły stos. */
   const inStore = (list: unknown, { slots, holds }: (typeof storeTypes)[StoreKind]) => holds ? Array.isArray(list) && list.length <= 1 && list.every((one) => isRecord(one) && Object.hasOwn(holds, String(one.id)) && isInt(one.quantity, 1, holds[one.id as ItemId]!)) : isItems(list, slots);
   const isPosition = (p: unknown) => isRecord(p) && isNumber(p.x, -9000, 9000) && isNumber(p.z, -9000, 9000) && (p.level === undefined || isInt(p.level, 0, 3));

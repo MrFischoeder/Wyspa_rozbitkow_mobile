@@ -84,8 +84,12 @@ describe("pojemnik w rękach", () => {
   });
   it("pełna skrzynia spowalnia bardziej niż pusty kosz, a niesienie męczy mniej niż pchanie", () => {
     const weigh = (one: Store) => weightOf(game({ stores: [one] }), load)!, basket = weigh({ ...chest, kind: "basket" }), full = weigh({ ...chest, items: [{ id: "stone", quantity: 200 }] });
-    expect(armsPace(full)).toBeLessThan(armsPace(basket));
-    expect(armsPace(100)).toBeGreaterThan(0.4);
+    expect(armsPace(full, "chest")).toBeLessThan(armsPace(basket, "basket"));
+    // Pełny plecak w rękach ledwo spowalnia i nie męczy.
+    const pack = weigh({ ...chest, kind: "hidePack", items: [{ id: "stone", quantity: 200 }] });
+    expect(armsPace(pack, "hidePack")).toBeGreaterThan(0.9);
+    expect(lug(game({ stores: [{ ...chest, kind: "hidePack" }] }), 0).state.stamina).toBe(100);
+    expect(armsPace(100, "chest")).toBeGreaterThan(0.4);
     const state = game({ stores: [chest] }), tired = 100 - lug(state, 0).state.stamina;
     expect(tired).toBeGreaterThan(0);
     expect(tired).toBeLessThan((100 - strain(state, load, { x: 2, z: 0 }).state.stamina) * 3);

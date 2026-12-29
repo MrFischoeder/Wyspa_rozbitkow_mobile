@@ -5,7 +5,7 @@ import { tideOf } from "./crates";
 import { AGAVE, isAgaveSpot } from "./agave";
 import { tapTree } from "./tapping";
 import { lightInDark } from "./fire";
-import { fits, setBack, setHand, sideOf, slings, type Side } from "./hands";
+import { fits, setHand, sideOf, type Side } from "./hands";
 import { cure, fallIll } from "./ailments";
 import { dropSeeds, layDown, handOver, type Feet } from "./shooting";
 import { isTribal } from "./data/tribe";
@@ -32,7 +32,7 @@ import { sites } from "./data/sites";
 import { weathers } from "./data/weather";
 import { isCoastal, hasFreshWater, isMurky, zones } from "./data/zones";
 import { placeKey, type GameState, type Place } from "./state";
-import { isFurnace, apartIn, pieceOf, oldAmong, portions, waterAlong, pourAlong, fillings, type Wet, put, addItem, atStation, spills, waterRoom, isNear, slungOf, bagRoom, burnLight, canHold, holdable, chance, changeStat, countItem, damage, hasLight, keepsBackpack, randomInt, removeItem, spend, stow, takeTurn, useTool, type Rejection, type TurnResult } from "./turn";
+import { isFurnace, apartIn, pieceOf, oldAmong, portions, waterAlong, pourAlong, fillings, type Wet, put, addItem, atStation, spills, waterRoom, isNear, bagRoom, burnLight, canHold, holdable, chance, changeStat, countItem, damage, hasLight, keepsBackpack, randomInt, removeItem, spend, stow, takeTurn, useTool, type Rejection, type TurnResult } from "./turn";
 
 /** Czas mijający podczas chodzenia. Bez światła łatwo się we wnętrzu potknąć. */
 export function walk(state: GameState, minutes: number, running = false): TurnResult {
@@ -51,41 +51,27 @@ export function wait(state: GameState, minutes: number, working = false): TurnRe
   return takeTurn(state, { minutes, effort: working ? "busy" : "idle" }, () => {});
 }
 
-/** Bierze rzecz do właściwej ręki: broń do prawej, a światło i tarczę do lewej. Z kilku takich samych `index` wskazuje sztukę w ekwipunku. Null opróżnia podaną rękę. Pochodnia sama zapala się w ciemności. */
-export function hold(state: GameState, itemId: ItemId | null, side: Side = itemId ? sideOf(itemId) : "right", apart?: number, fromBack = false, index?: number): TurnResult {
-  // W wodzie da się sięgnąć tylko po broń, która tam działa, i po worek.
-  return takeTurn(state, { underwater: itemId !== null && (shooters[itemId]?.water === true || items[itemId].handy === true) }, (turn) => {
+/** Zaczyna używać rzeczy z plecaka: broni, narzędzia, światła albo tarczy. Z kilku takich samych `index` wskazuje sztukę w ekwipunku. Null chowa to, co jest po tej stronie. Pochodnia sama zapala się w ciemności. */
+export function hold(state: GameState, itemId: ItemId | null, side: Side = itemId ? sideOf(itemId) : "right", apart?: number, index?: number): TurnResult {
+  // W wodzie da się sięgnąć tylko po broń, która tam działa.
+  return takeTurn(state, { underwater: itemId !== null && shooters[itemId]?.water === true }, (turn) => {
     if (itemId && !holdable(itemId)) return "cantHold";
     if (itemId && state.carrying) return "handsFull";
     if (itemId && !canHold(state, itemId)) return "missingItem";
     if (itemId && !fits(itemId, side)) return "wrongHand";
     if (itemId) {
-      // Z kilku takich samych rzeczy do ręki idzie ta, którą gracz wskazał.
-      const list = turn.state.inventory, slung = slungOf(turn.state), old = turn.state.hand && slings(turn.state.hand) ? pieceOf(list, turn.state.hand, true) : undefined;
-      const own = index === undefined ? undefined : list[index]?.id === itemId ? list[index] : undefined;
+      // Z kilku takich samych rzeczy używa się tej, którą gracz wskazał.
+      const list = turn.state.inventory, own = index === undefined ? undefined : list[index]?.id === itemId ? list[index] : undefined;
       if (index !== undefined && !own) return "missingItem";
-      const piece = fromBack ? slung ?? undefined : own ?? apartIn(list, itemId, apart) ?? (slung?.id === itemId ? pieceOf(list, itemId, true) : undefined);
+      const piece = own ?? apartIn(list, itemId, apart);
       for (const slot of list) if (slot.id === itemId) delete slot.held;
       if (piece) piece.held = true;
-      // Rzecz z pleców idzie do ręki, a duża broń z tej ręki od razu wisi na jej miejscu.
-      if (slung && piece === slung) { delete slung.back; if (side === "right" && old && old !== slung) old.back = true; }
     }
-    if (!setHand(turn.state, side, itemId)) return "inventoryFull";
+    setHand(turn.state, side, itemId);
     const make = itemId && turn.state.inventory.find((one) => one.id === itemId && one.held)?.make;
     turn.events.push({ type: "held", itemId, side, ...(make && { make }) });
     burnLight(turn, 0);
     lightInDark(turn);
-  });
-}
-
-/** Wiesza na plecach duże narzędzie albo broń o tym numerze w ekwipunku. Null chowa rzecz z pleców do plecaka. */
-export function sling(state: GameState, index: number | null): TurnResult {
-  return takeTurn(state, { underwater: true }, (turn) => {
-    const slot = index === null ? slungOf(turn.state) : turn.state.inventory[index];
-    if (!slot) return "missingItem";
-    if (!slings(slot.id)) return "cantSling";
-    if (!setBack(turn.state, index)) return "inventoryFull";
-    turn.events.push({ type: "slung", itemId: slot.id, on: index !== null });
   });
 }
 

@@ -36,7 +36,7 @@ export function caveNote(state: GameState, cellar: Cellar, p: Position, swims: b
   const siphon = [...inside.siphons].sort((a, b) => reach(a) - reach(b))[0];
   if (siphon && swims) return state.tunnel?.under ? `🌊 Nad tobą jest skała. ${away(siphon.chamber, p) < away(siphon.mouth, p) ? "Bliżej jest na drugą stronę" : "Bliżej jest z powrotem"}.` : `🌊 Zalany tunel: ${describeTunnel(state, siphon.length)}`;
   if (siphon && away(siphon.mouth, p) < 7) return `🌊 ${inside.levels.length ? "Syfon, za nim niższy poziom" : "Zalany tunel"}: ${describeTunnel(state, siphon.length)}${state.offhand === "torch" ? " Pochodnia w wodzie zgaśnie." : ""}`;
-  return `${hasLight(state) ? (tells(state) ? `🔥 Światło: ${Math.ceil(state.light)} min` : "🔥 Pochodnia się pali") : canLight(state) ? "🌑 Ciemno. Weź światło do ręki" : "🌑 Ciemno, łatwo się potknąć"} · ${inside.wayOut(p) < 5 ? "wyjście tuż obok" : `do wyjścia ${Math.round(inside.wayOut(p) / 5) * 5} m`}${locks.map(({ icon }, lock) => (hasKey(state, lock as LockId) && !isUnlocked(state, lock as LockId) ? ` · ${icon}` : "")).join("")}${clue(state, cellar, p)}`;
+  return `${hasLight(state) ? (tells(state) ? `🔥 Światło: ${Math.ceil(state.light)} min` : "🔥 Pochodnia się pali") : canLight(state) ? "🌑 Ciemno. Użyj pochodni z plecaka" : "🌑 Ciemno, łatwo się potknąć"} · ${inside.wayOut(p) < 5 ? "wyjście tuż obok" : `do wyjścia ${Math.round(inside.wayOut(p) / 5) * 5} m`}${locks.map(({ icon }, lock) => (hasKey(state, lock as LockId) && !isUnlocked(state, lock as LockId) ? ` · ${icon}` : "")).join("")}${clue(state, cellar, p)}`;
 }
 
 /** Nazwa miejsca, przed którego drzwiami stoi gracz. */

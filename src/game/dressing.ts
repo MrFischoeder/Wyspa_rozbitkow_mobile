@@ -22,7 +22,7 @@ export function putOn(state: GameState, index: number, spot?: Omit<Place, "zone"
     const before = next.worn?.[at], pack = tank && !tanksOn(state).length ? wornPack(state) : null;
     if (pack && isPack(pack) && (state.swimming || state.dive || state.site !== null)) return "packInTheWay";
     next.inventory.splice(index, 1, ...(before ? [before] : []));
-    for (const key of ["apart", "held", "back", "bin"] as const) delete slot[key];
+    for (const key of ["apart", "held", "bin"] as const) delete slot[key];
     next.worn = { ...next.worn, [at]: slot };
     if (pack && isPack(pack)) {
       const ground = placeFor(state, spot);

@@ -203,15 +203,12 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 .grip h3 { margin-top: 0; }
 .grip .row { border-bottom: 0; }
 #panel .grip .lead { margin: 6px 0 4px; }
-.palms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.palms > div { display: grid; align-content: start; gap: 6px; }
 .palm { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 92px; padding: 5px 4px; border: 0; border-radius: 12px 9px 13px 8px; background: rgb(120 76 30 / 0.14); box-shadow: inset 0 0 0 2px rgb(74 44 20 / 0.35); color: var(--ink); font: inherit; }
 .palm .icon { font-size: 2.1rem; line-height: 1; opacity: 0.35; }
 .palm.full { background: rgb(240 178 60 / 0.5); box-shadow: inset 0 0 0 3px var(--ink); }
 .palm.full .icon { opacity: 1; }
 .palm small { font-size: 0.95rem; text-align: center; }
 .palm.ready { background: rgb(92 140 40 / 0.35); box-shadow: inset 0 0 0 4px rgb(92 140 40 / 0.95); }
-.palms > div:first-child .palm:not(.full) .icon { transform: scaleX(-1); }
 .tile .side { position: absolute; top: 4px; left: 5px; min-width: 19px; border-radius: 5px; background: rgb(74 44 20 / 0.75); color: #fff3e2; font-style: normal; font-size: 0.85rem; line-height: 19px; text-align: center; }
 #panel .picked { position: sticky; bottom: calc(-1 * var(--bottom) - 20px); z-index: 1; margin: 10px -6px 0; padding: 0 10px 12px; border-radius: 12px; background: #ecd6a4; box-shadow: 0 0 0 2px rgb(74 44 20 / 0.55), 0 -8px 16px rgb(74 44 20 / 0.25); }
 .toss .count { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; }
@@ -437,6 +434,8 @@ body.aiming #messages p { font-size: 1.05rem; }
 #box-menu i { font-size: 1.75rem; line-height: 1; font-style: normal; }
 #box-open { --aside: 0px; --up: 112px; }
 #box-carry { --aside: 112px; --up: -4px; }
+#box-stow { --aside: 94px; --up: 92px; }
+#box-menu button[hidden] { display: none; }
 @keyframes unfold { from { opacity: 0; transform: translate(30px, 30px) scale(0.5); } }
 @media (prefers-reduced-motion: reduce) { #box-menu button { animation: none; } }
 body.choosing :is(#aim, #haul, #fold, #raze, #boat-open, #lift, #kindle, #split, #stroll) { visibility: hidden; }

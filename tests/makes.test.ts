@@ -30,11 +30,11 @@ describe("noże z różnych materiałów", () => {
   });
   it("ze stosu da się wziąć do ręki konkretną sztukę, bez rozdzielania", () => {
     const state = game({ inventory: [slot("knife", 1, 80), slot("stone"), slot("knife", 1, 10), slot("knife")], hand: null });
-    const first = hold(state, "knife", "right", undefined, false, 2).state;
+    const first = hold(state, "knife", "right", undefined, 2).state;
     expect(first.inventory.map(({ held }) => held === true)).toEqual([false, false, true, false]);
-    const next = hold(first, "knife", "right", undefined, false, 3).state;
+    const next = hold(first, "knife", "right", undefined, 3).state;
     expect([next.hand, next.inventory.map(({ held }) => held === true)]).toEqual(["knife", [false, false, false, true]]);
-    expect(hold(state, "knife", "right", undefined, false, 1).state.hand).toBeNull();
+    expect(hold(state, "knife", "right", undefined, 1).state.hand).toBeNull();
   });
   it("do roboty idzie najpierw zwykły kamienny, a lepsze zostają", () => {
     expect(inOrder(mixed().inventory, "knife")[0]!.make).toBeUndefined();

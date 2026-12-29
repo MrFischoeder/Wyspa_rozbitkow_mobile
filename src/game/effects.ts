@@ -37,7 +37,7 @@ export type Rejection =
   | "needsCup" | "sapSlow" | "missingTools" | "needsAxe" | "needsKnife" | "needsShovel" | "needsPickaxe" | "needsHammer" | "raftUnfinished" | "notOceanGoing" | "needsProvisions" | "boatDamaged" | "atSea" | "notAtSea"
   | "underwater" | "tooDeep" | "roughSea"
   | "notHere" | "badPlan" | "farFromHouse" | "insideSite" | "tooDark" | "liftDead" | "hatchBolted" | "needsKey" | "needsCode" | "swimming" | "cantHold" | "unknownRecipe"
-  | "farFromStore" | "storeFull" | "storeNotEmpty" | "backpackInUse" | "tooMuchLying" | "handsFull" | "wrongHand" | "cantSling" | "packInTheWay" | "tanksOnBack" | "tooMuchForTank" | "binFull";
+  | "farFromStore" | "storeFull" | "storeNotEmpty" | "backpackInUse" | "tooMuchLying" | "handsFull" | "wrongHand" | "packInTheWay" | "tanksOnBack" | "tooMuchForTank" | "binFull";
 
 export type DamageCause = HazardKind | CreatureId | "dark" | "sea" | "drowning" | "worn" | "eruption" | "animal" | "storm" | "hunger" | "thirst";
 
@@ -74,7 +74,6 @@ export type GameEvent =
   | { type: "fireFed"; itemId: ItemId; minutes: number }
   /** Pomocnik dołożył drewna albo rozpalił ogień. */
   | { type: "fireTended" }
-  | { type: "slung"; itemId: ItemId; on: boolean }
   | { type: "held"; itemId: ItemId | null; make?: Make; side: "right" | "left" }
   | { type: "shot"; itemId: ItemId; wear?: number; make?: Make; burns?: number }
   | { type: "shotLost" | "shotBroke"; itemId: ItemId }
@@ -325,7 +324,7 @@ export const countItem = (state: GameState, id: ItemId) => countIn(state.invento
 export const hasLight = (state: GameState) => state.offhand === "torch" && state.light > 0;
 /** Czy gracz ma tę rzecz i może ją trzymać. Zapalonej pochodni nie ma już w ekwipunku. */
 /** Czy tę rzecz w ogóle da się trzymać w jednej dłoni. Pień niesie się w obu, plecak nosi na plecach, a woda jest w naczyniu. */
-export const holdable = (id: ItemId) => !items[id].heavy && (items[id].carry === undefined || items[id].handy === true) && !waters.includes(id);
+export const holdable = (id: ItemId) => !items[id].heavy && items[id].carry === undefined && !waters.includes(id);
 export const canGrip = (state: GameState, id: ItemId) => holdable(id) && (countItem(state, id) > 0 || (id === "torch" && state.light > 0));
 /** Ile sztuk mieści się na jednym miejscu. Narzędzia leżą na liście osobno, bo każde ma swój stan, ale miejsce zajmują wspólne. Plecaki i ciężary zawsze liczą się pojedynczo. */
 export const pileSize = (id: ItemId) => (items[id].heavy || items[id].carry ? items[id].stack : Math.max(TRIAL.stack, items[id].stack));
@@ -344,8 +343,8 @@ export const nextApart = (list: readonly InventorySlot[]) => list.reduce((most, 
 export const inOrder = (list: readonly InventorySlot[], id: ItemId) => { const all = list.filter((slot) => slot.id === id); return [...all.filter(({ apart }) => apart === undefined), ...all.filter(({ apart }) => apart !== undefined)]; };
 /** Sztuka, której się używa: ta z ręki, a bez wskazanej najbardziej zniszczona ze wspólnego stosu. */
 export function pieceOf(list: readonly InventorySlot[], id: ItemId, inHand: boolean): InventorySlot | undefined {
-  const found = inOrder(list, id), free = found.filter(({ back }) => !back), all = inHand && free.length ? free : found, common = all.filter(({ apart }) => apart === undefined);
-  return (inHand ? all.find(({ held }) => held) : undefined) ?? (items[id].stack > 1 ? all[0] : (common.length ? common : all).reduce<InventorySlot | undefined>((worst, slot) => (!worst || (slot.wear ?? 0) > (worst.wear ?? 0) ? slot : worst), undefined));
+  const found = inOrder(list, id), common = found.filter(({ apart }) => apart === undefined);
+  return (inHand ? found.find(({ held }) => held) : undefined) ?? (items[id].stack > 1 ? found[0] : (common.length ? common : found).reduce<InventorySlot | undefined>((worst, slot) => (!worst || (slot.wear ?? 0) > (worst.wear ?? 0) ? slot : worst), undefined));
 }
 /** Ile czego jest w naczyniach albo poza nimi. */
 export type Water = "water" | "dirtyWater";
@@ -418,38 +417,18 @@ export function roomIn(list: readonly InventorySlot[], slots: number, id: ItemId
 }
 /** Największy plecak na liście. Reszta to zwykły bagaż. */
 const packIn = (list: readonly InventorySlot[]) => list.reduce<ItemId | null>((best, { id }) => ((items[id].carry ?? 0) > (best ? items[best].carry! : 0) ? id : best), null);
-/** Worek w lewej ręce. */
-export const handBag = (state: Pick<GameState, "offhand">): ItemId | null => (state.offhand && items[state.offhand].carry ? state.offhand : null);
-/** Plecak na plecach. Z butlami na plecach nie ma na niego miejsca, a worek z ręki się nie liczy. */
+/** Plecak na plecach. Z butlami na plecach nie ma na niego miejsca. */
 export function wornPack(state: GameState, list: readonly InventorySlot[] = state.inventory): ItemId | null {
-  if (tanksOn(state).length) return null;
-  const bag = handBag(state), at = bag ? list.findIndex(({ id }) => id === bag) : -1;
-  return packIn(at < 0 ? list : list.filter((_, i) => i !== at));
+  return tanksOn(state).length ? null : packIn(list);
 }
-/** Duże narzędzie albo broń, które wisi na plecach. */
-export const slungOf = (state: GameState): InventorySlot | null => state.inventory.find(({ back }) => back) ?? null;
-/** Rzeczy w plecaku bez tych, które gracz trzyma w rękach i ma przewieszone przez plecy. Paląca się pochodnia i tak nie jest już na liście. */
-export function packed(state: GameState, list: readonly InventorySlot[] = state.inventory): InventorySlot[] {
-  const left = list.map((slot) => ({ ...slot }));
-  for (const id of [state.hand, state.offhand === "torch" && state.light > 0 ? null : state.offhand]) {
-    if (!id) continue;
-    // Naczynie w ręce trzyma swoją wodę.
-    const along = vessels[id] ? waterIn(left, id, 1) : {};
-    takeFrom(left, id, 1, pieceOf(left, id, true));
-    pourAlong(left, along, () => true);
-  }
-  const slung = left.findIndex(({ back }) => back);
-  if (slung >= 0) left.splice(slung, 1);
-  return left;
-}
-/** Miejsca w samych kieszeniach spodni, a z butlami na plecach tylko przy pasie. */
-const pocketRoom = (state: GameState) => (tanksOn(state).length ? SLOTS.belt : SLOTS.pockets);
-/** Miejsca poza plecakiem i kieszeniami spodni: w kurtce, w worku trzymanym w lewej ręce, przy pasie i w pochwie na nóż. */
-export const binSlots = (state: GameState): Record<Bin, number> => { const bag = handBag(state), belt = state.worn?.waist && items[state.worn.waist.id].belt; return { body: pocketsOf(state), hand: bag ? items[bag].carry! : 0, belt: belt?.small ?? 0, sheath: belt?.knife ? 1 : 0 }; };
+/** Kopia rzeczy z plecaka i kieszeni, także tych, których postać właśnie używa. Paląca się pochodnia nie jest już na liście. */
+export const packed = (state: GameState, list: readonly InventorySlot[] = state.inventory): InventorySlot[] => list.map((slot) => ({ ...slot }));
+/** Miejsca poza plecakiem i kieszeniami spodni: w kurtce, przy pasie i w pochwie na nóż. */
+export const binSlots = (state: GameState): Record<Bin, number> => { const belt = state.worn?.waist && items[state.worn.waist.id].belt; return { body: pocketsOf(state), belt: belt?.small ?? 0, sheath: belt?.knife ? 1 : 0 }; };
 /** Przy pasie mieszczą się tylko małe rzeczy, a w pochwie tylko nóż. */
 export const accepts = (bin: Bin, id: ItemId) => (bin === "belt" ? isSmall(id) : bin === "sheath" ? id === "knife" : true);
-/** Miejsca na cokolwiek: plecak, kieszenie, kurtka i worek w ręce. */
-export const openSlots = (state: GameState, pack = wornPack(state)) => { const { body, hand } = binSlots(state); return pocketRoom(state) + body + hand + (pack ? items[pack].carry! : 0); };
+/** Miejsca na cokolwiek: plecak, kieszenie i kurtka. */
+export const openSlots = (state: GameState, pack = wornPack(state)) => SLOTS.pockets + binSlots(state).body + (pack ? items[pack].carry! : 0);
 /** Miejsca przy sobie i te już zajęte. Noszony plecak sam nie zajmuje miejsca. Pas dodaje tyle miejsc, ile małych rzeczy naprawdę może na nim wisieć, a dla rzeczy `next`, która do niego pasuje, wszystkie. */
 const room = (all: readonly InventorySlot[], state: GameState, next?: ItemId) => {
   const list = packed(state, all), pack = wornPack(state, all), own = binSlots(state);
@@ -470,10 +449,10 @@ export function bagRoom(state: GameState, id: ItemId): number {
 /** Czy można oddać tę rzecz: noszonego plecaka nie da się zdjąć, dopóki reszta nie zmieści się bez niego. */
 export function keepsBackpack(state: GameState, id: ItemId): boolean {
   const { inventory } = state;
-  if (!items[id].carry || (id !== wornPack(state) && id !== state.offhand)) return true;
+  if (!items[id].carry || id !== wornPack(state)) return true;
   // Drugi taki sam zostaje na plecach, więc oddać można ten z bagażu.
   if (countIn(inventory, id) > 1) return true;
-  const index = inventory.findIndex((one) => one.id === id), { slots, used } = room(inventory.filter((_, i) => i !== index), { ...state, offhand: state.offhand === id ? null : state.offhand });
+  const index = inventory.findIndex((one) => one.id === id), { slots, used } = room(inventory.filter((_, i) => i !== index), state);
   return used <= slots;
 }
 
@@ -587,12 +566,12 @@ export function removeItem({ state }: TurnResult, id: ItemId, quantity: number, 
 /** Przekłada rzeczy z listy na listę. Narzędzia zachowują swoje zużycie, a jedzenie wiek. */
 export function transfer(from: InventorySlot[], to: InventorySlot[], id: ItemId, quantity: number, only?: InventorySlot, keepApart = false): void {
   // Całe osobne okienko przechodzi jako osobne, jeśli jest na nie miejsce.
-  if (only && keepApart && quantity >= only.quantity) { const { held: _held, back: _back, bin: _bin, ...slot } = only; from.splice(from.indexOf(only), 1); to.push({ ...slot, apart: nextApart(to) }); return; }
+  if (only && keepApart && quantity >= only.quantity) { const { held: _held, bin: _bin, ...slot } = only; from.splice(from.indexOf(only), 1); to.push({ ...slot, apart: nextApart(to) }); return; }
   if (items[id].stack > 1) { const old = oldAmong(only ? [only] : from, id, quantity); return put(to, id, takeFrom(from, id, quantity, only), old); }
   for (let left = quantity; left > 0; left--) {
     const slot = only ?? inOrder(from, id)[0], at = slot ? from.indexOf(slot) : -1;
     if (at < 0) return;
-    const { apart: _apart, held: _held, back: _back, bin: _bin, ...moved } = from.splice(at, 1)[0]!;
+    const { apart: _apart, held: _held, bin: _bin, ...moved } = from.splice(at, 1)[0]!;
     to.push(moved);
   }
 }

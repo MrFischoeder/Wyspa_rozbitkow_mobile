@@ -13,7 +13,8 @@ import { heldWater, kindsIn, lookOf, pileKey, pileName, piles, type Pile } from 
 // Zaglądanie do skrzyń, koszy i beczek: to samo okno w zwykłej grze i na wspólnej wyspie.
 
 export interface ShelfActions {
-  hold(id: ItemId): void;
+  /** Chowa pusty plecak z ziemi do noszonego. */
+  packTuck(index: number): void;
   putAway(ref: ContainerRef, id: ItemId, quantity: number, wet?: Wet, apart?: number): void;
   takeOut(ref: ContainerRef, id: ItemId, quantity: number, wet?: Wet, apart?: number): void;
   moveBetween(from: ContainerRef, to: ContainerRef, id: ItemId, quantity: number, wet?: Wet, apart?: number): void;
@@ -64,7 +65,7 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
       const tile = button(`${from}-${key}-${n}`, "", () => {
         const drink = kindsIn(inside)[0];
         // Do beczki wlewa się woda, a naczynie zostaje w plecaku.
-        if (barrel && drink) { if (heldVessel(state!) === id) move(drink, share(inside[drink]!), false); else actions.hold(id); }
+        if (barrel && drink) { move(drink, share(inside[drink]!), false); }
         else move(id, share(count), wet, apart);
       });
       seen.set(key, n + 1);
@@ -81,21 +82,21 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
     if (box.slots === 0) return void body.push(make("h3", "", `${box.icon} ${box.name}`), make("p", "lead", "Śpij obok, pod dachem, a szybciej odzyskasz siły."), razer(s) ? make("div", "ends", careful("store-raze", "Rozbierz", "Na pewno?", () => actions.dismantleStore(ref.index))) : make("p", "note", "Rozbierzesz je młotkiem albo łomem."));
     body.push(make("h3", "", `${box.icon} ${box.name} ${fullness(box).join("/")}`));
     if (tanksIn(box.items).length) body.push(make("p", "lead", `Powietrze w butlach: ${airOf(state, box.items)}.`));
-    body.push(box.items.length ? tiles("out", box.items, (id, quantity, wet, apart) => (into ? actions.moveBetween(ref, into, id, quantity, wet, apart) : actions.takeOut(ref, id, quantity, wet, apart)), Boolean(box.holds)) : make("p", "lead", box.holds ? "Pusto. Wodę wlejesz naczyniem trzymanym w ręce, a paliwo dotknięciem wyżej." : raft ? "Pusto. Gdy tratwa zatonie, ładunek przepadnie." : "Pusto. Rzeczy stąd zużyjesz też przy budowaniu i wytwarzaniu obok."));
+    body.push(box.items.length ? tiles("out", box.items, (id, quantity, wet, apart) => (into ? actions.moveBetween(ref, into, id, quantity, wet, apart) : actions.takeOut(ref, id, quantity, wet, apart)), Boolean(box.holds)) : make("p", "lead", box.holds ? "Pusto. Wodę wlejesz naczyniem z plecaka, a paliwo dotknięciem wyżej." : raft ? "Pusto. Gdy tratwa zatonie, ładunek przepadnie." : "Pusto. Rzeczy stąd zużyjesz też przy budowaniu i wytwarzaniu obok."));
     const everything = button("stash", "Schowaj materiały", () => actions.putMaterials(ref));
     everything.disabled = !s.inventory.some(({ id }) => items[id].category === "material");
     const gulp = button("sip", "Napij się", () => actions.sip(ref));
     gulp.disabled = !box.items.some(({ id }) => id === "water");
-    // Wodę przelewa się tylko naczyniem trzymanym w ręce. Brudna psuje pitną i odwrotnie, więc wtedy gracz potwierdza drugim dotknięciem.
+    // Wodę przelewa się naczyniem z plecaka. Brudna psuje pitną i odwrotnie, więc wtedy gracz potwierdza drugim dotknięciem.
     const vessel = box.holds ? heldVessel(s) : null, { pour, fill } = barrelWork(s, ref), spoils = pour !== null && countIn(box.items, pour.kind === "water" ? "dirtyWater" : "water") > 0;
     const pours = !vessel ? [] : [
       ...(pour ? [spoils ? careful("pour-held", `Wlej (${pour.count})`, pour.kind === "water" ? "Zrobi się brudna! Wlać?" : "Zepsuje pitną! Wlać?", () => actions.pourHeld(ref)) : button("pour-held", `Wlej (${pour.count})`, () => actions.pourHeld(ref))] : []),
       ...(fill ? [button("fill-held", `Napełnij (${fill.count})`, () => actions.fillHeld(ref))] : [])];
     if (box.holds?.water && !vessel && !box.items.some(({ id }) => !waters.includes(id))) body.push(make("p", "note", "Przynieś naczynie na wodę: pełne wlejesz do beczki, a puste z niej napełnisz."));
-    else if (vessel) body.push(make("p", "lead", `✋ ${pileName({ id: vessel, inside: heldWater(s, vessel) })}`));
+    else if (vessel) body.push(make("p", "lead", `${items[vessel].icon} ${pileName({ id: vessel, inside: heldWater(s, vessel) })}`));
     const end = make("div", "ends", ...(box.holds ? [...pours, gulp] : [everything]));
     if (!raft && box.items.length === 0 && !isPack(s.stores[ref.index]!.kind) && (razer(s) || s.stores[ref.index]!.kind === "bundle")) end.append(careful("store-raze", "Rozbierz", "Na pewno?", () => actions.dismantleStore(ref.index)));
-    if (!raft && isPack(s.stores[ref.index]!.kind)) end.append(button("pack-on", wornPack(s) ? "🎒 Zamień z tym na plecach" : "🎒 Załóż na plecy", () => actions.packOn(ref.index)));
+    if (!raft && isPack(s.stores[ref.index]!.kind)) end.append(button("pack-on", wornPack(s) ? "🎒 Zamień z tym na plecach" : "🎒 Załóż na plecy", () => actions.packOn(ref.index)), ...(box.items.length === 0 && wornPack(s) ? [button("pack-tuck", "Schowaj do plecaka", () => actions.packTuck(ref.index))] : []));
     body.push(end);
   };
   type Box = ReturnType<typeof containersNearby>[number];

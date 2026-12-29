@@ -9,6 +9,7 @@ import { insideKey } from "./data/sites";
 import { weathers } from "./data/weather";
 import { zoneAt } from "./data/zones";
 import { isStuck } from "./cooking";
+import { shieldOf } from "./hands";
 import { armor, chance, changeStat, countItem, damage, hasLight, hasNearby, houseCover, isNight, isSheltered, put, randomInt, softened, useTool, type TurnResult } from "./effects";
 import { stirVolcano } from "./eruption";
 import { growGarden } from "./growth";
@@ -60,9 +61,9 @@ export function nightRisk(state: GameState): NightRisk {
 
 function strike(turn: TurnResult, { animal, shelter, weapon }: NightRisk): void {
   const { minDamage, maxDamage } = animals[animal], strength = randomInt(turn, minDamage, maxDamage);
-  const { offhand } = turn.state, block = offhand && items[offhand].block;
+  const shield = shieldOf(turn.state), block = shield && items[shield].block;
   const amount = Math.round(strength * (shelter ? PROTECTION.shelterDamage : 1) * (weapon ? armor(weapon) : 1) * (block ?? 1));
-  if (offhand && block) useTool(turn, offhand, items[offhand].wear?.hit ?? 0);
+  if (shield && block) useTool(turn, shield, items[shield].wear?.hit ?? 0);
   if (weapon) useTool(turn, weapon, items[weapon].wear?.hit ?? 0);
   turn.events.push({ type: "attacked", animal, amount: Math.min(softened(turn.state, amount, "animal"), Math.ceil(turn.state.health)) });
   damage(turn, amount, "animal");

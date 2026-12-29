@@ -1,9 +1,10 @@
 import { items, type ItemId } from "./data/items";
 import { isPack, stores, type PackKind } from "./data/stores";
+import { isHeld } from "./hands";
 import { placeFor } from "./actions";
 import { vessels, waters } from "./data/liquids";
 import { tanksOn } from "./air";
-import { apartIn, bagSlots, bagUsed, binSlots, countIn, isNear, packed, pieceOf, pileSize, pourAlong, put, roomIn, takeFrom, transfer, waterAlong, wornPack } from "./effects";
+import { apartIn, bagRoom, bagSlots, bagUsed, binSlots, countIn, isNear, packed, pieceOf, pileSize, pourAlong, put, roomIn, takeFrom, transfer, waterAlong, wornPack } from "./effects";
 import type { GameState, InventorySlot, Place, Store } from "./state";
 import { takeTurn, type TurnResult } from "./turn";
 
@@ -18,11 +19,11 @@ export const packProblem = (state: GameState) => (state.site !== null ? "insideS
 
 /** Przekłada do zdejmowanego plecaka to, co się w nim zmieści, bez rzeczy trzymanych w rękach. */
 function fill(state: GameState, box: InventorySlot[], slots: number, takes: (id: ItemId) => boolean, enough = () => false): void {
-  const own = binSlots(state);
-  for (const { id, quantity, apart, bin } of packed(state)) {
-    // Co leży w kurtce i w worku w ręce, zostaje przy graczu.
-    if (waters.includes(id) || !takes(id) || (bin && own[bin])) continue;
-    const single = items[id].stack === 1, list = state.inventory, inHand = state.hand === id || state.offhand === id ? pieceOf(list, id, true) : undefined;
+  const own = binSlots(state), using = state.inventory.map((slot) => slot.quantity === 1 && isHeld(state, slot.id) && pieceOf(state.inventory, slot.id, true) === slot);
+  for (const [i, { id, quantity, apart, bin }] of packed(state).entries()) {
+    // Co leży w kurtce i czego gracz właśnie używa, zostaje przy nim.
+    if (using[i] || waters.includes(id) || !takes(id) || (bin && own[bin])) continue;
+    const single = items[id].stack === 1, list = state.inventory, inHand = isHeld(state, id) ? pieceOf(list, id, true) : undefined;
     for (let left = quantity; left > 0 && !enough();) {
       const only = apartIn(list, id, apart) ?? (single ? list.find((one) => one.id === id && one !== inHand && one.apart === undefined) : undefined), part = Math.min(single ? 1 : left, roomIn(box, slots, id), pileSize(id));
       if (part <= 0) break;
@@ -64,7 +65,6 @@ export function takeOffPack(state: GameState, spot?: Omit<Place, "zone">, id: It
     if (id !== wornPack(state)) {
       if (state.sailing !== null) return "atSea";
       takeFrom(turn.state.inventory, id, 1);
-      if (turn.state.offhand === id && countIn(turn.state.inventory, id) === 0) turn.state.offhand = null;
       if (bagUsed(turn.state) > bagSlots(turn.state)) return "backpackInUse";
       turn.state.stores.push({ kind: id, items: [], ...place });
     } else if (!layPack(turn.state, id, place)) return "backpackInUse";
@@ -98,5 +98,19 @@ export function putOnPack(state: GameState, index: number, boat?: number): TurnR
     for (const slot of [...inside]) transfer(inside, next.inventory, slot.id, slot.quantity, slot, slot.apart !== undefined);
     if (bagUsed(next) > bagSlots(next)) return "inventoryFull";
     turn.events.push({ type: "packOn", kind, swapped: worn !== null });
+  });
+}
+/** Chowa pusty plecak albo worek z ziemi do noszonego plecaka. Zajmuje tam jedno miejsce i niczego nie mieści, dopóki ktoś go nie założy albo nie położy. */
+export function tuckPack(state: GameState, index: number): TurnResult {
+  return takeTurn(state, {}, (turn) => {
+    const box = turn.state.stores[index], no = packProblem(state);
+    if (no) return no;
+    if (state.sailing !== null) return "atSea";
+    if (!box || !isPack(box.kind) || !isNear(state, box)) return "farFromStore";
+    if (box.items.length) return "storeNotEmpty";
+    if (bagRoom(state, box.kind) < 1) return "inventoryFull";
+    turn.state.stores.splice(index, 1);
+    put(turn.state.inventory, box.kind, 1);
+    turn.events.push({ type: "itemFound", itemId: box.kind, quantity: 1 });
   });
 }

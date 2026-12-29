@@ -1,7 +1,7 @@
 import { nextCastaway } from "../src/game/castaway";
 import { stores, type StoreKind } from "../src/game/data/stores";
 import { canLift } from "../src/game/hauling";
-import { putOnPack, takeOffPack } from "../src/game/packs";
+import { putOnPack, takeOffPack, tuckPack } from "../src/game/packs";
 import { dismantleStore } from "../src/game/storage";
 import { describe, expect, it } from "vitest";
 import { craft, drop, gather } from "../src/game/actions";
@@ -33,6 +33,14 @@ describe("plecaki", () => {
     const full = game({ inventory: [slot("palmBasket"), ...axes(SLOTS.pockets + 6)] });
     expect([bagRoom(full, "axe"), bagRoom(full, "sack"), bagRoom(full, "hidePack")]).toEqual([0, 0, 1]);
     expect(bagRoom(game({ inventory: axes(SLOTS.pockets) }), "sack")).toBe(1);
+  });
+  it("pusty worek z ziemi chowa się do noszonego plecaka, pełny nie, i nic nie dodaje", () => {
+    const sack = { kind: "sack" as const, zone: 0, x: 0.5, z: 0, turn: 0, items: [] }, state = game({ inventory: [slot("hidePack")], stores: [sack] });
+    const { state: tucked } = tuckPack(state, 0);
+    expect([tucked.stores, countItem(tucked, "sack"), bagSlots(tucked), bagUsed(tucked)]).toEqual([[], 1, bagSlots(state), 1]);
+    expect(rejection(tuckPack({ ...state, stores: [{ ...sack, items: [slot("stone")] }] }, 0))).toBe("storeNotEmpty");
+    expect(rejection(tuckPack({ ...state, inventory: [slot("hidePack"), ...axes(bagSlots(state))] }, 0))).toBe("inventoryFull");
+    expect(rejection(tuckPack({ ...state, stores: [{ ...sack, x: 40 }] }, 0))).toBe("farFromStore");
   });
   it("noszony plecak można odłożyć, gdy rzeczy zmieszczą się w mniejszym", () => {
     const over = game({ inventory: [slot("sack"), slot("hidePack"), ...axes(SLOTS.pockets + 5)] }), fits = game({ inventory: [slot("sack"), slot("hidePack"), ...axes(SLOTS.pockets + 4)] });

@@ -173,13 +173,6 @@ describe("wspólna wyspa", () => {
     run(room, 16);
     expect(room.view(1).buildings).toMatchObject([{ id: "campfire", turn: 1, ...near! }]);
     room.view(0).inventory.push({ id: "hammer", quantity: 1 });
-    // Duże narzędzie na plecach widzi też druga osoba.
-    room.view(0).inventory.push({ id: "shovel", quantity: 1 });
-    room.wish(0, { t: "sling", index: room.view(0).inventory.findIndex(({ id }) => id === "shovel") });
-    expect(room.view(0).inventory.find(({ back }) => back)?.id).toBe("shovel");
-    room.wish(0, { t: "sling", index: -1 });
-    expect(room.view(0).hand).toBe("shovel");
-    expect(readWish(JSON.stringify({ t: "sling", index: -2 }))).toBeNull();
     room.wish(0, { t: "hold", item: "hammer" });
     room.wish(0, { t: "fold", index: 0 });
     run(room, 10);
@@ -430,8 +423,8 @@ describe("wspólna wyspa", () => {
     // Kto dalej ma otwarte okno tej skrzyni, niczego już z niej nie wyjmie.
     room.wish(1, { t: "take", box: was, item: "rope", amount: 1 });
     expect(have(1, "rope")).toBe(0);
-    // Z pełnymi rękami nic się nie zbiera ani nie robi.
-    room.wish(0, { t: "hold", item: "stick" });
+    // Z pełnymi rękami nic się nie robi.
+    room.wish(0, { t: "craft", recipe: "rope", turn: 0 });
     expect(rejections(heard[0]!)).toContain("handsFull");
     // Zapis zrobiony w tej chwili nie gubi skrzyni.
     expect(room.pack().shared.stores).toMatchObject([{ kind: "chest", items: [{ id: "rope" }] }]);

@@ -46,7 +46,7 @@ import { createLegend, createMapPage } from "./mapPage";
 import { madeBy, recipeName } from "./hud";
 
 /** Co panel może zlecić grze. */
-export interface PanelActions extends PackActions, Omit<ShelfActions, "hold" | "locked"> {
+export interface PanelActions extends PackActions, Omit<ShelfActions, "locked"> {
   /** Pojemnik, który gracz niesie w obu rękach. */
   inArms(): Store | null;
   /** Najbliższy pojemnik, który da się wziąć w ręce. */
@@ -327,20 +327,20 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     body.append(go);
     if (reason(problem)) body.append(make("p", "note", reason(problem)));
   };
-  /** Kafelki, ręce i karta wybranej rzeczy, te same co na wspólnej wyspie. */
+  /** Kafelki i karta wybranej rzeczy, te same co na wspólnej wyspie. */
   const pack = createPack({ button, careful, row, redraw: () => draw(), actions });
   /** Skrzynie i kosze obok, te same co na wspólnej wyspie. */
-  const chest = createShelf({ button, careful, redraw: () => draw(), actions: { ...actions, hold: (id) => actions.hold(id) } });
+  const chest = createShelf({ button, careful, redraw: () => draw(), actions: actions });
   const stateOf = (slot: InventorySlot) => stateText(state, slot);
   const drawClothes = (s: GameState) => {
+    const tuck = (index: number) => (s.stores[index]!.items.length || !wornPack(s) ? [] : [button(`ground-tuck-${index}`, "Do plecaka", () => actions.packTuck(index))]);
     const pack = wornPack(s), free = !packProblem(s) && !actions.inArms(), boxes = containersNearby(s);
     const near = free ? [
       ...deckPacks(s).map(({ boat, index, kind, items: inside }) => row(stores[kind].icon, stores[kind].name, `Leży na pokładzie. Rzeczy w środku: ${inside.length}.`, [], [button(`deck-on-${index}`, "Załóż", () => actions.deckOn(boat, index))])),
-      ...boxes.flatMap(({ ref, name, icon, items: inside }) => (ref.kind === "store" && isPack(s.stores[ref.index]!.kind) ? [row(icon, name, `Leży obok. Rzeczy w środku: ${inside.length}.`, [], [button(`ground-on-${ref.index}`, pack ? "Zamień" : "Załóż", () => actions.packOn(ref.index))])] : [])),
+      ...boxes.flatMap(({ ref, name, icon, items: inside }) => (ref.kind === "store" && isPack(s.stores[ref.index]!.kind) ? [row(icon, name, `Leży obok. Rzeczy w środku: ${inside.length}.`, [], [button(`ground-on-${ref.index}`, pack ? "Zamień" : "Załóż", () => actions.packOn(ref.index)), ...tuck(ref.index)])] : [])),
     ] : [];
     body.append(...drawWardrobe(s, {
       button, row: (icon, title, text, side) => row(icon, title, text, [], side), stateOf, putOn: actions.putOn, takeOff: actions.takeOff, redraw: draw,
-      hold: (id) => actions.hold(id ?? s.offhand!, "left"),
       packs: { own: pack && free ? [button("pack-off", "Zdejmij", () => actions.packOff(pack, false)), ...(s.sailing === null ? [button("pack-arms", "W ręce", () => actions.packOff(pack, true))] : [])] : [], near },
     }));
   };
@@ -350,12 +350,11 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     const shelf = chest.draw(s);
     body.append(...shelf.nodes);
     if (shelf.busy) return;
-    // Ręce mają osobne okienko: co teraz trzymają i co można do nich wziąć.
+    // Osobne okienko jest tylko dla tego, co niesie się w obu rękach.
     const arms = actions.inArms(), both = arms ? stores[arms.kind] : s.carrying ? items[s.carrying] : null, beside = both ? null : actions.boxNear(), grip = make("div", "grip");
-    if (both) grip.append(make("h3", "", "✋ W rękach"), row(both.icon, both.name, arms ? "Obie ręce są zajęte. Do środka możesz sięgać jak zwykle." : "Obie ręce są zajęte.", [], [button("set-down", "Połóż", () => actions.setDown()), ...(arms && isPack(arms.kind) ? [button("pack-on", wornPack(s) ? "Zamień z noszonym" : "Załóż", () => actions.packOn(actions.armsIndex()))] : [])]));
-    else grip.append(pack.hands(s));
+    if (both) grip.append(make("h3", "", "✋ W obu rękach"), row(both.icon, both.name, arms ? "Do środka możesz sięgać jak zwykle. W walce od razu spadnie na ziemię." : "W walce od razu spadnie na ziemię.", [], [button("set-down", "Połóż", () => actions.setDown()), ...(arms && isPack(arms.kind) ? [button("pack-on", wornPack(s) ? "Zamień z noszonym" : "Załóż", () => actions.packOn(actions.armsIndex())), ...(arms.items.length === 0 ? [button("pack-tuck", "Do plecaka", () => actions.packTuck(actions.armsIndex()))] : [])] : [])]));
     if (beside) { const go = button("lift", `${stores[beside.kind].icon} Weź w ręce: ${stores[beside.kind].name.toLowerCase()}`, () => actions.lift()); go.classList.add("wide"); grip.append(go); }
-    body.append(grip);
+    if (grip.childElementCount) body.append(grip);
     body.append(...pack.shelves(s));
     const seeds = emptyBed(s) >= 0 ? s.inventory.flatMap(({ id }) => (cropOf(id) ? [button(`plant-${id}`, `🌱 Posadź: ${items[id].name.toLowerCase()}`, () => actions.plant(id))] : [])) : [];
     if (seeds.length) body.append(make("div", "ends", ...seeds));

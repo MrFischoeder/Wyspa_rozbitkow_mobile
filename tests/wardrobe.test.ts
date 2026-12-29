@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { airIn, tanksOn } from "../src/game/air";
-import { hold } from "../src/game/actions";
 import { pouches, stash } from "../src/game/bins";
 import { DIVE, SLOTS } from "../src/game/data/balance";
 import { putOn, takeOff } from "../src/game/dressing";
@@ -23,11 +22,11 @@ describe("ubranie", () => {
     expect(one.events).toContainEqual({ type: "packOff", kind: "hidePack", forTanks: true });
     expect(one.state.stores.at(-1)).toMatchObject({ kind: "hidePack", x: 3, z: 4 });
     expect(wornPack(one.state)).toBeNull();
-    expect(bagSlots(one.state)).toBe(SLOTS.belt);
+    expect(bagSlots(one.state)).toBe(SLOTS.pockets);
     expect([one.state.hand, countItem(one.state, "bottle")]).toEqual(["axe", 1]);
     for (const [id, count] of [["stick", 9], ["airTank", 2], ["hidePack", 0]] as const) expect(total(one.state, id), id).toBe(count);
     expect(rejection(putOnPack(one.state, one.state.stores.length - 1))).toBe("tanksOnBack");
-    // Zdjęta butla mieści się przy pasie, a plecak wraca na plecy razem z rzeczami.
+    // Zdjęta butla mieści się w kieszeniach, a plecak wraca na plecy razem z rzeczami.
     const off = takeOff(one.state, "back").state, back = putOnPack(off, off.stores.length - 1).state;
     expect([wornPack(back), countItem(back, "stick"), countItem(back, "airTank")]).toEqual(["hidePack", 9, 2]);
   });
@@ -54,20 +53,9 @@ describe("ubranie", () => {
     // Drugą butlę da się podmienić także pod wodą.
     expect(tanksOn(wear(game({ swimming: true, inventory: [slot("airTank")] }), "airTank").state)).toHaveLength(1);
   });
-  it("mały worek trzyma się w lewej ręce i dodaje miejsca przy butlach", () => {
-    const start = game({ worn: { back: slot("airTank") }, inventory: [slot("diveBag"), slot("stick", 4)] });
-    const bag = hold(start, "diveBag", "left").state;
-    expect(bag.offhand).toBe("diveBag");
-    expect(bagSlots(bag)).toBe(SLOTS.belt + 8);
-    const inside = stash(bag, "stick", "hand").state, { lists, slots } = pouches(inside);
-    expect([lists.hand.map(({ id }) => id), lists.pack, slots.hand]).toEqual([["stick"], [], 8]);
-    // Pełnego worka nie da się odłożyć, gdy rzeczy nie mieszczą się przy pasie.
-    const full = { ...bag, inventory: [slot("diveBag"), ...Array.from({ length: 9 }, () => slot("axe"))] };
-    expect(rejection(hold(full, "diveBag", "left"))).not.toBeNull();
-  });
   it("kieszenie kurtki to osobny schowek, a rzeczy z niego zostają przy graczu", () => {
     const start = game({ inventory: [slot("hidePack"), slot("pocketJacket"), slot("bandage", 2), slot("stick", 5), slot("airTank")] }), dressed = wear(start, "pocketJacket").state;
-    expect(pouches(dressed).slots).toMatchObject({ body: 6, hand: 0, pack: SLOTS.pockets + 14 });
+    expect(pouches(dressed).slots).toMatchObject({ body: 6, pack: SLOTS.pockets + 14 });
     const kept = stash(dressed, "bandage", "body").state;
     expect(pouches(kept).lists.body).toMatchObject([{ id: "bandage", quantity: 2 }]);
     expect(pouches(stash(kept, "bandage", null, { apart: pouches(kept).lists.body[0]!.apart! }).state).lists.body).toEqual([]);

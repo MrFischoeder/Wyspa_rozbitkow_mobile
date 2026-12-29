@@ -1,53 +1,40 @@
 import { items, type ItemId } from "./data/items";
 import { gatherNodes, type NodeKind } from "./data/nodes";
-import { bagSlots, bagUsed, canGrip, countItem, pieceOf, slungOf } from "./effects";
+import { shooterFor } from "./data/ranged";
+import { canGrip, countItem, holdable } from "./effects";
 import type { GameState } from "./state";
 
-// Dwie ręce. Prawa (`hand`) używa i atakuje, lewa (`offhand`) trzyma światło albo tarczę. Rzecz z ręki dalej jest w ekwipunku, ale nie zajmuje miejsca w plecaku.
+// Czego postać teraz używa: `hand` to broń albo narzędzie, `offhand` światło albo tarcza. Gracz nie układa rzeczy w rękach: dotyka „Użyj” w plecaku, a w walce broń i tarcza wyjmują się same.
+// Używana rzecz dalej leży w plecaku i zajmuje tam swoje miejsce. Obie ręce są zajęte tylko wtedy, gdy ktoś niesie pień, skrzynię albo plecak.
 
 export type Side = "right" | "left";
 const keys = { right: "hand", left: "offhand" } as const;
-/** Mały worek, światło i tarcza pasują tylko do lewej ręki, a broń i narzędzia tylko do prawej. Całą resztę, na przykład patyk albo owoc, trzyma dowolna ręka. */
-export const fits = (id: ItemId, side: Side) => items[id].handy ? side === "left" : side === "left" ? items[id].hold === "light" || items[id].block !== undefined || eitherHand(id) : items[id].hold !== "light" && items[id].block === undefined;
+/** Światło i tarcza pasują tylko do lewej ręki, a broń i narzędzia tylko do prawej. Całą resztę, na przykład patyk albo owoc, trzyma dowolna ręka. */
+export const fits = (id: ItemId, side: Side) => side === "left" ? items[id].hold === "light" || items[id].block !== undefined || eitherHand(id) : items[id].hold !== "light" && items[id].block === undefined;
 export const eitherHand = (id: ItemId) => items[id].category !== "tool" || items[id].hold === undefined;
-/** Duże narzędzia i broń, które da się przewiesić przez plecy, bez sznurka. Drobiazgi i jedzenie zostają w plecaku. */
-const long = new Set<ItemId>(["axe", "crowbar", "sledge", "pickaxe", "shovel", "saw", "stickSpear", "bambooSpear", "spear", "harpoon", "bow", "crossbow", "speargun", "obsidianClub", "fishingRod", "woodShield"]);
-export const slings = (id: ItemId) => long.has(id);
+/** Czy w plecaku jest przy niej przycisk „Użyj”: broń, narzędzia, światło, tarcza i to, czym się rzuca. */
+export const usable = (id: ItemId) => holdable(id) && (items[id].hold !== undefined || items[id].block !== undefined || Boolean(shooterFor(id)));
 /** Ręka, do której rzecz trafia, gdy gracz sam jej nie wskaże. */
 export const sideOf = (id: ItemId): Side => (fits(id, "right") ? "right" : "left");
 /** Czy da się trzymać obie rzeczy naraz. */
-/** Worek wisi na lewym przedramieniu, więc nie przeszkadza nawet broni oburęcznej. */
-export const together = (right: ItemId, left: ItemId) => items[left].handy === true || !items[right].both || (items[right].both === "light" && items[left].hold === "light");
+export const together = (right: ItemId, left: ItemId) => !items[right].both || (items[right].both === "light" && items[left].hold === "light");
 export const inHand = (state: GameState, side: Side): ItemId | null => state[keys[side]];
 export const isHeld = (state: GameState, id: ItemId) => state.hand === id || state.offhand === id;
 
-/** Zmienia to, co jest w ręce. Zwraca false i nic nie zmienia, gdy odkładana rzecz nie zmieści się w plecaku. */
-export function setHand(state: GameState, side: Side, id: ItemId | null): boolean {
-  const { hand, offhand } = state, before = bagUsed(state), slots = bagSlots(state);
+/** Zmienia to, czego postać używa. Rzeczy nie ruszają się przy tym z plecaka. */
+export function setHand(state: GameState, side: Side, id: ItemId | null): void {
+  const { hand, offhand } = state;
   state[keys[side]] = id;
   // Jedyna sztuka przechodzi z ręki do ręki.
   if (id && hand === id && side === "left" && countItem(state, id) < 2) state.hand = null;
   if (id && offhand === id && side === "right" && countItem(state, id) < 2) state.offhand = null;
   // Broń oburęczna potrzebuje obu dłoni. Obok łuku lewa ręka utrzyma jeszcze światło.
   if (state.hand && state.offhand && !together(state.hand, state.offhand)) state[side === "right" ? "offhand" : "hand"] = null;
-  const used = bagUsed(state);
-  // Bez worka w ręce miejsc jest mniej.
-  if (used <= bagSlots(state) || (used <= before && bagSlots(state) >= slots)) return true;
-  Object.assign(state, { hand, offhand });
-  return false;
 }
-/** Wiesza na plecach rzecz o tym numerze w ekwipunku, a null chowa tę z pleców do plecaka. Zwraca false, gdy odkładana rzecz się nie zmieści. */
-export function setBack(state: GameState, index: number | null): boolean {
-  const before = bagUsed(state), slot = index === null ? null : state.inventory[index]!, was = slungOf(state);
-  if (slot) for (const key of ["hand", "offhand"] as const) if (state[key] === slot.id) {
-    // Druga taka sama rzecz zostaje w ręce i trzeba pamiętać, która to.
-    const held = pieceOf(state.inventory, slot.id, true);
-    if (held === slot) state[key] = null; else if (held) held.held = true;
-  }
-  if (was) delete was.back;
-  if (slot) { delete slot.held; delete slot.apart; slot.back = true; }
-  const used = bagUsed(state);
-  return used <= bagSlots(state) || used <= before;
+/** Odkłada to, co zajmuje dłonie, zanim gracz weźmie coś w obie ręce. Zapalona pochodnia świeci dalej. */
+export function emptyHands(state: GameState): void {
+  state.hand = null;
+  if (state.offhand !== "torch" || state.light <= 0) state.offhand = null;
 }
 /** Puszcza rzeczy, których gracz już nie ma. */
 export function dropLost(state: GameState): void {
@@ -58,14 +45,22 @@ export function dropLost(state: GameState): void {
 
 /** Czy przycisk ma w ogóle pomijać tę rzecz. Drzewa istnieją dla niego dopiero, gdy gracz ma siekierę, choćby w plecaku. */
 export const ignores = (state: GameState, kind: NodeKind): boolean => gatherNodes[kind].needs === "axe" && countItem(state, "axe") === 0;
-/** Najsilniejsza broń, jaką gracz ma przy sobie. Do walki wyjmuje się sama. Nie wypiera światła z lewej ręki, a kruche ostrze z muszli zostaje na robotę. */
+/** Najsilniejsza broń, jaką gracz ma przy sobie. Do walki wyjmuje się sama. Nie wypiera światła ani tarczy, a kruche ostrze z muszli zostaje na robotę. */
 export function weaponOf(state: GameState): ItemId | null {
-  const { hand, offhand } = state, power = (id: ItemId | null) => (id && items[id].strike) || 0;
-  const own = state.inventory.map(({ id }) => id).filter((id) => items[id].category === "tool" && id !== "shellBlade" && power(id) > 0 && fits(id, "right") && (!offhand || together(id, offhand)));
+  const { hand, offhand, inventory } = state, power = (id: ItemId | null) => (id && items[id].strike) || 0, other = offhand === "torch" ? offhand : inventory.find(({ id }) => items[id].block !== undefined)?.id;
+  const own = inventory.map(({ id }) => id).filter((id) => items[id].category === "tool" && id !== "shellBlade" && power(id) > 0 && fits(id, "right") && (!other || together(id, other)));
   return own.reduce<ItemId | null>((best, id) => (power(id) > power(best) ? id : best), hand);
+}
+/** Tarcza działa prosto z plecaka, chyba że broń zajmuje obie ręce. */
+export function shieldOf(state: GameState): ItemId | null {
+  const { hand, offhand, inventory } = state;
+  if (offhand && items[offhand].block !== undefined) return offhand;
+  return hand && items[hand].both ? null : inventory.find(({ id }) => items[id].block !== undefined)?.id ?? null;
 }
 /** Bierze tę broń do ręki. */
 export function drawWeapon(state: GameState): void {
   const best = weaponOf(state);
   if (best && best !== state.hand) setHand(state, "right", best);
+  const shield = shieldOf(state);
+  if (shield && !state.offhand) state.offhand = shield;
 }

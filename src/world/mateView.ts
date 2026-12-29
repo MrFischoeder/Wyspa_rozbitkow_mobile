@@ -12,7 +12,7 @@ import type { Position } from "../game/state";
 import { BERTHS } from "../game/night";
 
 /** Drugi gracz: gdzie jest i co robi, według ostatniej wiadomości z serwera. */
-export interface MateLook { /** Jedzie windą albo schodzi po drabinie na tej wysokości. */ ride?: { y: number }; /** Piętro domu. */ level?: Position["level"]; /** Płynie wpław. */ swims?: true; /** Nurkuje na tej wysokości, a z `dry` stoi w pokoju z powietrzem. */ y?: number; dry?: true; low?: true; aim?: number; blow?: { n: number; x: number; z: number }; id: number; look: LookId; x: number; z: number; hand: ItemId | null; offhand: ItemId | null; back?: ItemId; load?: ItemId; box?: StoreKind; peek?: { x: number; z: number }; worn?: WornIds; pack?: ItemId; lit: boolean; work?: { job: Job | null; x: number; z: number; roast?: ItemId; high?: boolean; fish?: { tool: FishingTool; phase: string } }; lies?: { kind: keyof typeof BERTHS | "ground"; x: number; z: number; turn: number; level?: Position["level"] }; away?: true }
+export interface MateLook { /** Jedzie windą albo schodzi po drabinie na tej wysokości. */ ride?: { y: number }; /** Piętro domu. */ level?: Position["level"]; /** Płynie wpław. */ swims?: true; /** Nurkuje na tej wysokości, a z `dry` stoi w pokoju z powietrzem. */ y?: number; dry?: true; low?: true; aim?: number; blow?: { n: number; x: number; z: number }; id: number; look: LookId; x: number; z: number; hand: ItemId | null; offhand: ItemId | null; load?: ItemId; box?: StoreKind; peek?: { x: number; z: number }; worn?: WornIds; pack?: ItemId; lit: boolean; work?: { job: Job | null; x: number; z: number; roast?: ItemId; high?: boolean; fish?: { tool: FishingTool; phase: string } }; lies?: { kind: keyof typeof BERTHS | "ground"; x: number; z: number; turn: number; level?: Position["level"] }; away?: true }
 export interface MateView {
   object: Group;
   set(list: readonly MateLook[]): void;
@@ -72,8 +72,8 @@ export function createMateView(): MateView {
         const ride = one.want.away ? null : deck(one.want.id);
         if (one.rowing && !ride?.rows) { one.rowing = false; one.body.relax(); }
         if (ride) {
-          const { body, want } = one, { group } = body, held = `${want.hand} ${want.offhand} ${want.lit} ${want.back} ${want.pack} ${JSON.stringify(want.worn)}`;
-          if (held !== one.held) { one.held = held; body.hold(want.hand, want.offhand, want.lit); body.sling(want.back ?? null); body.dress(want.worn ?? {}); body.carry(want.pack ?? null); }
+          const { body, want } = one, { group } = body, held = `${want.hand} ${want.offhand} ${want.lit} ${want.pack} ${JSON.stringify(want.worn)}`;
+          if (held !== one.held) { one.held = held; body.hold(want.hand, want.offhand, want.lit); body.dress(want.worn ?? {}); body.carry(want.pack ?? null); }
           if (one.wet) body.dryOff();
           if (one.busy || one.aims) body.relax();
           Object.assign(one, { at: { x: ride.x, z: ride.z }, y: ride.y, wet: false, asleep: false, busy: false, aims: false, tilt: 0 });
@@ -90,8 +90,8 @@ export function createMateView(): MateView {
         one.at = { x: one.at.x + dx * share, z: one.at.z + dz * share, ...(spot.level && { level: spot.level }) };
         const diving = want.y !== undefined && !want.away, floats = diving && want.dry !== true, swims = (want.swims === true && !diving || floats) && !want.away, before = one.y, ground = want.ride ? want.ride.y : diving ? want.y! - (floats ? 0 : 0.95) : swims ? wave(one.at.x, one.at.z) - 0.12 : height(one.at);
         one.y = Number.isNaN(one.y) || Math.abs(ground - one.y) > 3 ? ground : one.y + (ground - one.y) * Math.min(1, dt * (diving ? 8 : 12));
-        const held = `${want.hand} ${want.offhand} ${want.lit} ${want.back} ${want.pack} ${JSON.stringify(want.worn)}`;
-        if (held !== one.held) { one.held = held; body.hold(want.hand, want.offhand, want.lit); body.sling(want.back ?? null); body.dress(want.worn ?? {}); body.carry(want.pack ?? null); }
+        const held = `${want.hand} ${want.offhand} ${want.lit} ${want.pack} ${JSON.stringify(want.worn)}`;
+        if (held !== one.held) { one.held = held; body.hold(want.hand, want.offhand, want.lit); body.dress(want.worn ?? {}); body.carry(want.pack ?? null); }
         body.lug(want.load ?? null, want.box ?? null);
         const berth = lies && lies.kind !== "ground" ? BERTHS[lies.kind] : null, facing = berth && lies ? (berth.along ? lies.turn - Math.PI / 2 : lies.turn) : lies ? null : want.peek && gap < 0.05 ? Math.atan2(want.peek.x - one.at.x, want.peek.z - one.at.z) : want.work ? Math.atan2(want.work.x - one.at.x, want.work.z - one.at.z) : gap > 0.05 ? Math.atan2(dx, dz) : null;
         if (facing !== null) { const turn = facing - group.rotation.y; group.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 10); }

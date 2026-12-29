@@ -4,7 +4,7 @@ import type { ItemId } from "./items";
 export const MAX_STAT = 100;
 /** Ile miejsc na rzeczy ma gracz: w kieszeniach i dodatkowo w plecaku. */
 /** `belt`: tyle miejsc przy pasie zostaje, gdy na plecach zamiast plecaka są butle. */
-export const SLOTS = { pockets: 24, belt: 4 };
+export const SLOTS = { pockets: 24 };
 /** Na czas testów gry każda rzecz układa się co najmniej po tyle sztuk (życzenie właściciela), a `SLOTS.pockets` to 24 zamiast 12. Zero przywraca `stack` z `items.ts`, które później trzeba zbalansować według wielkości rzeczy. */
 export const TRIAL = { stack: 20 };
 
@@ -194,8 +194,8 @@ export const DIVE = {
 export const HAUL = { store: 2.4, slot: 0.12, raft: 1, piece: 0.12, slows: 0.35, stamina: 1.1, most: 9 };
 /** Ustawianie budowli cieniem: ile metrów przed graczem stoi jej brzeg i jak daleko serwer wspólnej wyspy pozwala ją postawić. */
 export const PLACING = { gap: 1.4, reach: 3.5 };
-/** Pojemnik niesiony w rękach: najszybszy i najwolniejszy chód, część siły w porównaniu z pchaniem co ile metrów męczy i jak daleko od gracza stanie. */
-export const ARMS = { quick: 0.78, slow: 0.42, stamina: 0.35, every: 3, gap: 1 };
+/** Pojemnik niesiony w rękach: tempo z plecakiem, najszybszy i najwolniejszy chód, część siły w porównaniu z pchaniem co ile metrów męczy i jak daleko od gracza stanie. */
+export const ARMS = { pack: 0.93, quick: 0.78, slow: 0.42, stamina: 0.35, every: 3, gap: 1 };
 /** Szansa, że sztuka świeżego jedzenia zepsuje się w piwniczce przez noc, w procentach. */
 export const CELLAR = 25;
 /** Od tylu pól po pokładzie da się chodzić na morzu. */

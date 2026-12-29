@@ -95,8 +95,6 @@ export interface FieldView {
   /** Pochodnia się wypaliła i zapala się od niej następna: światło gaśnie i rozbłyska na nowo. */
   swapTorch(): void;
   /** Pancerz widoczny na postaci. */
-  /** Duże narzędzie albo broń na plecach. */
-  setSlung(id: ItemId | null): void;
   setClothes(worn: WornIds): void;
   /** Dokłada rzeczy z kolejnego heksu i chowa te już zebrane. */
   populate(items: readonly FieldItem[], gathered: readonly number[]): void;
@@ -641,7 +639,6 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
     },
     sea: seaFloor,
     setBackpack: (on) => castaway.carry(on),
-    setSlung: (id) => castaway.sling(id),
     setClothes: (worn) => castaway.dress(worn),
     swapTorch() { swapped = 0; },
     setHand(id, left, lit, fuel = LIGHT.torch) {

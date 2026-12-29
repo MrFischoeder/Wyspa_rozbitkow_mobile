@@ -8,7 +8,7 @@ import { items, type ItemId } from "./data/items";
 import { shooterFor, shooters, SHOOTING, upgraded, type Shooter } from "./data/ranged";
 import { vessels, waters } from "./data/liquids";
 import { placeKey, type Dropped, type GameState } from "./state";
-import { inHand, setHand, sideOf } from "./hands";
+import { emptyHands, inHand, setHand, sideOf } from "./hands";
 import { pieceOf, addItem, bagRoom, countItem, put, removeItem, takeTurn, useTool, waterRoom, type TurnResult, type Water } from "./turn";
 
 // Strzelanie i rzucanie. Lot pocisku liczy świat, a tu jest to, co ubywa, trafia i zostaje na ziemi.
@@ -184,12 +184,12 @@ export function pickUp(state: GameState, index: number): TurnResult {
     if (items[one.itemId].heavy) {
       turn.state.dropped.splice(index, 1);
       turn.state.carrying = one.itemId;
-      turn.state.hand = turn.state.offhand = null;
+      emptyHands(turn.state);
       return void turn.events.push({ type: "shouldered", itemId: one.itemId });
     }
     const all = handful(state, index), wet = waters.includes(one.itemId), side = sideOf(one.itemId);
-    // Rzucona broń wraca do pustej ręki, więc nie potrzebuje miejsca w plecaku.
-    const back = one.quantity === undefined && shooters[one.itemId] !== undefined && !inHand(state, side), room = Math.max(back ? 1 : 0, Math.min(bagRoom(state, one.itemId), wet ? waterRoom(state, one.itemId as Water) : Infinity));
+    // Podniesiona broń jest od razu gotowa do użycia.
+    const back = one.quantity === undefined && shooters[one.itemId] !== undefined && !inHand(state, side), room = Math.min(bagRoom(state, one.itemId), wet ? waterRoom(state, one.itemId as Water) : Infinity);
     if (room < 1) return wet && waterRoom(state, one.itemId as Water) < 1 ? "needsVessel" : "inventoryFull";
     let taken = 0, old = 0;
     const poured = { water: 0, dirtyWater: 0 }, stays = new Map<number, Dropped["filled"]>();

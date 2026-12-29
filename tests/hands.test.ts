@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { nextCastaway } from "../src/game/castaway";
-import { consume, drop, hold, sling, wait } from "../src/game/actions";
+import { consume, hold, wait } from "../src/game/actions";
 import { items, type ItemId } from "../src/game/data/items";
 import { SLOTS } from "../src/game/data/balance";
-import { bagUsed, countIn, countItem, holdable, packed, slungOf } from "../src/game/effects";
+import { bagUsed, countIn, countItem, holdable, packed } from "../src/game/effects";
 import { sufferBite } from "../src/game/fight";
-import { fits, sideOf, slings } from "../src/game/hands";
+import { drawWeapon, fits, sideOf, usable } from "../src/game/hands";
 import { loadGame, SAVE_VERSION } from "../src/game/save";
 import { pickUp, readyShooter, shoot } from "../src/game/shooting";
 import type { GameState } from "../src/game/state";
@@ -15,48 +14,15 @@ import { eventsOf, game, rejection } from "./helpers";
 const slot = (id: ItemId, quantity = 1) => ({ id, quantity });
 const load = (state: object, version = SAVE_VERSION) => loadGame({ getItem: () => JSON.stringify({ version, state }), setItem: () => {}, removeItem: () => {} });
 
-describe("plecy", () => {
-  const state = game({ inventory: [slot("axe"), slot("bow"), slot("needle"), slot("mango")] });
-  it("duże narzędzie wisi na plecach i nie zajmuje plecaka, a drobiazgi i jedzenie tam nie pasują", () => {
-    const hung = sling(state, 0).state;
-    expect(slungOf(hung)?.id).toBe("axe");
-    expect([bagUsed(state), bagUsed(hung)]).toEqual([4, 3]);
-    expect(countItem(hung, "axe")).toBe(1);
-    expect(packed(hung).some(({ id }) => id === "axe")).toBe(false);
-    for (const index of [2, 3]) expect(rejection(sling(state, index))).toBe("cantSling");
-    expect(rejection(sling(state, null))).toBe("missingItem");
-    // Miejsce jest jedno: druga rzecz zastępuje pierwszą.
-    const other = sling(hung, 1).state;
-    expect([slungOf(other)?.id, bagUsed(other), other.inventory.filter(({ back }) => back).length]).toEqual(["bow", 3, 1]);
-    expect(slungOf(sling(other, null).state)).toBeNull();
-    expect(slungOf(load(hung)!)?.id).toBe("axe");
-    for (const id of Object.keys(items) as ItemId[]) if (slings(id)) expect(holdable(id) && items[id].stack === 1, id).toBe(true);
-  });
-  it("rzecz z pleców zamienia się miejscem z dużą bronią w ręce", () => {
-    const ready = hold(sling(state, 0).state, "bow").state;
-    expect([ready.hand, slungOf(ready)?.id]).toEqual(["bow", "axe"]);
-    const swapped = hold(ready, "axe").state;
-    expect([swapped.hand, slungOf(swapped)?.id, bagUsed(swapped)]).toEqual(["axe", "bow", 2]);
-    // Rzecz z ręki można powiesić, a wtedy ręka jest pusta.
-    const free = sling(ready, 1).state;
-    expect([free.hand, slungOf(free)?.id]).toEqual([null, "bow"]);
-  });
-  it("z dwóch takich samych narzędzi jedno jest w ręce, a drugie na plecach, i zużywa się to z ręki", () => {
-    const two = game({ inventory: [{ id: "axe", quantity: 1, wear: 50 }, { id: "axe", quantity: 1, wear: 10 }] });
-    const both = sling(hold(two, "axe").state, 1).state;
-    expect([both.hand, slungOf(both)?.wear, bagUsed(both)]).toEqual(["axe", 10, 0]);
-    const turned = hold(both, "axe", "right", undefined, true).state;
-    expect([turned.hand, slungOf(turned)?.wear]).toEqual(["axe", 50]);
-    expect(hold(sling(two, 0).state, "axe").state.inventory.find(({ back }) => back)?.wear).toBe(50);
-  });
-  it("odłożona, wyrzucona i odziedziczona rzecz nie wisi już na plecach", () => {
-    expect(slungOf(drop(sling(state, 0).state, "axe", { x: 0, y: 0, z: 0 }).state)).toBeNull();
-    const next = nextCastaway(sling(state, 0).state, { zone: 0, x: 0, z: 0, turn: 0 });
-    expect(next.stores.at(-1)!.items.some(({ back }) => back)).toBe(false);
+describe("dawny zapis", () => {
+  it("rzecz z pleców i worek z lewej ręki wracają do plecaka", () => {
+    const old = { ...game({ inventory: [slot("mango")] }), offhand: "sack", inventory: [{ ...slot("axe"), back: true }, slot("sack"), { ...slot("stick", 3), bin: "hand", apart: 1 }] };
+    expect(load(old)).toMatchObject({ offhand: null, inventory: [slot("axe"), slot("sack"), { ...slot("stick", 3), apart: 1 }] });
+    expect(JSON.stringify(load(old))).not.toMatch(/"back"|"bin"/);
   });
 });
 
-describe("dwie ręce", () => {
+describe("rzeczy w użyciu", () => {
   it("pochodnia mieści się w dłoni z łukiem, w dowolnej kolejności, a kusza i tarcza dalej zajmują obie", () => {
     const state = game({ inventory: [slot("bow"), slot("crossbow"), slot("torch"), slot("woodShield")] });
     expect(hold(hold(state, "torch").state, "bow").state).toMatchObject({ hand: "bow", offhand: "torch" });
@@ -70,12 +36,12 @@ describe("dwie ręce", () => {
     const state = game({ inventory: [slot("coconut", 2), slot("stick", 3), slot("mango"), slot("water"), slot("hidePack")] });
     const both = hold(hold(state, "coconut", "left").state, "stick", "right").state;
     expect(both).toMatchObject({ hand: "stick", offhand: "coconut" });
-    expect(countIn(packed(both), "coconut")).toBe(1);
+    expect(countIn(packed(both), "coconut")).toBe(2);
     // Jedyna sztuka przechodzi z ręki do ręki, a z dwóch każda ręka ma swoją.
     expect(hold(hold(state, "mango").state, "mango", "left").state).toMatchObject({ hand: null, offhand: "mango" });
     const twins = hold(hold(state, "coconut").state, "coconut", "left").state;
     expect(twins).toMatchObject({ hand: "coconut", offhand: "coconut" });
-    expect(countIn(packed(twins), "coconut")).toBe(0);
+    expect(countIn(packed(twins), "coconut")).toBe(2);
     expect(load(twins)).toMatchObject({ hand: "coconut", offhand: "coconut" });
     expect(consume(twins, "coconut").state).toMatchObject({ hand: "coconut", offhand: null });
     for (const id of ["water", "hidePack"] as const) expect(rejection(hold(state, id))).toBe("cantHold");
@@ -104,25 +70,31 @@ describe("dwie ręce", () => {
     expect(hold(state, "woodShield").state).toMatchObject({ hand: null, offhand: "woodShield" });
   });
 
-  it("rzecz w ręce zwalnia miejsce w plecaku, a wraca tylko wtedy, gdy się zmieści", () => {
+  it("używana rzecz zostaje w plecaku i dalej zajmuje swoje miejsce, więc nic nie blokuje zmiany", () => {
     const full = game({ inventory: [slot("axe"), slot("woodShield"), ...Array.from({ length: SLOTS.pockets - 2 }, () => slot("knife"))] });
-    expect(bagUsed(full)).toBe(SLOTS.pockets);
     const armed = hold(hold(full, "axe").state, "woodShield").state;
-    expect(bagUsed(armed)).toBe(SLOTS.pockets - 2);
-    expect(packed(armed).some(({ id }) => id === "axe" || id === "woodShield")).toBe(false);
-    expect(countItem(armed, "axe")).toBe(1);
-    const stuffed = { ...armed, inventory: [...armed.inventory, slot("knife"), slot("knife")] };
-    expect(rejection(hold(stuffed, null))).toBe("inventoryFull");
-    // Zamiana jednej rzeczy na drugą nie potrzebuje wolnego miejsca.
-    expect(hold(stuffed, "knife").state.hand).toBe("knife");
+    expect([bagUsed(full), bagUsed(armed), countItem(armed, "axe")]).toEqual([SLOTS.pockets, SLOTS.pockets, 1]);
+    expect(packed(armed)).toEqual(armed.inventory);
+    expect(hold(armed, null).state).toMatchObject({ hand: null, offhand: "woodShield" });
+    expect([usable("axe"), usable("torch"), usable("woodShield"), usable("stone"), usable("mango"), usable("hidePack"), usable("trunk")]).toEqual([true, true, true, true, false, false, false]);
+  });
+  it("w walce broń i tarcza wyjmują się same, a broń oburęczna nie wypiera tarczy", () => {
+    const state = { ...game({ inventory: [slot("knife"), slot("axe"), slot("sledge"), slot("woodShield")] }) };
+    drawWeapon(state);
+    expect(state).toMatchObject({ hand: "axe", offhand: "woodShield" });
+    // Pochodnia świeci dalej, a tarcza z plecaka i tak osłania.
+    const lit = { ...game({ light: 20, offhand: "torch", inventory: [slot("axe"), slot("woodShield")] }) };
+    drawWeapon(lit);
+    expect(lit).toMatchObject({ hand: "axe", offhand: "torch" });
+    expect(sufferBite(lit, "jaguar").state.inventory.find(({ id }) => id === "woodShield")!.wear).toBe(items.woodShield.wear!.hit);
   });
 
   it("tarcza osłabia cios i się niszczy", () => {
     let bare = 0, covered = 0;
     for (let rng = 1; rng < 40; rng++) {
-      const state = game({ rng, inventory: [slot("woodShield")] });
-      bare += 100 - sufferBite(state, "jaguar").state.health;
-      const hit = sufferBite({ ...state, offhand: "woodShield" }, "jaguar").state;
+      const state = game({ rng, inventory: [slot("woodShield")] }), none = game({ rng });
+      bare += 100 - sufferBite(none, "jaguar").state.health;
+      const hit = sufferBite(state, "jaguar").state;
       covered += 100 - hit.health;
       expect(hit.inventory[0]!.wear).toBe(items.woodShield.wear!.hit);
     }
@@ -140,10 +112,10 @@ describe("dwie ręce", () => {
     expect(thrown.state.offhand).toBeNull();
   });
 
-  it("rzucona włócznia wraca do pustej ręki mimo pełnego plecaka", () => {
+  it("podniesiona włócznia jest od razu gotowa, ale potrzebuje miejsca", () => {
     const inventory = Array.from({ length: SLOTS.pockets }, () => slot("knife")), state = game({ inventory, dropped: [{ itemId: "spear", site: null, x: 0, y: 0, z: 0 }] });
-    expect(pickUp(state, 0).state.hand).toBe("spear");
-    expect(rejection(pickUp({ ...state, hand: "knife", inventory: [...inventory, slot("knife")] }, 0))).toBe("inventoryFull");
+    expect(pickUp({ ...state, inventory: inventory.slice(1) }, 0).state.hand).toBe("spear");
+    expect(rejection(pickUp(state, 0))).toBe("inventoryFull");
   });
 
   it("zapis pilnuje, w której ręce co jest", () => {

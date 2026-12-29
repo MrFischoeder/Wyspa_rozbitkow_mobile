@@ -51,8 +51,6 @@ export interface Item {
   /** Pancerz: ile procent rany zatrzymuje i o ile punktów ze 100 zużywa go jeden cios. Ciężki szybciej męczy pływaka. */
   /** Ile miejsc dodaje na plecach. Liczy się tylko największy plecak, a sam nie zajmuje miejsca. */
   carry?: number;
-  /** Mały worek: można go nosić na plecach albo trzymać w lewej ręce, i wtedy też daje swoje miejsca. */
-  handy?: true;
   /** Sprzęt, który się zakłada, a który nie chroni przed ranami. */
   on?: ArmourSlot;
   /** Pas: miejsca na małe rzeczy i pochwa na nóż. */
@@ -227,7 +225,7 @@ export const items: Record<ItemId, Item> = {
   tinder: { name: "Hubka", icon: "🟡", category: "material", stack: 10, purpose: "Łapie iskry z krzesiwa. Nadaje się też na podpałkę." },
   matches: { name: "Zapałki", icon: "💥", category: "material", stack: 10, purpose: "Jedna zapałka to jedno zapalenie. Działają nawet w burzy." },
   shellBlade: { name: "Ostrze z muszli", icon: "🐚", category: "tool", stack: 5, hold: 0.97, strike: 13, swing: 0.42, purpose: "Zastępuje nóż przy jednej robocie, a potem pęka." },
-  torch: { name: "Pochodnia", icon: "🔥", category: "tool", stack: 6, hold: "light", purpose: "Trzymana w ręce świeci w ciemności: nocą, w jaskiniach i ruinach. Zapala się od ogniska, innej pochodni, zapalniczki, zapałek, krzesiwa albo dwóch patyków. Woda ją gasi. Rzucona pali się na ziemi i odstrasza zwierzęta." },
+  torch: { name: "Pochodnia", icon: "🔥", category: "tool", stack: 6, hold: "light", purpose: "W użyciu świeci w ciemności: nocą, w jaskiniach i ruinach. Zapala się od ogniska, innej pochodni, zapalniczki, zapałek, krzesiwa albo dwóch patyków. Woda ją gasi. Rzucona pali się na ziemi i odstrasza zwierzęta." },
   stickSpear: { name: "Zaostrzony kij", icon: "🔱", category: "tool", stack: 1, hold: 0.7, strike: 20, swing: 0.65, lunge: 0.35, wear: { hit: 13 }, purpose: "Najprostsza włócznia: krótka, ale szybka. Można nią dźgać i rzucać." },
   bambooSpear: { name: "Bambusowa włócznia", icon: "🔱", category: "tool", stack: 1, hold: 0.6, strike: 25, swing: 0.8, lunge: 0.9, wear: { hit: 12 }, purpose: "Długa, więc sięga najdalej. Można nią dźgać i rzucać." },
   spear: { name: "Włócznia", icon: "🔱", category: "tool", stack: 1, hold: 0.5, strike: 32, swing: 0.75, lunge: 0.6, wear: { hit: 10 }, purpose: "O połowę zmniejsza rany od zwierząt i mocno uderza. W walce wyjmuje się sama. Można nią też rzucić." },
@@ -242,8 +240,8 @@ export const items: Record<ItemId, Item> = {
   snorkel: { name: "Rurka do nurkowania", icon: "🤿", category: "tool", stack: 1, on: "face", purpose: "Załóż na twarz: oddychasz przez nią do 3 metrów pod wodą." },
   airTank: { name: "Butla tlenowa", icon: "🧯", category: "tool", stack: 1, on: "back", purpose: `Działa, gdy masz ją na plecach, zamiast plecaka. Mieszczą się tam dwie. Pełna daje ${DIVE.tank} sekund powietrza, a na dużej głębokości ${DIVE.tank / 2}. Otwiera się sama, gdy pod wodą skończy się wdech. Pustą napełnisz przy sprężarce.` },
   fins: { name: "Płetwy", icon: "🐸", category: "tool", stack: 1, on: "feet", purpose: "Załóż na stopy: pływasz szybciej o prawie połowę. Z gumy albo ze skóry powleczonej żywicą." },
-  sack: { name: "Mały worek", icon: "🎒", category: "tool", stack: 1, carry: 4, handy: true, purpose: "4 miejsca na rzeczy. Nosisz go na plecach albo w lewej ręce, także pod wodą z butlami. Możesz go powiększyć kawałkiem skóry." },
-  diveBag: { name: "Worek nurkowy", icon: "🎒", category: "tool", stack: 1, carry: 8, handy: true, purpose: "8 miejsc na rzeczy. Trzymasz go w lewej ręce, gdy na plecach są butle." },
+  sack: { name: "Mały worek", icon: "🎒", category: "tool", stack: 1, carry: 4, purpose: "4 miejsca na rzeczy. Nosisz go na plecach, a pusty schowasz do większego plecaka. Możesz go powiększyć kawałkiem skóry." },
+  diveBag: { name: "Worek nurkowy", icon: "🎒", category: "tool", stack: 1, carry: 8, purpose: "8 miejsc na rzeczy. Lekki worek z gumy, który nosisz na plecach." },
   palmBasket: { name: "Kosz na plecy", icon: "🧺", category: "tool", stack: 1, carry: 6, purpose: "6 dodatkowych miejsc na rzeczy. Z liści palmy." },
   backpack: { name: "Plecak z plecionki", icon: "🎒", category: "tool", stack: 1, carry: 8, purpose: "8 dodatkowych miejsc na rzeczy." },
   bigSack: { name: "Powiększony worek", icon: "🎒", category: "tool", stack: 1, carry: 10, purpose: "10 dodatkowych miejsc na rzeczy. Stary worek z doszytą skórą." },

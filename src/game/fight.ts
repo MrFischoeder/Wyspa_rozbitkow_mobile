@@ -1,6 +1,6 @@
 import { carcassOf } from "./data/carcasses";
 import { layDown } from "./shooting";
-import { drawWeapon, weaponOf } from "./hands";
+import { drawWeapon, shieldOf, weaponOf } from "./hands";
 import { bite, heldTool } from "./upkeep";
 import { randomInt, armor, bagRoom, chance, damage, put, removeItem, useTool, type TurnResult } from "./effects";
 import { creatures, FIGHT, FIST, lifeOf, type CreatureId } from "./data/creatures";
@@ -94,9 +94,9 @@ export function sufferBite(state: GameState, kind: CreatureId): TurnResult {
   const { threat } = creatures[kind];
   return takeTurn(state, { underwater: true }, (turn) => {
     if (!threat) return "alreadyGathered";
-    const { offhand } = turn.state, hand = weaponOf(turn.state), block = offhand && items[offhand].block, strength = randomInt(turn, threat.minDamage, threat.maxDamage);
+    const shield = shieldOf(turn.state), hand = weaponOf(turn.state), block = shield && items[shield].block, strength = randomInt(turn, threat.minDamage, threat.maxDamage);
     damage(turn, Math.max(1, Math.round(strength * (hand ? armor(hand) : 1) * (block ?? 1))), kind);
     // Tarcza zatrzymuje część ciosu i powoli się niszczy.
-    if (offhand && block) useTool(turn, offhand, items[offhand].wear?.hit ?? 0);
+    if (shield && block) useTool(turn, shield, items[shield].wear?.hit ?? 0);
   });
 }

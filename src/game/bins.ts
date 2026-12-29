@@ -1,13 +1,13 @@
-import { items, type ItemId } from "./data/items";
+import type { ItemId } from "./data/items";
 import { accepts, apartIn, binSlots, nextApart, openSlots, packed, pileSize, slotsUsed, takeFrom, wornPack } from "./effects";
 import type { Bin, GameState, InventorySlot } from "./state";
 import { splittable } from "./storage";
 import { takeTurn, type TurnResult } from "./turn";
 
-// Osobne schowki obok plecaka: kieszenie kurtki (`body`), worek trzymany w lewej ręce (`hand`), pas na małe rzeczy (`belt`) i pochwa na nóż (`sheath`).
+// Osobne schowki obok plecaka: kieszenie kurtki (`body`), pas na małe rzeczy (`belt`) i pochwa na nóż (`sheath`).
 // Rzeczy są dalej na jednej liście. Znacznik `bin` mówi, gdzie gracz je włożył, a co się nie mieści w plecaku, samo ląduje w wolnym schowku.
 
-export const bins: readonly Bin[] = ["sheath", "belt", "body", "hand"];
+export const bins: readonly Bin[] = ["sheath", "belt", "body"];
 export type Pouch = Bin | "pack";
 export interface Pouches { lists: Record<Pouch, InventorySlot[]>; slots: Record<Pouch, number> }
 
@@ -17,10 +17,10 @@ export function stowed(state: GameState): InventorySlot[] {
   if (at >= 0) all.splice(at, 1);
   return all;
 }
-/** Co leży w plecaku i kieszeniach spodni, co w kurtce, a co w worku w ręce. Noszony plecak i rzeczy z rąk są pominięte. */
+/** Co leży w plecaku i kieszeniach spodni, a co w kurtce. Noszony plecak jest pominięty. */
 export function pouches(state: GameState): Pouches {
   const own = binSlots(state), all = stowed(state);
-  const slots = { ...own, pack: openSlots(state) - own.body - own.hand }, lists: Pouches["lists"] = { pack: [], body: [], hand: [], belt: [], sheath: [] };
+  const slots = { ...own, pack: openSlots(state) - own.body }, lists: Pouches["lists"] = { pack: [], body: [], belt: [], sheath: [] };
   for (const slot of all) lists[slot.bin && lists[slot.bin].length < own[slot.bin] ? slot.bin : "pack"].push(slot);
   // Nadmiar z plecaka idzie do wolnych schowków, od ostatniej rzeczy.
   for (let i = lists.pack.length - 1; i >= 0 && slotsUsed(lists.pack) > slots.pack;) {
@@ -33,10 +33,10 @@ export function pouches(state: GameState): Pouches {
   return { lists, slots };
 }
 
-/** Wkłada rzecz do kieszeni kurtki, worka w ręce, do pasa albo do pochwy, najwyżej jeden stos naraz. Null oddaje ją do plecaka. */
+/** Wkłada rzecz do kieszeni kurtki, do pasa albo do pochwy, najwyżej jeden stos naraz. Null oddaje ją do plecaka. */
 export function stash(state: GameState, id: ItemId, bin: Bin | null, { apart, index }: { apart?: number; index?: number } = {}): TurnResult {
   return takeTurn(state, { underwater: true }, (turn) => {
-    const list = turn.state.inventory, own = apartIn(list, id, apart), slot = own ?? (index !== undefined && list[index]?.id === id ? list[index] : list.find((one) => one.id === id && one.apart === undefined && !one.held && !one.back));
+    const list = turn.state.inventory, own = apartIn(list, id, apart), slot = own ?? (index !== undefined && list[index]?.id === id ? list[index] : list.find((one) => one.id === id && one.apart === undefined));
     if (!slot || !splittable(id)) return "missingItem";
     if (!bin) { delete slot.bin; return; }
     if (!accepts(bin, id)) return "binFull";
@@ -49,5 +49,5 @@ export function stash(state: GameState, id: ItemId, bin: Bin | null, { apart, in
   });
 }
 /** Nazwa schowka, na przykład „Kurtka z kieszeniami”. */
-export const pouchItem = (state: GameState, pouch: Bin): ItemId | null => (binSlots(state)[pouch] ? (pouch === "body" ? state.worn!.body!.id : pouch === "hand" ? state.offhand : state.worn!.waist!.id) : null);
-export const canStash = (id: ItemId) => splittable(id) && !items[id].handy;
+export const pouchItem = (state: GameState, pouch: Bin): ItemId | null => (binSlots(state)[pouch] ? (pouch === "body" ? state.worn!.body!.id : state.worn!.waist!.id) : null);
+export const canStash = (id: ItemId) => splittable(id);

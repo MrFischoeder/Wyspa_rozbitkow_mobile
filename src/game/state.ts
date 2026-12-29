@@ -22,7 +22,7 @@ import type { TopKind } from "./raftPlan";
 import { firstStorm, type Roamer } from "./tides";
 import { rollWeather } from "./weather";
 
-export type Bin = "body" | "hand" | "belt" | "sheath";
+export type Bin = "body" | "belt" | "sheath";
 export interface InventorySlot {
   id: ItemId;
   quantity: number;
@@ -34,12 +34,10 @@ export interface InventorySlot {
   old?: number;
   /** Osobne okienko, które gracz sam wydzielił, z numerem na tej liście. Nic się do niego nie dokłada. */
   apart?: number;
-  /** Osobne okienko włożone do kieszeni kurtki (`body`) albo do worka w lewej ręce (`hand`), patrz `bins.ts`. */
+  /** Osobne okienko włożone do kieszeni kurtki (`body`), patrz `bins.ts`. */
   bin?: Bin;
   /** Ile z tych naczyń ma w sobie brudną wodę. Nowe rozlanie liczy `brand` po każdej czynności. */
   foul?: number;
-  /** To duże narzędzie wisi na plecach. Takie miejsce jest jedno i nie zajmuje plecaka. */
-  back?: true;
   /** Tę sztukę z kilku takich samych gracz ma w ręce. Liczy się tylko, dopóki rzecz jest trzymana. */
   held?: true;
 }

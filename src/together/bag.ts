@@ -63,7 +63,6 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     row: (icon, title, text, needs, side, note) => row(icon, title, [...(text ? [make("p", "", text)] : []), ...(needs.length ? [make("div", "needs", ...needs)] : []), ...(note ? [make("p", "note", note)] : [])], side),
     actions: {
       eat: (item, apart) => ask({ t: "eat", item, ...which({ apart }) }), hold: (id, side = "right", apart, index) => ask({ t: "hold", item: id ?? inHand(state!, side)!, side, ...which(id ? { apart, ...(index !== undefined && { index }) } : {}) }),
-      sling: (index) => ask({ t: "sling", index }), unsling: () => ask({ t: "sling", index: -1 }),
       drop: (item, amount, wet, one) => ask({ t: "drop", item, ...(amount !== undefined && { amount }), ...(wet && { wet }), ...which(one) }),
       split: (item, amount, how) => ask({ t: "split", item, amount, ...(how?.each && { each: true }), ...which(how) }), join: (item, apart) => ask({ t: "unite", item, apart }),
       stash: (item, bin, one) => ask({ t: "stash", item, bin, ...which(one) }), putOn: (index) => ask({ t: "wear", index }), hone: (index) => ask({ t: "hone", index }), mend: (index) => ask({ t: "mend", index }),
@@ -75,7 +74,7 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
   const shelf = createShelf({
     button: (key, label, run) => button(key, label, () => { asked = null; run(); }), careful, redraw,
     actions: {
-      hold: (id) => ask({ t: "hold", item: id }), gone: box.gone, peek: box.peek,
+      packTuck: (index) => task("tuck")({ kind: "store", index }), gone: box.gone, peek: box.peek,
       putAway: (ref, item, amount, wet, apart) => ask({ t: "put", box: at(ref), item, amount: some(amount), ...(wet && { wet }), ...which({ apart }) }),
       takeOut: (ref, item, amount, wet, apart) => ask({ t: "take", box: at(ref), item, amount: some(amount), ...(wet && { wet }), ...which({ apart }) }),
       moveBetween: (from, to, item, amount, wet, apart) => ask({ t: "move", box: at(from), into: at(to), item, amount: some(amount), ...(wet && { wet }), ...which({ apart }) }),
@@ -87,11 +86,11 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     const open = shelf.draw(s), held = box.held();
     body.append(...open.nodes);
     if (open.busy) return;
-    const grip = make("div", "grip", make("h3", "", "✋ W rękach"));
+    const grip = make("div", "grip", make("h3", "", "✋ W obu rękach"));
     if (held) grip.append(row(stores[held.kind].icon, stores[held.kind].name, [make("p", "", "Obie ręce są zajęte. Póki to niesiesz, nikt nie sięgnie do środka.")], [button("set-down", "Połóż", () => { close(); box.setDown(); })]));
     else if (s.carrying) grip.append(row(items[s.carrying].icon, items[s.carrying].name, [make("p", "", "Obie ręce są zajęte.")], [button("set-down", "Połóż", () => { ask({ t: "setDown", turn: facing() }); close(); })]));
-    else grip.append(pack.hands(s));
-    body.append(grip, ...pack.shelves(s));
+    if (held || s.carrying) body.append(grip);
+    body.append(...pack.shelves(s));
     const seeds = emptyBed(s) >= 0 ? s.inventory.flatMap(({ id }) => (cropOf(id) ? [button(`plant-${id}`, `🌱 Posadź: ${items[id].name.toLowerCase()}`, () => { ask({ t: "tend", what: "sow", index: emptyBed(s), kind: id }); close(); })] : [])) : [];
     if (seeds.length) body.append(make("div", "ends", ...seeds));
     // Posłania nie da się otworzyć jak skrzyni, więc bierze się je w ręce stąd.
@@ -105,12 +104,12 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     const worn = wornPack(s), free = !packProblem(s) && !box.held(), off = (carry: boolean) => () => ask({ t: "packOff", item: worn!, carry, turn: facing() });
     const packs = {
       own: worn && free ? [button("pack-off", "Zdejmij", off(false)), button("pack-arms", "W ręce", off(true))] : [],
-      near: free ? containersNearby(s).flatMap(({ ref, name, icon, items: inside }) => (ref.kind === "store" && isPack(s.stores[ref.index]!.kind) ? [row(icon, name, [make("p", "", `Leży obok. Rzeczy w środku: ${inside.length}.`)], [button(`ground-on-${ref.index}`, worn ? "Zamień" : "Załóż", () => task("wear")(ref))])] : [])) : [],
+      near: free ? containersNearby(s).flatMap(({ ref, name, icon, items: inside }) => (ref.kind === "store" && isPack(s.stores[ref.index]!.kind) ? [row(icon, name, [make("p", "", `Leży obok. Rzeczy w środku: ${inside.length}.`)], [button(`ground-on-${ref.index}`, worn ? "Zamień" : "Załóż", () => task("wear")(ref)), ...(worn && !inside.length ? [button(`ground-tuck-${ref.index}`, "Do plecaka", () => task("tuck")(ref))] : [])])] : [])) : [],
     };
     body.append(...drawWardrobe(s, {
     button, row: (icon, title, text, side) => row(icon, title, text ? [make("p", "", text)] : [], side),
     stateOf: (slot) => (slot.id === "airTank" ? airText([slot]) : wearsOut(slot.id) ? `stan ${Math.max(1, Math.floor(conditionOf(slot)))}` : ""),
-    putOn: (index) => ask({ t: "wear", index }), takeOff: (slot) => ask({ t: "unwear", slot }), hold: (id) => ask({ t: "hold", item: id ?? s.offhand!, side: "left" }),
+    putOn: (index) => ask({ t: "wear", index }), takeOff: (slot) => ask({ t: "unwear", slot }),
     packs, redraw,
   }));
   };
