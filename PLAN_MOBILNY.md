@@ -31,7 +31,7 @@ Ustalenia właściciela z 28.12.2026. Pracujemy tylko nad tą grą. Duża wersja
 14. **Owoce i rośliny z Meshy (0.13).** Zrobione. Dwadzieścia modeli najprostszych rzeczy do jedzenia i użycia.
 15. **Proste receptury (0.14).** Zrobione. Krótka księga ze stroną „Teraz”, każda rzecz jednym przyciskiem, bez układania na siatce. Danie z garnka i pieczeń na patyku też robi jeden przycisk.
 16. **Tubylcy (0.15).** Zrobione. Kołatki z muszli ostrzegają przed łodziami, strach zatrzymuje napastników, a miotacz sam rzuca kamieniami w kanibali i w drapieżniki.
-17. **Szlif na telefon.** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.
+17. **Szlif na telefon (0.16).** Zrobione. Ostrość obrazu dopasowuje się do telefonu, wejścia do jaskiń mieszczą się w 150 tys. trójkątów, początek gry jest krótszy, a okna czytelniejsze.
 
 ## Tratwa z modułów (życzenie właściciela)
 

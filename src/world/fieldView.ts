@@ -25,6 +25,7 @@ import { deckHeight, createRaft, helmOf, wholeRaft } from "../models/boats";
 import { builtTraits } from "../game/raftPlan";
 import { lie } from "./shore";
 import { stores, type StoreKind } from "../game/data/stores";
+import { createPace } from "./pace";
 import { deckOf, PIER, overWater } from "./pier";
 import { createTroutView } from "./troutView";
 import { openModels, storeModels } from "../models/stores";
@@ -264,6 +265,8 @@ const SHADOW_REACH = 42;
 /** W środku nocy pod gołym niebem dalej niż tyle metrów nic nie widać. Na morzu widać dalej. */
 /** Na tylu metrach schodów światło dnia zmienia się w ciemność. */
 const DAYLIGHT = 14;
+/** Jaka część odległego krajobrazu rysuje się razem z podziemiami, gdy gracz stoi w drzwiach. */
+const THROUGH_DOOR = 0.4;
 const NIGHT_SIGHT = { land: 120, sea: 600 };
 /** Światło we wnętrzu: siła, zasięg i odległość, z której nic już nie widać. Bez niego widać tylko najbliższe kroki. */
 const GLOW = {
@@ -277,6 +280,8 @@ const ARC_DOTS = 60;
 export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedMotion: () => boolean, seabed: Seabed): FieldView {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
+  const pace = createPace(window.devicePixelRatio);
+  let painted = 0;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new Scene();
@@ -1239,7 +1244,13 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
         const halfWidth = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
         if (field.place === "land") loose.update(player);
         meshes.update(player, camera.position, camera.getWorldDirection(forward), halfWidth + 0.2);
-        if (cave && open) archipelago.update(player, camera.position, forward, halfWidth + 0.2);
+        if (cave && open) archipelago.update(player, camera.position, forward, halfWidth + 0.2, THROUGH_DOOR);
+      }
+      // Kto stoi już za progiem i patrzy w głąb, nie zobaczy przez drzwi niczego, więc wyspa się wtedy nie rysuje.
+      if (cave && open && cave.fromDoor(camera.position) > 0) {
+        const halfWidth = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect), { turn } = cave.spot;
+        camera.getWorldDirection(forward);
+        archipelago.object.visible = (forward.x * Math.sin(turn) + forward.z * Math.cos(turn)) / (Math.hypot(forward.x, forward.z) || 1) > -Math.sin(halfWidth);
       }
       // Cienie obejmują tylko okolicę gracza i odświeżają się co kilka kroków.
       if (Math.hypot(player.x - shaded.x, player.z - shaded.z) > 4 || Math.abs(shown - shaded.minute) > 10) {
@@ -1265,6 +1276,9 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       }
       if (mates.object.children.length) mates.step(now, dt, height, reducedMotion(), swellAt, onDeckOf);
       drawLines();
+      const since = performance.now(), sharp = pace.next((since - painted) / 1000);
+      painted = since;
+      if (sharp !== renderer.getPixelRatio()) renderer.setPixelRatio(sharp);
       renderer.render(scene, camera);
     },
     attack(id, from, player, onHit) {
@@ -1288,7 +1302,6 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
     },
     shownMinute: () => shown,
     resize(width, heightPx) {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(width, heightPx, false);
       camera.aspect = width / heightPx;
       camera.fov = width < heightPx ? 66 : 54;

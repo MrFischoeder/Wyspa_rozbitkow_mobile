@@ -91,7 +91,7 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     if (held) grip.append(row(stores[held.kind].icon, stores[held.kind].name, [make("p", "", "Obie ręce są zajęte. Póki to niesiesz, nikt nie sięgnie do środka.")], [button("set-down", "Połóż", () => { close(); box.setDown(); })]));
     else if (s.carrying) grip.append(row(items[s.carrying].icon, items[s.carrying].name, [make("p", "", "Obie ręce są zajęte.")], [button("set-down", "Połóż", () => { ask({ t: "setDown", turn: facing() }); close(); })]));
     else grip.append(pack.hands(s));
-    body.append(grip, ...pack.shelves(s, s.carrying !== null || held !== null));
+    body.append(grip, ...pack.shelves(s));
     const seeds = emptyBed(s) >= 0 ? s.inventory.flatMap(({ id }) => (cropOf(id) ? [button(`plant-${id}`, `🌱 Posadź: ${items[id].name.toLowerCase()}`, () => { ask({ t: "tend", what: "sow", index: emptyBed(s), kind: id }); close(); })] : [])) : [];
     if (seeds.length) body.append(make("div", "ends", ...seeds));
     // Posłania nie da się otworzyć jak skrzyni, więc bierze się je w ręce stąd.

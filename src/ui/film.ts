@@ -12,10 +12,12 @@ export const captions: readonly (readonly [number, string])[] = [
   [25.9, "Droga do domu leży na dnie morza."],
   [30.5, "A góra właśnie się budzi."],
 ];
+/** Za pierwszym razem intro pokazuje tylko tyle sekund, żeby nie trzymać gracza przed menu. Całe jest pod przyciskiem „Intro”. */
+export const TEASER = 16.8;
 const SEEN_KEY = "wyspa-mobile-intro";
 
 export interface Film {
-  /** Film w tle menu. Za pierwszym razem najpierw całe intro z podpisami, bez menu. */
+  /** Film w tle menu. Za pierwszym razem najpierw początek intra z podpisami, bez menu. */
   start(): void;
   /** Całe intro od początku. */
   replay(): void;
@@ -28,7 +30,7 @@ export function createFilm(onEnd: () => void): Film {
   const root = document.getElementById("menu")!, video = document.getElementById("film") as HTMLVideoElement, line = document.getElementById("film-line")!, skip = document.getElementById("film-skip")!;
   const seen = () => { try { return localStorage.getItem(SEEN_KEY) !== null; } catch { return true; } };
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
-  let full = false;
+  let full = false, end = Infinity;
   const finish = () => {
     if (!full) return;
     full = false;
@@ -40,7 +42,8 @@ export function createFilm(onEnd: () => void): Film {
     try { localStorage.setItem(SEEN_KEY, "1"); } catch { /* Bez pamięci przeglądarki intro pokaże się znowu. */ }
     onEnd();
   };
-  const play = (whole: boolean) => {
+  const play = (whole: boolean, until = Infinity) => {
+    end = until;
     const source = innerHeight > innerWidth ? tall : wide;
     if (!video.src.endsWith(source)) video.src = source;
     video.muted = true;
@@ -58,13 +61,14 @@ export function createFilm(onEnd: () => void): Film {
   video.addEventListener("error", () => { video.hidden = true; root.classList.remove("moving"); finish(); });
   video.addEventListener("timeupdate", () => {
     if (!full) return;
+    if (video.currentTime > end) return finish();
     const now = video.currentTime, at = captions.filter(([since]) => now >= since).length - 1, said = at < 0 || now > (captions[at + 1]?.[0] ?? Infinity) - 0.5 ? "" : captions[at]![1];
     line.classList.toggle("on", said !== "");
     if (said) line.textContent = said;
   });
   skip.addEventListener("click", finish);
   return {
-    start() { if (!calm()) play(!seen()); },
+    start() { if (!calm()) play(!seen(), TEASER); },
     replay() { play(true); },
     stop() { full = false; root.classList.remove("film", "moving"); video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true; skip.hidden = true; line.textContent = ""; },
     isPlaying: () => full,

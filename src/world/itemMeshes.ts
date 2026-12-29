@@ -24,7 +24,7 @@ import { createMoai, createTiki } from "../models/statues";
 import { createHangingSnake, createSnake } from "../models/snakes";
 import { palette } from "./palette";
 
-export interface Model { near: BufferGeometry; /** Między `close` a `middle` metrów. */ mid?: BufferGeometry; middle?: number; far?: BufferGeometry; /** Dalej niż tyle metrów rzecz znika. */ range: number; /** Jeszcze prostszy, na horyzont. */ distant?: BufferGeometry; /** Do tylu metrów widać pełny model, zamiast `NEAR`. */ close?: number }
+export interface Model { near: BufferGeometry; /** Do tylu metrów od gracza rysuje się zawsze, także poza kadrem, bo rzuca cień. Bez tego: `NEAR`. */ beside?: number; /** Między `close` a `middle` metrów. */ mid?: BufferGeometry; middle?: number; far?: BufferGeometry; /** Dalej niż tyle metrów rzecz znika. */ range: number; /** Jeszcze prostszy, na horyzont. */ distant?: BufferGeometry; /** Do tylu metrów widać pełny model, zamiast `NEAR`. */ close?: number }
 
 /** Podnosi koronę: pień do wysokości `base` się wydłuża, a wszystko wyżej jedzie w górę o `by`. */
 function raised(geometry: BufferGeometry, base: number, by: number): BufferGeometry {
@@ -35,6 +35,7 @@ function raised(geometry: BufferGeometry, base: number, by: number): BufferGeome
 
 /** Bliżej rysujemy pełne modele, dalej uproszczone. */
 export const NEAR = 55;
+const cavern = { range: 34, beside: 10 } as const;
 /** Bliżej niż tyle metrów rzecz może rzucać cień w kadr, nawet gdy sama jest poza nim. */
 export const SHADED = 40;
 /** Te są za małe albo za płaskie, żeby ich cień było widać. */
@@ -162,9 +163,10 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   brokenFloor: () => [{ near: createBrokenFloor(), range: 60 }],
   mine: () => [{ near: createMine(), range: 60 }],
   bones: () => [{ near: createBones(), range: 60 }],
-  stalactite: () => [{ near: createStalactite(), range: 45 }],
-  caveRock: () => [0, 1].map((look) => ({ near: createCaveRock(look), range: 60 })),
-  stalagmite: () => [{ near: createStalagmite(), range: 60 }],
+  // Skałek w jaskini są setki, a pochodnia świeci na 26 m, więc dalej i za plecami nie ma po co ich rysować.
+  stalactite: () => [{ near: createStalactite(), ...cavern }],
+  caveRock: () => [0, 1].map((look) => ({ near: createCaveRock(look), ...cavern })),
+  stalagmite: () => [{ near: createStalagmite(), ...cavern }],
   statue: () => [{ near: createStatue(), range: 60 }],
   cannon: () => [{ near: createCannon(), range: 60 }],
   pipes: () => [{ near: createPipes(), range: 60 }],
@@ -208,12 +210,12 @@ export function itemTint({ kind, tint }: FieldItem, color: Color): Color {
   return color.setScalar(0.85 + tint * 0.3);
 }
 
-interface Batch { items: FieldItem[]; matrices: Float32Array; tints: Float32Array; near: InstancedMesh; far: InstancedMesh | null; range: number; shadow: boolean }
+interface Batch { items: FieldItem[]; beside: number; matrices: Float32Array; tints: Float32Array; near: InstancedMesh; far: InstancedMesh | null; range: number; shadow: boolean }
 
 export interface ItemMeshes {
   object: Group;
   /** Wybiera, co narysować. Woła się po ruchu albo obrocie kamery. */
-  update(player: Point, camera: Vector3, forward: Vector3, halfAngle: number): void;
+  update(player: Point, camera: Vector3, forward: Vector3, halfAngle: number, plenty?: number): void;
   remove(id: number): void;
   /** Usuwa rzecz razem z pniem, gdy staje na niej dom. */
   clear(id: number): void;
@@ -263,7 +265,7 @@ export function createItemMeshes(items: readonly FieldItem[], gathered: Readonly
       const mine = all.filter((o) => o.id % variants.length === variant);
       if (mine.length === 0) return;
       const batch: Batch = {
-        items: mine, range: model.range, shadow: !shadowless.has(kind), matrices: new Float32Array(mine.length * 16), tints: new Float32Array(mine.length * 3),
+        items: mine, beside: model.beside ?? NEAR, range: model.range, shadow: !shadowless.has(kind), matrices: new Float32Array(mine.length * 16), tints: new Float32Array(mine.length * 3),
         near: instanced(model.near, mine.length, !shadowless.has(kind), kind === "mooncapRing", kind === "caveRock" || kind === "stalagmite" || kind === "stalactite"), far: model.far ? instanced(model.far, mine.length, false) : null,
       };
       mine.forEach((item, i) => {
@@ -304,7 +306,7 @@ export function createItemMeshes(items: readonly FieldItem[], gathered: Readonly
           const distance = Math.hypot(item.x - player.x, item.z - player.z);
           if (distance > batch.range) return;
           // Wszystko blisko gracza rysujemy zawsze, bo rzuca cień nawet spoza kadru.
-          if (distance < NEAR) { close = true; return push(batch.near, batch, i); }
+          if (distance < batch.beside) { close = true; return push(batch.near, batch, i); }
           const dx = item.x - camera.x, dz = item.z - camera.z;
           if ((dx * fx + dz * fz) / Math.hypot(dx, dz) > limit) push(batch.far ?? batch.near, batch, i);
         });

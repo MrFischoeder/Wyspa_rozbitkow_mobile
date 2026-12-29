@@ -497,7 +497,7 @@ export function createLandView(land: Land): LandView {
       for (const tile of tiles.values()) if (tile.dirty) { refresh(tile); changed = true; if (!all) break; }
       return changed;
     },
-    update(player, camera, forward, halfAngle) {
+    update(player, camera, forward, halfAngle, plenty = 1) {
       const flat = Math.hypot(forward.x, forward.z) || 1, fx = forward.x / flat, fz = forward.z / flat, limit = Math.cos(Math.min(Math.PI, halfAngle));
       for (const { near } of batches.values()) near.count = 0;
       for (const mesh of shared.values()) mesh.count = 0;
@@ -507,9 +507,9 @@ export function createLandView(land: Land): LandView {
       for (const [id, tile] of tiles) {
         const { center, distant, ground, rough } = tile, away = Math.max(0, Math.hypot(center.x - player.x, center.z - player.z) - CHUNK * TILE * 0.5);
         // Tak daleko nie sięga żaden dokładny kawałek, więc wystarczy podmienić całą płytę.
-        if (ground && rough) { rough.visible = away > ROUGH.from; ground.visible = !rough.visible && ground.geometry.drawRange.count > 0; }
+        if (ground && rough) { rough.visible = away > ROUGH.from * plenty; ground.visible = !rough.visible && ground.geometry.drawRange.count > 0; }
         if (!distant.size) continue;
-        const share = 1 - (1 - FADE.least) * smoothstep(FADE.from, FADE.to, away);
+        const share = Math.max(FADE.least, (1 - (1 - FADE.least) * smoothstep(FADE.from, FADE.to, away)) * (away > 0 ? plenty : 1));
         if (away > POOLED) {
           for (const { mesh } of distant.values()) mesh.visible = false;
           const dx = center.x - camera.x, dz = center.z - camera.z, depth = Math.hypot(dx, dz), wide = halfAngle + Math.asin(Math.min(1, (CHUNK * TILE * 0.75) / depth));

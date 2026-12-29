@@ -352,12 +352,11 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     if (shelf.busy) return;
     // Ręce mają osobne okienko: co teraz trzymają i co można do nich wziąć.
     const arms = actions.inArms(), both = arms ? stores[arms.kind] : s.carrying ? items[s.carrying] : null, beside = both ? null : actions.boxNear(), grip = make("div", "grip");
-    grip.append(make("h3", "", "✋ W rękach"));
-    if (both) grip.append(row(both.icon, both.name, arms ? "Obie ręce są zajęte. Do środka możesz sięgać jak zwykle." : "Obie ręce są zajęte.", [], [button("set-down", "Połóż", () => actions.setDown()), ...(arms && isPack(arms.kind) ? [button("pack-on", wornPack(s) ? "Zamień z noszonym" : "Załóż", () => actions.packOn(actions.armsIndex()))] : [])]));
+    if (both) grip.append(make("h3", "", "✋ W rękach"), row(both.icon, both.name, arms ? "Obie ręce są zajęte. Do środka możesz sięgać jak zwykle." : "Obie ręce są zajęte.", [], [button("set-down", "Połóż", () => actions.setDown()), ...(arms && isPack(arms.kind) ? [button("pack-on", wornPack(s) ? "Zamień z noszonym" : "Załóż", () => actions.packOn(actions.armsIndex()))] : [])]));
     else grip.append(pack.hands(s));
     if (beside) { const go = button("lift", `${stores[beside.kind].icon} Weź w ręce: ${stores[beside.kind].name.toLowerCase()}`, () => actions.lift()); go.classList.add("wide"); grip.append(go); }
     body.append(grip);
-    body.append(...pack.shelves(s, both !== null));
+    body.append(...pack.shelves(s));
     const seeds = emptyBed(s) >= 0 ? s.inventory.flatMap(({ id }) => (cropOf(id) ? [button(`plant-${id}`, `🌱 Posadź: ${items[id].name.toLowerCase()}`, () => actions.plant(id))] : [])) : [];
     if (seeds.length) body.append(make("div", "ends", ...seeds));
     const card = pack.card(s);

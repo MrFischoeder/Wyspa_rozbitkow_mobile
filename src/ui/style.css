@@ -26,7 +26,7 @@ button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 #top { position: fixed; pointer-events: none; left: calc(env(safe-area-inset-left) + var(--edge)); top: var(--top);
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 2 * var(--edge)); }
 /* Napisy na obrazie gry nie mają okienek. */
-#top, #version, #to-menu, #sleep, #bag-open, #sneak, #own-eyes, #run, #messages, #raid, #ailments, #work, #angling, #stove, #bed, #rules, #looks, #menu, #end { color: var(--cream); font-family: var(--brush); text-shadow: var(--hang); }
+#top, #version, #to-menu, #sleep, #bag-open, #sneak, #own-eyes, #run, #messages, #raid, #ailments, #work, #angling, #stove, #bed, #looks, #menu, #end { color: var(--cream); font-family: var(--brush); text-shadow: var(--hang); }
 #where, #stats { padding: 0 4px; }
 h1 { font-size: 1.5rem; line-height: 1.1; }
 #day { font-size: 1.1rem; }
@@ -69,33 +69,33 @@ body:has(#bed:not([hidden])) :is(#stick, #action, #aim, #haul, #fold, #raze, #bo
 
 #end { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: radial-gradient(rgb(20 9 2 / 0.8), rgb(20 9 2 / 0.45)); text-align: center; }
 #end div { max-width: 340px; font-size: 1.15rem; }
-#end h2, #rules h2, #bed h2 { font-size: 1.9rem; line-height: 1.1; }
+#end h2, #bed h2 { font-size: 1.9rem; line-height: 1.1; }
 #end p { margin: 8px 0 18px; line-height: 1.45; }
 /* Deski: wszystko, co się naciska kciukiem. */
-#again, #rules button, #bed button, #fish, #dodge, #aim, #haul, #fold, #raze, #boat-open, #lift, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop) { background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); font-size: 1.15rem; }
-:is(#again, #rules button, #bed button, #fish, #dodge, #aim, #haul, #fold, #raze, #boat-open, #lift, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop), .do):active { filter: brightness(1.12); transform: translateY(1px); }
+#again, #bed button, #fish, #dodge, #aim, #haul, #fold, #raze, #boat-open, #lift, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop) { background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); font-size: 1.15rem; }
+:is(#again, #bed button, #fish, #dodge, #aim, #haul, #fold, #raze, #boat-open, #lift, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop), .do):active { filter: brightness(1.12); transform: translateY(1px); }
 #again { min-height: 54px; padding: 0 28px; }
 
-#rules, #looks { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: radial-gradient(rgb(20 9 2 / 0.6), rgb(20 9 2 / 0.25)); text-align: center; }
-#rules > div, #looks > div { max-width: 360px; }
+#looks { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: radial-gradient(rgb(20 9 2 / 0.6), rgb(20 9 2 / 0.25)); text-align: center; }
+#looks > div { max-width: 360px; }
 #looks h2 { margin: 0 0 10px; font-size: 1.9rem; line-height: 1.1; }
 #looks-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#looks button { display: flex; flex-direction: column; align-items: center; min-height: 44px; padding: 8px 8px 10px; background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); line-height: 1.15; }
+#looks-list button { display: flex; flex-direction: column; align-items: center; min-height: 44px; padding: 8px 8px 10px; background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); line-height: 1.15; }
 #looks button:active { filter: brightness(1.12); transform: translateY(1px); }
 #looks img { display: block; width: 100%; max-width: 132px; aspect-ratio: 1; margin: 0 auto 4px; border-radius: 14px; }
+#looks-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#looks-modes button { min-height: 46px; padding: 0 4px; background: var(--plank) center / 100% 100%; color: var(--cream); font-size: 1.05rem; text-shadow: var(--hang); opacity: 0.72; }
+#looks-modes button[aria-pressed="true"] { opacity: 1; color: #ffd66b; box-shadow: 0 0 0 3px #ffd66b; border-radius: 10px; }
+#looks-about { min-height: 3.6em; margin: 8px 0 10px; font-size: 1rem; line-height: 1.2; }
 #looks b { display: block; font-size: 1.2rem; }
 #looks span { font-size: 0.95rem; }
-#rules h2 { margin: 0 0 12px; }
-#rules button { display: block; width: 100%; min-height: 84px; margin-bottom: 10px; padding: 14px 20px; line-height: 1.2; }
-#rules b { display: block; font-size: 1.35rem; margin-bottom: 3px; }
-#rules p { margin: 4px 0 0; font-size: 1.05rem; }
 /* Budzący się rozbitek: powieki mrugają, a rozmyty obraz powoli się wyostrza. */
-#eyes { position: fixed; inset: 0; pointer-events: none; overflow: hidden; animation: focus 7s ease-out both; }
+#eyes { position: fixed; inset: 0; pointer-events: none; overflow: hidden; animation: focus 3.6s ease-out both; }
 #eyes i { position: absolute; left: -30%; width: 160%; height: 62%; background: #0b0a0d; }
-#eyes i:first-child { top: 0; border-radius: 0 0 50% 50% / 0 0 24% 24%; animation: upper-lid 7s ease-in-out both; }
-#eyes i:last-child { bottom: 0; border-radius: 50% 50% 0 0 / 24% 24% 0 0; animation: lower-lid 7s ease-in-out both; }
-@keyframes upper-lid { 0%, 12%, 27%, 48%, 74% { transform: none; } 19% { transform: translateY(-26%); } 36%, 41% { transform: translateY(-52%); } 58%, 68% { transform: translateY(-78%); } 86%, 100% { transform: translateY(-104%); } }
-@keyframes lower-lid { 0%, 12%, 27%, 48%, 74% { transform: none; } 19% { transform: translateY(26%); } 36%, 41% { transform: translateY(52%); } 58%, 68% { transform: translateY(78%); } 86%, 100% { transform: translateY(104%); } }
+#eyes i:first-child { top: 0; border-radius: 0 0 50% 50% / 0 0 24% 24%; animation: upper-lid 3.6s ease-in-out both; }
+#eyes i:last-child { bottom: 0; border-radius: 50% 50% 0 0 / 24% 24% 0 0; animation: lower-lid 3.6s ease-in-out both; }
+@keyframes upper-lid { 0%, 12%, 38%, 64% { transform: none; } 25% { transform: translateY(-32%); } 48%, 55% { transform: translateY(-78%); } 84%, 100% { transform: translateY(-104%); } }
+@keyframes lower-lid { 0%, 12%, 38%, 64% { transform: none; } 25% { transform: translateY(32%); } 48%, 55% { transform: translateY(78%); } 84%, 100% { transform: translateY(104%); } }
 @keyframes focus { 0%, 25% { backdrop-filter: blur(14px) saturate(0.3); } 50% { backdrop-filter: blur(8px) saturate(0.55); } 75% { backdrop-filter: blur(3px) saturate(0.8); } 100% { backdrop-filter: blur(0) saturate(1); } }
 @media (prefers-reduced-motion: reduce) { #eyes { display: none; } }
 /* Pierwsze myśli rozbitka po przebudzeniu. Nie zasłaniają przycisków i nie łapią dotknięć. */
@@ -137,7 +137,7 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 #end p { white-space: pre-line; }
 
 #panel { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgb(20 9 2 / 0.35); }
-#panel section { display: flex; flex-direction: column; width: min(560px, 100%); height: min(620px, 76%); background: var(--parchment); border-top: 3px solid #2a170c; box-shadow: inset 0 0 40px rgb(120 76 30 / 0.35); }
+#panel section { display: flex; flex-direction: column; width: min(560px, 100%); height: min(720px, 84%); background: var(--parchment); border-top: 3px solid #2a170c; box-shadow: inset 0 0 40px rgb(120 76 30 / 0.35); }
 #panel nav { display: flex; flex: none; margin-top: -14px; padding: 0 4px; gap: 2px; }
 #panel nav button { flex: 1; min-height: 46px; padding: 0 4px; background: var(--dark) center / 100% 100%; color: var(--cream); font-size: 1.1rem; text-shadow: var(--hang); }
 #panel nav button[aria-selected="true"] { background-image: var(--bright); color: #2a170c; text-shadow: none; }
@@ -174,8 +174,8 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 .tile { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 68px; padding: 6px 2px; border-radius: 12px 9px 13px 8px; background: rgb(120 76 30 / 0.16); box-shadow: inset 0 0 0 2px rgb(74 44 20 / 0.35); color: var(--ink); }
 .tile .icon { font-size: 2rem; line-height: 1; }
 .tile b { position: absolute; top: 3px; right: 7px; font-size: 1.05rem; }
-.tile em { font-style: normal; font-size: 0.82rem; line-height: 1; opacity: 0.85; }
-.tile small { font-size: 0.86rem; line-height: 1.05; text-align: center; overflow-wrap: anywhere; }
+.tile em { font-style: normal; font-size: 0.9rem; line-height: 1; opacity: 0.85; }
+.tile small { font-size: 0.95rem; line-height: 1.05; text-align: center; overflow-wrap: anywhere; }
 /* Plecak pod stanowiskiem: w bok się przewija, a w górę ciągnie. */
 #panel-body:has(> .stash) { display: flex; flex-direction: column; padding-bottom: 0; }
 #panel-body:has(> .stash) > * { flex: none; }
@@ -185,7 +185,7 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 .strip { display: grid; grid-auto-flow: column; grid-auto-columns: 74px; grid-template-rows: 70px; gap: 6px; overflow-x: auto; overscroll-behavior: contain; touch-action: pan-x; padding-bottom: 4px; }
 .strip.two { grid-template-rows: 70px 70px; }
 .strip .tile { touch-action: pan-x; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
-.strip .tile small { font-size: 0.78rem; }
+.strip .tile small { font-size: 0.88rem; }
 .strip .tile.dull { opacity: 0.45; }
 .pulled { position: fixed; left: -34px; top: -56px; z-index: 60; width: 68px; height: 68px; display: grid; place-items: center; border-radius: 14px; background: rgb(255 238 200 / 0.92); border: 3px solid #2a170c; font-size: 2.3rem; pointer-events: none; }
 [data-drop].over { outline: 4px solid rgb(240 178 60); outline-offset: 3px; border-radius: 12px; }
@@ -199,17 +199,17 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 .tile.laid { background: rgb(150 190 90 / 0.6); box-shadow: inset 0 0 0 3px rgb(92 140 40); }
 .tile.wanted { box-shadow: inset 0 0 0 3px rgb(92 140 40 / 0.85); }
 /* Osobne okienko na to, co postać trzyma. */
-.grip { margin: 8px 0 12px; padding: 10px 12px 12px; border-radius: 12px; background: #ecd6a4; box-shadow: 0 0 0 2px rgb(74 44 20 / 0.55); }
+.grip { margin: 4px 0 10px; padding: 8px; border-radius: 12px; background: #ecd6a4; box-shadow: 0 0 0 2px rgb(74 44 20 / 0.55); }
 .grip h3 { margin-top: 0; }
 .grip .row { border-bottom: 0; }
 #panel .grip .lead { margin: 6px 0 4px; }
 .palms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .palms > div { display: grid; align-content: start; gap: 6px; }
-.palm { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 104px; padding: 8px 4px; border: 0; border-radius: 12px 9px 13px 8px; background: rgb(120 76 30 / 0.14); box-shadow: inset 0 0 0 2px rgb(74 44 20 / 0.35); color: var(--ink); font: inherit; }
-.palm .icon { font-size: 2.5rem; line-height: 1; opacity: 0.35; }
+.palm { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 92px; padding: 5px 4px; border: 0; border-radius: 12px 9px 13px 8px; background: rgb(120 76 30 / 0.14); box-shadow: inset 0 0 0 2px rgb(74 44 20 / 0.35); color: var(--ink); font: inherit; }
+.palm .icon { font-size: 2.1rem; line-height: 1; opacity: 0.35; }
 .palm.full { background: rgb(240 178 60 / 0.5); box-shadow: inset 0 0 0 3px var(--ink); }
 .palm.full .icon { opacity: 1; }
-.palm small { font-size: 0.9rem; text-align: center; }
+.palm small { font-size: 0.95rem; text-align: center; }
 .palm.ready { background: rgb(92 140 40 / 0.35); box-shadow: inset 0 0 0 4px rgb(92 140 40 / 0.95); }
 .palms > div:first-child .palm:not(.full) .icon { transform: scaleX(-1); }
 .tile .side { position: absolute; top: 4px; left: 5px; min-width: 19px; border-radius: 5px; background: rgb(74 44 20 / 0.75); color: #fff3e2; font-style: normal; font-size: 0.85rem; line-height: 19px; text-align: center; }
@@ -231,6 +231,7 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 .do.plain { background-image: var(--pale); }
 .do:disabled { background-image: var(--pale); color: #6b5636; opacity: 0.75; cursor: default; }
 .do.sure { background-image: var(--blood); color: var(--cream); }
+a.do.wide { display: grid; place-content: center; text-align: center; text-decoration: none; }
 .do.wide { width: 100%; min-height: 52px; margin-top: 14px; }
 .cinematic :is(#action, #stick, #sleep, #bag-open, #notice) { display: none; }
 

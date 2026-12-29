@@ -777,7 +777,6 @@ test("nowa gra z panelu zaczyna od dnia 1 i zostaje po odświeżeniu", async ({ 
   await page.locator('#menu [data-key="new"]').click();
   await expect(page.locator('#menu [data-key="new"]')).toContainText("Na pewno");
   await page.locator('#menu [data-key="new"]').click();
-  await page.locator('#menu [data-key="mode-hard"]').click();
   await expect(page.locator("#date")).toContainText("Dzień 1", { timeout: 45_000 });
   await page.reload();
   await expect(page.locator("#date")).toContainText("Dzień 1", { timeout: 45_000 });
@@ -2091,7 +2090,6 @@ test("metalowa siekiera z kuźni", async ({ page }, info) => {
   await page.locator("#action").click();
   await expect(panel).toContainText("Pali się.");
   // Złom przetapia się po drodze, bo piec stoi obok.
-  await expect(panel).toContainText("Brakujące zrobi się samo: ⬛ metal");
   await page.getByRole("button", { name: "Wykuj: Metalowa siekiera" }).click();
   // Kucie słychać: młot bije w kowadło.
   await expect(page.locator("body")).toHaveAttribute("data-sounds", /anvil/, { timeout: 30_000 });
@@ -2137,7 +2135,6 @@ test("menu: zapis, wczytanie i powrót do gry", async ({ page }, info) => {
   await page.getByRole("button", { name: "Menu: zapisz" }).click();
   await key("new").click();
   await key("new").click();
-  await key("mode-easy").click();
   await expect(page.locator("#date")).toContainText("Dzień 1", { timeout: 45_000 });
   await page.goto("./?debug&menu");
   await key("load").click({ timeout: 45_000 });
@@ -2173,24 +2170,22 @@ test("nowa gra pyta o tryb i postać, a rozbitek budzi się na plaży", async ({
   await page.goto("./");
   await page.locator("#film-skip").click({ timeout: 45_000 });
   await page.locator('#menu [data-key="new"]').click();
-  await expect(page.locator("#menu .entry")).toHaveCount(4);
-  await expect(page.locator('#menu [data-key="mode-real"]')).toContainText("Śmierć kasuje ten świat");
-  for (const height of await page.locator("#menu .entry").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: `test-results/tryby-${info.project.name}.png` });
-  await page.locator('#menu [data-key="mode-easy"]').click();
+  // Tryb i postać są na jednym ekranie, a łatwy jest już wybrany.
   await expect(page.getByRole("heading", { name: "Kim jesteś?" })).toBeVisible({ timeout: 45_000 });
-  await expect(page.locator("#looks button")).toHaveCount(4);
+  await expect(page.locator('#looks [data-key="mode-easy"]')).toHaveAttribute("aria-pressed", "true");
+  await page.locator('#looks [data-key="mode-real"]').click();
+  await expect(page.locator("#looks-about")).toContainText("Śmierć kasuje ten świat");
+  await page.locator('#looks [data-key="mode-easy"]').click();
+  await expect(page.locator("#looks-list button")).toHaveCount(4);
   for (const { height, width } of await page.locator("#looks button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect()))) expect(Math.min(height, width)).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#looks > div").evaluate((one) => one.getBoundingClientRect().height)).toBeLessThanOrEqual(page.viewportSize()!.height);
   await page.screenshot({ path: `test-results/postacie-${info.project.name}.png` });
   await page.getByRole("button", { name: "Podróżniczka" }).click();
   await expect(body).toHaveClass(/waking/);
   await expect(page.locator("#thoughts")).toContainText("gdzie ja jestem", { timeout: 30_000 });
-  await expect(page.locator("#thoughts")).toContainText("Statek się rozbił", { timeout: 30_000 });
+  await expect(page.locator("#thoughts")).toContainText("Zbuduję łódź i wrócę do domu", { timeout: 30_000 });
   await page.waitForTimeout(700);
   await page.screenshot({ path: `test-results/mysli-${info.project.name}.png` });
-  await expect(page.locator("#thoughts")).toContainText("Może zbuduję własną łódź", { timeout: 30_000 });
   await expect(page.locator("#thoughts")).toBeHidden({ timeout: 30_000 });
   await expect(body).not.toHaveClass(/waking/, { timeout: 30_000 });
   await expect(page.locator("#bag-open")).toBeVisible();
@@ -2209,7 +2204,6 @@ test("nowa gra pyta o tryb i postać, a rozbitek budzi się na plaży", async ({
   // Po odświeżeniu nikt już o nic nie pyta.
   await page.reload();
   await expect(page.locator("#log")).toContainText("Wracasz do gry", { timeout: 45_000 });
-  await expect(page.locator("#rules")).toBeHidden();
   await expect(page.locator("#looks")).toBeHidden();
   expect(errors).toEqual([]);
 });
@@ -2221,7 +2215,6 @@ test("przy wolnym łączu widać od razu wybraną postać, bez kapitana i proste
   await page.goto("./");
   await page.locator("#film-skip").click({ timeout: 45_000 });
   await page.locator('#menu [data-key="new"]').click();
-  await page.locator('#menu [data-key="mode-easy"]').click();
   await expect(page.getByRole("heading", { name: "Kim jesteś?" })).toBeVisible({ timeout: 45_000 });
   // Zanim ktoś wybierze, na plaży nikt nie leży.
   await expect(body).not.toHaveAttribute("data-body");
@@ -2252,10 +2245,8 @@ test("tryb realistyczny: bez podpowiedzi, a śmierć prowadzi do nowego świata"
   await expect(end).not.toContainText("kolejną osobę");
   await page.getByRole("button", { name: "Zacznij w nowym świecie" }).click();
   await expect(page.getByRole("heading", { name: "Kim jesteś?" })).toBeVisible({ timeout: 45_000 });
+  await page.locator('#looks [data-key="mode-real"]').click();
   await page.getByRole("button", { name: "Kapitan" }).click();
-  await expect(page.getByRole("heading", { name: "Tryb gry" })).toBeVisible({ timeout: 45_000 });
-  await page.screenshot({ path: `test-results/zasada-${info.project.name}.png` });
-  await page.locator("#rules-real").click();
   await expect(page.locator("body")).toHaveClass(/waking/);
   expect(errors).toEqual([]);
 });
@@ -2786,7 +2777,11 @@ test("plecaki: zdejmowanie z rzeczami, drugi w rękach i zamiana", async ({ page
   await page.locator("#bag-open").click();
   await expect(page.locator("#panel")).toContainText("Plecak 3/38");
   await page.screenshot({ path: `test-results/plecak-na-plecach-${info.project.name}.png` });
+  // Zdejmuje się go w „Ubraniu”, bo w plecaku mają być widoczne od razu rzeczy.
+  await page.locator("#tab-clothes").click();
+  await key("spot-back").click();
   await key("pack-off").click();
+  await page.locator("#tab-bag").click();
   await expect(page.locator("#panel")).toContainText("Plecak 1/24");
   await expect.poll(stores).toEqual(["hidePack:stone+stick"]);
   await page.locator("#panel-close").click();
@@ -2795,6 +2790,8 @@ test("plecaki: zdejmowanie z rzeczami, drugi w rękach i zamiana", async ({ page
   // Drugi plecak na plecach, a pierwszy, pełny, w rękach.
   await resume(page, { inventory: [{ id: "backpack", quantity: 1 }, { id: "hidePack", quantity: 1 }, { id: "stone", quantity: 5 }], hand: null, buildings: [], stores: [] });
   await page.locator("#bag-open").click();
+  await page.locator("#tab-clothes").click();
+  await key("spot-back").click();
   await key("pack-arms").click();
   await expect(page.locator("body")).toHaveAttribute("data-arms", "0");
   await expect.poll(stores).toEqual(["hidePack:stone"]);
@@ -3395,11 +3392,13 @@ test("dźwięki: kroki słychać, a głośność zmienia się w menu i zostaje",
   await expect(body).toHaveAttribute("data-ambient", /leaves/, { timeout: 20_000 });
   await page.goto("./?menu&debug");
   const [volume, figure, nature, music] = [0, 1, 2, 3].map((n) => page.locator("#menu .volume").nth(n)) as [Locator, Locator, Locator, Locator];
+  await page.locator('#menu [data-key="sound"]').click({ timeout: 60_000 });
   await expect(volume.locator("output")).toHaveText("70%", { timeout: 60_000 });
   for (let i = 0; i < 7; i++) await volume.getByRole("button", { name: "Ciszej" }).click();
   await expect(volume.locator("output")).toHaveText("wyłączone");
   await volume.getByRole("button", { name: "Głośniej" }).click();
   await page.reload();
+  await page.locator('#menu [data-key="sound"]').click({ timeout: 60_000 });
   await expect(volume.locator("output")).toHaveText("10%", { timeout: 60_000 });
   // Ciszej robią się tylko kroki. Postać, przyroda i muzyka mają własne głośności.
   await expect(figure.locator("output")).toHaveText("70%");
@@ -3539,7 +3538,6 @@ test("noże z różnych materiałów leżą osobno, a warsztat ma listę do napr
   await page.locator("#panel-close").click();
   await page.locator("#action").click();
   await expect(panel).toContainText("Do naprawy");
-  await expect(panel.locator('[data-key="pack-knife-metal"]')).toContainText("Metalowy nóż");
   await page.screenshot({ path: `test-results/do-naprawy-${info.project.name}.png` });
   await expect(panel.getByRole("button", { name: "Napraw: Siekiera" })).toBeDisabled();
   await panel.getByRole("button", { name: "Napraw: Metalowy nóż" }).click();

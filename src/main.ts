@@ -133,7 +133,7 @@ import { clearRuins } from "./world/relocate";
 import { beforeDoor, doorwaysOf, goesIn, goesOut, interiorBelow, moveBelow } from "./world/doors";
 import { addPin, removePin, renamePin, survey, surveyCave } from "./game/explore";
 import { nextGoal } from "./game/goals";
-import { modes, tells, withMode, type Mode } from "./game/mode";
+import { modeNames, modes, tells, withMode, type Mode } from "./game/mode";
 import { buryWorld } from "./game/slots";
 import { rollLayout } from "./game/layout";
 import { bogNear, createLand, depthInZone, floods, riverNear, VOLCANO, WADE_DEPTH } from "./world/field";
@@ -1407,12 +1407,11 @@ function start(): void {
   };
   /** Wczytuje stronę od nowa i wchodzi prosto do gry, bez menu. */
   const enter = () => { try { sessionStorage.setItem(ENTER_KEY, "1"); } catch { /* Wtedy najpierw pokaże się menu. */ } location.reload(); };
-  const restart = (mode?: Mode) => {
+  const restart = () => {
     heir = null;
     busy = true;
     // Najpierw podmieniamy stan, żeby zapis przy zamykaniu strony nie przywrócił starej gry.
     state = startNewGame(store, Math.floor(Math.random() * 1_000_000));
-    if (mode) saveGame(store, (state = withMode(state, mode)));
     enter();
   };
   /** Menu na początku i w czasie gry. Świat pod nim stoi. */
@@ -1422,7 +1421,7 @@ function start(): void {
     extra: createVolumeRows(sound, music),
     current: () => (onStart && fresh ? null : state.status === "playing" ? state : null),
     onContinue: () => { menu.close(); const begin = onStart; onStart = null; begin?.(); },
-    onNew: (mode) => { if (onStart && fresh) { state = withMode(state, mode); menu.close(); const begin = onStart; onStart = null; begin(); } else restart(mode); },
+    onNew: () => { if (onStart && fresh) { menu.close(); const begin = onStart; onStart = null; begin(); } else restart(); },
     onQuit: () => { busy = true; saveGame(store, state); location.reload(); },
     onLoad: (loaded) => {
       heir = null;
@@ -3028,9 +3027,24 @@ function start(): void {
     }
   };
 
-  /** Pyta, kim jest gracz. Pokazuje się raz: na początku gry, po śmierci poprzednika i w starszych zapisach. */
+  /** Pyta, kim jest gracz, a w nowej grze (`fresh` bez trybu) także o tryb: jeden ekran, a łatwy jest już zaznaczony. Pokazuje się raz: na początku gry, po śmierci poprzednika i w starszych zapisach. */
   const chooseLook = () => new Promise<void>((done) => {
-    const sheet = element("looks");
+    const sheet = element("looks"), asks = fresh && !state.mode && !heirsAllowed(state);
+    let picked: Mode = "easy";
+    const drawModes = () => {
+      element("looks-about").textContent = modeNames[picked].about;
+      element("looks-modes").replaceChildren(...modes.map((mode) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.key = `mode-${mode}`;
+        button.setAttribute("aria-pressed", String(mode === picked));
+        button.textContent = modeNames[mode].name;
+        button.addEventListener("click", () => { picked = mode; drawModes(); });
+        return button;
+      }));
+    };
+    element("looks-rules").hidden = !asks;
+    if (asks) drawModes();
     element("looks-list").replaceChildren(...lookIds.map((id) => {
       const button = document.createElement("button"), face = document.createElement("img"), name = document.createElement("b"), about = document.createElement("span");
       button.type = "button";
@@ -3040,7 +3054,7 @@ function start(): void {
       about.textContent = looks[id].about;
       button.append(face, name, about);
       button.addEventListener("click", () => {
-        state = { ...state, look: id };
+        state = { ...(asks ? withMode(state, picked) : state), look: id };
         sheet.hidden = true;
         fade.classList.add("on");
         void view.setLook(id).then(() => { fade.classList.remove("on"); done(); });
@@ -3054,13 +3068,13 @@ function start(): void {
   async function think(): Promise<void> {
     const line = element("thoughts");
     line.hidden = false;
-    await pause(1300);
-    for (const text of ["Och… gdzie ja jestem?", "Statek się rozbił… To jakaś wyspa.", "Muszę znaleźć drogę do domu.", "Może zbuduję własną łódź?"]) {
+    await pause(500);
+    for (const text of ["Och… gdzie ja jestem?", "Zbuduję łódź i wrócę do domu!"]) {
       line.textContent = text;
       line.classList.add("on");
-      await pause(2700);
+      await pause(2300);
       line.classList.remove("on");
-      await pause(600);
+      await pause(500);
     }
     line.hidden = true;
   }
@@ -3071,7 +3085,7 @@ function start(): void {
     // Powieki są jeszcze zamknięte, więc widok może przejść z zewnątrz do oczu rozbitka.
     view.setWaking(true);
     view.setAsleep(false);
-    await pause(motion.matches ? 1200 : 4900);
+    await pause(motion.matches ? 1200 : 2300);
     // Wstaje, gdy powieki znów są zamknięte. Potem widok wraca za plecy, chyba że gracz wybrał inaczej.
     view.setWaking(false);
     busy = false;
@@ -3079,7 +3093,7 @@ function start(): void {
     if (state.heirs) hud.say("Budzisz się na plaży. Ktoś już tu był i zostawił obóz.");
     apply({ state: { ...state, position: player }, events: [] });
     refresh();
-    await pause(2100);
+    await pause(1300);
     eyes.hidden = true;
   }
   if (fresh) {
@@ -3091,16 +3105,7 @@ function start(): void {
     const wave = toSea(player);
     view.lookAt(player, { x: player.x - wave.z + wave.x * 0.35, z: player.z + wave.x + wave.z * 0.35 });
     view.setAsleep(true);
-    const begin = () => {
-      if (state.mode || heirsAllowed(state)) { void wakeUp(); return; }
-      element("rules").hidden = false;
-      for (const mode of modes) element(`rules-${mode}`).addEventListener("click", () => {
-        state = withMode(state, mode);
-        element("rules").hidden = true;
-        void wakeUp();
-      }, { once: true });
-    };
-    atGate(() => { if (state.look) begin(); else void chooseLook().then(begin); });
+    atGate(() => { if (state.look && (state.mode || heirsAllowed(state))) void wakeUp(); else void chooseLook().then(wakeUp); });
   } else if (!testing) atGate(() => {
     if (params.has("debug") || state.look) return;
     // Zapis sprzed wyboru postaci: świat stoi, dopóki gracz nie powie, kim jest.
