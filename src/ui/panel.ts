@@ -14,28 +14,28 @@ import { chapters, pageIds, pages, type ChapterId } from "../game/data/story";
 import { goalsOf, nextGoal } from "../game/goals";
 import { readPage } from "../game/journal";
 import { items, type ArmourSlot, type ItemId } from "../game/data/items";
-import { buildings, recipes, type Recipe, type RecipeId } from "../game/data/recipes";
-import { isMastered, layoutOf } from "../game/bench";
-import { atWindow, benchFor, AT_ONCE, inBulk, mostTimes, ownedNow as countOwned, ownedOf, planCraft, stationOf } from "../game/crafting";
+import { recipes, type Recipe, type RecipeId } from "../game/data/recipes";
+import { ownedNow as countOwned } from "../game/crafting";
 import { milestoneIds, milestones, TECH_TREE, type MilestoneId } from "../game/data/milestones";
 import { knows, taughtBy } from "../game/milestones";
-import { needsList } from "../game/parts";
 import { cropOf } from "../game/data/crops";
 import { emptyBed } from "../game/garden";
 import { zoneAt, zoneCenter } from "../game/data/zones";
 import { isCanoe, builtTraits, homeNeeds, MAX_SPEED, oceanGoing, raftParts, seaworthy, type RaftModule } from "../game/raftPlan";
 import type { Log } from "../game/hearth";
-import { inPot, type PotJob } from "../game/kettle";
+import type { Stuck } from "../game/cooking";
+import type { PotJob } from "../game/kettle";
 import { isPack, stores } from "../game/data/stores";
 import { boatNearby, provisionsNeeded } from "../game/sailing";
 import type { GameState, InventorySlot, Store } from "../game/state";
-import { containersNearby, countItem, atStation, hasTool, standIn, standsIn, type ContainerRef, type Rejection } from "../game/turn";
+import { containersNearby, countItem, type ContainerRef, type Rejection } from "../game/turn";
 import type { Point } from "../world/hex";
 import type { Interior } from "../world/interior";
 import { siteAt } from "../game/data/sites";
 import type { IslandOutline } from "../world/outline";
 import { createChart, type Landmark } from "./chart";
-import { createGrid, partChip, reason, sketch } from "./grid";
+import { createBook, isListed } from "./book";
+import { reason } from "./chips";
 import { createPack, stateText, type PackActions } from "./pack";
 import { createShelf, type ShelfActions } from "./shelf";
 import { createStation } from "./station";
@@ -43,7 +43,7 @@ import { createSearch, groups, MOST_USES, search } from "./search";
 import { createCaveMap } from "./caveMap";
 import type { Whereabouts } from "./landMap";
 import { createLegend, createMapPage } from "./mapPage";
-import { duration, madeBy, recipeName } from "./hud";
+import { madeBy, recipeName } from "./hud";
 
 /** Co panel może zlecić grze. */
 export interface PanelActions extends PackActions, Omit<ShelfActions, "hold" | "locked"> {
@@ -79,7 +79,6 @@ export interface PanelActions extends PackActions, Omit<ShelfActions, "hold" | "
   /** Powód, dla którego czegoś nie da się teraz zrobić, albo null. */
   craftProblem(id: RecipeId, set?: number): Rejection | null;
   /** `times`: ile razy pod rząd, tylko dla materiałów. */
-  /** `set` to zestaw składników, który gracz ułożył na siatce. */
   craft(id: RecipeId, times?: number, set?: number): void;
   /** Otwiera plan domu: nowego albo tego obok. */
   /** Rozbiera dom obok gracza. */
@@ -99,7 +98,8 @@ export interface PanelActions extends PackActions, Omit<ShelfActions, "hold" | "
   embark(): void;
   repair(): void;
   /** Kuca przy ogniu z patykiem, który gracz trzyma. */
-  roast(): void;
+  /** Piecze jedzenie na patyku, a gdy trzeba, samo je nabija. */
+  bake(raw: Stuck): void;
   pot(index: number, job: PotJob): void;
   /** Stanowisko z własnym oknem, przy którym stoi gracz: numer budowli albo -1. */
   stationHere(): number;
@@ -142,7 +142,7 @@ export interface Panel {
 }
 
 /** Łodzie nie mają własnej zakładki: otwierają się przy łodzi albo z mapy. */
-export type Tab = "craft" | "grid" | "boats" | "bag" | "journal" | "tribe" | "map" | "clothes" | "station";
+export type Tab = "craft" | "boats" | "bag" | "journal" | "tribe" | "map" | "clothes" | "station";
 
 function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
   const made = document.createElement(tag);
@@ -155,7 +155,7 @@ function make<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", ...
 
 export function createPanel(find: (id: string) => HTMLElement, actions: PanelActions): Panel {
   const root = find("panel"), body = find("panel-body");
-  let tab: Tab = "bag", group: Recipe["category"] | "steps" = "tools", state: GameState | null = null;
+  let tab: Tab = "bag", group: Recipe["category"] | "steps" | "now" = "now", state: GameState | null = null;
   /** Przycisk, który czeka na drugie dotknięcie. */
   let asked: string | null = null;
 
@@ -186,15 +186,6 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     if (note) about.append(make("p", "note", note));
     return make("div", "row", make("span", "icon", icon), about, make("div", "side", ...side));
   };
-  /** Brak materiałów widać już po liczbach, więc go nie powtarzamy. */
-
-  /** Czego brakuje: jedno się zbiera, a drugie robi przy stanowisku. */
-  const lacking = (missing: readonly [ItemId, number][], names: (list: readonly [ItemId, number][]) => string) => {
-    const made = missing.filter(([id]) => stationOf(id) && id !== "sailcloth" && id !== "tar"), loose = missing.filter((one) => !made.includes(one));
-    // Każde stanowisko osobno, bo płótno robi krosno, a węgiel ognisko.
-    const places = [...new Set(made.map(([id]) => stationOf(id)!))].map((station) => `${names(made.filter(([id]) => stationOf(id) === station))} (${buildings[station].icon} ${buildings[station].name.toLowerCase()})`);
-    return [loose.length ? `Nazbieraj: ${names(loose)}.` : "", places.length ? `Najpierw zrób: ${places.join(", ")}.` : ""].filter(Boolean).join(" ");
-  };
   /** Kroki milowe: najpierw te do zrobienia, z ikonami tego, co odkryją. */
   const drawSteps = (s: GameState) => {
     const isDone = (id: MilestoneId) => s.milestones.includes(id);
@@ -216,55 +207,17 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     button, careful, row, problem: (_, material) => actions.hutProblem(material), place: actions.raiseHut, demolish: actions.demolishHouse,
   });
   const drawHouse = (s: GameState) => shelf.append(...homes.book(s));
-  /** Jedna receptura. W wynikach wyszukiwania widać też wszystkie zamienniki. */
-  const drawRecipe = (s: GameState, id: RecipeId, others = false) => {
-    const recipe = recipes[id];
-    const { name, icon } = madeBy(id);
-    const owned = ownedOf(s, id), plan = planCraft(s, id), problem = actions.craftProblem(id);
-    // Pokazujemy zestaw, który gracz ma w całości, a gdy nie ma żadnego, ten podstawowy.
-    const sets = [recipe.requirements, ...(recipe.or ?? [])], shown = sets.find((set) => needsList(set).every(([item, wanted]) => countOwned(s, item) >= wanted)) ?? sets[0]!;
-    const needs = needsList(shown).map(([item, wanted]) => {
-      // Półprodukt, który powstanie po drodze, też wystarcza. Na siatce trzeba go mieć gotowego, więc dotknięcie prowadzi do ułożenia go.
-      const go = layoutOf(id, sets.indexOf(shown)) ? grid.detour(s, item, wanted, id, sets.indexOf(shown)) : null;
-      return partChip(button, item, countOwned(s, item), wanted, go && (() => { grid.lay(null); go(); show("grid"); }), isMastered(s, id) && needsList(plan.missing).length === 0);
-    });
-    const tools = (recipe.tools ?? []).map((tool) => make("span", hasTool(s, tool) ? "need ok" : "need", `${items[standIn(s, tool)].icon} ${items[standIn(s, tool)].name}`));
-    if (recipe.station) tools.push(make("span", atStation(s, recipe.station) ? "need ok" : "need", `${buildings[recipe.station].icon} ${buildings[recipe.station].name}`));
-    const label = recipe.result.kind !== "item" ? "Zbuduj" : recipe.category === "food" ? "Ugotuj" : "Zrób", go = button(id, label, () => actions.craft(id), problem);
-    go.setAttribute("aria-label", `${label}: ${recipe.name ?? name}`);
-    const learnt = isMastered(s, id), lay = button(`lay-${id}`, "Ułóż", () => { grid.lay(id, sets.indexOf(shown)); show("grid"); });
-    lay.setAttribute("aria-label", `Ułóż: ${recipe.name ?? name}`);
-    // Przy piecu, warsztacie i innych stanowiskach pracuje się w ich oknie, a księga tylko tam prowadzi.
-    const window = atWindow(id) || (inPot(id) && recipe.category === "food"), here = window ? s.buildings[actions.stationHere()] : undefined, near = here !== undefined && (here.id === recipe.station || (inPot(id) && standsIn([{ id: here.id }], recipe.station!)));
-    const lead = button(`at-${id}`, near ? "Przejdź" : `Zrobisz tam: ${buildings[recipe.station ?? "workshop"].name.toLowerCase()}`, () => { station.open(id); show("station"); });
-    lead.disabled = !near;
-    lead.setAttribute("aria-label", `${near ? "Przejdź do okna" : "Podejdź do stanowiska"}: ${recipe.name ?? name}`);
-    const side: Node[] = [window ? lead : learnt ? go : lay, make("small", "", duration(plan.work))], most = !window && learnt && inBulk(id) && !problem ? mostTimes(s, id, AT_ONCE) : 0;
-    if (most > 1) {
-      const many = button(`${id}-many`, `× ${most}`, () => actions.craft(id, most));
-      many.classList.add("plain");
-      many.setAttribute("aria-label", `${label} ${most} razy: ${name}`);
-      side.push(many);
-    }
-    const names = (list: readonly [ItemId, number][]) => list.map(([item, count]) => `${items[item].icon} ${items[item].name.toLowerCase()} ${count}`).join(", ");
-    const between = plan.steps.slice(0, -1).map(({ id: step, times }): [ItemId, number] => [recipes[step].result.id as ItemId, times * (recipes[step].count ?? 1)]);
-    const note = needsList(plan.missing).length ? lacking(needsList(plan.missing), names) : between.length && !problem ? (learnt ? `Brakujące zrobi się samo: ${names(between)}.` : `Najpierw zrób osobno: ${names(between)}. Masz na to materiały.`) : plan.tools.length ? "" : reason(problem);
-    const made = row(icon, `${recipe.name ?? name}${recipe.count ? ` × ${recipe.count}` : ""}${owned > 0 ? ` (masz${owned > 1 ? ` ${owned}` : ""})` : ""}`, tells(s) ? recipe.purpose : "", [...needs, ...tools], side, note);
-    // Czerwony jest tylko prawdziwy brak.
-    if (learnt && between.length && !problem) made.querySelector(".note")?.classList.add("fine");
-    const layout = layoutOf(id, sets.indexOf(shown));
-    if (layout && !window) made.querySelector(".about")!.append(sketch(layout));
-    const rest = others ? sets.filter((set) => set !== shown) : [];
-    if (rest.length) made.querySelector(".needs")!.after(make("p", "", `Albo zamiast tego: ${rest.map((set) => names(needsList(set))).join("; ")}.`));
-    shelf.append(made);
-  };
+  const book = createBook({
+    button, redraw: () => draw(), allowed: () => true, problemOf: actions.craftProblem, craft: (id, times) => actions.craft(id, times), bake: (raw) => actions.bake(raw as Stuck),
+    cook(index, dish) { actions.pot(index, { do: "cook", dish }); if (actions.stationHere() === index) { station.open(); show("station"); } },
+  });
   const drawFound = (s: GameState, found: NonNullable<ReturnType<typeof search>>) => {
-    const { exact, parts, uses, loose, house, raft } = found, part = (title: string, ids: readonly RecipeId[]) => { if (ids.length) shelf.append(make("h3", "", title)); for (const id of ids) drawRecipe(s, id, true); };
+    const { exact, parts, uses, loose, house, raft } = found, part = (title: string, ids: readonly RecipeId[]) => { if (ids.length) shelf.append(make("h3", "", title)); for (const id of ids) shelf.append(book.one(s, id)); };
     if (house) drawHouse(s);
     if (raft) {
       drawRafts(s);
     }
-    for (const id of exact) drawRecipe(s, id, true);
+    for (const id of exact) shelf.append(book.one(s, id));
     if (loose.length) shelf.append(row("🧭", "Tego się nie wytwarza", "Szukaj na wyspach, przy wrakach albo na zwierzętach.", loose.map((id) => make("span", countOwned(s, id) ? "need ok" : "need", `${items[id].icon} ${items[id].name}`)), []));
     part("Potrzebne do tego", parts);
     part("Do czego się przyda", uses.slice(0, MOST_USES));
@@ -273,31 +226,26 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
   };
   const fillCraft = (s: GameState) => {
     shelf.replaceChildren();
-    const found = search(seek.text(), (id) => knows(s, id));
+    const found = search(seek.text(), (id) => isListed(id) && knows(s, id));
     if (found) return drawFound(s, found);
     // Receptur jest dużo, więc widać jedną grupę naraz.
-    shelf.append(make("div", "groups", ...[...groups, ...(TECH_TREE.on ? [["steps", `🏁 Kroki ${s.milestones.length}/${milestoneIds.length}`] as const] : [])].map(([category, title]) => {
+    shelf.append(make("div", "groups", ...[["now", "🔨 Teraz"] as const, ...groups, ...(TECH_TREE.on ? [["steps", `🏁 Kroki ${s.milestones.length}/${milestoneIds.length}`] as const] : [])].map(([category, title]) => {
       const pick = button(`group-${category}`, title, () => { group = category; body.scrollTop = 0; draw(); });
       pick.setAttribute("aria-pressed", String(category === group));
       return pick;
     })));
     if (group === "steps") return drawSteps(s);
-    const bench = button("grid", "🔨 Siatka craftingu", () => { grid.lay(null); show("grid"); });
-    shelf.append(make("div", "ends halves", bench, button("way-home", "🏠 Powrót do domu", () => show("boats"))));
+    if (group === "now") return void shelf.append(...book.now(s), button("way-home", "🏠 Powrót do domu", () => show("boats")));
     const category = group;
     if (category === "building") { drawHouse(s); drawRafts(s); }
     if (category === "defence") shelf.append(row("🪵", "Zaznacz palisadę na ziemi", "Narysuj palcem, którędy ma biec mur. Zostanie znacznik ze sznura i palików, a pale wkopiesz, gdy do niego podejdziesz. Nic nie kosztuje.", [], [button("draw-fence", s.fencePlan?.length ? "Zmień" : "Rysuj", actions.drawFence)]));
-    for (const id of Object.keys(recipes) as RecipeId[]) if (recipes[id].category === category && knows(s, id)) drawRecipe(s, id);
+    shelf.append(...book.group(s, category));
     // Czego jeszcze nie ma w tej grupie i jaki krok to odkryje.
     const hidden = (Object.keys(recipes) as RecipeId[]).filter((id) => recipes[id].category === category && !knows(s, id));
     const steps = milestoneIds.map((step) => [step, hidden.filter((id) => taughtBy(id) === step).length] as const).filter(([, count]) => count > 0);
     if (hidden.length) shelf.append(row("🔒", `Nieodkryte: ${hidden.length}`, steps.map(([step]) => milestones[step].goal).join(" "), [], [button("steps", "Kroki", () => { group = "steps"; body.scrollTop = 0; draw(); })]));
   };
-  const station = createStation({
-    body, button, redraw: () => draw(), problemOf: actions.craftProblem, craft: (id, set, times) => actions.craft(id, times, set), allowed: () => true, here: actions.stationHere, feed: actions.feedAt, light: actions.lightAt, mend: actions.mend, pot: actions.pot, roast: actions.roast, grab: (id) => actions.hold(id), lay: (id) => { grid.lay(id); show("grid"); },
-    detour: (_, part) => { const way = benchFor(part); return way ? () => { grid.lay(way); show("grid"); } : null; },
-  });
-  const grid = createGrid({ body, button, redraw: () => draw(), problemOf: actions.craftProblem, craft: (id, set) => actions.craft(id, 1, set), book: () => show("craft"), allowed: () => true });
+  const station = createStation({ body, button, redraw: () => draw(), here: actions.stationHere, feed: actions.feedAt, light: actions.lightAt, mend: actions.mend, pot: actions.pot, book });
   const chart = createChart(true, actions.outlines);
   chart.mark(actions.wrecks);
   /** Cecha łodzi jako pasek, w porównaniu z najlepszą. */
@@ -479,10 +427,10 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     // Póki gracz pisze, zmieniają się tylko wyniki, żeby klawiatura nie znikała.
     if (tab === "craft" && seek.typing()) return fillCraft(state);
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.key : undefined, top = body.scrollTop;
-    for (const name of ["bag", "clothes", "craft"] as const) find(`tab-${name}`).setAttribute("aria-selected", String(name === (ofBag() ? "bag" : tab === "grid" || tab === "station" ? "craft" : tab)));
-    body.setAttribute("aria-labelledby", `tab-${ofBag() ? "bag" : tab === "grid" || tab === "station" ? "craft" : tab}`);
+    for (const name of ["bag", "clothes", "craft"] as const) find(`tab-${name}`).setAttribute("aria-selected", String(name === (ofBag() ? "bag" : tab === "station" ? "craft" : tab)));
+    body.setAttribute("aria-labelledby", `tab-${ofBag() ? "bag" : tab === "station" ? "craft" : tab}`);
     body.replaceChildren();
-    ({ craft: drawCraft, grid: grid.draw, boats: drawBoats, bag: drawBag, journal: drawJournal, tribe: drawTribe, map: drawMap, clothes: drawClothes, station: station.draw })[tab](state);
+    ({ craft: drawCraft, boats: drawBoats, bag: drawBag, journal: drawJournal, tribe: drawTribe, map: drawMap, clothes: drawClothes, station: station.draw })[tab](state);
     body.scrollTop = top;
     if (focused) body.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   }

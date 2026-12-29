@@ -4,19 +4,13 @@ import { siteAt } from "../game/data/sites";
 import type { Point } from "../world/hex";
 import type { Interior } from "../world/interior";
 import { craft } from "../game/actions";
-import { isMastered, layoutOf } from "../game/bench";
 import { items, type ItemId } from "../game/data/items";
-import { buildings, recipes, type RecipeId } from "../game/data/recipes";
-import { atWindow, benchFor, ownedNow, planCraft } from "../game/crafting";
+import type { RecipeId } from "../game/data/recipes";
 import { knows } from "../game/milestones";
-import { needsList } from "../game/parts";
 import type { GameState, Store } from "../game/state";
-import { atStation, hasTool, standIn, standsIn } from "../game/effects";
-import { inPot } from "../game/kettle";
-import { toRoast } from "../game/cooking";
-import { createGrid, make, partChip, sketch } from "../ui/grid";
+import { createBook, isListed } from "../ui/book";
+import { make } from "../ui/chips";
 import { createSearch, MOST_USES, search } from "../ui/search";
-import { madeBy, recipeName } from "../ui/hud";
 import { SIZE } from "../game/data/sizes";
 import { cropOf } from "../game/data/crops";
 import { emptyBed } from "../game/garden";
@@ -36,7 +30,7 @@ import { createRaftRows } from "../ui/rafts";
 import { createMapPage, type MapTools } from "../ui/mapPage";
 import type { BoxRef, BoxTask, Wish } from "./protocol";
 
-// Plecak wspólnej wyspy: co gracz niesie, co może zrobić (na tej samej siatce co w zwykłej grze) i zaproszenie dla drugiej osoby. Przyciski tylko wysyłają życzenia.
+// Plecak wspólnej wyspy: co gracz niesie, co może zrobić (w tej samej księdze co w zwykłej grze) i zaproszenie dla drugiej osoby. Przyciski tylko wysyłają życzenia.
 
 export interface Bag { open(): void; /** Otwiera okno od razu przy pojemniku o tym numerze. */ openBox(index: number): void; /** Otwiera zakładkę „Wyspa”. */ showIsle(): void; /** Otwiera mapę odkrytego terenu. */ showMap(): void; /** Otwiera okno stanowiska obok. */ atWork(): void; close(): void; isOpen(): boolean; update(state: GameState): void }
 
@@ -150,17 +144,16 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
   };
   const show = (next: typeof tab) => { tab = next; drawn = ""; asked = null; pack.clear(); body.scrollTop = 0; draw(); };
   const send = (id: RecipeId, set?: number, stay = false) => { ask({ t: "craft", recipe: id, turn: facing(), ...(set !== undefined && { set }) }); if (!stay) close(); };
+  const book = createBook({
+    button, redraw() { drawn = ""; draw(); }, allowed: isTogether, craft: (id) => send(id),
+    problemOf(id) { const no = craft(state!, id).events.find((e) => e.type === "actionRejected"); return no?.type === "actionRejected" ? no.reason : null; },
+    cook: (index, dish) => { ask({ t: "pot", index, job: { do: "cook", dish } }); if (state && stationNear(state) === index) { station.open(); show("station"); } },
+    bake(raw) { ask({ t: "roast", item: raw as ItemId }); close(); },
+  });
   /** Najbliższe stanowisko z własnym oknem. */
   const station = createStation({
-    body, button, allowed: isTogether, redraw() { drawn = ""; draw(); }, here: () => (state ? stationNear(state) : -1),
-    problemOf(id, set) { const no = craft(state!, id, undefined, 1, set).events.find((e) => e.type === "actionRejected"); return no?.type === "actionRejected" ? no.reason : null; },
-    craft: (id, set) => send(id, set), feed: (index, log, count) => ask({ t: "feed", index, log, count }), pot: (index, job) => ask({ t: "pot", index, job }), roast() { const raw = toRoast(state!); if (raw) ask({ t: "roast", item: raw }); close(); }, grab: (id) => ask({ t: "hold", item: id }), lay: (id) => { grid.lay(id); show("grid"); }, light: (index) => { ask({ t: "light", index }); close(); },
-    detour: (_, part) => { const way = benchFor(part); return way ? () => { grid.lay(way); show("grid"); } : null; },
-  });
-  const grid = createGrid({
-    body, button, allowed: isTogether, craft: send, book: () => show("craft"),
-    redraw() { drawn = ""; draw(); },
-    problemOf(id, set) { const no = craft(state!, id, undefined, 1, set).events.find((e) => e.type === "actionRejected"); return no?.type === "actionRejected" ? no.reason : null; },
+    body, button, redraw() { drawn = ""; draw(); }, here: () => (state ? stationNear(state) : -1), book,
+    feed: (index, log, count) => ask({ t: "feed", index, log, count }), pot: (index, job) => ask({ t: "pot", index, job }), light: (index) => { ask({ t: "light", index }); close(); },
   });
   const houses = createHouseRows({
     ...homes, careful, problem: hutProblem,
@@ -176,47 +169,22 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     body.append(seek.bar, results);
     fillCraft(s);
   };
-  /** Robi się to w oknie stanowiska albo w garnku na ogniu, a nie z księgi. */
-  const windowed = (id: RecipeId) => atWindow(id) || (inPot(id) && recipes[id].category === "food");
-  const inPlace = (s: GameState, id: RecipeId) => { const at = s.buildings[stationNear(s)]?.id, { station: wanted } = recipes[id]; return at !== undefined && wanted !== undefined && (at === wanted || (inPot(id) && standsIn([{ id: at }], wanted))); };
   const results = make("div", "found"), seek = createSearch(() => { body.scrollTop = 0; if (state) fillCraft(state); });
   const fillCraft = (s: GameState) => {
-    const bench = button("grid", "🔨 Siatka craftingu", () => { grid.lay(null); show("grid"); }), found = search(seek.text(), (id) => isTogether(id) && knows(s, id));
+    const found = search(seek.text(), (id) => isListed(id) && isTogether(id) && knows(s, id));
     const wanted = found && [...found.exact, ...found.parts, ...found.uses.slice(0, MOST_USES)];
     results.replaceChildren();
     if (wanted && !wanted.length && !found?.raft) results.append(make("p", "lead", "Nic takiego nie ma w księdze wspólnej wyspy. Wpisz krótsze słowo, na przykład „nóż” albo „ogień”."));
     const fence = () => row("🪵", "Zaznacz palisadę na ziemi", [make("p", "", "Narysuj palcem, którędy ma biec mur. Zostanie znacznik ze sznura i palików, a pale wkopiesz, gdy do niego podejdziesz. Nic nie kosztuje.")], [button("draw-fence", s.fencePlan?.length ? "Zmień" : "Rysuj", homes.fence)]);
     if (wanted?.includes("palisade")) results.append(fence());
-    if (!wanted) results.append(make("p", "lead", "Kwadraty pokazują, jak ułożyć rzeczy na siatce. Co raz ułożysz, to oboje robicie potem jednym przyciskiem."), bench, ...rafts.beside(s), ...houses.book(s), ...rafts.book(s), fence());
+    if (!wanted) results.append(...rafts.beside(s), ...houses.book(s), ...rafts.book(s), fence());
     if (found?.raft) results.append(...rafts.beside(s), ...rafts.book(s));
-    const list = (wanted ?? (Object.keys(recipes) as RecipeId[]).filter((id) => isTogether(id) && knows(s, id))).map((id) => {
-      const { station, upgrades, requirements, or = [] } = recipes[id], plan = planCraft(s, id), missing = needsList(plan.missing), place = (!station || atStation(s, station)) && (!upgrades || s.buildings.some((one) => one.id === upgrades));
-      // Zestaw, który jest w całości, a gdy nie ma żadnego, ten podstawowy.
-      const sets = [requirements, ...or], set = Math.max(0, sets.findIndex((one) => needsList(one).every(([item, wanted]) => ownedNow(s, item) >= wanted)));
-      return { id, plan, missing, place, needs: sets[set]!, set, ready: place && !missing.length && !plan.tools.length };
-    });
-    if (!wanted) list.sort((a, b) => Number(b.ready) - Number(a.ready) || Number(b.place) - Number(a.place) || a.missing.length - b.missing.length);
-    const names = (all: readonly [ItemId, number][]) => all.map(([one, count]) => `${items[one].icon} ${items[one].name.toLowerCase()} ${count}`).join(", ");
-    for (const { id, plan, missing, place, needs, set, ready } of list) {
-      const { station: station_, upgrades, requirements, or = [], result, tools = [], purpose } = recipes[id], at = station_ ?? upgrades, learnt = isMastered(s, id), layout = layoutOf(id, set);
-      const between = plan.steps.slice(0, -1).map(({ id: step, times }): [ItemId, number] => [recipes[step].result.id as ItemId, times * (recipes[step].count ?? 1)]);
-      const note = missing.length ? `Nazbieraj: ${names(missing)}.` : between.length ? (learnt ? `Brakujące zrobi się samo: ${names(between)}.` : `Najpierw zrób osobno: ${names(between)}. Masz na to materiały.`) : "";
-      const made = row(madeBy(id).icon, recipeName(id), [
-        ...(purpose ? [make("p", "", purpose)] : []),
-        make("div", "needs", ...needsList(needs).map(([one, wanted]) => { const go = layout && !atWindow(id) ? grid.detour(s, one, wanted, id, set) : null; return partChip(button, one, ownedNow(s, one), wanted, go && (() => { grid.lay(null); go(); show("grid"); }), learnt && !missing.length); }),
-          ...tools.map((one) => make("span", hasTool(s, one) ? "need ok" : "need", `${items[standIn(s, one)].icon} ${items[standIn(s, one)].name}`)),
-          ...(at ? [make("span", place ? "need ok" : "need", `${buildings[at].icon} Stań obok: ${buildings[at].name.toLowerCase()}`)] : [])),
-        ...(wanted && or.length ? [make("p", "", `Albo zamiast tego: ${[requirements, ...or].filter((one) => one !== needs).map((one) => names(needsList(one))).join("; ")}.`)] : []),
-        ...(note ? [make("p", learnt && !missing.length ? "note fine" : "note", note)] : []),
-        ...(layout && !atWindow(id) ? [sketch(layout)] : []),
-      ], windowed(id) ? (inPlace(s, id) ? [button(`at-${id}`, "Przejdź", () => { station.open(id); show("station"); })] : []) : learnt ? (ready ? [button(`craft-${id}`, result.kind === "building" ? "Zbuduj" : "Zrób", () => send(id))] : []) : [button(`lay-${id}`, "Ułóż", () => { grid.lay(id, set); show("grid"); })]);
-      results.append(made);
-    }
+    results.append(...(wanted ? wanted.map((id) => book.one(s, id)) : book.list(s, book.known(s))));
   };
   const draw = () => {
     if (panel.hidden || !state) return;
     // Stan przychodzi co sekundę, a przerysowanie zabrałoby przycisk spod palca.
-    const now = JSON.stringify([tab, box.held()?.kind, containersNearby(state).map(({ ref, items: inside }) => [ref.kind, ref.kind === "store" && state!.stores[ref.index]?.x, inside]), state.boats.map((one) => [one.built.length, Math.ceil(one.hull), one.crew, one.plan.deck.length]), tab === "isle" && isleTab().map((one) => one.textContent), state.inventory, state.carrying, state.hand, state.offhand, state.buildings.map((one) => [one.id, one.cold, Math.round((one.fuel ?? 0) / 30), one.pot && [one.pot.inside, one.pot.dish, !one.pot.left]]), state.milestones.length, state.mastered.length, state.fencePlan?.length, state.houses.map((one) => [one.built.length, one.plan]), state.position?.level, tab === "map" && [state.pins, state.discovered.filter(Boolean).length], state.position && state.buildings.map((one) => Math.hypot(one.x - state!.position!.x, one.z - state!.position!.z) < 5)]);
+    const now = JSON.stringify([tab, box.held()?.kind, containersNearby(state).map(({ ref, items: inside }) => [ref.kind, ref.kind === "store" && state!.stores[ref.index]?.x, inside]), state.boats.map((one) => [one.built.length, Math.ceil(one.hull), one.crew, one.plan.deck.length]), tab === "isle" && isleTab().map((one) => one.textContent), state.inventory, state.carrying, state.hand, state.offhand, state.buildings.map((one) => [one.id, one.cold, Math.round((one.fuel ?? 0) / 30), one.pot && [one.pot.inside, one.pot.dish, !one.pot.left]]), state.milestones.length, state.fencePlan?.length, state.houses.map((one) => [one.built.length, one.plan]), state.position?.level, tab === "map" && [state.pins, state.discovered.filter(Boolean).length], state.position && state.buildings.map((one) => Math.hypot(one.x - state!.position!.x, one.z - state!.position!.z) < 5)]);
     if (tab === "station" && drawn && station.tick(state)) return;
     if (tab === "map" && cave !== null) { if (drawn) return caveMap.update(state, land.interiorOf(cave), land.whereabouts()); } else if (tab === "map" && drawn) { mapPage().tick(state); if (mapPage().typing()) return; }
     if (now === drawn) return;
@@ -224,9 +192,9 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     // Póki gracz pisze, zmieniają się tylko wyniki, żeby klawiatura nie znikała.
     if (tab === "craft" && seek.typing()) return fillCraft(state);
     const top = body.scrollTop;
-    for (const [id, one] of Object.entries(tabs)) one.setAttribute("aria-selected", String(id === (tab === "grid" || tab === "station" ? "craft" : tab)));
+    for (const [id, one] of Object.entries(tabs)) one.setAttribute("aria-selected", String(id === (tab === "station" ? "craft" : tab)));
     body.replaceChildren();
-    if (tab === "bag") drawBag(state); else if (tab === "clothes") drawClothes(state); else if (tab === "craft") drawCraft(state); else if (tab === "grid") grid.draw(state); else if (tab === "station") station.draw(state); else if (tab === "map") drawMap(state); else body.append(...isleTab());
+    if (tab === "bag") drawBag(state); else if (tab === "clothes") drawClothes(state); else if (tab === "craft") drawCraft(state); else if (tab === "station") station.draw(state); else if (tab === "map") drawMap(state); else body.append(...isleTab());
     body.scrollTop = top;
   };
   const close = () => { if (!panel.hidden) ask({ t: "shut" }); panel.hidden = true; shelf.open(false); };

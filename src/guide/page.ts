@@ -54,7 +54,6 @@ import { TILE } from "../world/interior";
 import { ruinShape } from "../world/ruins";
 import { cargo } from "../world/underwater";
 import type { Atlas } from "./atlas";
-import { layoutsOf, type Layout } from "../game/bench";
 import { CAVE_BACK } from "../game/fight";
 import { haunts, itemIds, makersOf, rawNeeds, recipeIds, sourcesOf, usedIn } from "./sources";
 
@@ -139,23 +138,15 @@ function wayHome(): string {
 <h3>Materiały na całą tratwę z czterema skrzyniami</h3><p class="chips">${chips(rawNeeds(needs))}</p>`;
 }
 
-/** Układ receptury na siatce craftingu, z zamiennikami, które leżą inaczej. */
-function drawing(id: RecipeId): string {
-  const all = layoutsOf(id), shape = (one: Layout) => one.cells.map((item) => (item ? "x" : ".")).join("");
-  const shown = all.filter((one, i) => i === 0 || shape(one) !== shape(all[0]!));
-  if (!shown.length) return "<p class=\"meta\">Tego nie układa się na siatce: składniki wrzuca się do garnka.</p>";
-  return shown.map((one) => `<div class="pattern" role="img" aria-label="Układ na siatce">${one.cells.map((item, i) => `<i${item ? ` title="${safe(items[item].name)}"` : ""}>${item ? items[item].icon : ""}${one.counts[i]! > 1 ? `<b>${one.counts[i]}</b>` : ""}</i>`).join("")}</div>`).join("");
-}
 function crafting(): string {
   const row = (id: RecipeId) => {
     const { requirements, or = [], tools: wanted = [], station, count = 1, work, purpose, category, sea } = recipes[id];
     return `<article class="recipe" id="przepis-${id}" data-group="${category}" data-find="${safe([recipeName(id), purpose, ...[requirements, ...or].flatMap((needs) => needsList(needs).map(([one]) => items[one].name))].join(" ").toLowerCase())}">
 <h3><i>${recipeIcon(id)}</i>${safe(recipeName(id))}${count > 1 ? ` <small>× ${count}</small>` : ""}</h3><p>${safe(purpose)}</p>
 <div class="chips">${chips(requirements)}</div>${each(or, (needs) => `<div class="chips"><span class="or">albo</span>${chips(needs)}</div>`)}
-${drawing(id)}
 <p class="meta">${[station && `Gdzie: ${low(buildings[station].name)}${station === "campfire" ? ", także z kamieniami, trójnóg albo kuchnia" : station === "fireRing" ? ", ruszt, trójnóg albo kuchnia" : station === "spit" ? ", trójnóg albo kuchnia" : station === "tripod" ? " albo kuchnia" : ""}`, sea && "na terenie z brzegiem morza", wanted.length && `Narzędzia: ${wanted.map((one) => low(items[one].name)).join(", ")}`, `Praca: ${seconds(work)}`, TECH_TREE.on && `Znasz ją ${learned(id)}`].filter(Boolean).join(". ")}.</p></article>`;
   };
-  return `<p>W księdze receptur możesz szukać: wpisz nazwę, na przykład „igła”, albo hasło, na przykład „szycie” czy „ogień”. Nie trzeba używać polskich liter. Pod szukaną rzeczą zobaczysz, co jest do niej potrzebne i do czego się przyda.</p><p>Za pierwszym razem każdą rzecz układasz na siatce: narzędzia na dwóch polach z boku, a przedmioty na dziewięciu polach pośrodku. Układ może leżeć w dowolnym rogu, byle rzeczy leżały względem siebie tak jak na rysunku. Liczba na polu mówi, ile sztuk z niego zejdzie. Gdy brakuje półproduktu, na przykład sznurka do noża, dotknij jego nazwy: gra ułoży go na siatce, a po zrobieniu wróci do noża. Gdy raz coś zrobisz, następne zrobisz już jednym przyciskiem w księdze. W grze przycisk „Ułóż” przy recepturze pokazuje jej wzór na siatce.</p><div class="tools"><label for="find">Szukaj receptury albo składnika</label><input id="find" type="search" placeholder="np. lina, siekiera, glina" autocomplete="off"><div class="scroll" role="group" aria-label="Rodzaj receptur" id="groups"><button type="button" data-group="" aria-pressed="true">Wszystkie</button>${each(keys(categories), (id) => `<button type="button" data-group="${id}" aria-pressed="false">${categories[id]}</button>`)}</div><p id="found" role="status">Receptury: ${recipeIds.length}</p></div>
+  return `<p>W księdze receptur możesz szukać: wpisz nazwę, na przykład „igła”, albo hasło, na przykład „szycie” czy „ogień”. Nie trzeba używać polskich liter. Pod szukaną rzeczą zobaczysz, co jest do niej potrzebne i do czego się przyda.</p><p>Każdą rzecz robisz jednym przyciskiem. Narzędzia i materiały wystarczy mieć w plecaku albo w skrzyni obok. Gdy brakuje półproduktu, na przykład sznurka do noża, gra zrobi go po drodze sama. Strona „Teraz” pokazuje to, co da się zrobić od razu, i kilka rzeczy, do których brakuje najmniej. Dotknij nazwy, żeby przeczytać, do czego rzecz służy. Rzeczy ze stanowisk, na przykład z pieca albo warsztatu, robisz, stojąc obok nich.</p><div class="tools"><label for="find">Szukaj receptury albo składnika</label><input id="find" type="search" placeholder="np. lina, siekiera, glina" autocomplete="off"><div class="scroll" role="group" aria-label="Rodzaj receptur" id="groups"><button type="button" data-group="" aria-pressed="true">Wszystkie</button>${each(keys(categories), (id) => `<button type="button" data-group="${id}" aria-pressed="false">${categories[id]}</button>`)}</div><p id="found" role="status">Receptury: ${recipeIds.length}</p></div>
 <div class="list" id="recipes">${each(keys(categories), (group) => each(recipeIds.filter((id) => recipes[id].category === group).sort((a, b) => order(a) - order(b)), row))}</div>
 ${TECH_TREE.on ? `<h3>Kroki, które odkrywają receptury</h3>${table(["Krok", "Nowe receptury"], milestoneIds.map((id) => [`${milestones[id].icon} ${milestones[id].goal}`, milestones[id].unlocks.map((one) => recipeLink(one)).join(", ")]))}` : ""}`;
 }
@@ -305,7 +296,7 @@ const fires = () => `<h3>Skąd wziąć ogień</h3><p><strong>Ognisko</strong> na
 <h3>Żeby ogień nie zgasł</h3><p>Drewno się wypala. Stań przy ogniu, naciśnij „Użyj” i przeciągnij drewno z plecaka na ogień: jeden, dwa, trzy, pięć kawałków albo ile wejdzie. Najdłużej pali się węgiel drzewny i kłoda. Mieści się go na ${HEARTH.holds / 60} godzin. Gdy zgaśnie, dołóż patyków i rozpal ogień jeszcze raz.</p>
 ${table(["Drewno", "Ognisko z patyków", "Z kamieniami, z rusztem i trójnóg", "Kuchnia"], logs.map((log) => [`${items[log].icon} ${items[log].name}`, ...(["campfire", "fireRing", "kitchen"] as const).map((id) => hoursOf(HEARTH.logs[log] / HEARTH.spends[id]))]))}
 <ul><li><strong>Ognisko z patyków</strong> wystarcza, żeby upiec rybę, mięso, homara, bataty i kukurydzę. Zrobisz w nim też węgiel.</li><li><strong>Kamienie dookoła</strong> trzymają żar i można na nich postawić garnek: sól i leki.</li><li><strong>Ruszt na dwóch stojakach</strong> dostawiasz do ogniska w kamieniach: szaszłyki i krótsze pieczenie.</li></ul>
-<h3 id="pieczenie">Pieczenie na patyku</h3><p>Zaostrz patyk nożem albo ostrzem z muszli, a potem na siatce receptur nabij na niego rybę, mięso albo warzywo. Stań z takim patykiem tuż przy ogniu i dotknij „Upiecz”. Postać kuca, a ty pilnujesz paska: na zielonym polu jedzenie jest gotowe, a na żółtym najlepsze. Kto przegapi tę chwilę, zostaje ze zwęglonymi resztkami, których nie da się zjeść. Przycisk „Wstań” przerywa pieczenie, a jedzenie zostaje na patyku.</p>
+<h3 id="pieczenie">Pieczenie na patyku</h3><p>Weź rybę, mięso albo warzywo, patyk oraz nóż albo ostrze z muszli i stań tuż przy ogniu. Otwórz okno ogniska i dotknij „Upiecz”: patyk zaostrzy się i jedzenie nabije się samo. Postać kuca, a ty pilnujesz paska: na zielonym polu jedzenie jest gotowe, a na żółtym najlepsze. Kto przegapi tę chwilę, zostaje ze zwęglonymi resztkami, których nie da się zjeść. Przycisk „Wstań” przerywa pieczenie, a jedzenie zostaje na patyku.</p>
 ${table(["Ogień", "Najlepsze po"], (["campfire", "fireRing", "spit", "tripod", "kitchen"] as const).map((id) => [`${buildings[id].icon} ${buildings[id].name}`, `około ${ROAST.seconds[id]} sekund`]))}
 <h3>Ostrze z muszli</h3><p>Podejdź z muszlą do skały albo głazu i naciśnij „Rozbij”. Bez skały też się da: rozbij muszlę kamieniem. Ostrze zastąpi nóż przy jednej robocie, na przykład przy cięciu agawy, i pęknie.</p>`;
 const starCharts = () => `<p>W pogodną noc unieś wzrok. Gdy patrzysz na gwiazdozbiór, pojawiają się jego kreski, nazwa i rada. Niebo jest prawdziwe: takie widać z wysp leżących 10 stopni na północ od równika. Gwiazdy wschodzą na wschodzie, zachodzą na zachodzie i co noc robią to trochę wcześniej. Tylko Gwiazda Polarna stoi w miejscu, nisko nad północnym horyzontem.</p><div class="stars">${each(constellationIds, (id) => {

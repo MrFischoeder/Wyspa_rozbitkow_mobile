@@ -3,8 +3,10 @@ import { ownedNow as countOwned } from "../game/crafting";
 import { makes, type Make } from "../game/data/upkeep";
 import { lookOf } from "./piles";
 import { type ItemId } from "../game/data/items";
-import type { GameState } from "../game/state";
-import { make } from "./grid";
+import type { Building, GameState } from "../game/state";
+import { isCold, kindlingOf } from "../game/fire";
+import { isLog } from "../game/hearth";
+import { make } from "./chips";
 
 // Plecak pod stanowiskiem: rząd rzeczy, które przeciąga się w górę do pieca, na warsztat albo do garnka. Dotknięcie kładzie rzecz bez przeciągania.
 // W bok palec przewija rząd, a w górę ciągnie rzecz, więc jedno nie przeszkadza drugiemu.
@@ -74,4 +76,9 @@ export function createStrip({ button, things, key, verb, put }: StripView): HTML
   row.addEventListener("scroll", () => { scrolled = row.scrollLeft; });
   requestAnimationFrame(() => { row.scrollLeft = scrolled; });
   return box;
+}
+/** Drewno i podpałka z plecaka obok ognia. Bez nich nie ma czego pokazywać. */
+export function woodStrip(s: GameState, hearth: Building, button: StripView["button"], put: StripView["put"]): HTMLElement[] {
+  const under = kindlingOf(s), things = atHand(s).filter((id) => isLog(id) || (id === under && isCold(hearth))).map((id) => ({ id, count: countOwned(s, id), useful: true }));
+  return things.length ? [createStrip({ button, key: "pack", verb: "Dołóż", things, put })] : [];
 }

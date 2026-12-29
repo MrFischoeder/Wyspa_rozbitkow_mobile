@@ -2,7 +2,7 @@ import { raftTemplates, type RaftTemplate } from "./fixtures";
 import type { SaveStore } from "../src/game/save";
 import { ERUPTION } from "../src/game/data/balance";
 import { milestoneIds } from "../src/game/data/milestones";
-import { recipes, type BuildingId, type RecipeId } from "../src/game/data/recipes";
+import type { BuildingId } from "../src/game/data/recipes";
 import { doze, wakesUp } from "../src/game/night";
 import { finished } from "../src/game/raftPlan";
 import { newGame, type Building, type GameState, type Raft } from "../src/game/state";
@@ -18,7 +18,7 @@ export function freeze<T>(value: T): T {
 export function game(changes: Partial<GameState> = {}): GameState {
   // Zasady liczymy w dawnym świecie. Podział surowców na wyspy ma własny test.
   const { split: _split, deep: _deep, ...old } = newGame(1);
-  return freeze({ ...old, sprouts: [], weather: "cloudy" as const, position: { x: 0, z: 0 }, milestones: [...milestoneIds], mastered: Object.keys(recipes) as RecipeId[], stormDay: (changes.day ?? 1) + 3, volcano: ERUPTION.migrated * 24 * 60, ...changes });
+  return freeze({ ...old, sprouts: [], weather: "cloudy" as const, position: { x: 0, z: 0 }, milestones: [...milestoneIds], stormDay: (changes.day ?? 1) + 3, volcano: ERUPTION.migrated * 24 * 60, ...changes });
 }
 
 /** Nowe narzędzia, których wymaga większość robót. */

@@ -46,13 +46,23 @@ export function potProblem(state: GameState, { id, pot }: Building): Rejection |
 export const potMinutes = (dish: RecipeId | null, id: BuildingId): number => Math.round((dish ? recipes[dish].work : KETTLE.mush) / (id === "kitchen" ? KETTLE.kitchen : 1));
 
 /** Co gracz robi z garnkiem. */
-export type PotJob = { do: "hang" } | { do: "take" } | { do: "fill"; item: ItemId; count: number } | { do: "empty"; item: ItemId } | { do: "start" } | { do: "serve" };
+export type PotJob = { do: "hang" } | { do: "take" } | { do: "fill"; item: ItemId; count: number } | { do: "empty"; item: ItemId } | { do: "start" } | { do: "serve" } | { /** Całe danie jednym przyciskiem: garnek na ogień, składniki do środka i gotowanie. */ do: "cook"; dish: RecipeId };
+
+/** Zestaw składników, z którego to danie da się od razu ugotować przy tym ogniu. Null, gdy czegoś brakuje. */
+export function potSet(state: GameState, { id, pot }: Building, dish: RecipeId): Needs | null {
+  const { station, tools = [] } = recipes[dish];
+  if (!inPot(dish) || !holdsPot(id) || pot?.dish || !standsIn([{ id }], station!) || (!pot && countOwned(state, "pot") < 1) || tools.some((tool) => tool !== "pot" && !hasTool(state, tool))) return null;
+  return sets.find((one) => one.id === dish && needsList(one.needs).every(([item, count]) => countOwned(state, item) + (pot?.inside.find((slot) => slot.id === item)?.quantity ?? 0) >= count))?.needs ?? null;
+}
+/** Najbliższy ogień, przy którym to danie da się od razu ugotować, albo -1. */
+export const hearthFor = (state: GameState, dish: RecipeId): number => { const { position } = state; return position ? state.buildings.map((one, index) => ({ one, index, away: Math.hypot(one.x - position.x, one.z - position.z) })).filter(({ one }) => isNear(state, one) && potSet(state, one, dish)).sort((a, b) => a.away - b.away)[0]?.index ?? -1 : -1; };
 
 export function tendPot(state: GameState, index: number, job: PotJob, feet?: Feet): TurnResult {
   return takeTurn(state, { work: 2 }, (turn) => {
     const hearth = turn.state.buildings[index], pot = hearth?.pot;
     if (!hearth || !isNear(state, hearth) || !holdsPot(hearth.id)) return "notHere";
     if (job.do === "hang") return pot ? "potBusy" : hang(turn, hearth);
+    if (job.do === "cook") return cookAll(turn, hearth, job.dish, feet);
     if (!pot) return "noKettle";
     if (job.do === "serve") {
       if (!pot.dish || pot.left) return "potBusy";
@@ -88,7 +98,6 @@ export function tendPot(state: GameState, index: number, job: PotJob, feet?: Fee
         for (const [item, count] of needsList(dish?.needs ?? {})) if (aside(item) && !spend(turn, item, count)) return "missingMaterials";
         for (const tool of recipe?.tools ?? []) if (tool !== "pot") useTool(turn, tool, items[tool].wear?.craft ?? 0);
         hearth.pot = { inside: [], dish: recipe ? { id: recipe.result.id as ItemId, count: recipe.count ?? 1 } : { id: "mush", count: 1 }, left: potMinutes(dish?.id ?? null, hearth.id) };
-        if (dish && !turn.state.mastered.includes(dish.id)) turn.state.mastered.push(dish.id);
         return;
       }
       case "take": {
@@ -102,6 +111,24 @@ export function tendPot(state: GameState, index: number, job: PotJob, feet?: Fee
       }
     }
   });
+}
+/** Wrzuca do garnka wszystko, czego trzeba, i zaczyna gotować. Czego danie nie potrzebuje, wraca do gracza. */
+function cookAll(turn: TurnResult, hearth: Building, dish: RecipeId, feet?: Feet): Rejection | undefined {
+  if (hearth.pot?.dish) return "potBusy";
+  const needs = potSet(turn.state, hearth, dish);
+  if (!needs) return "missingMaterials";
+  if (!hearth.pot) { const no = hang(turn, hearth); if (no) return no; }
+  const { inside } = hearth.pot!, { result, count = 1, tools = [] } = recipes[dish];
+  for (const { id, quantity } of inside) {
+    const spare = quantity - (needs[id] ?? 0), kept = id === "water" ? Math.min(spare, waterRoom(turn.state)) : spare;
+    if (kept > 0 && !handOver(turn, id, kept, feet)) return "inventoryFull";
+  }
+  for (const [item, wanted] of needsList(needs)) {
+    const rest = wanted - (inside.find(({ id }) => id === item)?.quantity ?? 0);
+    if (rest > 0 && !spend(turn, item, rest)) return "missingMaterials";
+  }
+  for (const tool of tools) if (tool !== "pot") useTool(turn, tool, items[tool].wear?.craft ?? 0);
+  hearth.pot = { inside: [], dish: { id: result.id as ItemId, count }, left: potMinutes(dish, hearth.id) };
 }
 /** Bierze garnek z plecaka albo z pojemnika obok. Czysta woda, na którą nie starcza już innych naczyń, zostaje w nim. */
 function hang({ state }: TurnResult, hearth: Building): Rejection | undefined {

@@ -111,7 +111,7 @@ import { track, tumbles, type Tumbler } from "./world/tumble";
 import { createStoveBar } from "./ui/stove";
 import { createCompass } from "./ui/compass";
 import { createStarName } from "./ui/starName";
-import { canLight, causes, createHud, describe, hoursOf, describeRisk, describeSleep, duration, timed, sapling, tideNotice } from "./ui/hud";
+import { canLight, causes, rejections, createHud, describe, hoursOf, describeRisk, describeSleep, duration, timed, sapling, tideNotice } from "./ui/hud";
 import { goFullscreen } from "./ui/fullscreen";
 import { createSound } from "./audio/sound";
 import { createMusic } from "./audio/music";
@@ -149,7 +149,7 @@ import { atSurface, SHALLOW, wreckMiddle, DIVE_LOOK, swimWay, createDiver, type 
 import { createOcean, galeAt, DIVE_RANGE, DOCK, islandCenters, launchPoint, nearestShore, besideBoat, seaward, steer, type Voyage } from "./world/ocean";
 import { scatterAll } from "./world/scatter";
 import { beachRaft, boxFits, isAfloat, raftFits } from "./world/hauling";
-import { isStuck, lightStove, rawOf, roast, roastFire, roastLook, roastProblem, roastSeconds, stoveOn, toRoast, verdict, type Stove, type Stuck } from "./game/cooking";
+import { bakeProblem, isStuck, lightStove, rawOf, roast, roastFire, roastLook, roastProblem, roastSeconds, stoveOn, toRoast, verdict, type Stove, type Stuck } from "./game/cooking";
 import { tendPot } from "./game/kettle";
 import { createSeabed, isSeabedId, seabedId, seabedThing } from "./world/seabed";
 import { ladderFoot, onDeck as onDeckOf, towerBeside, towersOf, towerUnder } from "./world/tower";
@@ -370,7 +370,7 @@ function start(): void {
   // &skrobak stawia przed graczem skrobak na korbę i daje mu liście agawy.
   if (testing && params.has("skrobak")) {
     const center = zoneCenter(state.zone);
-    state = { ...state, inventory: [...state.inventory, { id: "knife", quantity: 1 }, { id: "agave", quantity: 12 }], milestones: ["knife", "workshop"], mastered: [...state.mastered, "crankedFiber", "agaveFiber", "needle", "thread"], buildings: [...state.buildings, { id: "decorticator", zone: state.zone, x: center.x + number("x", 0), z: center.z + number("z", 0) - 1.25, turn: 0 }] };
+    state = { ...state, inventory: [...state.inventory, { id: "knife", quantity: 1 }, { id: "agave", quantity: 12 }], milestones: ["knife", "workshop"], buildings: [...state.buildings, { id: "decorticator", zone: state.zone, x: center.x + number("x", 0), z: center.z + number("z", 0) - 1.25, turn: 0 }] };
   }
   // &ogrod=0.5 stawia przed graczem ogród: studnie i beczki pełne do połowy, grządki ze wszystkimi uprawami i rynienki. &lisc zatyka jedną z nich.
   if (testing && params.has("ogrod")) {
@@ -926,7 +926,7 @@ function start(): void {
     if (busy || (placing && !known)) return;
     // Pieczeni trzeba dopilnować, nie robi się sama.
     const raw = rawOf(id);
-    if (raw) return startRoast(raw);
+    if (raw) return bake(raw);
     const { result: made, category } = recipes[id], { work: effort } = planCraft(state, id, times, set);
     let spot = known;
     const base = recipes[id].upgrades ? state.buildings.find((one) => one.id === recipes[id].upgrades && distanceTo(one) <= CAMP_RANGE) : undefined;
@@ -1045,7 +1045,6 @@ function start(): void {
     if (!offer) return null;
     const { verb, detail } = offer;
     if (offer.do === "mend") return { verb, detail, run: () => void tend("Naprawiasz", offer.effort, offer.index, () => mendFence(state, offer.index)) };
-    if (offer.do === "learn") return { verb, detail, run: () => panel.open() };
     if (offer.do === "lack") return { verb, detail, run: () => void apply(craft(state, "palisade", { x: player.x, z: player.z, turn: 0 })) };
     nextShade = { kind: offer.id, place: offer.spot };
     return { verb, detail, run: () => void make(offer.id, 1, undefined, offer.spot) };
@@ -1692,7 +1691,7 @@ function start(): void {
     addModule: (kind) => { if (busy) return; panel.close(); void build("Rozbudowujesz tratwę", moduleBills[kind].work, () => addModule(state, kind)); },
     raftProblem: () => (state.sailing !== null ? "atSea" : state.site !== null ? "insideSite" : null),
     embark: () => { panel.close(); void putToSea(); },
-    roast: () => { const raw = toRoast(state); if (raw) startRoast(raw); },
+    bake: (raw) => bake(raw),
     pot: (index, job) => { if (!busy && apply(tendPot(state, index, job, dropSpot()))) showCamp(); },
     stationHere: stationNear,
     feedAt: (index, log, count) => { feed(index, log, count); panel.update(state); },
@@ -1846,6 +1845,15 @@ function start(): void {
     view.setRoast(null);
     document.body.classList.remove("fishing");
   };
+  /** Pieczenie jednym przyciskiem: gdy patyk z jedzeniem nie jest gotowy, nabija go samo. */
+  function bake(raw: Stuck): void {
+    if (busy) return;
+    if (rival()) return hud.say(BRAWL);
+    const problem = bakeProblem({ ...state, position: player }, raw);
+    if (problem) return hud.say(rejections[problem] ?? "");
+    if (countItem(state, raw) < 1 && !apply(craft(state, raw as RecipeId, undefined, 1, undefined, dropSpot()))) return;
+    startRoast(raw);
+  }
   function startRoast(raw: Stuck): void {
     if (busy) return;
     if (rival()) return hud.say(BRAWL);
@@ -2625,7 +2633,6 @@ function start(): void {
     };
     const at = (minute: number) => () => { state = { ...state, minute }; view.setTime(state.minute, state.day); hud.update(state); };
     const flip = (name: "undying" | "frozen" | "peaceful", label: string) => ({ label, on: () => lab[name], run: () => { lab[name] = !lab[name]; } });
-    const everything = Object.keys(recipes) as RecipeId[];
     return createWorkshop({
       put,
       knobs: [
@@ -2640,7 +2647,6 @@ function start(): void {
           flip("undying", "Bez śmierci i głodu"),
           flip("peaceful", "Nikt nie atakuje"),
           flip("frozen", "Zegar stoi"),
-          { label: "Wszystko już ułożone na siatce", on: () => state.mastered.length === everything.length, run: () => { state = { ...state, mastered: state.mastered.length === everything.length ? [] : everything }; } },
         ] },
         { title: "Pora dnia", list: [{ label: "Świt", run: at(DAWN) }, { label: "Południe", run: at(12 * 60) }, { label: "Zachód", run: at(19 * 60 + 20) }, { label: "Noc", run: at(23 * 60) }, { label: "Następny dzień", run: () => void apply(wait(state, (DAWN - state.minute + DAY) % DAY || DAY)) }] },
         { title: "Pogoda", list: (Object.keys(weathers) as WeatherId[]).map((weather) => ({ label: weathers[weather].name, run: () => void apply({ state: { ...state, weather }, events: [] }) })) },

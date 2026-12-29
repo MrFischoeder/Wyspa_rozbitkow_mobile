@@ -9,7 +9,7 @@ import { boatBills, moduleBills, type BoatKind } from "../game/raising";
 import { boatNearby } from "../game/sailing";
 import type { GameState, Raft } from "../game/state";
 import { countOwned, type Rejection } from "../game/turn";
-import { need, reason } from "./grid";
+import { need, reason } from "./chips";
 
 // Wiersze o łodziach w księdze receptur, te same w zwykłej grze i na wspólnej wyspie.
 

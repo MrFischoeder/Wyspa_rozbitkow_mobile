@@ -20,19 +20,19 @@ import { ladderFoot, onDeck, towerBeside, towersOf, towerUnder } from "../world/
 import { razer, razing } from "../game/effects";
 import { putOn, takeOff as undress } from "../game/dressing";
 import { wears, wornIds } from "../game/armour";
-import { wornPack } from "../game/effects";
+import { countItem, wornPack } from "../game/effects";
 import { consume, craft, drink, drop, enterSite, enterWater, enterZone, leaveSite, paddle, gather, hold, scoopBog, stepOn, wait, walk, sling } from "../game/actions";
 import { nextCastaway } from "../game/castaway";
 import { ARMS, BERTH, CLOCK, DIVE, PLACING, RUN, SLEEP, TIRED_SPEED, WORK } from "../game/data/balance";
 import { gatherNodes, treeKinds } from "../game/data/nodes";
 import type { LookId } from "../game/data/looks";
-import { buildings, onRiver, recipes } from "../game/data/recipes";
+import { buildings, onRiver, recipes, type RecipeId } from "../game/data/recipes";
 import { breakDown, foldUp, foldWork, setUp } from "../game/moving";
 import { sideOf } from "../game/hands";
 import { crackShell, feedHearth, fireSource, KINDLE, lightHearth } from "../game/fire";
 import { COOKING } from "../game/data/balance";
 import { inPot, tendPot } from "../game/kettle";
-import { roast, roastProblem, lightStove, rawOf, roastFire, roastLook, roastOf, roastSeconds, stoveOn, verdict, type Stove } from "../game/cooking";
+import { bakeProblem, isStuck, roast, roastProblem, lightStove, rawOf, roastFire, roastLook, roastOf, roastSeconds, stoveOn, verdict, type Stove } from "../game/cooking";
 import { planCraft } from "../game/crafting";
 import { choreWork, doChore } from "../game/chores";
 import { WELL } from "../game/data/crops";
@@ -308,6 +308,8 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
 
   /** Kuca przy ognisku. Kiedy zdjąć pieczeń, decyduje gracz, a jak bardzo jest upieczona, liczy serwer. */
   const startRoast = (one: Player, raw: ItemId): void => {
+    // Jedzenie nabija się na patyk samo.
+    if (isStuck(raw) && countItem(view(one), raw) < 1 && !bakeProblem(view(one), raw)) accept(one, craft(view(one), raw as RecipeId));
     const state = view(one), dish = roastOf(raw), fire = roastFire(state, REACH_SLACK);
     if (!dish) return;
     const problem = roastProblem(state, raw) ?? (fire ? null : "needsCampfire");

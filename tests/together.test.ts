@@ -587,7 +587,6 @@ it("rzecz ułożoną na siatce przez jedną osobę obie robią potem jednym przy
   room.wish(0, { t: "craft", recipe: "blade", turn: 0, set: 0 });
   run(room, 30);
   expect(room.view(0).inventory.some(({ id }) => id === "blade")).toBe(true);
-  for (const id of [0, 1]) expect(room.view(id).mastered).toContain("blade");
 });
 
 it("na wspólnej wyspie fale też zabierają wszystko ze strefy kontenera, ale nie stawiają go na obozie", () => {

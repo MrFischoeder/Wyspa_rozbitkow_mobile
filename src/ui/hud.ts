@@ -48,6 +48,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   needsRing: "Do tego trzeba ogniska w kamieniach. Obłóż ognisko sześcioma kamieniami.",
   needsSpit: "Do tego trzeba rusztu. Dostaw stojaki do ogniska w kamieniach.",
   needsSkewer: "Nabij jedzenie na zaostrzony patyk.",
+  needsFlame: "Podejdź tuż do ognia. Gdy zgasł, najpierw go rozpal.",
   noKettle: "Nad ogniem nie ma garnka. Przenieś go tu z plecaka.",
   potFull: "Więcej do garnka nie wejdzie.",
   potBusy: "Garnek jest zajęty.",

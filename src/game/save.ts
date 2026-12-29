@@ -12,7 +12,7 @@ import { AILMENTS, COLLECTOR, DIVE, ERUPTION, HEARTH, LIGHT, MAX_STAT } from "./
 import { WELLS } from "./data/crops";
 import { isGoodCrop } from "./growth";
 import { items, type ItemId } from "./data/items";
-import { buildings as buildingTypes, recipes, isCrossing, onRiver, type RecipeId } from "./data/recipes";
+import { buildings as buildingTypes, isCrossing, onRiver } from "./data/recipes";
 import { isBed, isPack, stores as storeTypes, type StoreKind } from "./data/stores";
 import { pageIds, type PageId } from "./data/story";
 import { insideKey, sites } from "./data/sites";
@@ -69,8 +69,14 @@ function withoutTrinkets(value: unknown): unknown {
 }
 /** Do 0.4.1 był stół projektowy. Z dawnego zapisu znika, a cała reszta gry zostaje. */
 function withoutDrafting(state: unknown): unknown {
-  if (!isRecord(state) || !Array.isArray(state.buildings) || !Array.isArray(state.mastered)) return state;
-  return { ...state, buildings: state.buildings.filter((one) => !isRecord(one) || one.id !== "drafting"), mastered: state.mastered.filter((id) => id !== "drafting") };
+  if (!isRecord(state) || !Array.isArray(state.buildings)) return state;
+  return { ...state, buildings: state.buildings.filter((one) => !isRecord(one) || one.id !== "drafting") };
+}
+/** Do 0.13 każdą rzecz trzeba było raz ułożyć na siatce, a zapis pamiętał które. Teraz nie jest to do niczego potrzebne. */
+function withoutMastered(state: unknown): unknown {
+  if (!isRecord(state)) return state;
+  const { mastered: _, ...rest } = state;
+  return rest;
 }
 
 /** Do 0.11 na wyspie tubylców rósł las grzybów. W zapisie z tamtych czasów jej rzeczy leżą na nowo, bo dawne numery znaczą dziś co innego. */
@@ -87,7 +93,7 @@ export function loadGame(store: SaveStore, key = SAVE_KEY): GameState | null {
     if (!isRecord(data)) return null;
     const { version } = data;
     const { state: raw } = data;
-    const state = version === SAVE_VERSION ? withGreenIsle(withoutDrafting(withoutTrinkets(raw))) : null;
+    const state = version === SAVE_VERSION ? withoutMastered(withGreenIsle(withoutDrafting(withoutTrinkets(raw)))) : null;
     return isPlayableState(state) ? state : null;
   } catch {
     return null;
@@ -163,7 +169,6 @@ function isPlayableState(value: unknown): value is GameState {
     ([["hand", "right"], ["offhand", "left"]] as const).every(([key, side]) => value[key] === null || (typeof value[key] === "string" && Object.hasOwn(items, value[key]) && fits(value[key] as ItemId, side) && canHold(value as unknown as GameState, value[key] as ItemId))) &&
     (value.worn === undefined || (isRecord(value.worn) && Object.entries(value.worn).every(([slot, one]) => isItems([one], 1) && (placeOn((one as InventorySlot).id) === slot || (slot === "spare" && (one as InventorySlot).id === "airTank" && isRecord(value.worn) && value.worn.back !== undefined))))) &&
     typeof value.bitten === "boolean" &&
-    Array.isArray(value.mastered) && new Set(value.mastered).size === value.mastered.length && value.mastered.every((id) => typeof id === "string" && Object.hasOwn(recipes, id as RecipeId)) &&
     Array.isArray(value.milestones) && new Set(value.milestones).size === value.milestones.length && value.milestones.every((id) => milestoneIds.includes(id as MilestoneId)) &&
     isRecord(value.hunted) && Object.entries(value.hunted).every(([key, list]) => isKey(Number(key)) && Array.isArray(list) && list.every((one) => isRecord(one) && isInt(one.id, 0) && isNumber(one.hurt, 0, 10_000) && isInt(one.day, 1))) &&
     (value.swimming === false || (value.swimming === true && value.sailing === null)) &&

@@ -219,6 +219,7 @@ function readPot(raw: unknown): PotJob | null {
   switch (what) {
     case "hang": case "take": case "start": case "serve": return { do: what };
     case "fill": return isKeyOf(items, item) && isIndex(count) && count > 0 && count < 100 ? { do: what, item, count } : null;
+    case "cook": { const { dish } = raw as Record<string, unknown>; return isKeyOf(recipes, dish) ? { do: what, dish } : null; }
     case "empty": return isKeyOf(items, item) ? { do: what, item } : null;
     default: return null;
   }

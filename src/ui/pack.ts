@@ -14,7 +14,7 @@ import type { Bin, GameState, InventorySlot } from "../game/state";
 import { splittable } from "../game/storage";
 import { canHold, countItem } from "../game/turn";
 import { conditionOf, honeProblem, mendNeeds, mendProblem, wearsOut, worthMending } from "../game/upkeep";
-import { make, need } from "./grid";
+import { make, need } from "./chips";
 import { useVerb } from "./hud";
 import { drawPalms, freeSides, gripLabel, handMark } from "./palms";
 import { kindsIn, level, lookOf, pileKey, pileName, piles, type Pile } from "./piles";

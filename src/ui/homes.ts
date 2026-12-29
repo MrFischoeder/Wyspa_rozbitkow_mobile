@@ -10,7 +10,7 @@ import type { GameState, House } from "../game/state";
 import type { Rejection } from "../game/turn";
 import type { ShoreProblem } from "../world/shore";
 import type { SiteProblem } from "../world/home";
-import { need, reason } from "./grid";
+import { need, reason } from "./chips";
 import { duration } from "./hud";
 
 // Domy na ekranie: co proponuje duży przycisk i co widać w księdze. To samo w zwykłej grze i na wspólnej wyspie.

@@ -1,7 +1,8 @@
 import { COOKING, ROAST } from "./data/balance";
+import { planCraft } from "./crafting";
 import type { ItemId } from "./data/items";
 import { recipes, type BuildingId, type RecipeId } from "./data/recipes";
-import { burns, isHearth } from "./effects";
+import { burns, isHearth, isNear, standsIn } from "./effects";
 import { handOver, type Feet } from "./shooting";
 import type { Building, GameState } from "./state";
 import { addItem, atStation, bagRoom, chance, countItem, spend, takeTurn, type Rejection, type TurnResult } from "./turn";
@@ -40,6 +41,19 @@ export function roastProblem(state: GameState, raw: ItemId): Rejection | null {
   if (state.sailing !== null || state.site !== null) return "notHere";
   if (!atStation(state, recipes[dish].station!)) return recipes[dish].station === "spit" ? "needsSpit" : "needsCampfire";
   return countItem(state, raw) > 0 ? null : "needsSkewer";
+}
+
+/** Czy obok stoi takie palenisko, tylko wygasłe. */
+export const isOut = (state: GameState, station: BuildingId): boolean => isHearth(station) && !atStation(state, station) && state.buildings.some((one) => one.cold && isNear(state, one) && standsIn([{ id: one.id }], station));
+/** To samo, ale patyk z jedzeniem może dopiero powstać z tego, co gracz ma. */
+export function bakeProblem(state: GameState, raw: Stuck): Rejection | null {
+  const dish = roastOf(raw), problem = roastProblem(state, raw);
+  if (dish && isOut(state, recipes[dish].station!)) return "needsFlame";
+  if (!dish || (problem && problem !== "needsSkewer")) return problem;
+  if (!roastFire(state)) return "needsFlame";
+  if (!problem) return null;
+  const { missing, tools } = planCraft(state, raw);
+  return Object.keys(missing).length ? "missingMaterials" : tools.length ? "missingTools" : null;
 }
 
 /** Zdejmuje pieczeń z ognia. Patyk zostaje, a przypalonego jedzenia nie da się zjeść. */

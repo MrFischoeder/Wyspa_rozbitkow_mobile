@@ -4,7 +4,7 @@ import type { GameState } from "../game/state";
 import type { Point } from "../world/hex";
 import type { IslandOutline } from "../world/outline";
 import type { Landmark } from "./chart";
-import { make } from "./grid";
+import { make } from "./chips";
 import { createLandMap, type Whereabouts } from "./landMap";
 
 // Zakładka z mapą odkrytego terenu i znakami gracza. Ta sama w zwykłej grze i na wspólnej wyspie.

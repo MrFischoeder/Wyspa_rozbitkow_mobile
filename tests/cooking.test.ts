@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { consume, craft, wait } from "../src/game/actions";
-import { lightStove, onStick, rawOf, roast, roastFire, roastOf, roastProblem, roastSeconds, stoveOn, verdict } from "../src/game/cooking";
+import { bakeProblem, lightStove, onStick, rawOf, roast, roastFire, roastOf, roastProblem, roastSeconds, stoveOn, verdict } from "../src/game/cooking";
 import { KETTLE } from "../src/game/data/balance";
-import { dishOf, ingredients, potDishes, potMinutes, potProblem, potSize, tendPot, type PotJob } from "../src/game/kettle";
+import { dishOf, hearthFor, ingredients, potDishes, potMinutes, potProblem, potSize, tendPot, type PotJob } from "../src/game/kettle";
 import { items, type ItemId } from "../src/game/data/items";
 import { recipes } from "../src/game/data/recipes";
 import { stores } from "../src/game/data/stores";
@@ -55,6 +55,29 @@ describe("garnek na ogniu", () => {
     expect(eventsOf(later, "potReady")).toHaveLength(0);
     expect([countItem(eaten, "fishSoup"), eaten.buildings[0]!.pot]).toEqual([recipes.fishSoup.count, { inside: [] }]);
     expect(countItem(tend(eaten, { do: "take" }), "pot")).toBe(1);
+  });
+  it("jeden przycisk stawia garnek, wrzuca składniki i zaczyna gotować", () => {
+    const start = stand("tripod", [slot("knife"), slot("pot"), slot("bottle"), slot("fish", 2), slot("corn"), slot("water")], { fuel: 300 });
+    expect(hearthFor(start, "fishSoup")).toBe(0);
+    const { pot: cooking } = tend(start, { do: "cook", dish: "fishSoup" }).buildings[0]!;
+    expect(cooking).toMatchObject({ inside: [], dish: { id: "fishSoup" } });
+    const after = tend(start, { do: "cook", dish: "fishSoup" });
+    expect([countItem(after, "fish"), countItem(after, "corn"), countItem(after, "pot")]).toEqual([1, 0, 0]);
+    expect(rejection(tendPot(after, 0, { do: "cook", dish: "fishSoup" }))).toBe("potBusy");
+    // Co było w garnku, liczy się do dania, a reszta wraca do plecaka.
+    const mixed = tend(stand("tripod", [slot("knife"), slot("bottle"), slot("fish"), slot("water")], { fuel: 300, ...pot([slot("corn"), slot("banana", 2)]) }), { do: "cook", dish: "fishSoup" });
+    expect([countItem(mixed, "banana"), countItem(mixed, "fish")]).toEqual([2, 0]);
+  });
+  it("bez garnka, składnika, noża albo właściwego ognia nie zaczyna i niczego nie zabiera", () => {
+    const all = [slot("knife"), slot("pot"), slot("bottle"), slot("fish"), slot("corn"), slot("water")];
+    for (const lost of ["knife", "pot", "fish"]) {
+      const state = stand("tripod", all.filter(({ id }) => id !== lost), { fuel: 300 });
+      expect(hearthFor(state, "fishSoup"), lost).toBe(-1);
+      const no = tendPot(state, 0, { do: "cook", dish: "fishSoup" });
+      expect(rejection(no), lost).toBe("missingMaterials");
+      expect(no.state.inventory).toEqual(state.inventory);
+    }
+    expect(hearthFor(stand("campfire", all, { fuel: 300 }), "fishSoup")).toBe(-1);
   });
   it("gotuje się tylko nad ogniem, a bez drewna staje w połowie", () => {
     const cold = tend(stand("tripod", [slot("knife"), slot("bottle"), slot("fish"), slot("corn"), slot("water")], { fuel: 5, cold: true, ...pot() }), ...soup, { do: "start" }), left = cold.buildings[0]!.pot!.left!;
@@ -201,5 +224,18 @@ describe("zapasy", () => {
     const disk = memoryStore();
     saveGame(disk, warm);
     expect(loadGame(disk)?.hearty).toBe(warm.hearty);
+  });
+});
+
+describe("pieczenie jednym przyciskiem", () => {
+  const fish = [slot("fish"), slot("stick"), slot("knife")];
+  it("starczy ryba, patyk, nóż i palący się ogień", () => {
+    expect(bakeProblem(stand("campfire", fish, { fuel: 200 }), "fishOnStick")).toBeNull();
+    expect(bakeProblem(stand("campfire", [slot("fishOnStick")], { fuel: 200 }), "fishOnStick")).toBeNull();
+    expect(bakeProblem(stand("campfire", fish.slice(1), { fuel: 200 }), "fishOnStick")).toBe("missingMaterials");
+    expect(bakeProblem(stand("campfire", fish, { fuel: 200, cold: true }), "fishOnStick")).toBe("needsFlame");
+    expect(bakeProblem(game({ inventory: fish }), "fishOnStick")).toBe("needsCampfire");
+    // Szaszłyk potrzebuje rusztu.
+    expect(bakeProblem(stand("campfire", [slot("meat"), slot("sweetPotato"), slot("stick"), slot("knife")], { fuel: 200 }), "rawSkewer")).toBe("needsSpit");
   });
 });

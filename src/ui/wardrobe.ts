@@ -5,7 +5,7 @@ import { handBag, holdable, packed, wornPack } from "../game/effects";
 import { tells } from "../game/mode";
 import type { GameState, InventorySlot } from "../game/state";
 import { wearsOut } from "../game/upkeep";
-import { make } from "./grid";
+import { make } from "./chips";
 
 // Zakładka „Ubranie”, ta sama w zwykłej grze i na wspólnej wyspie: postać rozłożona na okienka, od głowy po stopy.
 

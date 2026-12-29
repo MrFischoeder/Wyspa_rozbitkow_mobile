@@ -2,7 +2,7 @@ import { items, type ItemId } from "../game/data/items";
 import { eitherHand, fits, inHand, slings, type Side } from "../game/hands";
 import { holdable, pieceOf, slungOf } from "../game/effects";
 import type { GameState } from "../game/state";
-import { make } from "./grid";
+import { make } from "./chips";
 import { heldWater, lookOf, pileName } from "./piles";
 
 // Dwa okienka na ręce, te same w zwykłej grze i na wspólnej wyspie: lewa na światło albo tarczę, prawa na broń i narzędzia.

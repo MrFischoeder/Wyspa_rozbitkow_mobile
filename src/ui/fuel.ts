@@ -4,7 +4,7 @@ import { fireSource, isCold, kindlingOf } from "../game/fire";
 import { burnsFor, fuelIn, isLog, logs, mostLogs, pileIn, type Log } from "../game/hearth";
 import type { GameState } from "../game/state";
 import type { ItemId } from "../game/data/items";
-import { make } from "./grid";
+import { make } from "./chips";
 import { hoursOf } from "./hud";
 
 // Ogień w oknie ogniska i pieca: co w nim leży, na ile starczy, ile drewna dorzucić i rozpalanie.

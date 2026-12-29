@@ -20,7 +20,7 @@ describe("kompas", () => {
     const old = JSON.parse(JSON.stringify(newGame(7)));
     old.inventory.push({ id: "compass", quantity: 1 }, { id: "map", quantity: 1 });
     old.hand = "compass";
-    old.mastered.push("map");
+    old.mastered = ["knife", "map"];
     old.stores.push({ kind: "basket", zone: 0, x: 0, z: 0, turn: 0, items: [{ id: "map", quantity: 1 }, { id: "stone", quantity: 2 }] });
     old.dropped.push({ itemId: "compass", site: null, x: 0, y: 0, z: 0, quantity: 1 });
     const back = loadGame({ getItem: () => JSON.stringify({ version: SAVE_VERSION, state: old }), setItem: () => {}, removeItem: () => {} })!;

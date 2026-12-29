@@ -6,7 +6,6 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { placeIslands, zoneCenter, zoneUnder, zones } from "../src/game/data/zones";
 import { wrecks } from "../src/game/data/wrecks";
 import { insideKey, OLD_SITES, sites } from "../src/game/data/sites";
-import { recipes, type RecipeId } from "../src/game/data/recipes";
 import { piecesOf } from "../src/game/plan";
 import { SAVE_KEY, SAVE_VERSION } from "../src/game/save";
 import { wait } from "../src/game/actions";
@@ -322,7 +321,7 @@ async function untilThrow(page: Page) {
 }
 
 async function resume(page: Page, changes: Partial<GameState>) {
-  const state: GameState = { ...newGame(7), weather: "sunny", position: beach, milestones: [...milestoneIds], mastered: Object.keys(recipes) as RecipeId[], ...changes };
+  const state: GameState = { ...newGame(7), weather: "sunny", position: beach, milestones: [...milestoneIds], ...changes };
   await page.goto("./?debug");
   // Ładowanie mogło już zacząć własną grę, więc podmieniamy zapis po jej starcie i blokujemy ostatni zapis starej strony.
   await expect(page.locator("body")).toHaveAttribute("data-ready", "true", { timeout: 45_000 });
@@ -345,7 +344,7 @@ test("narzędzia, obóz i powrót do zapisanej gry", async ({ page }, info) => {
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await shot("tworzenie");
   await page.getByRole("button", { name: "Jedzenie" }).click();
-  await expect(page.getByRole("button", { name: "Ugotuj: Gotowana ryba" })).toBeDisabled();
+  await expect(page.locator('#panel [data-recipe="cookedFish"]')).toHaveClass(/thin/);
   await page.getByRole("button", { name: "Narzędzia" }).click();
   await page.getByRole("button", { name: "Zrób: Siekiera" }).click();
   await carries(page, "axe", undefined, 45_000);
@@ -376,16 +375,10 @@ test("narzędzia, obóz i powrót do zapisanej gry", async ({ page }, info) => {
   await page.locator("#action").click();
   await expect(page.locator("#action")).toContainText("Użyj", { timeout: 20_000 });
   await page.locator("#action").click();
-  // Rybę najpierw nabija się na patyk na siatce, a potem trzyma w ręce.
-  await page.getByRole("button", { name: /Nabij: Ryba na patyku/ }).click();
+  // Jeden przycisk nabija rybę na patyk i zaczyna piec.
+  await expect(page.locator('#panel [data-key="cookedFish"]')).toHaveText("Upiecz");
   await shot("gotowanie-wybor");
-  await page.getByRole("button", { name: "Przedmiot: Zaostrzony patyk" }).click();
-  await page.getByRole("button", { name: "Przedmiot: Ryba" }).click();
-  await page.locator('#panel [data-key="grid-go"]').click();
-  await carries(page, "fishOnStick", undefined, 45_000);
-  if (await page.getByRole("button", { name: "Zamknij" }).isVisible()) await page.getByRole("button", { name: "Zamknij" }).click();
-  await expect(page.locator("#action")).toContainText("Upiecz", { timeout: 20_000 });
-  await page.locator("#action").click();
+  await page.locator('#panel [data-key="cookedFish"]').click();
   await expect(page.locator("#stove")).toBeVisible();
   await takeOff(page);
   await carries(page, "cookedFish", undefined, 45_000);
@@ -1545,7 +1538,7 @@ test("agawa: igła i trochę włókna nożem, a dużo włókna na skrobaku z kor
   if (await panel.isVisible()) await page.locator("#panel-close").click();
   await expect(page.locator("#action")).toContainText("Skrobak", { timeout: 20_000 });
   await page.locator("#action").click();
-  await page.locator("[data-key=station-crankedFiber]").click();
+  await page.locator("[data-key=crankedFiber]").click();
   await page.waitForTimeout(700);
   await page.screenshot({ path: `test-results/skrobak-${info.project.name}.png` });
   await carries(page, "fiber", 11, 20_000);
@@ -1812,7 +1805,7 @@ test("pierwsze narzędzie powstaje z tego, co leży na ziemi", async ({ page }, 
   await action.click();
   await expect(log).toContainText("Włókno +", { timeout: 45_000 });
   await book(page);
-  await expect(panel).toContainText("Brakujące zrobi się samo: 🔻 kamienne ostrze 1, 🪀 sznurek 1.");
+  await expect(page.locator('#panel [data-recipe="knife"]')).toContainText("Kamień 2");
   await page.screenshot({ path: `test-results/noz-${info.project.name}.png` });
   await page.getByRole("button", { name: "Zrób: Nóż" }).click();
   await expect(log).toContainText("Gotowe: Nóż", { timeout: 45_000 });
@@ -1915,9 +1908,9 @@ test("przy krośnie i stole krawieckim powstaje płótno żaglowe", async ({ pag
   await open("Materiały");
   for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  // Szyje się w oknie stołu krawieckiego, a księga tylko tam prowadzi.
-  await page.locator('#panel [data-key="at-sailcloth"]').scrollIntoViewIfNeeded();
-  await expect(page.locator('#panel [data-key="at-sailcloth"]')).toBeVisible();
+  // Stół i krosno stoją obok, więc żagiel szyje się prosto z księgi.
+  await page.locator('#panel [data-key="sailcloth"]').click();
+  await carries(page, "sailcloth", 1, 60_000);
   expect(errors).toEqual([]);
 });
 
@@ -1932,13 +1925,11 @@ test("deszczówka ze zbieracza i gulasz w kuchni", async ({ page }, info) => {
   // Pusty zbieracz nie zasłania innych czynności.
   await expect(action).toContainText("Użyj");
   await action.click();
-  // Garnek z plecaka na ogień, składniki do garnka i czekanie przy otwartym oknie.
-  await page.locator('#panel [data-key="pot-slot"]').click();
-  await page.locator('#panel [data-key="pot-all-stew"]').click();
-  await expect(page.locator("#panel")).toContainText("Wyjdzie: ");
+  // Jeden przycisk stawia garnek, wrzuca składniki i gotuje. Czeka się przy otwartym oknie.
+  await expect(page.locator('#panel [data-key="stew"]')).toHaveText("Ugotuj");
   await page.screenshot({ path: `test-results/kuchnia-${info.project.name}.png` });
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await page.locator('#panel [data-key="pot-go"]').click();
+  await page.locator('#panel [data-key="stew"]').click();
   await expect(page.locator("#panel .simmer")).toBeVisible();
   await page.screenshot({ path: `test-results/kuchnia-gotuje-${info.project.name}.png` });
   await page.locator('#panel [data-key="pot-serve"]').click({ timeout: 90_000 });
@@ -2049,9 +2040,9 @@ test("wiatraki: mąka, wsad i zwijanie skrzydeł jednym przyciskiem", async ({ p
   expect(errors).toEqual([]);
 });
 
-test("piec: główny przycisk otwiera okno, piec trzeba rozpalić, a glinę się do niego wkłada", async ({ page }, info) => {
+test("piec: główny przycisk otwiera okno, piec trzeba rozpalić, a cegłę wypala jeden przycisk", async ({ page }, info) => {
   const errors = collectErrors(page), panel = page.locator("#panel"), action = page.locator("#action"), key = (name: string) => page.locator(`#panel [data-key="${name}"]`), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  await resume(page, { position: slipway, mastered: [], inventory: [{ id: "clay", quantity: 9 }, { id: "stick", quantity: 6 }, { id: "leaf", quantity: 2 }], buildings: [{ id: "kiln", zone: 0, x: slipway.x, z: slipway.z + 2, turn: Math.PI, cold: true, fuel: 0 }] });
+  await resume(page, { position: slipway, inventory: [{ id: "clay", quantity: 9 }, { id: "stick", quantity: 6 }, { id: "leaf", quantity: 2 }], buildings: [{ id: "kiln", zone: 0, x: slipway.x, z: slipway.z + 2, turn: Math.PI, cold: true, fuel: 0 }] });
   await expect(action).toContainText("trzeba rozpalić");
   await shot("piec-zimny");
   await action.click();
@@ -2078,21 +2069,16 @@ test("piec: główny przycisk otwiera okno, piec trzeba rozpalić, a glinę się
   await shot("piec-okno");
   await key("station-light").click();
   await expect(panel).toContainText("Pali się.", { timeout: 45_000 });
-  await pull("pack-clay", '#panel [data-drop="work"]');
-  // Lista pokazuje już tylko to, co powstaje z gliny.
-  await expect(key("station-metal")).toHaveCount(0);
+  // Bez złomu metalu nie będzie, a cegła to jedno dotknięcie.
+  await expect(key("metal")).toHaveCount(0);
+  await expect(key("brick")).toHaveText("Wypal");
   await shot("piec-lista");
-  await key("station-brick").click();
-  await expect(key("station-go")).toBeDisabled();
-  await shot("piec-glina");
-  await pull("pack-stick", '#panel [data-drop="work"]');
-  await expect(panel).toContainText("Wszystko jest na miejscu.");
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
-  await key("station-go").click();
+  await key("brick").click();
   await carries(page, "brick", undefined, 45_000);
-  // Po robocie okno pieca wraca, a znana rzecz robi się jednym dotknięciem.
-  await expect(key("station-brick")).toHaveText("Wypal", { timeout: 20_000 });
+  // Po robocie okno pieca wraca.
+  await expect(key("brick")).toHaveText("Wypal", { timeout: 20_000 });
   expect(errors).toEqual([]);
 });
 
@@ -2406,58 +2392,22 @@ test("rekin: płetwa ostrzega pływaka, a potem gryzie", async ({ page }, info) 
   expect(errors).toEqual([]);
 });
 
-test("siatka craftingu: dwa kamienie obok siebie dają ostrze, a wzór z księgi prowadzi przez nóż", async ({ page }, info) => {
-  const errors = collectErrors(page), panel = page.locator("#panel"), go = page.locator('#panel [data-key="grid-go"]');
-  const shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  await resume(page, { milestones: [], mastered: [], inventory: [{ id: "stone", quantity: 3 }, { id: "stick", quantity: 2 }, { id: "twine", quantity: 1 }] });
-  await page.locator("#bag-open").click();
-  await page.locator("#tab-craft").click();
-  await page.locator('#panel [data-key="grid"]').click();
-  // Kamienie jeden pod drugim to jeszcze nie ostrze.
-  await page.getByRole("button", { name: "Przedmiot: Kamień" }).click();
-  await page.getByRole("button", { name: "Pole 5: puste" }).click();
-  await page.getByRole("button", { name: "Pole 8: puste" }).click();
-  await expect(panel).toContainText("ułóż je inaczej");
-  await expect(go).toBeDisabled();
-  await page.getByRole("button", { name: "Pole 8: Kamień" }).click();
-  await page.getByRole("button", { name: "Pole 6: puste" }).click();
-  await expect(panel).toContainText("Wyjdzie: Kamienne ostrze");
-  await shot("siatka-ostrze");
+test("jeden przycisk: nóż powstaje z kamieni, patyka i włókien, a strona Teraz pokazuje, co da się zrobić", async ({ page }, info) => {
+  const errors = collectErrors(page), panel = page.locator("#panel"), row = (id: string) => page.locator(`#panel [data-recipe="${id}"]`);
+  await resume(page, { milestones: [], inventory: [{ id: "stone", quantity: 2 }, { id: "stick", quantity: 1 }, { id: "fiber", quantity: 3 }] });
+  await book(page);
+  await expect(page.locator('#panel [data-key="group-now"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(row("knife")).toContainText("Włókno 3");
+  await expect(panel).toContainText("Niewiele brakuje");
+  await page.screenshot({ path: `test-results/teraz-${info.project.name}.png` });
   for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  await go.click();
-  await expect(page.locator("#log")).toContainText("Gotowe: Kamienne ostrze", { timeout: 45_000 });
-  if (!(await panel.isVisible())) await page.locator("#bag-open").click();
-  await page.locator('#panel [data-key="grid-book"]').click();
-  await page.getByRole("button", { name: "Narzędzia" }).click();
-  await shot("ksiega-wzory");
-  await page.getByRole("button", { name: "Ułóż: Nóż" }).click();
-  await shot("siatka-wzor");
-  for (const name of ["Kamienne ostrze", "Patyk", "Sznurek"]) await page.getByRole("button", { name: `Przedmiot: ${name}` }).click();
-  await expect(panel).toContainText("Wyjdzie: Nóż");
-  await go.click();
+  // Dotknięcie nazwy pokazuje opis.
+  await row("knife").locator(".about").click();
+  await expect(row("knife")).toContainText("Po drodze powstanie samo: 🔻 kamienne ostrze 1, 🪀 sznurek 1.");
+  await page.locator('#panel [data-key="knife"]').click();
   await expect(page.locator("#log")).toContainText("Krok milowy!", { timeout: 45_000 });
-  expect(errors).toEqual([]);
-});
-
-test("brakujący sznurek układa się sam po dotknięciu jego ikony, a potem siatka wraca do noża", async ({ page }, info) => {
-  const errors = collectErrors(page), panel = page.locator("#panel"), go = page.locator('#panel [data-key="grid-go"]');
-  await resume(page, { milestones: [], mastered: [], inventory: [{ id: "blade", quantity: 1 }, { id: "stick", quantity: 1 }, { id: "fiber", quantity: 3 }] });
-  await book(page);
-  await page.screenshot({ path: `test-results/sznurek-ksiega-${info.project.name}.png` });
-  await page.locator("#panel .row", { has: page.getByRole("button", { name: "Ułóż: Nóż" }) }).getByRole("button", { name: /Zrób najpierw: sznurek/ }).click();
-  await expect(panel).toContainText("Wyjdzie: Sznurek");
-  await expect(page.locator('#panel [data-key="grid-back"]')).toContainText("Nóż");
-  await expect(go).toBeEnabled();
-  await page.screenshot({ path: `test-results/sznurek-siatka-${info.project.name}.png` });
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
-  await go.click();
-  // Po zrobieniu sznurka wszystko do noża leży już na swoich polach.
-  await expect(panel).toContainText("Wyjdzie: Nóż", { timeout: 45_000 });
-  await expect(go).toBeEnabled();
-  await page.screenshot({ path: `test-results/sznurek-noz-${info.project.name}.png` });
-  await go.click();
-  await expect(page.locator("#log")).toContainText("Gotowe: Nóż", { timeout: 45_000 });
+  await carries(page, "knife", 1);
   expect(errors).toEqual([]);
 });
 
@@ -2465,8 +2415,8 @@ test("wszystkie receptury zna się od początku, a krok milowy to już tylko cel
   const errors = collectErrors(page), panel = page.locator("#panel");
   await resume(page, { milestones: [], inventory: [{ id: "stick", quantity: 1 }, { id: "blade", quantity: 1 }, { id: "twine", quantity: 1 }] });
   await book(page);
-  for (const id of ["axe", "bow"]) await expect(page.locator(`#panel [data-key="${id}"]`)).toHaveCount(1);
-  // Młot robi się w kuźni, więc w księdze jest tylko opis.
+  await page.locator("[data-key=group-tools]").click();
+  for (const id of ["axe", "bow", "sledge"]) await expect(page.locator(`#panel [data-recipe="${id}"]`)).toHaveCount(1);
   await expect(panel).toContainText("Młot kamieniarski");
   await expect(panel).not.toContainText("Nieodkryte");
   await expect(page.locator('#panel [data-key="group-steps"]')).toHaveCount(0);
@@ -2674,7 +2624,7 @@ test("osada: przywitanie, dar i zakaz budowania", async ({ page }, info) => {
   await page.locator("#panel-close").click();
   await book(page);
   await page.locator("[data-key=group-building]").click();
-  await expect(page.locator("[data-key=campfire]")).toBeDisabled();
+  await expect(page.locator("[data-key=campfire]")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -2955,27 +2905,6 @@ test("o świcie i o zmroku napisy wiszą tak długo, żeby zdążyć je przeczyt
   await expect(lines).toHaveCount(0, { timeout: 40_000 });
 });
 
-test("księga mówi, że przed pierwszym ułożeniem brakujący sznurek trzeba zrobić osobno", async ({ page }) => {
-  await resume(page, { mastered: [], inventory: [{ id: "knife", quantity: 1 }, { id: "weave", quantity: 1 }, { id: "twine", quantity: 1 }, { id: "fiber", quantity: 3 }] });
-  await book(page);
-  const sandals = page.locator("#panel .row", { has: page.getByRole("button", { name: "Ułóż: Sandały" }) });
-  await expect(sandals).toContainText("Najpierw zrób osobno: 🪀 sznurek 1. Masz na to materiały.");
-  await expect(sandals.locator(".need", { hasText: "Sznurek" })).not.toHaveClass(/ok/);
-});
-
-test("siatka craftingu: kamień z ręki i z plecaka razem wchodzą na pola wzoru, a nie na miejsce narzędzia", async ({ page }) => {
-  const errors = collectErrors(page), panel = page.locator("#panel");
-  await resume(page, { milestones: [], mastered: [], hand: "stone", inventory: [{ id: "stone", quantity: 2 }] });
-  await book(page);
-  await page.getByRole("button", { name: "Materiały" }).click();
-  await page.getByRole("button", { name: "Ułóż: Kamienne ostrze" }).click();
-  await expect(page.getByRole("button", { name: "Narzędzie: Kamień" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Przedmiot: Kamień" }).click();
-  await expect(panel).toContainText("Wyjdzie: Kamienne ostrze");
-  await expect(page.locator('#panel [data-key="grid-go"]')).toBeEnabled();
-  expect(errors).toEqual([]);
-});
-
 test("pieczenie na patyku: postać kuca, a przegapiona ryba się spala", async ({ page }, info) => {
   const errors = collectErrors(page), body = page.locator("body"), action = page.locator("#action");
   await page.goto("?heks=1&x=95&z=128&kat=0&godzina=11&spokoj&ogniska&mam=fishOnStick");
@@ -3001,15 +2930,6 @@ test("pieczenie na patyku: postać kuca, a przegapiona ryba się spala", async (
   expect(errors).toEqual([]);
 });
 
-test("ostrze z muszli nie udaje na siatce noża", async ({ page }) => {
-  await resume(page, { mastered: [], inventory: [{ id: "shellBlade", quantity: 1 }, { id: "stick", quantity: 3 }] });
-  await page.locator("#bag-open").click();
-  await page.locator("#tab-craft").click();
-  await page.getByRole("button", { name: /Siatka craftingu/ }).click();
-  await expect(page.getByRole("button", { name: "Narzędzie: Ostrze z muszli" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Narzędzie: Nóż" })).toHaveCount(0);
-});
-
 test("wyszukiwarka w recepturach: igła bez polskich liter, szycie i literówka", async ({ page }, info) => {
   const errors = collectErrors(page), field = page.getByRole("textbox", { name: "Szukaj w recepturach" }), titles = page.locator("#panel .found h4");
   await resume(page, { inventory: [{ id: "agave", quantity: 1 }, { id: "knife", quantity: 1 }] });
@@ -3017,7 +2937,7 @@ test("wyszukiwarka w recepturach: igła bez polskich liter, szycie i literówka"
   await page.locator("#tab-craft").click();
   await field.fill("igla");
   await expect(titles.first()).toContainText("Igła");
-  await expect(page.locator("#panel .row").first()).toContainText("Albo zamiast tego");
+  await expect(page.locator("#panel .row").first()).toContainText("Sposoby:");
   await expect(page.locator("#panel .found")).toContainText("Do czego się przyda");
   // Zegar płynie, ale pole nie traci liter ani miejsca do pisania.
   await page.waitForTimeout(1500);

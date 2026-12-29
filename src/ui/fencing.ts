@@ -15,7 +15,7 @@ import { duration } from "./hud";
 
 // Palisada na ekranie: co proponuje duży przycisk przy murze i rysowanie znacznika palcem po ziemi. To samo w zwykłej grze i na wspólnej wyspie.
 
-type Offer = { verb: string; detail: string; effort: number } & ({ do: "mend"; index: number } | { do: "add"; id: "palisade" | "spikes"; spot: Spot } | { do: "learn" } | { do: "lack" });
+type Offer = { verb: string; detail: string; effort: number } & ({ do: "mend"; index: number } | { do: "add"; id: "palisade" | "spikes"; spot: Spot } | { do: "lack" });
 /** Mur przy graczu: naprawa odcinka, wkopanie następnego ze znacznika albo dostawienie do wolnego końca. */
 export function fenceOffer(state: GameState, player: Point, way: Point, land: Pick<Ground, "heightAt">, around: (p: Point) => readonly Block[]): Offer | null {
   const far = (p: Point) => Math.hypot(p.x - player.x, p.z - player.z), refused = (id: "palisade" | "spikes") => craft(state, id, { x: player.x, z: player.z, turn: 0 }).events.some(({ type }) => type === "actionRejected");
@@ -27,7 +27,6 @@ export function fenceOffer(state: GameState, player: Point, way: Point, land: Pi
   const marked = markedSpot(state, land, player, 3, around);
   if (marked) {
     const { work: effort } = planCraft(state, "palisade");
-    if (!state.mastered.includes("palisade")) return { do: "learn", effort, verb: "Wkop pale", detail: "Najpierw ułóż na siatce" };
     return refused("palisade") ? { do: "lack", effort, verb: "Wkop pale", detail: "Brakuje rzeczy" } : { do: "add", id: "palisade", spot: marked, effort, verb: "Wkop pale", detail: `Palisada · ${duration(effort)}` };
   }
   const end = freeEnds(state.buildings).filter(({ at }) => far(at) < 2.2).sort((a, b) => far(a.at) - far(b.at))[0];

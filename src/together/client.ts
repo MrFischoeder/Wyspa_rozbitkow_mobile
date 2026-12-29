@@ -58,7 +58,7 @@ import { jobTime, type Job } from "../models/moves";
 import { lightning } from "../world/weatherView";
 import { isYoung } from "../game/tides";
 import { createHud, describe, describeSleep, duration, hoursOf, sapling, timed, tideNotice } from "../ui/hud";
-import { make } from "../ui/grid";
+import { make } from "../ui/chips";
 import { portraits } from "../ui/portraits";
 import { bogNear, depthInZone } from "../world/field";
 import { createFieldView } from "../world/fieldView";
@@ -1090,7 +1090,6 @@ function play(first: ToPhone & { t: "room" }): void {
       errand = () => {
         if (fence.do === "mend") return ask({ t: "mendWall", index: fence.index });
         if (fence.do === "add") return ask({ t: "craft", recipe: fence.id, turn: fence.spot.turn, x: fence.spot.x, z: fence.spot.z });
-        if (fence.do === "learn") return bag.open();
         hud.say("Brakuje rzeczy na palisadę. Potrzebne materiały są w recepturach.");
       };
       return;

@@ -24,14 +24,10 @@ test("dwie osoby spotykają się na jednej wyspie, widzą się i dzielą rzeczam
   await expect(page.locator("#panel-body")).toContainText(code);
   await expect(page.locator("#invite")).toBeVisible();
   await page.screenshot({ path: `test-results/razem-zakladka-${info.project.name}.png` });
-  // Receptury mają kwadraty z układem, a „Ułóż” otwiera siatkę ze wzorem.
+  // Nóż i inne rzeczy robi się jednym przyciskiem, a przy każdej widać, czego brakuje.
   await page.locator("#tab-craft").click();
-  await expect(page.locator("#panel .sketch").first()).toBeVisible();
+  await expect(page.locator('#panel [data-recipe="knife"]')).toContainText("Nazbieraj:");
   await page.screenshot({ path: `test-results/razem-receptury-${info.project.name}.png` });
-  await page.locator('[data-key="lay-blade"]').click();
-  await expect(page.locator("#panel .cell")).toHaveCount(11);
-  await expect(page.locator("#panel")).toContainText("Wzór:");
-  await page.screenshot({ path: `test-results/razem-siatka-${info.project.name}.png` });
   await page.locator("#panel-close").click();
   const { viewport, isMobile, hasTouch, deviceScaleFactor, baseURL } = info.project.use, other = await (await browser.newContext({ viewport, isMobile, hasTouch, deviceScaleFactor, baseURL: baseURL ?? "http://localhost:4173/Wyspa_rozbitkow_mobile/" })).newPage();
   other.on("pageerror", (error) => errors.push(error.message));

@@ -4,7 +4,6 @@ import type { Pin } from "./explore";
 import type { LookId } from "./data/looks";
 import type { PreyId } from "./data/traps";
 import type { MilestoneId } from "./data/milestones";
-import type { RecipeId } from "./data/recipes";
 import type { CropId } from "./data/crops";
 import { CLOCK, MAX_STAT, START } from "./data/balance";
 import { insideKey } from "./data/sites";
@@ -329,8 +328,6 @@ export interface GameState {
   hunted: Record<number, Hunted[]>;
   /** Zrobione kroki milowe. Odkrywają receptury. */
   milestones: MilestoneId[];
-  /** Rzeczy ułożone już kiedyś na siatce craftingu: dalej robi się je prosto z księgi. */
-  mastered: RecipeId[];
   /** Stosunki z osadą na Wyspie Ognia. `gave` i `fed` to dzień ostatniego daru i ostatniej gościny. */
   tribe: { trust: number; met: boolean; angry: boolean; gave?: number; fed?: number; market?: { day: number; bought: Record<number, number>; earned: number } };
   /** Najazd, który właśnie trwa, i za ile minut będzie następny. Brak drugiego oznacza, że nikt jeszcze nie wie o bazie. */
@@ -408,7 +405,7 @@ export function newGame(seed: number): GameState {
     weather,
     stormDay: firstStorm(seed >>> 0),
     storms: 0,
-    milestones: [], mastered: [],
+    milestones: [],
     tribe: { trust: 0, met: false, angry: false },
     gathered: {}, green: true,
     regrowing: [],

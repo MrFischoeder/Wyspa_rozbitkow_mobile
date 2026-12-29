@@ -8,7 +8,7 @@ import { everyZone } from "../src/game/data/zones";
 import { memoryStore, game as fresh, nearby, raftOf, sleep } from "./helpers";
 
 /** Dawne zapisy nie znały siatki craftingu, więc po wczytaniu żadna rzecz nie jest jeszcze ułożona. */
-const game: typeof fresh = (changes = {}) => fresh({ mastered: [], ...changes });
+const game: typeof fresh = (changes = {}) => fresh({ ...changes });
 
 describe("zapis", () => {
   it("odtwarza grę co do joty, razem z losowością", () => {
@@ -20,7 +20,7 @@ describe("zapis", () => {
     expect(sleep(loaded!)).toEqual(sleep(state));
   });
   it("zapis sprzed 0.5 traci stół projektowy, a reszta gry zostaje", () => {
-    const store = memoryStore(), state = newGame(7), old = { ...state, buildings: [{ id: "drafting", zone: 0, x: 1, z: 1, turn: 0 }], mastered: [...state.mastered, "drafting"] };
+    const store = memoryStore(), state = newGame(7), old = { ...state, buildings: [{ id: "drafting", zone: 0, x: 1, z: 1, turn: 0 }], mastered: ["knife", "drafting"] };
     store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: old }));
     expect(loadGame(store)).toEqual(state);
   });

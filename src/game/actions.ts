@@ -442,6 +442,5 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
       turn.events.push({ type: "itemCrafted", itemId: result.id, ...(make && { make }), quantity: count * times });
     }
     turn.state.stats.itemsCrafted++;
-    if (!state.mastered.includes(recipeId)) turn.state.mastered.push(recipeId);
   });
 }
