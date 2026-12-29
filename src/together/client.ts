@@ -27,7 +27,7 @@ import { atBog, atSpring, pileName } from "../ui/piles";
 import "../ui/style.css";
 import { CAMP_RANGE, DIVE, PLACING, RUN, SLEEP, TIRED_SPEED } from "../game/data/balance";
 import { items } from "../game/data/items";
-import { lookIds, looks, type LookId } from "../game/data/looks";
+import { choices, looks, type LookId } from "../game/data/looks";
 import { gatherNodes, treeKinds, type NodeKind } from "../game/data/nodes";
 import { biomes, isMurky, zoneAt, zones } from "../game/data/zones";
 import { hearthSource, isCold } from "../game/fire";
@@ -248,7 +248,7 @@ const language = make("button", "", `🌐 ${otherLanguage()}`);
 language.id = "language";
 language.addEventListener("click", switchLanguage);
 element("lobby-form").append(volume, language);
-element("lobby-looks").append(...lookIds.map((id) => {
+element("lobby-looks").append(...choices.map((id) => {
   const button = document.createElement("button"), face = document.createElement("img"), name = document.createElement("b");
   button.type = "button";
   button.dataset.look = id;

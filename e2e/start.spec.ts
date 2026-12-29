@@ -2162,7 +2162,7 @@ test("nowa gra pyta o tryb i postać, a rozbitek budzi się na plaży", async ({
   await page.locator('#looks [data-key="mode-real"]').click();
   await expect(page.locator("#looks-about")).toContainText("Śmierć kasuje ten świat");
   await page.locator('#looks [data-key="mode-easy"]').click();
-  await expect(page.locator("#looks-list button")).toHaveCount(5);
+  await expect(page.locator("#looks-list button")).toHaveCount(3);
   for (const { height, width } of await page.locator("#looks button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect()))) expect(Math.min(height, width)).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#looks > div").evaluate((one) => one.getBoundingClientRect().height)).toBeLessThanOrEqual(page.viewportSize()!.height);
   await page.screenshot({ path: `test-results/postacie-${info.project.name}.png` });

@@ -123,7 +123,7 @@ import { cueOf, doorCue, surfaceOf, voiceOf } from "./audio/mix";
 import { createVolumeRows } from "./ui/volumeRow";
 import { createPanel } from "./ui/panel";
 import { createWorkshop } from "./ui/workshop";
-import { isLook, lookIds, looks } from "./game/data/looks";
+import { choices, isLook, lookIds, looks } from "./game/data/looks";
 import { createMenu } from "./ui/menu";
 import { portraits } from "./ui/portraits";
 import { putReady, roomFor } from "./game/workshop";
@@ -3088,7 +3088,7 @@ function start(): void {
     };
     element("looks-rules").hidden = !asks;
     if (asks) drawModes();
-    element("looks-list").replaceChildren(...lookIds.map((id) => {
+    element("looks-list").replaceChildren(...choices.map((id) => {
       const button = document.createElement("button"), face = document.createElement("img"), name = document.createElement("b"), about = document.createElement("span");
       button.type = "button";
       face.src = portraits[id];

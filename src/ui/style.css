@@ -86,10 +86,7 @@ body:has(#bed:not([hidden])) :is(#stick, #action, #aim, #haul, #fold, #raze, #bo
 #looks { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: radial-gradient(rgb(20 9 2 / 0.6), rgb(20 9 2 / 0.25)); text-align: center; }
 #looks > div { max-width: 360px; }
 #looks h2 { margin: 0 0 10px; font-size: 1.9rem; line-height: 1.1; }
-/* Pięć postaci: dwie w pierwszym rzędzie, trzy w drugim. */
-#looks-list, #lobby-looks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-:is(#looks-list, #lobby-looks) button { grid-column: span 2; }
-:is(#looks-list, #lobby-looks) button:nth-child(-n + 2) { grid-column: span 3; }
+#looks-list, #lobby-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 #looks-list button { display: flex; flex-direction: column; align-items: center; min-height: 44px; padding: 8px 8px 10px; background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); line-height: 1.15; }
 #looks button:active { filter: brightness(1.12); transform: translateY(1px); }
 #looks img { display: block; width: 100%; max-width: 132px; aspect-ratio: 1; margin: 0 auto 4px; border-radius: 14px; }

@@ -9,4 +9,7 @@ export const looks = {
 } as const;
 export type LookId = keyof typeof looks;
 export const lookIds = Object.keys(looks) as LookId[];
+/** Zapasowe postacie: zostają w grze i w zapisach, które je mają, ale przy nowej grze nie da się ich wybrać (życzenie właściciela). */
+const spare: readonly LookId[] = ["sailor", "doctor"];
+export const choices = lookIds.filter((id) => !spare.includes(id));
 export const isLook = (id: unknown): id is LookId => typeof id === "string" && Object.hasOwn(looks, id);

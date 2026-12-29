@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { isLook, lookIds } from "../src/game/data/looks";
+import { choices, isLook, lookIds } from "../src/game/data/looks";
 import { nextCastaway } from "../src/game/castaway";
 import { loadGame, SAVE_KEY, SAVE_VERSION } from "../src/game/save";
 import { newGame } from "../src/game/state";
@@ -49,6 +49,11 @@ it("zastępcze głowy są lekkie, a każda postać ma swoje ciało", () => {
       expect([...shape.getAttribute("position").array].every(Number.isFinite)).toBe(true);
     }
   }
+});
+it("do wyboru są trzy postacie z Meshy, a zapasowe dalej działają w starych zapisach", () => {
+  expect(choices).toEqual(["bearded", "cook", "curly"]);
+  expect(choices.some(isNewLook)).toBe(false);
+  expect(isLook("sailor") && isLook("doctor")).toBe(true);
 });
 it("wybór postaci trafia do zapisu, a po śmierci wybiera się od nowa", () => {
   const load = (state: object) => loadGame({ getItem: (key: string) => (key === SAVE_KEY ? JSON.stringify({ version: SAVE_VERSION, state }) : null), setItem() {}, removeItem() {} });
