@@ -25,7 +25,7 @@ import { deckHeight, createRaft, helmOf, wholeRaft } from "../models/boats";
 import { builtTraits } from "../game/raftPlan";
 import { lie } from "./shore";
 import { stores, type StoreKind } from "../game/data/stores";
-import { deckOf, PIER } from "./pier";
+import { deckOf, PIER, overWater } from "./pier";
 import { createTroutView } from "./troutView";
 import { openModels, storeModels } from "../models/stores";
 import type { BuildingId } from "../game/data/recipes";
@@ -1348,7 +1348,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       if (halo) { scene.remove(halo); halo.geometry.dispose(); halo = null; }
       if (!building) return;
       halo = new Mesh(buildingModels[building.id](), foldMaterial);
-      halo.position.set(building.x, building.id === "pier" || building.id === "bridge" ? deckOf(building) : building.id === "cage" ? -SUNK : Math.max(0, field.heightAt(building.x, building.z)), building.z);
+      halo.position.set(building.x, overWater(building) ? deckOf(building) : building.id === "cage" ? -SUNK : Math.max(0, field.heightAt(building.x, building.z)), building.z);
       halo.rotation.y = building.turn;
       scene.add(halo);
     },

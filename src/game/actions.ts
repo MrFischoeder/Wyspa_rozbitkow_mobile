@@ -25,7 +25,7 @@ import { SEEDS } from "./data/crops";
 import { items, type ItemId } from "./data/items";
 import { gatherNodes, type NodeKind } from "./data/nodes";
 import { SPROUTS, type Roamer, shareOf, BUSHES, isBush, isYoung } from "./tides";
-import { buildings, recipes, type BuildingId, type RecipeId } from "./data/recipes";
+import { buildings, recipes, type BuildingId, isCrossing, onRiver, type RecipeId } from "./data/recipes";
 import { AT_ONCE, craftWear, inBulk, planCraft } from "./crafting";
 import { needsList } from "./parts";
 import { sites } from "./data/sites";
@@ -406,7 +406,7 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
     const base = upgrades ? state.buildings.findIndex((one) => one.id === upgrades && isNear(state, one)) : -1;
     if (upgrades && base < 0) return awayFrom[upgrades] ?? "notHere";
     // Długość i wysokość mostu zna tylko świat, a bez nich most nie łączyłby brzegów.
-    if (result.kind === "building" && result.id === "bridge" && !(spot && "span" in spot && "deck" in spot)) return "notHere";
+    if (result.kind === "building" && onRiver(result.id) && !(spot && "deck" in spot && ("span" in spot || !isCrossing(result.id)))) return "notHere";
     if (station && !atStation(state, station)) return isFurnace(station) && state.buildings.some((one) => one.id === station && one.cold && isNear(state, one)) ? "furnaceCold" : awayFrom[station] ?? "needsWorkshop";
     if (!Number.isInteger(times) || times < 1 || times > (inBulk(recipeId) ? AT_ONCE : 1)) return "missingMaterials";
     if (plan.tools.length > 0) return "missingTools";

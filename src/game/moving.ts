@@ -14,7 +14,7 @@ import { takeTurn, type TurnResult } from "./turn";
 // Dopóki rzecz nie stanie na nowo, w stanie gry jest na dawnym miejscu, więc zapis nigdy jej nie gubi.
 
 /** Tego nie da się złożyć: dziury w ziemi, murowane piece, wieże i pomost. */
-const rooted: ReadonlySet<BuildingId> = new Set(["pier", "bridge", "waterHole", "dugWell", "well", "pit", "bed", "coop", "goatPen", "kiln", "oven", "kitchen", "forge", "watchtower", "windPump", "windQuern", "windSaw", "basin"]);
+const rooted: ReadonlySet<BuildingId> = new Set(["pier", "bridge", "dam", "waterMill", "waterHole", "dugWell", "well", "pit", "bed", "coop", "goatPen", "kiln", "oven", "kitchen", "forge", "watchtower", "windPump", "windQuern", "windSaw", "basin"]);
 export const canFold = (id: BuildingId) => !rooted.has(id);
 /** Składa się młotkiem. Bez niego nie ma nawet przycisku. */
 export const canFoldNow = (state: GameState, id: BuildingId) => canFold(id) && holdsHammer(state);

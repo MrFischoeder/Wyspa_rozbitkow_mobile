@@ -8,8 +8,8 @@ import { castSpot } from "../src/world/angling";
 import { createLand, floods, riverNear, type Land } from "../src/world/field";
 import { idInZone, scatterField } from "../src/world/fieldItems";
 import { FINDS } from "../src/game/tides";
-import { bridgeSpot, decksOf, pierUnder } from "../src/world/pier";
-import { ragged } from "../src/world/river";
+import { bridgeSpot, decksOf, pierUnder, waterMillSpot, wheelOf } from "../src/world/pier";
+import { backwater, ragged } from "../src/world/river";
 import { createTrout } from "../src/world/trout";
 import { createWalker } from "../src/world/walker";
 import { countItem } from "../src/game/turn";
@@ -70,6 +70,29 @@ describe("rzeki", () => {
     }
     expect(built / asked).toBeGreaterThan(0.75);
     expect(bridgeSpot(land, { x: land.fields[0]!.start.x, z: land.fields[0]!.start.z }, { x: 0, z: 1 }, [])).toBeNull();
+  });
+  it("młyn wodny staje przodem do brzegu, a jego koło w nurcie; zapora spiętrza rzekę tylko przed sobą", () => {
+    let built = 0, asked = 0;
+    for (const { bends } of land.rivers) for (let n = 6; n < bends.length - 8; n += 9) for (const side of [1, -1]) {
+      const a = bends[n]!, b = bends[n + 1]!, long = Math.hypot(b.x - a.x, b.z - a.z), out = { x: (-(b.z - a.z) / long) * side, z: ((b.x - a.x) / long) * side }, off = a.half * 1.4 + 1.8, from = { x: a.x + out.x * off, z: a.z + out.z * off };
+      const spot = waterMillSpot(land, from, { x: -out.x, z: -out.z }, []);
+      asked++;
+      if (!spot) continue;
+      built++;
+      const home = { x: Math.sin(spot.turn), z: Math.cos(spot.turn) }, wheel = wheelOf(spot);
+      expect(land.inRiver(wheel.x, wheel.z)).toBe(true);
+      expect(home.x * out.x + home.z * out.z).toBeGreaterThan(0.2);
+      expect(Math.hypot(spot.x - from.x, spot.z - from.z)).toBeLessThan(9);
+      expect(spot.deck).toBeCloseTo(Math.max(0, land.streamAt(wheel.x, wheel.z)!.level));
+    }
+    expect(built / asked).toBeGreaterThan(0.75);
+    expect(waterMillSpot(land, { x: land.fields[0]!.start.x, z: land.fields[0]!.start.z }, { x: 0, z: 1 }, [])).toBeNull();
+    const { bends } = land.rivers[0]!, heap = backwater(land.rivers, bends[40]!)!;
+    expect(heap.length).toBeGreaterThan(5);
+    for (let i = 1; i < heap.length; i++) expect(heap[i]!.along).toBeGreaterThan(heap[i - 1]!.along);
+    expect(heap.at(-5)!.level).toBeCloseTo(bends[40]!.level + 0.46);
+    expect(heap.at(-1)!.level).toBeLessThan(bends[40]!.level + 0.05);
+    expect(backwater(land.rivers, { x: 9e4, z: 0 })).toBeNull();
   });
   it("pstrągi trzymają się wody, także gdy gracz w nią wejdzie", () => {
     const shoal = createTrout(land, 7), { bends } = land.rivers[0]!, at = bends[30]!;

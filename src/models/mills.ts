@@ -1,6 +1,7 @@
 import { BoxGeometry, type BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
 import type { MillId } from "../game/data/mills";
 import { palette as c } from "../world/palette";
+import { WHEEL_AT } from "../world/pier";
 import { merge, part } from "./mesh";
 
 // Wiatraki, słup akweduktu i kamienny zbiornik. Skrzydła są osobno, bo się kręcą. Przód jest od strony +z.
@@ -8,7 +9,7 @@ import { merge, part } from "./mesh";
 type Spot = [number, number, number];
 const box = (w: number, h: number, d: number, color: number, at: Spot, rotate: Spot = [0, 0, 0]) => part(new BoxGeometry(w, h, d), color, { at, rotate });
 const pole = (radius: number, length: number, color: number, at: Spot, rotate: Spot = [0, 0, 0], sides = 6) => part(new CylinderGeometry(radius, radius, length, sides), color, { at, rotate });
-const drum = (top: number, bottom: number, high: number, color: number, at: Spot, sides = 10) => part(new CylinderGeometry(top, bottom, high, sides), color, { at });
+const drum = (top: number, bottom: number, high: number, color: number, at: Spot, sides = 10, rotate: Spot = [0, 0, 0]) => part(new CylinderGeometry(top, bottom, high, sides), color, { at, rotate });
 type Parts = Parameters<typeof merge>[0];
 
 /** Środek skrzydeł względem budowli. */
@@ -82,7 +83,40 @@ export function createBasin(level = 0): BufferGeometry {
     drum(0.95, 0.95, 0.04, level > 0 ? c.pond : c.rockDark, [0, 0.08 + level * 0.5, 0], 13), box(0.9, 0.06, 0.26, c.plank, [0, 0.7, 0.95]),
   ]);
 }
-export const millModels: Record<MillId, (stage?: number, broken?: boolean) => BufferGeometry> = { windPump: createPump, windQuern: createQuern, windSaw: createSaw };
+/** Młyn wodny: domek na palach pod strzechą, w środku kamienie, a z tyłu oś koła. Wysokość 0 to lustro rzeki, przód (+z) patrzy na brzeg. Z `wheel` ma też nieruchome koło, na cień i obrazek. */
+export function createWaterMill(goods = 0, wheel = false): BufferGeometry {
+  const { floor, out, aside, axle } = WHEEL_AT, w = 1.15, back = -1.05, front = 1.25, top = floor + 1.95, deep = front - back, mid = (front + back) / 2;
+  return merge([
+    ...[-1, 1].flatMap((x) => [back, mid, front].map((z) => pole(0.1, floor + 1.7, c.trunkDark, [x * (w - 0.08), (floor - 1.7) / 2, z]))),
+    ...Array.from({ length: 7 }, (_, i) => box(w * 2 + 0.1 - (i % 2) * 0.06, 0.09, deep / 7 - 0.03, i % 3 ? c.plank : c.plankDark, [0, floor - 0.04, back + (deep / 7) * (i + 0.5)])),
+    // Ściany z poziomych desek i słupy w rogach. Przód jest otwarty.
+    ...[-1, 1].flatMap((x) => Array.from({ length: 5 }, (_, i) => box(0.07, 0.36, deep, (i + (x > 0 ? 1 : 0)) % 2 ? c.plank : c.plankLight, [x * (w + (i % 2) * 0.015), floor + 0.2 + i * 0.37, mid]))),
+    ...Array.from({ length: 5 }, (_, i) => box(w * 2, 0.36, 0.07, i % 2 ? c.plankLight : c.plank, [0, floor + 0.2 + i * 0.37, back])), ...[-1, 1].map((x) => pole(0.08, 1.95, c.trunkDark, [x * w, floor + 0.97, front])), box(w * 2 + 0.2, 0.14, 0.14, c.trunkDark, [0, top, front]),
+    // Dach z dwóch warstw strzechy.
+    ...[-1, 1].flatMap((z) => [box(w * 2 + 0.7, 0.16, 1.62, z > 0 ? c.thatch : c.straw, [0, top + 0.42, mid + z * 0.66], [z * 0.66, 0, 0]), box(w * 2 + 0.8, 0.1, 0.4, c.straw, [0, top + 0.04, mid + z * 1.2], [z * 0.66, 0, 0])]), pole(0.09, w * 2 + 0.9, c.trunk, [0, top + 0.9, mid], [0, 0, Math.PI / 2]),
+    ...[-1, 1].map((x) => part(new CylinderGeometry(0.01, 1.05, 0.72, 3), c.plankDark, { at: [x * (w - 0.02), top + 0.36, mid], rotate: [0, Math.PI / 6, 0], scale: [0.05, 1, 1.1] })),
+    // Kamienie młyńskie, lej i worki.
+    drum(0.6, 0.64, 0.3, c.rockDark, [0, floor + 0.15, 0.1], 10), drum(0.55, 0.55, 0.16, c.foam, [0, floor + 0.38, 0.1], 12), pole(0.05, 1.2, c.trunk, [0, floor + 1, 0.1]), part(new CylinderGeometry(0.36, 0.1, 0.36, 4, 1, true), c.plank, { at: [0, floor + 0.78, 0.1], rotate: [0, Math.PI / 4, 0] }),
+    ...Array.from({ length: Math.min(4, goods) }, (_, i) => sack([0.85, -0.85, 0.8, -0.8][i]!, [0.95, 0.9, 0.5, 0.45][i]!, 0.42 + (i % 2) * 0.07, i).map((one) => one.translate(0, floor, 0))).flat(),
+    // Kładka na brzeg.
+    ...[-0.24, 0.24].map((x) => box(0.42, 0.06, 1.5, x > 0 ? c.plankLight : c.plank, [x, floor - 0.14, front + 0.68], [0.14, 0, 0])),
+    // Oś i rama po drugiej stronie koła.
+    pole(0.1, 1.9, c.trunkDark, [aside, axle, -out + 0.2], [Math.PI / 2, 0, 0], 8), ...[-0.62, 1].flatMap((z) => [...[-1, 1].map((x) => pole(0.075, axle + 1.9, c.trunkDark, [aside + x * 0.36, axle / 2 - 0.45, -out + z], [0, 0, x * 0.25])), box(0.5, 0.12, 0.14, c.trunk, [aside, axle - 0.14, -out + z])]),
+    // Zębate koła przenoszą obrót na wał, który wchodzi do domku.
+    drum(0.34, 0.34, 0.1, c.plankLight, [aside, axle, -out + 0.78], 10, [Math.PI / 2, 0, 0]), drum(0.26, 0.26, 0.1, c.plank, [aside - 0.32, axle, -out + 1.06], 10, [0, 0, Math.PI / 2]), pole(0.07, aside - 0.4, c.trunkDark, [aside / 2, axle, -out + 1.06], [0, 0, Math.PI / 2]),
+    ...(wheel ? [createWheel().translate(aside, axle, -out)] : []),
+  ]);
+}
+/** Koło młyna wokół osi z: dwie obręcze, szprychy i łopatki. */
+export function createWheel(): BufferGeometry {
+  const r = 1.4, count = 12, each = (Math.PI * 2) / count, round = (one: BufferGeometry, i: number) => one.rotateZ(i * each);
+  return merge([
+    drum(0.2, 0.2, 0.9, c.trunkDark, [0, 0, 0], 8).rotateX(Math.PI / 2),
+    ...[-0.32, 0.32].flatMap((z) => [...Array.from({ length: count }, (_, i) => round(box(2 * r * Math.tan(each / 2) + 0.05, 0.16, 0.07, i % 2 ? c.plank : c.plankLight, [0, r, z]), i)), ...[0, 1, 2].map((i) => round(box(0.1, r * 2, 0.06, c.trunkDark, [0, 0, z]), i * 2))]),
+    ...Array.from({ length: count }, (_, i) => round(box(0.05, 0.42, 0.62, i % 3 ? c.plankDark : c.wreckWood, [0, r + 0.02, 0]), i + 0.5)),
+  ]);
+}
+export const millModels: Record<MillId, (stage?: number, broken?: boolean) => BufferGeometry> = { windPump: createPump, windQuern: createQuern, windSaw: createSaw, waterMill: (stage = 0) => createWaterMill(stage) };
 
 /** Cztery skrzydła wokół osi z: rozwinięte płótno, zwinięte na drągach albo połamane. */
 export function createSails(look: "open" | "furled" | "broken"): BufferGeometry {
@@ -96,4 +130,12 @@ export function createSails(look: "open" | "furled" | "broken"): BufferGeometry 
       return arm.map((one) => one.rotateZ((i * Math.PI) / 2));
     }),
   ]);
+}
+
+/** Lina napędowa: dwa równoległe pasy między krążkami. */
+export function createBelt(from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }): BufferGeometry {
+  const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z, flat = Math.hypot(dx, dz) || 1, turn = Math.atan2(dx, dz), lean = -Math.atan2(dy, flat), long = Math.hypot(flat, dy);
+  return merge([
+    ...[-0.17, 0.17].map((up) => box(0.05, 0.035, long, c.straw, [0, up, 0])), ...[-1, 1].map((end) => pole(0.2, 0.12, c.plankDark, [0, 0, (end * long) / 2], [0, 0, Math.PI / 2], 10)),
+  ]).rotateX(lean).rotateY(turn).translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
 }

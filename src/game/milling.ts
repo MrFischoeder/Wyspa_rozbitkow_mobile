@@ -1,6 +1,6 @@
-import { isMill, MILL, mills, winds } from "./data/mills";
+import { hasSails, isMill, MILL, mills, winds } from "./data/mills";
 import { items, type ItemId } from "./data/items";
-import { hoursLeft, windAhead } from "./mills";
+import { flowOf, hoursLeft, windAhead } from "./mills";
 import { needsList } from "./parts";
 import type { Building, GameState } from "./state";
 import { countOwned, isNear, spend, stow, takeTurn, type Rejection, type TurnResult } from "./turn";
@@ -21,7 +21,7 @@ function atMill(state: GameState, index: number, work: number, act: (one: Buildi
 }
 /** Zwija albo rozwija skrzydła. */
 export const setSails = (state: GameState, index: number): TurnResult => atMill(state, index, MILL.sails, (one, turn) => {
-  if (one.sails === "broken") return "notHere";
+  if (one.sails === "broken" || !hasSails(one.id)) return "notHere";
   if (one.sails) delete one.sails; else one.sails = "furled";
   turn.events.push({ type: "sailsSet", open: !one.sails });
 });
@@ -40,7 +40,7 @@ export const loadMill = (state: GameState, index: number): TurnResult => atMill(
   const count = roomForLoad(turn.state, one), { takes } = mills[one.id as "windQuern"];
   if (count < 1 || !spend(turn, takes as ItemId, count)) return "missingItem";
   one.load = (one.load ?? 0) + count;
-  turn.events.push({ type: "millLoaded", itemId: takes as ItemId, quantity: count });
+  turn.events.push({ type: "millLoaded", itemId: takes as ItemId, quantity: count, ...(flowOf(state.buildings, one) && { water: true as const }) });
 });
 /** Zabiera tyle, ile zmieści się w plecaku. Reszta czeka w wiatraku. */
 export const emptyMill = (state: GameState, index: number): TurnResult => atMill(state, index, MILL.load, (one, turn) => {
@@ -56,7 +56,9 @@ export const emptyMill = (state: GameState, index: number): TurnResult => atMill
 /** Co słychać w wiatraku: siła wiatru i to, co jest w środku. Pokazuje się, gdy gracz stoi obok. */
 export function millNews(state: GameState, one: Building): string {
   if (!isMill(one.id)) return "";
-  const level = windAhead(state), next = windAhead(state, MILL.block), { takes, gives } = mills[one.id];
-  const inside = one.id === "windPump" ? `woda ${Math.floor((one.water ?? 0) + 1e-6)}/${mills.windPump.room}` : [one.load && takes ? `${items[takes].name.toLowerCase()} × ${one.load}, praca na ${hoursLeft(one)} godz. dobrego wiatru` : "", one.goods && gives ? `gotowe: ${items[gives].name.toLowerCase()} × ${one.goods}` : ""].filter(Boolean).join(", ") || "pusto";
+  const level = windAhead(state), next = windAhead(state, MILL.block), { takes, gives } = mills[one.id], flow = flowOf(state.buildings, one);
+  const inside = one.id === "windPump" ? `woda ${Math.floor((one.water ?? 0) + 1e-6)}/${mills.windPump.room}` : [one.load && takes ? (flow ? `${items[takes].name.toLowerCase()} × ${one.load}, jeszcze ${hoursLeft(one, flow)} godz. pracy` : `${items[takes].name.toLowerCase()} × ${one.load}, praca na ${hoursLeft(one)} godz. dobrego wiatru`) : "", one.goods && gives ? `gotowe: ${items[gives].name.toLowerCase()} × ${one.goods}` : ""].filter(Boolean).join(", ") || "pusto";
+  // Przy kole wodnym pogoda nie ma już znaczenia.
+  if (flow) return `💧 ${flow > 1 ? "Rzeka spiętrzona zaporą obraca koło dwa razy szybciej" : "Rzeka obraca koło dniem i nocą"}. W środku: ${inside}.`;
   return `💨 ${winds[level].name}${next > level ? ", będzie wiać mocniej" : next < level ? ", będzie słabnąć" : ""}. W środku: ${inside}.`;
 }

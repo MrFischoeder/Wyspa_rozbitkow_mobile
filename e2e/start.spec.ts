@@ -22,7 +22,7 @@ import { APOTHEM } from "../src/world/hex";
 import { createWalker } from "../src/world/walker";
 import { castSpot } from "../src/world/angling";
 import { createOcean, launchPoint, seaward } from "../src/world/ocean";
-import { PIER, bridgeSpot, mooring, pierEnds, pierSpot } from "../src/world/pier";
+import { PIER, bridgeSpot, mooring, pierEnds, pierSpot, waterMillSpot } from "../src/world/pier";
 import { createSeabed } from "../src/world/seabed";
 import { spawnInside } from "../src/world/creatures";
 import { doorwaysOf, interiorBelow } from "../src/world/doors";
@@ -3498,6 +3498,38 @@ test("brudna woda: nabieranie na bagnie i mieszanie w beczce", async ({ page }, 
   await panel.locator('[data-key="pour-held"]').click();
   await expect(panel).toContainText("Drewniana beczka 7/20");
   await expect(panel.locator('[data-key="sip"]')).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
+/** To samo miejsce na młyn, z którego do jego drzwi jest kilka kroków. */
+const millbank = (() => {
+  const yaw = (200 * Math.PI) / 180, way = { x: -Math.sin(yaw), z: -Math.cos(yaw) }, walker = createWalker(field, items);
+  for (const p of field.rivers[0]!.bends) for (const back of [6, 7, 8]) {
+    const from = { x: p.x - way.x * back, z: p.z - way.z * back };
+    if (zoneUnder(from) !== 0 || field.inRiver(from.x, from.z) || walker.arrival(from).x !== from.x || walker.nearest(from)) continue;
+    const spot = waterMillSpot(field, from, way, [...walker.obstacles(from), ...walker.obstacles({ x: from.x + way.x * 12, z: from.z + way.z * 12 })]);
+    if (spot) return { from, spot, door: { x: spot.x + Math.sin(spot.turn) * 2.6, z: spot.z + Math.cos(spot.turn) * 2.6 } };
+  }
+  return null;
+});
+test("młyn wodny: jedno dotknięcie w księdze, wsypanie kukurydzy i mąka bez wiatru", async ({ page }, info) => {
+  const errors = collectErrors(page), { from, spot, door } = millbank()!;
+  await resume(page, { position: from, inventory: [{ id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "plank", quantity: 8 }, { id: "wood", quantity: 3 }, { id: "stone", quantity: 4 }, { id: "rope", quantity: 2 }] });
+  await book(page);
+  await page.getByRole("button", { name: "Warsztaty" }).click();
+  await page.getByRole("button", { name: "Zbuduj: Młyn wodny", exact: true }).click();
+  const saved = () => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).buildings.find(({ id }) => id === "waterMill") ?? null, SAVE_KEY);
+  await expect.poll(saved, { timeout: 60_000 }).toMatchObject({ id: "waterMill", deck: spot.deck });
+  await page.screenshot({ path: `test-results/mlyn-${info.project.name}.png` });
+  await resume(page, { position: door, inventory: [{ id: "corn", quantity: 5 }], buildings: [{ id: "waterMill", zone: 0, ...spot, goods: 2 }] });
+  const action = page.locator("#action");
+  await expect(action).toContainText("Zbierz", { timeout: 45_000 });
+  await expect(page.locator("#notice")).toContainText("Rzeka obraca koło");
+  await action.click();
+  await expect(action).toContainText("Włóż", { timeout: 30_000 });
+  await action.click();
+  await expect.poll(async () => (await saved())?.load, { timeout: 30_000 }).toBe(5);
+  await page.screenshot({ path: `test-results/mlyn-praca-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });
 

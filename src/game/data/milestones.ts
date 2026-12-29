@@ -35,7 +35,7 @@ export const milestones: Record<MilestoneId, Milestone> = {
   tripod: { icon: "🫕", goal: "Postaw trójnóg nad ogniem.", built: ["tripod", "kitchen"], unlocks: ["omelette", "cheese", "salve", "toadDrops", "strongBrew", "nightSalve", "elixir", "strongAntidote", "moonElixir", "stew", "compote", "soup", "fishSoup", "hunterStew", "kitchen"] },
   oven: { icon: "💨", goal: "Zbuduj kamienny piec.", built: ["oven"], unlocks: ["smokedFish", "smokedMeat", "cornBread", "roast"] },
   kitchen: { icon: "🍲", goal: "Zbuduj kuchnię.", built: ["kitchen"], unlocks: ["pancakes", "fruitSalad", "jam", "pickles", "pottedMeal"] },
-  garden: { icon: "🌱", goal: "Załóż grządkę.", built: ["bed"], unlocks: ["composter", "compost", "aqueduct", "basin", "windPump", "windQuern", "windSaw", "coop", "goatPen", "hive"] },
+  garden: { icon: "🌱", goal: "Załóż grządkę.", built: ["bed"], unlocks: ["composter", "compost", "aqueduct", "basin", "windPump", "windQuern", "windSaw", "waterMill", "dam", "coop", "goatPen", "hive"] },
   forge: { icon: "⚒️", goal: "Zbuduj kuźnię.", built: ["forge"], unlocks: ["pliers", "wrench", "crowbar", "metalBarrel", "bell", "nails", "sheet", "saw", "sawnPlank", "sledge", "metalKnife", "metalAxe", "metalPickaxe", "metalShovel", "metalSpear", "helmet", "plateArmor", "crossbow", "bolt", "speargun", "strongChest", "bunk"] },
 };
 /**

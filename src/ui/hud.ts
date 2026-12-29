@@ -210,7 +210,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "millFreed": return "⚙️ Wiatrak znowu się kręci.";
     case "millMended": return "🪁 Skrzydła jak nowe.";
     case "sailsSet": return event.open ? "🪁 Skrzydła rozwinięte." : "🪁 Skrzydła zwinięte. Wichura nic im nie zrobi.";
-    case "millLoaded": return `${items[event.itemId].icon} W wiatraku: ${items[event.itemId].name.toLowerCase()} × ${event.quantity}. Resztę zrobi wiatr.`;
+    case "millLoaded": return (event.water ? `${items[event.itemId].icon} W środku: ${items[event.itemId].name.toLowerCase()} × ${event.quantity}. Resztę zrobi rzeka.` : `${items[event.itemId].icon} W wiatraku: ${items[event.itemId].name.toLowerCase()} × ${event.quantity}. Resztę zrobi wiatr.`);
     case "galeComing": return "💨 Zrywa się wichura! Masz godzinę, żeby zwinąć skrzydła wiatraka.";
     case "galeBlows": return "💨 Wichura! Zwiń skrzydła wiatraka, zanim się połamią.";
     case "guttersClogged": return "🍂 Burza naniosła liści do rynienek. Oczyść je przy grządce.";

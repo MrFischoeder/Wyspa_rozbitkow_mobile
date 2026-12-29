@@ -44,7 +44,7 @@ import { climbAboard, dive, emerge, holdBreath, swim } from "./game/diving";
 import { berthOf, BERTHS, claimBed, doze, nightRisk, wakesUp } from "./game/night";
 import { items, type ItemId } from "./game/data/items";
 import { planCraft } from "./game/crafting";
-import { buildings, recipes, type BuildingId, type RecipeId } from "./game/data/recipes";
+import { buildings, recipes, type BuildingId, isCrossing, onRiver, type RecipeId } from "./game/data/recipes";
 import { SIZE } from "./game/data/sizes";
 import { createBedside } from "./ui/bed";
 import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, filterOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
@@ -88,7 +88,7 @@ import { fenceAhead, fenceBlocks, fenceFits } from "./world/fences";
 import { createFencing, fenceOffer } from "./ui/fencing";
 import { lookOf } from "./world/campView";
 import type { TrapLook } from "./models/traps";
-import { bridgeBlocks, bridgeSpot, decksOf, mooring, offEdge, ontoPier, PIER, pierBlocks, pierEnds, pierSpot, piersOf, isPier, pierUnder } from "./world/pier";
+import { bridgeBlocks, bridgeSpot, millBlocks, waterMillSpot, wheelOf, decksOf, mooring, offEdge, ontoPier, PIER, pierBlocks, pierEnds, pierSpot, piersOf, isPier, pierUnder } from "./world/pier";
 import { isFence, RAID } from "./game/data/raid";
 import { knows } from "./game/milestones";
 import { baseHeart, fallen, isWarned, raiderId } from "./game/raid";
@@ -324,6 +324,15 @@ function start(): void {
     const yaw = (number("kat", 200) * Math.PI) / 180, middle = zoneCenter(state.zone), spot = bridgeSpot(isles, { x: middle.x + number("x", 0), z: middle.z + number("z", 0) }, { x: -Math.sin(yaw), z: -Math.cos(yaw) }, []);
     if (spot) state = { ...state, buildings: [...state.buildings, { id: "bridge", zone: state.zone, ...spot }] };
   }
+  // &mlyn stawia młyn wodny, zaporę niżej na rzece i wiatrak z tartakiem przy brzegu, na który patrzy postać (`=sam` bez zapory i tartaku, `=zapora` samą zaporę).
+  if (testing && params.has("mlyn")) {
+    const yaw = (number("kat", 200) * Math.PI) / 180, middle = zoneCenter(state.zone), me = { x: middle.x + number("x", 0), z: middle.z + number("z", 0) }, way = { x: -Math.sin(yaw), z: -Math.cos(yaw) }, mill = waterMillSpot(isles, me, way, []), stream = mill && isles.streamAt(wheelOf(mill).x, wheelOf(mill).z);
+    if (params.get("mlyn") === "zapora") { const dam = [9, 12, 6, 15].flatMap((d) => [1, -1].map((side) => bridgeSpot(isles, { x: me.x + way.x * d, z: me.z + way.z * d }, { x: way.z * side, z: -way.x * side }, []))).find((one) => one !== null); if (dam) state = { ...state, buildings: [...state.buildings, { id: "dam", zone: state.zone, ...dam }] }; }
+    else if (mill && stream) {
+      const alone = params.get("mlyn") === "sam", low = { x: me.x + stream.way.x * 9, z: me.z + stream.way.z * 9 }, dam = alone ? null : bridgeSpot(isles, low, way, []);
+      state = { ...state, inventory: [...state.inventory, { id: "corn", quantity: 6 }, { id: "wood", quantity: 5 }], buildings: [...state.buildings, { id: "waterMill", zone: state.zone, ...mill, load: 5, goods: 4 }, ...(dam ? [{ id: "dam" as const, zone: state.zone, ...dam }] : []), ...(alone ? [] : [{ id: "windSaw" as const, zone: state.zone, x: mill.x + Math.sin(mill.turn) * 8 - stream.way.x * 7, z: mill.z + Math.cos(mill.turn) * 8 - stream.way.z * 7, turn: mill.turn, load: 4 }])] };
+    }
+  }
   // Z &klatka obok stoi klatka na homary ze zdobyczą, a &klatka=pusta czeka na przynętę.
   if (testing && params.has("tusze")) {
     // Tusze i skóry przed graczem oraz stojaki: pusty, z mokrymi i z suchymi skórami.
@@ -470,7 +479,7 @@ function start(): void {
   let inArms: { at: Point; walked: number } | null = null;
   const isHauled = (kind: Load["kind"], index: number) => hauled?.kind === kind && hauled.index === index;
   /** Budowle z całej mapy razem z tratwami, na które nie da się wejść. */
-  const structures = (): Block[] => [...state.stores.flatMap(({ kind, x, z, level }, index) => (isHauled("store", index) ? [] : [{ x, z, radius: stores[kind].size, store: true, ...(level && { level }) }])), ...state.buildings.flatMap((one) => (isPier(one) || one.id === "bridge" || isFolded(one) ? [] : isFence(one.id) ? fenceBlocks(one) : [{ x: one.x, z: one.z, radius: SIZE[one.id] }])), ...state.boats.flatMap((raft, index) => (index === state.sailing || isHauled("raft", index) ? [] : raftBlocks(raft, index)))];
+  const structures = (): Block[] => [...state.stores.flatMap(({ kind, x, z, level }, index) => (isHauled("store", index) ? [] : [{ x, z, radius: stores[kind].size, store: true, ...(level && { level }) }])), ...state.buildings.flatMap((one) => (isPier(one) || isCrossing(one.id) || isFolded(one) ? [] : isFence(one.id) ? fenceBlocks(one) : one.id === "waterMill" ? millBlocks(one) : [{ x: one.x, z: one.z, radius: SIZE[one.id] }])), ...state.boats.flatMap((raft, index) => (index === state.sailing || isHauled("raft", index) ? [] : raftBlocks(raft, index)))];
   const standUp = () => {
     mainland.walker.setBlocks(structures());
     mainland.walker.setPiers(decksOf(state.buildings));
@@ -910,7 +919,7 @@ function start(): void {
   }
 
   /** Czy most da się w ogóle zrobić, sprawdza się na próbnej długości: prawdziwą zna dopiero brzeg rzeki. */
-  const someSpan = (id: RecipeId) => (id === "bridge" ? { span: 9, deck: 1 } : {});
+  const someSpan = (id: RecipeId) => (onRiver(id) ? { deck: 1, ...(isCrossing(id) && { span: 9 }) } : {});
 
   /** Robi rzecz z receptury. Budowlę najpierw ustawia się cieniem, chyba że jej miejsce jest już znane (`known`). */
   async function make(id: RecipeId, times = 1, set?: number, known?: Omit<Place, "zone">): Promise<void> {
@@ -926,13 +935,13 @@ function start(): void {
       const refused = craft(state, id, { x: player.x, z: player.z, turn: 0, ...someSpan(id) }, times, set, dropSpot());
       if (problemOf(refused)) return void apply(refused);
       panel.close();
-      if (made.id !== "pier" && made.id !== "bridge") return startPlacing(thingProject(made, {
+      if (made.id !== "pier" && !onRiver(made.id)) return startPlacing(thingProject(made, {
         effort, settle: (place) => make(id, times, set, place),
         ready: (place) => problemOf(craft({ ...state, position: player }, id, place, times, set, dropSpot())) === null,
       }));
-      const others = made.id === "bridge" ? [...world.walker.obstacles(player), ...world.walker.obstacles({ x: player.x + inFront().x * 12, z: player.z + inFront().z * 12 }), ...state.buildings.filter(({ id }) => id === "bridge").flatMap(bridgeBlocks)] : world.walker.obstacles(player);
-      const found = made.id === "bridge" ? bridgeSpot(isles, player, inFront(), others) : pierSpot(isles, state.buildings, player, others, true, inFront());
-      if (!found) return hud.say(made.id === "bridge" ? "Stań na brzegu rzeki, przodem do wody. Gdy drzewo albo skała stoi na drodze, przejdź kawałek dalej." : "Stań na plaży, blisko wody, albo na końcu pomostu.");
+      const others = onRiver(made.id) ? [...world.walker.obstacles(player), ...world.walker.obstacles({ x: player.x + inFront().x * 12, z: player.z + inFront().z * 12 }), ...state.buildings.filter(({ id }) => isCrossing(id)).flatMap(bridgeBlocks)] : world.walker.obstacles(player);
+      const found = made.id === "waterMill" ? waterMillSpot(isles, player, inFront(), others) : onRiver(made.id) ? bridgeSpot(isles, player, inFront(), others) : pierSpot(isles, state.buildings, player, others, true, inFront());
+      if (!found) return hud.say(onRiver(made.id) ? "Stań na brzegu rzeki, przodem do wody. Gdy drzewo albo skała stoi na drodze, przejdź kawałek dalej." : "Stań na plaży, blisko wody, albo na końcu pomostu.");
       spot = found;
     }
     forging = recipes[id].station === "forge";
@@ -1677,7 +1686,7 @@ function start(): void {
     interiorOf: cellarOf,
     entrances: () => isles.entrances.map(({ x, z, site }) => ({ x, z, site })),
     landmarks: () => [...isles.entrances.map(({ x, z, site }) => ({ x, z, zone: siteAt(site).zone, known: Boolean(state.caves?.[site]), icon: siteAt(site).kind === "cave" ? "🕳️" : "🏛️" })), ...(state.discovered[VILLAGE_ZONE] ? [{ x: village.x, z: village.z, zone: VILLAGE_ZONE, icon: "🛖" }] : []), ...landHulks.map(({ id, x, z }) => ({ x, z, zone: zoneOf(id), icon: "🔩" })), ...isles.stations.map(({ x, z }) => ({ x, z, zone: CRATER_ZONE, icon: "🔬" }))],
-    craftProblem: (id, set) => problemOf(craft(state, id, id === "bridge" ? { x: player.x, z: player.z, turn: 0, ...someSpan(id) } : undefined, 1, set)),
+    craftProblem: (id, set) => problemOf(craft(state, id, onRiver(id) ? { x: player.x, z: player.z, turn: 0, ...someSpan(id) } : undefined, 1, set)),
     craft: (id, times, set) => void make(id, times, set),
     dismantleRaft: () => { panel.close(); void build("Rozbierasz łódź", razing(state, WORK.demolish), () => dismantleRaft(state, dropSpot()), undefined, razer(state) ?? "hammer"); },
     addModule: (kind) => { if (busy) return; panel.close(); void build("Rozbudowujesz tratwę", moduleBills[kind].work, () => addModule(state, kind)); },

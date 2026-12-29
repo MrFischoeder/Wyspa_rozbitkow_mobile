@@ -2994,5 +2994,16 @@
  "{0} miejsc na rzeczy. Tonie razem z tratwą.": "{0} slots for things. It sinks with the raft.",
  "Duża skrzynia": "Big chest",
  "Kabina": "Cabin",
- "Tratwa ze wszystkim": "Raft with everything"
+ "Tratwa ze wszystkim": "Raft with everything",
+ "Młyn wodny": "Water mill",
+ "Zapora": "Dam",
+ "Stań na brzegu rzeki, przodem do wody. Miele kukurydzę dniem i nocą, bez wiatru, a jego koło napędza też wiatraki w pobliżu.": "Stand on a river bank, facing the water. It grinds corn day and night without wind, and its wheel also drives nearby windmills.",
+ "Stań na brzegu rzeki, przodem do wody. Zapora spiętrza rzekę, więc młyn wodny w pobliżu pracuje dwa razy szybciej. Przejdziesz po niej jak po moście.": "Stand on a river bank, facing the water. A dam raises the river, so a nearby water mill works twice as fast. You can walk across it like a bridge.",
+ "💧 {0}. W środku: {1}.": "💧 {0}. Inside: {1}.",
+ "Rzeka obraca koło dniem i nocą": "The river turns the wheel day and night",
+ "Rzeka spiętrzona zaporą obraca koło dwa razy szybciej": "The dammed river turns the wheel twice as fast",
+ "młyn wodny koło wodne zapora tama rzeka spiętrzenie napęd": "water mill water wheel dam river weir drive power",
+ "<h3>Młyn wodny i zapora</h3><p>Rzeka płynie dniem i nocą, więc {0} pracuje bez wiatru: miele kukurydzę na mąkę w takim tempie jak wiatrak przy dobrym wietrze. Stań na brzegu, przodem do wody, i wybierz go w księdze receptur, a sam znajdzie miejsce przy nurcie.</p><ul><li><strong>Napęd.</strong> Koło młyna obraca też wszystkie wiatraki w promieniu {1} m: pompę, młynek i tartak. Widać do nich linę napędową. Taka maszyna pracuje w ciszy, ze zwiniętymi albo połamanymi skrzydłami i się nie zacina.</li><li><strong>Zapora.</strong> Gdy na rzece, najdalej {2} m od młyna, stoi {3}, wszystko, co napędza jego koło, pracuje dwa razy szybciej. Po zaporze przechodzi się na drugi brzeg jak po moście.</li></ul>": "<h3>Water mill and dam</h3><p>The river flows day and night, so the {0} works without wind: it grinds corn into flour as fast as a windmill in a good wind. Stand on the bank, facing the water, and choose it in the recipe book. It finds its own place by the current.</p><ul><li><strong>Drive.</strong> The mill wheel also turns every windmill within {1} m: pump, quern and saw. You can see a drive rope running to them. Such a machine works in still air, with furled or broken sails, and never jams.</li><li><strong>Dam.</strong> When the {3} stands on the river, at most {2} m from the mill, everything its wheel drives works twice as fast. You can walk across the dam to the other bank, just like a bridge.</li></ul>",
+ "{0} × {1}, jeszcze {2} godz. pracy": "{0} × {1}, {2} h of work",
+ "{0} W środku: {1} × {2}. Resztę zrobi rzeka.": "{0} Inside: {1} × {2}. The river will do the rest."
 }

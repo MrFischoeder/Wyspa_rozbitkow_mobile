@@ -7,7 +7,7 @@ import { lerp, smoothstep, type Noise2D } from "./noise";
 export const RIVER = { spring: 2.9, mouth: 7.5, depth: 0.62, bank: 0.45, step: 18, /** Dłuższa rzeka nie jest już lepsza. */ long: 700, /** Tak daleko przed gracza sięga nabieranie wody. */ reach: 2.6 };
 
 /** Punkt koryta: poziom lustra, połowa szerokości, zasięg skarpy i to, jak wysoki brzeg trzyma wodę (przy morzu wcale). */
-export interface Bend extends Point { level: number; half: number; slope: number; lift: number; /** Droga od źródła. */ along: number }
+export interface Bend extends Point { level: number; half: number; slope: number; lift: number; /** Droga od źródła. */ along: number; /** Jak bardzo widać wodę; bez tego całkiem. */ veil?: number }
 export interface River { island: number; bends: readonly Bend[] }
 /** Miejsce przy rzece: odległość od środka nurtu i cechy koryta w tym miejscu. */
 export interface Stream { off: number; /** Głębokość w tym miejscu: raz głęboczek, raz bystrze. */ deep: number; level: number; half: number; slope: number; lift: number; along: number; /** Kierunek nurtu. */ way: Point }
@@ -111,3 +111,17 @@ export function carved(ground: number, { off, deep, level, half, slope, lift }: 
 }
 /** Czy w tym miejscu płynie woda, a nie jest sucho. */
 export const isWet = (stream: Stream | null, ground: number): stream is Stream => stream !== null && stream.off < stream.half + 1.6 && ground < stream.level - 0.04;
+
+/** Spiętrzona woda przed zaporą: najwyżej przy ścianie, a za nią spada z powrotem do rzeki. */
+export function backwater(rivers: readonly River[], dam: Point, long = 16, rise = 0.46): Bend[] | null {
+  let best = 12, run: readonly Bend[] = [], at = 0;
+  for (const { bends } of rivers) bends.forEach((p, i) => { const d = Math.hypot(p.x - dam.x, p.z - dam.z); if (d < best) { best = d; run = bends; at = i; } });
+  const a = run[Math.max(0, at - 1)], b = run[Math.min(run.length - 1, at + 1)];
+  if (!a || !b || a === b) return null;
+  const mid = run[at]!, far = Math.hypot(b.x - a.x, b.z - a.z), way = { x: (b.x - a.x) / far, z: (b.z - a.z) / far };
+  // Zapora stoi na nurcie, ale jej środek bywa przesunięty w bok, więc liczy się tylko miejsce wzdłuż rzeki.
+  const slip = (dam.x - mid.x) * way.x + (dam.z - mid.z) * way.z, wall = { ...mid, x: mid.x + way.x * slip, z: mid.z + way.z * slip, along: mid.along + slip };
+  const next = (d: number, level: number): Bend => ({ ...wall, x: wall.x + way.x * d, z: wall.z + way.z * d, along: wall.along + d, level });
+  const above = run.filter(({ along }) => along < wall.along - 1.5 && along > wall.along - long).map((one) => ({ ...one, veil: smoothstep(long, long * 0.45, wall.along - one.along), level: Math.max(one.level + 0.02, lerp(wall.level + rise, one.level + 0.02, smoothstep(long * 0.55, long, wall.along - one.along))) }));
+  return [...above, next(-0.3, wall.level + rise), next(1.15, wall.level + rise), next(1.4, wall.level + rise - 0.08), next(1.62, wall.level + 0.05), next(2.5, wall.level + 0.03), { ...next(4.5, wall.level + 0.02), veil: 0 }];
+}

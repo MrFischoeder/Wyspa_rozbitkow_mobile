@@ -4,8 +4,8 @@ import type { TrapId } from "./traps";
 import type { DefenceId } from "./raid";
 
 /** Stanowiska pracy. Trzeba stać obok, żeby z nich korzystać. */
-export type StationId = "workshop" | "loom" | "tailor" | "kiln" | "collector" | "kitchen" | "dryer" | "rack" | "tripod" | "oven" | "bed" | "coop" | "goatPen" | "hive" | "waterHole" | "dugWell" | "well" | "waterFilter" | "windPump" | "windQuern" | "windSaw" | "aqueduct" | "basin" | "composter" | "forge" | "decorticator";
-export type BuildingId = "shelter" | "campfire" | "fireRing" | "spit" | "pier" | "bridge" | StationId | TrapId | DefenceId;
+export type StationId = "workshop" | "loom" | "tailor" | "kiln" | "collector" | "kitchen" | "dryer" | "rack" | "tripod" | "oven" | "bed" | "coop" | "goatPen" | "hive" | "waterHole" | "dugWell" | "well" | "waterFilter" | "windPump" | "windQuern" | "windSaw" | "waterMill" | "aqueduct" | "basin" | "composter" | "forge" | "decorticator";
+export type BuildingId = "shelter" | "campfire" | "fireRing" | "spit" | "pier" | "bridge" | "dam" | StationId | TrapId | DefenceId;
 export type MaterialRecipe = "rawRubber" | "rubber" | "agaveFiber" | "crankedFiber" | "scrapedHide" | "thread" | "stick" | "chopSticks" | "splitLog" | "trunkPlank" | "fiber" | "twine" | "rope" | "blade" | "obsidianBlade" | "weave" | "plank" | "canvas" | "sailcloth" | "sealant" | "brick" | "charcoal" | "compost" | "sawnPlank" | "metal" | "nails" | "sheet" | "metalKnife" | "metalAxe" | "metalPickaxe" | "metalShovel" | "metalSpear" | "strongChest" | "bunk" | "salt" | "jar" | "saw" | "pliers" | "wrench";
 export type RecipeId = "ropeBelt" | "belt" | "knifeBelt" | "pouchBelt" | "pouchKnifeBelt" | "bigBelt" | "bigKnifeBelt" | "sheath" | "beltPouch" | "hideGloves" | "hidePants" | "pocketJacket" | "crowbar" | "waterskin" | "sealedSkin" | "fins" | "hideFins" | "woodShield" | "stickSpear" | "bambooSpear" | "skewers" | MaterialRecipe | "shellBlade" | "carveStick" | "fireSteel" | "tinder" | "bandage" | "poultice" | "salve" | "antidote" | "herbBandage" | "mintTea" | "toadDrops" | "strongBrew" | "nightSalve" | "elixir" | "strongAntidote" | "moonElixir" | "sledge" | "cot" | "hideJacket" | "pocketVest" | "sandals" | "hideBoots" | "palmBasket" | "bigSack" | "hidePack" | "cookedLobster" | "bucket" | "woodBarrel" | "metalBarrel" | "castNet" | "axe" | "obsidianKnife" | "obsidianAxe" | "obsidianClub" | "obsidianArrow" | "hammer" | "fishingRod" | "knife" | "torch" | "resinTorch" | "spear" | "bow" | "arrow" | "crossbow" | "bolt" | "harpoon" | "speargun" | "snorkel" | "backpack" | "shovel" | "pickaxe" | "needle" | "pot" | "coat" | "barkArmor" | "hideArmor" | "plateArmor" | "hideCap" | "helmet" | "medkit" | "cookedFish" | "fishOnStick" | "lobsterOnStick" | "meatOnStick" | "potatoOnStick" | "cornOnStick" | "rawSkewer" | "roastMeat" | "driedFruit" | "smokedFish" | "smokedMeat" | "cornBread" | "roast" | "fruitSalad" | "stew" | "compote" | "bakedPotato" | "roastedCorn" | "soup" | "saltedFish" | "saltedMeat" | "jam" | "pickles" | "fishSoup" | "hunterStew" | "pottedMeal" | "omelette" | "cheese" | "pancakes" | BuildingId | Exclude<StoreKind, "girder" | "bundle" | FoundBox>;
 
@@ -49,6 +49,7 @@ export const buildings: Record<BuildingId, { name: string; icon: string; /** Ile
   spit: { name: "Ruszt nad ogniem", icon: "🍢" },
   pier: { name: "Pomost", icon: "🚣", many: 24 },
   bridge: { name: "Most", icon: "🌉", many: 6 },
+  dam: { name: "Zapora", icon: "🏞️", many: 2 },
   workshop: { name: "Warsztat", icon: "🧰" },
   loom: { name: "Krosno", icon: "🧶" },
   tailor: { name: "Stół krawiecki", icon: "✂️" },
@@ -70,6 +71,7 @@ export const buildings: Record<BuildingId, { name: string; icon: string; /** Ile
   windPump: { name: "Wiatrak z pompą", icon: "🪁", many: 2 },
   windQuern: { name: "Wiatrak z młynkiem", icon: "🌾" },
   windSaw: { name: "Wiatrak z tartakiem", icon: "🪚" },
+  waterMill: { name: "Młyn wodny", icon: "🎡", many: 2 },
   aqueduct: { name: "Słup akweduktu", icon: "🎋", many: 12 },
   basin: { name: "Zbiornik na wodę", icon: "🛁", many: 2 },
   composter: { name: "Kompostownik", icon: "♻️" },
@@ -204,6 +206,7 @@ export const recipes: Record<RecipeId, Recipe> = {
   spit: { category: "building", purpose: "Dwa stojaki i kij nad ogniskiem w kamieniach. Piecze się na nim dwa razy szybciej niż nad samymi patykami. Upieczesz też szaszłyki, a pod drążkiem powiesisz garnek.", work: 22, requirements: { stick: 4 }, upgrades: "fireRing", result: { kind: "building", id: "spit" } },
   pier: { category: "building", purpose: "Odcinek pomostu od plaży w głąb morza, 3 metry. Następne dostawiasz z jego końca. Przy pomoście cumuje się tratwę i nie trzeba jej spychać z piasku.", work: 45, requirements: { wood: 2, plank: 2, rope: 1 }, or: [{ bamboo: 5, plank: 2, rope: 1 }], tools: ["axe", "hammer"], result: { kind: "building", id: "pier" } },
   bridge: { category: "building", purpose: "Stań na brzegu rzeki, przodem do wody. Most sam dopasuje się do jej szerokości i przejdziesz na drugi brzeg suchą nogą.", work: 90, requirements: { wood: 3, plank: 4, rope: 2 }, or: [{ bamboo: 3, plank: 4, rope: 2 }], tools: ["axe", "hammer"], result: { kind: "building", id: "bridge" } },
+  dam: { category: "building", purpose: "Stań na brzegu rzeki, przodem do wody. Zapora spiętrza rzekę, więc młyn wodny w pobliżu pracuje dwa razy szybciej. Przejdziesz po niej jak po moście.", work: 110, requirements: { wood: 6, stone: 8, rope: 2 }, tools: ["axe", "hammer"], result: { kind: "building", id: "dam" } },
   workshop: { category: "stations", purpose: "Tu powstaje kilof, apteczka i smoła z żywicy.", work: 63, requirements: { plank: 8, stick: 4, rope: 2 }, tools: ["axe", "hammer"], result: { kind: "building", id: "workshop" } },
   loom: { category: "stations", purpose: "Tka płótno z włókien.", work: 63, requirements: { bamboo: 6, plank: 4, rope: 2 }, tools: ["knife", "hammer"], result: { kind: "building", id: "loom" } },
   tailor: { category: "stations", purpose: "Tu uszyjesz żagiel i płaszcz.", work: 63, requirements: { plank: 6, stick: 2, rope: 2 }, tools: ["knife", "hammer"], result: { kind: "building", id: "tailor" } },
@@ -225,6 +228,7 @@ export const recipes: Record<RecipeId, Recipe> = {
   windPump: { category: "stations", purpose: "Gdy wieje, sam ciągnie wodę spod ziemi. Mieści 20 porcji i zasila rynienki.", work: 60, requirements: { plank: 6, bamboo: 4, weave: 4, rope: 2 }, tools: ["hammer"], result: { kind: "building", id: "windPump" } },
   windQuern: { category: "stations", purpose: "Gdy wieje, miele kukurydzę na mąkę. Z mąki jest dwa razy więcej chleba i placków.", work: 60, requirements: { plank: 6, stone: 4, weave: 4, rope: 2 }, tools: ["hammer"], result: { kind: "building", id: "windQuern" } },
   windSaw: { category: "stations", purpose: "Gdy wieje, tnie kłody na deski. Z jednej kłody robi ich 4, a siekiera tylko 2.", work: 70, requirements: { plank: 8, blade: 4, weave: 4, rope: 2 }, tools: ["hammer"], result: { kind: "building", id: "windSaw" } },
+  waterMill: { category: "stations", purpose: "Stań na brzegu rzeki, przodem do wody. Miele kukurydzę dniem i nocą, bez wiatru, a jego koło napędza też wiatraki w pobliżu.", work: 80, requirements: { plank: 8, wood: 3, stone: 4, rope: 2 }, tools: ["axe", "hammer"], result: { kind: "building", id: "waterMill" } },
   aqueduct: { category: "stations", purpose: "Wysokie korytko z bambusa. Stawiaj słupy co 20 m, a woda popłynie daleko od studni.", work: 22, requirements: { bamboo: 4, stick: 2 }, tools: ["hammer"], result: { kind: "building", id: "aqueduct" } },
   basin: { category: "stations", purpose: "Mieści 24 porcje wody. Napełnia go akwedukt albo rynienka z bliskiej studni.", work: 50, requirements: { stone: 10, plank: 2 }, tools: ["hammer"], result: { kind: "building", id: "basin" } },
   well: { category: "stations", purpose: "Głęboka studnia. Mieści 14 porcji i napełnia się przez 14 godzin.", work: 140, dig: true, requirements: { stone: 8, plank: 6, wood: 3, rope: 3, bucket: 1 }, upgrades: "dugWell", tools: ["shovel", "hammer"], result: { kind: "building", id: "well" } },
@@ -286,3 +290,8 @@ export const recipes: Record<RecipeId, Recipe> = {
   pancakes: { category: "food", purpose: "Wszystko z własnego gospodarstwa. Rozgrzewają na długo.", work: 27, requirements: { corn: 1, egg: 1, milk: 1, honey: 1 }, or: [{ flour: 1, egg: 1, milk: 1, honey: 1 }], count: 3, station: "kitchen", result: { kind: "item", id: "pancakes" } },
   pottedMeal: { category: "food", purpose: "Zupa albo gulasz zamknięte w słoiku się nie psują.", work: 14, requirements: { stew: 1, jar: 1 }, or: [{ hunterStew: 1, jar: 1 }, { fishSoup: 1, jar: 1 }, { soup: 1, jar: 1 }], station: "kitchen", result: { kind: "item", id: "pottedMeal" } },
 };
+
+/** Mosty i zapory: od brzegu do brzegu, chodzi się po nich. */
+export const isCrossing = (id: BuildingId | string): boolean => id === "bridge" || id === "dam";
+/** To, co stoi na rzece. Miejsce i wysokość nad wodą zna tylko świat. */
+export const onRiver = (id: BuildingId | string): boolean => isCrossing(id) || id === "waterMill";

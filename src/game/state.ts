@@ -99,7 +99,7 @@ export interface Crop {
 
 export interface Building extends Place {
   id: BuildingId;
-  /** Most: długość i wysokość pokładu w metrach. */
+  /** Most i zapora: długość i wysokość pokładu w metrach. Młyn wodny ma w `deck` poziom rzeki. */
   span?: number;
   deck?: number;
   /** Porcje wody w zbieraczu albo studni. */

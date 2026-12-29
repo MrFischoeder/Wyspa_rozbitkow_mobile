@@ -1,4 +1,5 @@
 import { DECK, deckSpots } from "../game/raftPlan";
+import { isCrossing, onRiver } from "../game/data/recipes";
 import type { Building, Place, Raft } from "../game/state";
 import type { Land } from "./field";
 import type { Point } from "./hex";
@@ -22,9 +23,11 @@ const FARTHEST = -26;
 /** Szpara między pomostem a burtą. */
 const FENDER = 0.6;
 
+/** Co stoi na własnej wysokości nad wodą, a nie na gruncie. */
+export const overWater = (one: Pick<Building, "id">) => one.id === "pier" || onRiver(one.id);
 export const isPier = (one: Pick<Building, "id">) => one.id === "pier";
 /** Pomosty i mosty: wszystko, po czym chodzi się nad wodą. */
-export const decksOf = (buildings: readonly Building[]) => buildings.filter((one) => isPier(one) || one.id === "bridge");
+export const decksOf = (buildings: readonly Building[]) => buildings.filter((one) => isPier(one) || isCrossing(one.id));
 export const piersOf = (buildings: readonly Building[]) => buildings.filter(isPier);
 const local = (one: Spot, p: Point) => { const dx = p.x - one.x, dz = p.z - one.z, sin = Math.sin(one.turn), cos = Math.cos(one.turn); return { along: dx * sin + dz * cos, aside: dx * cos - dz * sin }; };
 const at = (one: Spot, along: number, aside = 0): Point => ({ x: one.x + Math.sin(one.turn) * along + Math.cos(one.turn) * aside, z: one.z + Math.cos(one.turn) * along - Math.sin(one.turn) * aside });
@@ -140,3 +143,29 @@ export function bridgeSpot(land: Pick<Land, "streamAt" | "inRiver" | "heightAt">
 }
 /** Dokąd prowadzi most: koła, w których nic innego już nie stanie. */
 export const bridgeBlocks = (one: Spot): Block[] => Array.from({ length: Math.ceil(halfOf(one) * 2 / 1.5) }, (_, i) => ({ ...at(one, -halfOf(one) + 0.75 + i * 1.5), radius: PIER.wide / 2 }));
+
+/** Młyn wodny: koło kręci się za domkiem i trochę z boku, żeby widać je było z brzegu, a tyle wody musi pod nim być. Oś koła i podłoga są nad lustrem rzeki. */
+export const WHEEL_AT = { out: 1.6, aside: 2.05, deep: 0.3, axle: 1.05, floor: 0.75 } as const;
+/** Środek koła młyna. */
+export const wheelOf = ({ x, z, turn }: Pick<Spot, "x" | "z" | "turn">): Point => ({ x: x - Math.sin(turn) * WHEEL_AT.out + Math.cos(turn) * WHEEL_AT.aside, z: z - Math.cos(turn) * WHEEL_AT.out - Math.sin(turn) * WHEEL_AT.aside });
+/** Co zagradza drogę przy młynie: domek i koło. */
+export const millBlocks = (one: Spot): Block[] => [{ x: one.x, z: one.z, radius: 1.55 }, { ...wheelOf(one), radius: 1.2 }];
+/** Miejsce na młyn przy tym brzegu, na którym stoi gracz: domek na palach tuż nad wodą, przodem do brzegu, a koło dalej w nurcie. */
+export function waterMillSpot(land: Pick<Land, "streamAt" | "inRiver" | "heightAt">, from: Point, way: Point, obstacles: readonly Block[]): (Omit<Place, "zone"> & { deck: number }) | null {
+  let seen: Point | null = null;
+  for (let d = 0; d <= BRIDGE.reach && !seen; d += 0.5) { const p = { x: from.x + way.x * d, z: from.z + way.z * d }; if (land.inRiver(p.x, p.z)) seen = p; }
+  const stream = seen && land.streamAt(seen.x, seen.z);
+  if (!seen || !stream) return null;
+  // Od brzegu gracza w stronę nurtu.
+  const side = (from.x - seen.x) * -stream.way.z + (from.z - seen.z) * stream.way.x >= 0 ? 1 : -1, home = { x: -stream.way.z * side, z: stream.way.x * side };
+  for (const slide of [0, 1, -1, 2, -2, 3, -3, 4.5, -4.5, 6, -6]) for (let d = -3; d < 9; d += 0.25) {
+    const p = { x: seen.x + stream.way.x * slide - home.x * d, z: seen.z + stream.way.z * slide - home.z * d }, here = land.streamAt(p.x, p.z);
+    if (!here || !land.inRiver(p.x, p.z) || here.level - land.heightAt(p.x, p.z) < WHEEL_AT.deep) continue;
+    const spot = { x: p.x + home.x * WHEEL_AT.out - home.z * WHEEL_AT.aside, z: p.z + home.z * WHEEL_AT.out + home.x * WHEEL_AT.aside, turn: Math.atan2(home.x, home.z), deck: Math.max(0, here.level) };
+    // Drzwi muszą być blisko suchego brzegu, a domek nie może wejść w stromą skarpę.
+    const door = { x: spot.x + home.x * 2.2, z: spot.z + home.z * 2.2 }, high = land.heightAt(door.x, door.z);
+    if (high - spot.deck < WHEEL_AT.floor + 1.2 && high - spot.deck > -0.45 && !obstacles.some((o) => o.radius > 0 && Math.min(Math.hypot(o.x - spot.x, o.z - spot.z), Math.hypot(o.x - p.x, o.z - p.z)) < o.radius + 1.5)) return spot;
+    break;
+  }
+  return null;
+}

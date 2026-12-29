@@ -5,6 +5,7 @@ import { doChore, millOffer, wellOffer } from "../src/game/chores";
 import { irrigate, runsOf } from "../src/game/gutters";
 import { millNews, roomForLoad } from "../src/game/milling";
 import { isGoodMill, isRisky, turnMills, windAhead } from "../src/game/mills";
+import { craft } from "../src/game/actions";
 import { breakDown } from "../src/game/moving";
 import { loadGame, SAVE_KEY, SAVE_VERSION } from "../src/game/save";
 import type { Building, GameState } from "../src/game/state";
@@ -120,6 +121,49 @@ describe("wiatraki", () => {
     for (const wrong of [{ load: -1 }, { load: 99 }, { sails: "x" }, { part: 0.5 }, { goods: 1.5 }]) expect(isGoodMill({ id: "windQuern", ...wrong }), JSON.stringify(wrong)).toBe(false);
     expect(isGoodMill({ id: "bed", load: 1 })).toBe(false);
     expect((Object.keys(mills) as MillId[]).every(isMill)).toBe(true);
+  });
+});
+describe("młyn wodny i zapora", () => {
+  const mill = (x = 0, more: Partial<Building> = {}) => at("waterMill", x, 0, { deck: 1, ...more }), dam = (x: number) => at("dam", x, 0, { deck: 1.6, span: 9 });
+  test("miele w ciszy, napędza maszyny w pobliżu, a zapora podwaja tempo", () => {
+    const list = [mill(0, { load: 5 }), at("windQuern", 20, 0, { load: 5, sails: "broken" }), at("windSaw", 40, 0, { load: 4 })], calm = (all: Building[]) => blow(windy(camp(...all), 0), 24).state.buildings.map(({ goods }) => goods);
+    expect(calm(list)).toEqual([4, 4, undefined]);
+    expect(calm([...list, dam(30)])).toEqual([8, 8, undefined, undefined]);
+    expect(calm([...list, dam(60)])).toEqual([4, 4, undefined, undefined]);
+    // Zepsuta maszyna stoi, dopóki ktoś jej nie odblokuje.
+    expect(calm([mill(), at("windQuern", 5, 0, { load: 5, jammed: true })])).toEqual([undefined, undefined]);
+  });
+  test("mocny wiatr dalej pomaga, a przy kole nic się nie zacina i młyna nie dotyczy wichura", () => {
+    expect(blow({ ...windy(camp(mill(), at("windQuern", 5, 0, { load: 12 })), 2), weather: "storm" }, 24).state.buildings[1]!.goods).toBeGreaterThanOrEqual(4);
+    let jams = 0;
+    for (let i = 0; i < 40; i++) jams += blow({ ...windy(camp(mill(), ...Array.from({ length: 20 }, () => at("windQuern", 5, 0, { load: 12 }))), 1), rng: i * 977 + 1 }, 60).events.length;
+    expect(jams).toBe(0);
+    expect(blow({ ...camp(mill(0, { load: 12 })), weather: "storm" }, 24 * 60 - 1).events).toEqual([]);
+  });
+  test("jeden przycisk: włóż, zbierz, a skrzydła napędzanego wiatraka mogą poczekać", () => {
+    let state = give(camp(mill(1)), "corn", 20);
+    expect(millOffer({ ...state, weather: "storm" })).toMatchObject({ verb: "Włóż" });
+    state = act(state).state;
+    expect(state.buildings[0]!.load).toBe(mills.waterMill.room);
+    expect(millOffer({ ...state, weather: "storm" })).toBeNull();
+    const ready = { ...state, buildings: [{ ...state.buildings[0]!, goods: 6, load: 9 }] };
+    expect(countItem(act(ready).state, "flour")).toBe(6);
+    const near = camp(mill(12), at("windQuern", 1, 0, { goods: 4, sails: "broken" }));
+    expect(millOffer(near)).toMatchObject({ verb: "Zbierz" });
+    expect(millOffer({ ...near, buildings: [mill(12), at("windQuern", 1, 0, { sails: "broken" })] })).toMatchObject({ verb: "Napraw" });
+    expect(millNews(ready, ready.buildings[0]!)).toMatch(/Rzeka obraca koło.*jeszcze 2 godz/);
+    expect(millNews({ ...ready, buildings: [...ready.buildings, dam(9)] }, ready.buildings[0]!)).toMatch(/dwa razy szybciej.*jeszcze 1 godz/);
+  });
+  test("bez rzeki się ich nie zbuduje, a zapis pilnuje wysokości i długości", () => {
+    const rich = { ...camp(), inventory: (["axe", "hammer"] as const).map((id) => ({ id, quantity: 1 })).concat((["plank", "wood", "stone", "rope"] as const).map((id) => ({ id, quantity: 9 })) as never) } as GameState, spot = { x: 3, z: 0, turn: 0 };
+    for (const id of ["waterMill", "dam"] as const) expect(rejection(craft(rich, id, spot))).toBe("notHere");
+    expect(rejection(craft(rich, "dam", { ...spot, deck: 1 } as never))).toBe("notHere");
+    const built = craft(craft(rich, "waterMill", { ...spot, deck: 1 } as never).state, "dam", { x: 12, z: 0, turn: 0, deck: 1.6, span: 9 } as never);
+    expect(rejection(built)).toBe("missingMaterials");
+    const load = (buildings: unknown[]) => { const store = memoryStore(); store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: { ...game(), buildings } })); return loadGame(store); };
+    const good = [mill(0, { load: 3, goods: 2, part: 0.4 }), dam(10)];
+    expect(load(good)?.buildings).toEqual(good);
+    for (const wrong of [at("waterMill"), at("dam", 0, 0, { deck: 1 }), mill(0, { span: 4 }), mill(0, { sails: "furled" }), mill(0, { jammed: true })]) expect(load([wrong])).toBeNull();
   });
 });
 describe("akwedukty", () => {

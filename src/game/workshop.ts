@@ -1,3 +1,4 @@
+import { isCrossing } from "./data/recipes";
 import { WELLS } from "./data/crops";
 import { items, type ItemId } from "./data/items";
 import { isFence } from "./data/raid";
@@ -36,7 +37,7 @@ export function putReady(state: GameState, ware: Ware, at: Place & { y: number }
   switch (ware.type) {
     case "building": {
       const { id } = ware;
-      return { ...state, buildings: [...state.buildings, { id, ...place, ...((id === "waterHole" || id === "dugWell") && { water: WELLS[id].holds }), ...((id === "kitchen" || id === "tripod") && { pot: { inside: [] } }), ...(isTrap(id) && { trap: { left: traps[id].uses } }), ...(id === "bridge" && { span: 9, deck: y + 0.9 }) }] };
+      return { ...state, buildings: [...state.buildings, { id, ...place, ...((id === "waterHole" || id === "dugWell") && { water: WELLS[id].holds }), ...((id === "kitchen" || id === "tripod") && { pot: { inside: [] } }), ...(isTrap(id) && { trap: { left: traps[id].uses } }), ...(isCrossing(id) && { span: 9, deck: y + 0.9 }), ...(id === "waterMill" && { deck: y + 0.3 }) }] };
     }
     case "store": return { ...state, stores: [...state.stores, { kind: ware.id, items: [], ...place }] };
     case "house": return { ...state, houses: [...state.houses, finishedHut(ware.material, place)] };

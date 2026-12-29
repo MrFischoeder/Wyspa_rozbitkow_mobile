@@ -26,7 +26,7 @@ import { nextCastaway } from "../game/castaway";
 import { ARMS, BERTH, CLOCK, DIVE, PLACING, RUN, SLEEP, TIRED_SPEED, WORK } from "../game/data/balance";
 import { gatherNodes, treeKinds } from "../game/data/nodes";
 import type { LookId } from "../game/data/looks";
-import { buildings, recipes } from "../game/data/recipes";
+import { buildings, onRiver, recipes } from "../game/data/recipes";
 import { breakDown, foldUp, foldWork, setUp } from "../game/moving";
 import { sideOf } from "../game/hands";
 import { crackShell, feedHearth, fireSource, KINDLE, lightHearth } from "../game/fire";
@@ -702,7 +702,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
           if (goal && isFence(result.id)) return Math.hypot(goal.x - here().x, goal.z - here().z) < radius + PLACING.reach && isle.fitsFence(now(), { ...goal, turn }) ? { ...goal, turn } : null;
           if (goal) return free(goal, radius) ? { ...goal, turn } : null;
           // Na wspólnej wyspie nie ma rzek.
-          if (result.id === "bridge") return null;
+          if (onRiver(result.id)) return null;
           if (result.id === "pier") return pierSpot(isle.land, common().buildings, here(), isle.walker.obstacles(here()), true, way);
           const spot = box ? isle.walker.storeSpot(here(), way, radius) : isle.walker.clearSpot(here(), way, radius);
           return spot && { ...spot, turn: Math.atan2(here().x - spot.x, here().z - spot.z) };

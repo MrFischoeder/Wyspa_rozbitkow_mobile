@@ -26,7 +26,7 @@ Ustalenia właściciela z 28.12.2026. Pracujemy tylko nad tą grą. Duża wersja
 9. **Rzeki (0.9).** Zrobione. Bardzo ważne dla właściciela. Rzeka spływa z najwyższego miejsca wyspy: zaczyna się jako strumień, po drodze się poszerza i wpada do morza jednym ujściem. W korycie leżą pojedyncze kamienie, a na brzegach rosną zarośla. Z rzeki nabiera się wodę i łowi w niej ryby. Woda z rzeki i z bagna jest nieprzefiltrowana: do picia nadaje się dopiero po przepuszczeniu przez prosty filtr jak z podręcznika survivalu (piasek, węgiel, żwir, tkanina), a wtedy pije się ją jak wodę ze studni. Od 0.9.1 koryto jest nieregularne, leżą w nim kłody i wodorosty, pływają pstrągi, a w poprzek stawia się most.
 10. **Stroje i plecaki z Meshy.** Odwołane przez właściciela: nie wracaj do tego bez jego słowa.
 11. **Tratwa z modułów (0.10).** Zrobione. Pokład z wiosłem na początek, a żagiel, ster, kabina i cztery duże skrzynie dokładane po jednym dotknięciu. Opis niżej.
-12. **Młyny wodne i zapory.** Koło wodne na rzece i zapora, a wiatraki i koła napędzają z czasem różne urządzenia, nie tylko młynek.
+12. **Młyny wodne i zapory (0.11).** Zrobione. Młyn wodny miele bez wiatru, jego koło napędza wiatraki w pobliżu, a zapora podwaja tempo. Z czasem wiatraki i koła mają napędzać kolejne urządzenia, nie tylko młynek, pompę i tartak.
 13. **Wyspa tubylców.** Wulkan z Meshy, po którym da się chodzić, a wokół normalna, zielona kraina ze zwykłą plażą, bez fioletowej ziemi i grzybów.
 14. **Owoce i rośliny z Meshy.** Dwadzieścia modeli najprostszych rzeczy do jedzenia i użycia.
 15. **Proste receptury.** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.

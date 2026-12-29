@@ -111,7 +111,7 @@ export type GameEvent =
   | { type: "millBroke" | "millJammed"; kind: MillId }
   | { type: "galeComing" | "galeBlows" | "millFreed" | "millMended" }
   | { type: "sailsSet"; open: boolean }
-  | { type: "millLoaded"; itemId: ItemId; quantity: number }
+  | { type: "millLoaded"; itemId: ItemId; quantity: number; water?: true }
   | { type: "tamed" | "herdFed" | "youngBorn"; kind: FarmAnimal }
   | { type: "henStolen" | "stung" }
   | { type: "trapSprung"; trap: TrapId; prey: PreyId }

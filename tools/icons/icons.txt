@@ -330,3 +330,5 @@
 🪁 windmill bone
 ⏳ funnel water
 🌉 rope-bridge wood
+🎡 water-mill wood
+🏞️ dam stone

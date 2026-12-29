@@ -20,9 +20,9 @@ import type { Building, GameState } from "./state";
 import { isSet } from "./trapping";
 import { baitFor, baitTrap, emptyTrap, mendTrap } from "./traps";
 import { countItem, countOwned, craftSeconds, waterRoom, type TurnResult } from "./turn";
-import { isMill, MILL, mills } from "./data/mills";
+import { hasSails, isMill, MILL, mills } from "./data/mills";
 import { emptyMill, loadMill, mendMill, roomForLoad, setSails, unjam } from "./milling";
-import { isRisky } from "./mills";
+import { flowOf, isRisky } from "./mills";
 import { hoursToDrink, isWell, portionsIn } from "./wells";
 
 // Codzienne prace przy budowlach obozu: co proponuje duży przycisk i co z tego wynika. To samo w zwykłej grze i na wspólnej wyspie.
@@ -110,13 +110,15 @@ export function millOffer(state: GameState): Offer | null {
   const near = nearest(state, ({ id }) => isMill(id));
   if (!near || !isMill(near.one.id)) return null;
   const { one, index } = near, { takes, gives } = mills[near.one.id], risky = isRisky(state), name = buildings[one.id].name;
-  if (one.sails === "broken") return { verb: "Napraw", detail: `Skrzydła: ${needsList(MILL.needs).map(([id, count]) => `${items[id].icon} ${items[id].name.toLowerCase()} ${Math.min(countOwned(state, id), count)}/${count}`).join(", ")}`, chore: { what: "mendMill", index } };
+  const mend: Offer | null = one.sails === "broken" ? { verb: "Napraw", detail: `Skrzydła: ${needsList(MILL.needs).map(([id, count]) => `${items[id].icon} ${items[id].name.toLowerCase()} ${Math.min(countOwned(state, id), count)}/${count}`).join(", ")}`, chore: { what: "mendMill", index } } : null;
+  const sails: Offer | null = mend ?? (!hasSails(one.id) ? null : risky && !one.sails ? { verb: "Zwiń", detail: "Skrzydła, idzie wichura", chore: { what: "sails", index } } : !risky && one.sails ? { verb: "Rozwiń", detail: "Skrzydła wiatraka", chore: { what: "sails", index } } : null);
+  // Maszyna przy kole wodnym pracuje i bez skrzydeł, więc najpierw mielenie i cięcie.
+  const driven = flowOf(state.buildings, one) > 0, count = roomForLoad(state, one);
+  if (mend && !driven) return mend;
   if (one.jammed) return { verb: "Odblokuj", detail: name, chore: { what: "unjam", index } };
-  if (risky && !one.sails) return { verb: "Zwiń", detail: "Skrzydła, idzie wichura", chore: { what: "sails", index } };
-  if (!risky && one.sails) return { verb: "Rozwiń", detail: "Skrzydła wiatraka", chore: { what: "sails", index } };
+  if (sails && !driven) return sails;
   if (one.goods && gives) return { verb: "Zbierz", detail: `${items[gives].icon} ${items[gives].name} × ${one.goods}`, chore: { what: "unload", index } };
-  const count = roomForLoad(state, one);
-  return count > 0 && takes ? { verb: "Włóż", detail: `${items[takes].icon} ${items[takes].name} × ${count}`, chore: { what: "load", index } } : null;
+  return count > 0 && takes ? { verb: "Włóż", detail: `${items[takes].icon} ${items[takes].name} × ${count}`, chore: { what: "load", index } } : sails;
 }
 
 /** Pułapka, przy której stoi gracz: zdobycz, naprawa albo przynęta. */

@@ -86,7 +86,7 @@ export function createRiverRun(bends: readonly Bend[]): Mesh {
       positions.push(at.x - ((b.z - a.z) / long) * side * wide - middle.x, Math.max(at.level, 0.03) - middle.level, at.z + ((b.x - a.x) / long) * side * wide - middle.z);
       along.push(side * wide, at.along);
       // Przy samym morzu rzeka jaśnieje i znika, bo dalej jest już tylko morze.
-      rapid.push(smoothstep(0.22, 0.7, fall), Math.max(smoothstep(0, 0.2, at.lift), smoothstep(0.05, 0.3, at.level)));
+      rapid.push(smoothstep(0.22, 0.7, fall), Math.max(smoothstep(0, 0.2, at.lift), smoothstep(0.05, 0.3, at.level)) * (at.veil ?? 1));
     }
     if (n > 0) for (let i = 0; i < row; i++) { const p = (n - 1) * (row + 1) + i, q = p + row + 1; index.push(p, p + 1, q, p + 1, q + 1, q); }
   });
