@@ -21,9 +21,9 @@ const shapes: Partial<Record<ItemKind, readonly [radius: number, scale: number]>
   resinStump: [0.35, 1], boulder: [0.6, 1], bananaPlant: [0.35, 1], mangoTree: [0.4, 1], obsidianRock: [0.7, 1], fallenObsidian: [0.7, 1], oreVein: [0.7, 1], tiki: [1, 1], moai: [0.85, 1.1],
 };
 /** Ile miejsca zajmuje korona albo cała rzecz. */
-export const roomOfThing = (kind: ItemKind): number => (treeKinds.has(kind) || kind === "vine" || kind === "treeFungus" || kind === "treeSnake" || kind === "mangoTree" ? 2.8 : kind === "tiki" || kind === "moai" || kind === "spire" || kind === "rock" ? 2.4 : kind === "grass" || kind === "flowers" ? 0.8 : 1.2);
+export const roomOfThing = (kind: ItemKind): number => (treeKinds.has(kind) || kind === "vine" || kind === "treeFungus" || kind === "mangoTree" ? 2.8 : kind === "tiki" || kind === "moai" || kind === "spire" || kind === "rock" ? 2.4 : kind === "grass" || kind === "flowers" ? 0.8 : 1.2);
 
-/** Roślina, skała albo znalezisko do postawienia. Liana wąż i grzyb na drzewie dostają swoje drzewo. */
+/** Roślina, skała albo znalezisko do postawienia. Liana i grzyb na drzewie dostają swoje drzewo. */
 export function thingsAt(kind: ItemKind, at: Point, toPlayer: number, nextId: () => number, heightAt: (x: number, z: number) => number): FieldItem[] {
   const make = (one: ItemKind, p: Point, turn: number): FieldItem => {
     const [radius, scale] = shapes[one] ?? [0, 1], id = nextId();
@@ -33,6 +33,6 @@ export function thingsAt(kind: ItemKind, at: Point, toPlayer: number, nextId: ()
     const tree = make("tree", at, toPlayer - (5 * Math.PI) / 8), spot = barkOf(tree, 5)!;
     return [tree, make(kind, spot, spot.turn)];
   }
-  if (kind !== "vine" && kind !== "treeSnake") return [make(kind, at, toPlayer)];
+  if (kind !== "vine") return [make(kind, at, toPlayer)];
   return [make("tree", at, toPlayer), make(kind, { x: at.x + Math.sin(toPlayer) * VINE_ARM, z: at.z + Math.cos(toPlayer) * VINE_ARM }, toPlayer)];
 }

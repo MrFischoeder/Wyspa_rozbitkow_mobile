@@ -100,6 +100,7 @@ import { isTribal, people, roles, TRIBE, VILLAGE_ZONE, welcome } from "./game/da
 import { createFolk } from "./world/folk";
 import { createBlood, type Bleeder } from "./world/blood";
 import { havensOf } from "./world/havens";
+import { isSnake } from "./world/snakes";
 import { attackerOf, createHerd, isPerson, SPAWN_NEAR, spawnInside, spawnLand, type Animal, type Herd, type Spawn } from "./world/creatures";
 import { createSeaLife, visitorsOf } from "./world/seaLife";
 import { GULLS } from "./world/seabirds";
@@ -603,7 +604,7 @@ function start(): void {
     const { center, sea: { depth, seed, wreck } } = spot < 0 ? { center: player, sea: { depth: 0, seed: 0, wreck: 0 } } : seabed.pieceAt(spot);
     visitors = spot < 0 || depth < 7 ? spot < 0 ? null : { spot, at: () => [] } : { spot, at: visitorsOf({ center, depth, seed, wreck, heightAt: seabed.heightAt }) };
   };
-  let herd: Herd | null = null, struck = -Infinity;
+  let herd: Herd | null = null, struck = -Infinity, hissed = -Infinity;
   const beastOf = ({ x, z, spawn: { id, kind, zone } }: Animal): Beast => ({ id, kind, at: { x, y: world.walker.footing({ x, z }), z }, ...(zone !== undefined && { zone }) });
   /** Uzgadnia ze stanem gry, kto jest pokonany. */
   const countSlain = () => {
@@ -2372,8 +2373,12 @@ function start(): void {
       prey: !lab?.peaceful && state.sailing === null && !state.swimming && !(busy && !job && !angling && !stove && !dozing),
       isSafe: (p) => herd === wildlife && (havens.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < o.reach) || mainland.walker.homes().some((home) => home.distance(p) < 1.2)),
     });
+    // Wąż syczy, zanim ukąsi: jest czas się cofnąć, odskoczyć albo uderzyć.
+    const hissing = herd.near().find((one) => one.mood === "alert" && isSnake(one.spawn.kind) && distanceTo(one) < 5);
+    if (hissing && performance.now() / 1000 - hissed > 25) { hissed = performance.now() / 1000; hud.say(hissing.lift > 1 ? "🐍 Wąż syczy z drzewa! Cofnij się, odskocz albo rzuć w niego czymś." : "🐍 Wąż syczy! Cofnij się, odskocz albo go uderz."); }
     for (const one of bites) {
       if (state.status !== "playing") return;
+      if (leap && isSnake(one.spawn.kind) && one.lift < 1 && leap.y - world.walker.footing(player) > 0.35) continue;
       // Unik w porę: cios trafia w powietrze.
       if (performance.now() / 1000 < safeUntil) { hud.say("💨 Unik!"); continue; }
       maul(one.spawn.kind);
@@ -3025,7 +3030,7 @@ function start(): void {
     // Skradający się widzi, na co uważać przy najbliższym groźnym stworzeniu.
     const threat = sneaking ? herd?.near().filter((one) => creatures[one.spawn.kind].threat && one.mood !== "dead" && distanceTo(one) < 18).sort((a, b) => distanceTo(a) - distanceTo(b))[0] : undefined;
     if (threat) { const { icon, name, threat: danger } = creatures[threat.spawn.kind]; hud.setNotice(`${icon} ${name}: ${unaware(threat) ? danger!.habit : "zauważa cię!"}`); }
-    // Węża i pułapkę da się przeskoczyć.
+    // Pułapkę da się przeskoczyć.
     const hazard = leap && leap.y - world.walker.footing(player) > 0.35 ? null : world.walker.hazardAt(player);
     if (hazard) {
       world.walker.remove(hazard.id);

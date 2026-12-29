@@ -102,7 +102,7 @@ const jobCues: Record<string, Cue> = {
 export const jobCue = (job: string | null): Cue => (job && jobCues[job]) || { id: "stepGrass", rate: 0.9, gain: 0.4 };
 
 const voices: Partial<Record<CreatureId, Cue>> = {
-  wildBoar: { id: "boar" }, viper: { id: "snake" }, jaguar: { id: "jaguar" }, crocodile: { id: "crocodile" }, monitor: { id: "snake", rate: 0.8 }, zombie: { id: "zombie" }, mummy: { id: "zombie", rate: 0.82 }, giantSpider: { id: "snake", rate: 1.25 },
+  wildBoar: { id: "boar" }, viper: { id: "snake" }, snake: { id: "snake" }, treeSnake: { id: "snake" }, jaguar: { id: "jaguar" }, crocodile: { id: "crocodile" }, monitor: { id: "snake", rate: 0.8 }, zombie: { id: "zombie" }, mummy: { id: "zombie", rate: 0.82 }, giantSpider: { id: "snake", rate: 1.25 },
 };
 /** Głos stworzenia, które zauważyło gracza. */
 export const voiceOf = (kind: CreatureId): Cue | null => voices[kind] ?? null;

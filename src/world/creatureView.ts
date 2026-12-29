@@ -1,10 +1,13 @@
-import { CircleGeometry, Color, Frustum, Matrix4, OctahedronGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, Sphere, type Camera } from "three";
+import { BufferAttribute, CircleGeometry, Color, Frustum, Matrix4, OctahedronGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, Sphere, type Camera } from "three";
 import { creatures, type CreatureId } from "../game/data/creatures";
 import { creatureModels, isPerson, personLooks } from "../models/creatures";
 import { folkPose, gripTilt, jobPhase } from "../models/folkMoves";
 import { isArmed, isReaching, isSpearman } from "../models/people";
 import type { Bench } from "./benchView";
+import { VINE_ARM } from "./boughs";
 import { PACE, type Animal } from "./creatures";
+import { HANGS, isSnake } from "./snakes";
+import { createPerch } from "../models/snakes";
 
 /** Najwyżej tylu przedstawicieli jednego gatunku widać naraz. */
 const MOST = 14;
@@ -21,8 +24,20 @@ function createSkin(): MeshLambertMaterial {
         vGlow = glow; vHurt = gait.z;
         float bend = sin(gait.x) * limb.z * gait.y, co = cos(bend), si = sin(bend);
         if (limb.w < 0.5) { vec2 arm = transformed.yz - limb.xy; transformed.yz = limb.xy + vec2(arm.x * co - arm.y * si, arm.x * si + arm.y * co); }
-        // Wąż: po ciele biegnie fala, najsłabsza przy głowie.
-        else if (limb.w > 1.5) transformed.x += sin(gait.x * 1.6 - transformed.z * 5.0) * limb.z * gait.y * (1.1 - transformed.z * 0.5);
+        // Wąż zwisający z drzewa: im niżej, tym mocniej się obraca (gait.x) i sięga do przodu (gait.y).
+        else if (limb.w > 3.5) {
+          float low = clamp((3.05 - transformed.y) / 1.25, 0.0, 1.0), turn = gait.x * low, c = cos(turn), s = sin(turn);
+          transformed.xz = vec2(transformed.x * c + transformed.z * s, transformed.z * c - transformed.x * s) + vec2(s, c) * gait.y * low * low;
+        }
+        // Zwinięty: szyja wznosi się, gdy syczy, kiwa się na boki i strzela do przodu (gait.y ponad 1).
+        else if (limb.w > 2.5) {
+          float neck = max(0.0, transformed.y - 0.2), rise = min(1.0, gait.y), bite = max(0.0, gait.y - 1.0);
+          transformed.y = min(transformed.y, 0.2) + neck * mix(0.22, 1.3, rise) * (1.0 - bite * 0.55);
+          transformed.x = transformed.x * (1.0 + 0.025 * sin(gait.x)) + sin(gait.x * 1.7) * neck * 0.35 * rise * (1.0 - bite);
+          transformed.z += neck * bite * 2.4;
+        }
+        // Pełznący: fala biegnie w tył tak szybko, jak wąż sunie do przodu, więc całe ciało idzie po śladzie głowy.
+        else if (limb.w > 1.5) transformed.x += sin(gait.x * 1.6 + transformed.z * 4.2) * limb.z * gait.y * (1.0 - smoothstep(0.5, 1.2, transformed.z) * 0.55);
         else { vec2 arm = transformed.xy - limb.xy; transformed.xy = limb.xy + vec2(arm.x * co - arm.y * si, arm.x * si + arm.y * co); }`);
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vGlow;\nvarying float vHurt;")
@@ -85,7 +100,7 @@ export interface CreatureView {
 
 export function createCreatureView(): CreatureView {
   const object = new Group(), skin = createSkin(), folkSkin = createFolkSkin(), benches: Bench[] = [], helper = new Object3D(), seen = new Frustum(), lens = new Matrix4(), body = new Sphere(undefined, 3.5);
-  const flocks = new Map<CreatureId, Flock>();
+  const flocks = new Map<CreatureId | "perch", Flock>();
   const shade = new InstancedMesh(new CircleGeometry(0.5, 12).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.26, depthWrite: false }), 60);
   shade.frustumCulled = false;
   shade.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -96,11 +111,15 @@ export function createCreatureView(): CreatureView {
   signs.instanceMatrix.setUsage(DynamicDrawUsage);
   signs.setColorAt(0, calm);
   object.add(signs);
-  const flockOf = (kind: CreatureId) => {
+  /** Jak ciasno zwinięty jest teraz każdy wąż: 1 to kłębek, 0 to pełznięcie. */
+  const curls = new Map<Animal, number>();
+  let before = 0;
+  const flockOf = (kind: CreatureId | "perch") => {
     let flock = flocks.get(kind);
     if (!flock) {
-      const geometry = creatureModels[kind](), changing = (size: number) => new InstancedBufferAttribute(new Float32Array(MOST * size), size).setUsage(DynamicDrawUsage) as InstancedBufferAttribute, gait = changing(3);
-      const folk = isPerson(kind) ? { pose: changing(4), turn: changing(4), cross: changing(4) } : null;
+      const geometry = kind === "perch" ? createPerch(VINE_ARM) : creatureModels[kind](), changing = (size: number) => new InstancedBufferAttribute(new Float32Array(MOST * size), size).setUsage(DynamicDrawUsage) as InstancedBufferAttribute, gait = changing(3);
+      if (kind === "perch") { const { count } = geometry.getAttribute("position"); geometry.setAttribute("limb", new BufferAttribute(new Float32Array(count * 4), 4)); geometry.setAttribute("glow", new BufferAttribute(new Float32Array(count), 1)); }
+      const folk = kind !== "perch" && isPerson(kind) ? { pose: changing(4), turn: changing(4), cross: changing(4) } : null;
       if (folk) { geometry.setAttribute("pose", folk.pose); geometry.setAttribute("turn", folk.turn); geometry.setAttribute("cross_", folk.cross); }
       geometry.setAttribute("gait", gait);
       const mesh = new InstancedMesh(geometry, folk ? folkSkin : skin, MOST);
@@ -112,11 +131,54 @@ export function createCreatureView(): CreatureView {
     }
     return flock;
   };
+  const put = (kind: CreatureId | "perch", phase: number, amount: number, hurt: number) => {
+    const { mesh, gait } = flockOf(kind), i = mesh.count;
+    if (i >= MOST) return;
+    helper.updateMatrix();
+    mesh.setMatrixAt(i, helper.matrix);
+    gait.setXYZ(i, phase, amount, hurt);
+    mesh.count++;
+  };
+  /** Wąż ma trzy postacie: kłębek, pełznącą falę i zwis z konaru. Między dwiema pierwszymi płynnie się rozwija. */
+  const drawSnake = (one: Animal, now: number, dt: number, ground: number, still: boolean) => {
+    const dead = one.mood === "dead", dying = dead ? Math.min(1, one.time / 0.6) : 0, sink = dead ? Math.max(0, one.time - PACE.dead + 0.9) * 0.6 : 0, beat = still ? 0 : now + one.spawn.id;
+    const strike = one.mood !== "lunge" || still ? 0 : one.time < PACE.lunge * 0.6 ? -0.35 * (one.time / (PACE.lunge * 0.6)) : ((one.time / PACE.lunge - 0.6) / 0.4);
+    const facing = one.snake?.perch?.facing ?? one.heading, hangs = !dead && one.spawn.kind === "treeSnake" && one.lift > HANGS - 0.05;
+    helper.scale.setScalar(1);
+    if (hangs) {
+      const bough = one.snake?.perch?.tree.scale ?? 1;
+      helper.position.set(one.x, ground, one.z);
+      helper.rotation.set(0, facing, 0);
+      helper.scale.set(1, Math.min(1.15, bough), 1);
+      put("perch", 0, 0, 0);
+      const twist = Math.atan2(Math.sin(one.heading - facing), Math.cos(one.heading - facing));
+      put("treeSnake", twist + Math.sin(beat * 1.3) * (one.mood === "calm" ? 0.35 : 0.1), 0.06 + Math.sin(beat * 0.9) * 0.08 + strike * 0.8, one.hurt);
+      return;
+    }
+    const angry = one.mood === "alert" || one.mood === "lunge", wants = !dead && one.speed < 0.05 && one.lift === 0 && one.mood !== "flee" && one.mood !== "chase" ? 1 : 0, last = curls.get(one) ?? wants;
+    const curl = still ? wants : last + Math.max(-dt * 2.6, Math.min(dt * 2.6, wants - last));
+    curls.set(one, curl);
+    helper.position.set(one.x, ground + one.lift + dying * 0.05 - sink, one.z);
+    helper.rotation.set(0, one.heading, 0);
+    if (curl > 0.02) { helper.scale.set(0.45 + curl * 0.55, 0.3 + curl * 0.7, 0.45 + curl * 0.55); put("snake", beat * 2, angry ? 1 + strike : 0.15 + Math.max(0, Math.sin(beat * 0.45)) * 0.35, one.hurt); }
+    if (curl < 0.98) {
+      const long = 1 - curl * 0.75;
+      helper.position.set(one.x + Math.sin(one.heading) * strike * 0.5, helper.position.y, one.z + Math.cos(one.heading) * strike * 0.5);
+      // Pokonany leży na grzbiecie, jasnym brzuchem do góry.
+      helper.rotation.set(angry && !dead ? -0.1 : 0, one.heading, dying * Math.PI, "YXZ");
+      if (dead) helper.position.y += dying * 0.12;
+      helper.scale.set(1, 1, long);
+      put("viper", one.stride + (still ? 0 : now * 0.35), dead ? 0.7 : 0.55 + Math.min(1, one.speed / 0.8) * 0.45, one.hurt);
+    }
+  };
   return {
     object,
     benches: () => [...benches],
     update(animals, now, heightOf, still, camera) {
       camera.updateMatrixWorld();
+      const passed = Math.min(0.1, Math.max(0, now - before));
+      before = now;
+      if (curls.size > 60) curls.clear();
       seen.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       for (const { mesh } of flocks.values()) mesh.count = 0;
       shade.count = signs.count = benches.length = 0;
@@ -125,49 +187,53 @@ export function createCreatureView(): CreatureView {
         const ground = one.y ?? heightOf(one);
         // Kogo nie widać w kadrze, tego nie rysujemy, bo każdy gatunek to osobne wywołanie.
         if (!seen.intersectsSphere((body.center.set(one.x, ground + one.lift + 1, one.z), body))) continue;
-        const { kind } = one.spawn, { mesh, gait, folk } = flockOf(kind), i = mesh.count;
-        if (i >= MOST) continue;
-        const { flies, swims } = creatures[kind], fast = Math.min(1, one.speed / 2.5), dying = one.mood === "dead" ? Math.min(1, one.time / 0.6) : 0;
-        const bob = still || one.y !== undefined ? 0 : flies && one.lift > 0.1 ? Math.sin(now * 3 + one.spawn.id) * 0.12 : (one.job && one.job !== "carry" ? 0 : Math.abs(Math.sin(one.stride)) * 0.05 * fast) + (one.speed === 0 ? Math.sin(now * 1.8 + one.spawn.id) * 0.008 : 0);
-        // Zamach: najpierw cofnięcie, potem rzut do przodu.
-        const swing = one.mood === "lunge" ? one.time / PACE.lunge : 0, thrust = still ? 0 : swing < 0.6 ? -swing * 0.35 : (swing - 0.6) * 1.9;
-        helper.position.set(one.x + Math.sin(one.heading) * thrust, ground + one.lift * (1 - dying) + bob + dying * 0.12 - Math.max(0, one.mood === "dead" ? one.time - PACE.dead + 0.9 : 0) * 0.6, one.z + Math.cos(one.heading) * thrust);
-        // Pokonane przewraca się na bok i po chwili znika pod ziemią. Szkielet i mumia padają na twarz.
-        helper.rotation.set(one.mood === "alert" && !still ? -0.12 : swing > 0.6 ? 0.2 : -(one.pitch ?? 0) - (one.y !== undefined && one.mood === "chase" ? 0.12 : 0), one.heading, dying * (Math.PI / 2) * (one.spawn.id % 2 ? 1 : -1), "YXZ");
-        // Małpa zwisa z konaru głową w dół i lekko się kołysze.
-        if (one.climb?.act === "hang" && !dying) helper.rotation.set(Math.PI + (still ? 0 : Math.sin(now * 1.7 + one.spawn.id) * 0.16), one.heading, 0, "YXZ");
-        if (one.asleep) { helper.position.y = ground + LYING.up; helper.position.x += Math.sin(one.heading) * 0.85; helper.position.z += Math.cos(one.heading) * 0.85; helper.rotation.set(LYING.pitch, one.heading, 0, "YXZ"); }
-        helper.scale.setScalar(kind === "reefShark" ? 1.55 : kind === "dolphin" ? 1.25 : creatures[kind].folk ? 0.96 + ((one.spawn.id * 7) % 5) * 0.02 : 1);
-        // Za osłoną przykuca.
-        if (one.crouch) helper.scale.y *= 0.72;
-        helper.updateMatrix();
-        mesh.setMatrixAt(i, helper.matrix);
-        const wings = flies && one.lift > 0.1 && !still;
-        if (swims) gait.setXYZ(i, now * (kind === "dolphin" ? 9 : 2.6) + one.spawn.id, still ? 0 : 1, one.hurt);
-        else gait.setXYZ(i, wings ? now * 15 + one.spawn.id : one.stride, dying ? 0 : wings ? 0.8 : flies ? 0 : Math.min(1, one.speed / 0.8), one.hurt);
-        if (folk && isPerson(kind)) {
-          const look = personLooks[kind], armed = isArmed(look), down = one.asleep || dying > 0;
-          const pose = folkPose({ armed, stabs: isSpearman(look), reach: isReaching(look), speed: down ? 0 : one.speed, stride: one.stride, job: down ? undefined : one.job, lunge: swing > 0 && !still ? Math.min(1, swing) : 0, fierce: one.mood === "chase" || one.mood === "alert", now: now + one.spawn.id, still });
-          folk.pose.setXYZW(i, ...pose.right, ...pose.left);
-          folk.turn.setXYZW(i, pose.pitch, pose.twist, pose.crouch, pose.kit);
-          folk.cross.setXYZW(i, ...pose.inward, gripTilt(pose, armed), 0);
-          gait.setXYZ(i, pose.stride, down ? 0 : pose.pace, one.hurt);
-          if (one.job === "split" || one.job === "saw") benches.push({ x: one.x, y: ground, z: one.z, turn: one.heading, away: NEAR[one.job], job: one.job, phase: (jobPhase(one.job, one.stride) + 0.02) % 1 });
+        const { kind } = one.spawn, crawls = isSnake(kind);
+        if (crawls) drawSnake(one, now, passed, ground, still);
+        else {
+          const { mesh, gait, folk } = flockOf(kind), i = mesh.count;
+          if (i >= MOST) continue;
+          const { flies, swims } = creatures[kind], fast = Math.min(1, one.speed / 2.5), dying = one.mood === "dead" ? Math.min(1, one.time / 0.6) : 0;
+          const bob = still || one.y !== undefined ? 0 : flies && one.lift > 0.1 ? Math.sin(now * 3 + one.spawn.id) * 0.12 : (one.job && one.job !== "carry" ? 0 : Math.abs(Math.sin(one.stride)) * 0.05 * fast) + (one.speed === 0 ? Math.sin(now * 1.8 + one.spawn.id) * 0.008 : 0);
+          // Zamach: najpierw cofnięcie, potem rzut do przodu.
+          const swing = one.mood === "lunge" ? one.time / PACE.lunge : 0, thrust = still ? 0 : swing < 0.6 ? -swing * 0.35 : (swing - 0.6) * 1.9;
+          helper.position.set(one.x + Math.sin(one.heading) * thrust, ground + one.lift * (1 - dying) + bob + dying * 0.12 - Math.max(0, one.mood === "dead" ? one.time - PACE.dead + 0.9 : 0) * 0.6, one.z + Math.cos(one.heading) * thrust);
+          // Pokonane przewraca się na bok i po chwili znika pod ziemią. Szkielet i mumia padają na twarz.
+          helper.rotation.set(one.mood === "alert" && !still ? -0.12 : swing > 0.6 ? 0.2 : -(one.pitch ?? 0) - (one.y !== undefined && one.mood === "chase" ? 0.12 : 0), one.heading, dying * (Math.PI / 2) * (one.spawn.id % 2 ? 1 : -1), "YXZ");
+          // Małpa zwisa z konaru głową w dół i lekko się kołysze.
+          if (one.climb?.act === "hang" && !dying) helper.rotation.set(Math.PI + (still ? 0 : Math.sin(now * 1.7 + one.spawn.id) * 0.16), one.heading, 0, "YXZ");
+          if (one.asleep) { helper.position.y = ground + LYING.up; helper.position.x += Math.sin(one.heading) * 0.85; helper.position.z += Math.cos(one.heading) * 0.85; helper.rotation.set(LYING.pitch, one.heading, 0, "YXZ"); }
+          helper.scale.setScalar(kind === "reefShark" ? 1.55 : kind === "dolphin" ? 1.25 : creatures[kind].folk ? 0.96 + ((one.spawn.id * 7) % 5) * 0.02 : 1);
+          // Za osłoną przykuca.
+          if (one.crouch) helper.scale.y *= 0.72;
+          helper.updateMatrix();
+          mesh.setMatrixAt(i, helper.matrix);
+          const wings = flies && one.lift > 0.1 && !still;
+          if (swims) gait.setXYZ(i, now * (kind === "dolphin" ? 9 : 2.6) + one.spawn.id, still ? 0 : 1, one.hurt);
+          else gait.setXYZ(i, wings ? now * 15 + one.spawn.id : one.stride, dying ? 0 : wings ? 0.8 : flies ? 0 : Math.min(1, one.speed / 0.8), one.hurt);
+          if (folk && isPerson(kind)) {
+            const look = personLooks[kind], armed = isArmed(look), down = one.asleep || dying > 0;
+            const pose = folkPose({ armed, stabs: isSpearman(look), reach: isReaching(look), speed: down ? 0 : one.speed, stride: one.stride, job: down ? undefined : one.job, lunge: swing > 0 && !still ? Math.min(1, swing) : 0, fierce: one.mood === "chase" || one.mood === "alert", now: now + one.spawn.id, still });
+            folk.pose.setXYZW(i, ...pose.right, ...pose.left);
+            folk.turn.setXYZW(i, pose.pitch, pose.twist, pose.crouch, pose.kit);
+            folk.cross.setXYZW(i, ...pose.inward, gripTilt(pose, armed), 0);
+            gait.setXYZ(i, pose.stride, down ? 0 : pose.pace, one.hurt);
+            if (one.job === "split" || one.job === "saw") benches.push({ x: one.x, y: ground, z: one.z, turn: one.heading, away: NEAR[one.job], job: one.job, phase: (jobPhase(one.job, one.stride) + 0.02) % 1 });
+          }
+          mesh.count++;
         }
-        mesh.count++;
         if (one.aware > 0.02 && one.mood !== "dead" && one.y === undefined && signs.count < 40) {
-          helper.position.set(one.x, ground + one.lift + (kind === "skeleton" || kind === "zombie" || kind === "mummy" || creatures[kind].folk || one.spawn.raider !== undefined ? 2.35 : 1.65), one.z);
+          helper.position.set(one.x, ground + one.lift + (kind === "skeleton" || kind === "zombie" || kind === "mummy" || creatures[kind].folk || one.spawn.raider !== undefined ? 2.35 : crawls ? (one.lift > 1 ? 0.75 : 1.15) : 1.65), one.z);
           helper.rotation.set(0, now * 2, 0);
-          helper.scale.setScalar(0.5 + one.aware * 0.9);
+          helper.scale.setScalar((0.5 + one.aware * 0.9) * (crawls ? 0.55 : 1));
           helper.scale.y *= 1.5;
           helper.updateMatrix();
           signs.setColorAt(signs.count, tone.copy(calm).lerp(wild, one.aware >= 1 ? 1 : one.aware * 0.6));
           signs.setMatrixAt(signs.count++, helper.matrix);
         }
-        if (shade.count < 60 && !dying && !one.level && one.y === undefined) {
+        if (shade.count < 60 && one.mood !== "dead" && !one.level && one.y === undefined) {
           helper.position.set(one.x, ground + 0.06, one.z);
           helper.rotation.set(0, 0, 0);
-          helper.scale.setScalar(kind === "crab" || kind === "parrot" || kind === "viper" ? 0.5 : kind === "crocodile" ? 1.9 : kind === "wildBoar" || kind === "jaguar" || kind === "giantSpider" ? 1.5 : 1);
+          helper.scale.setScalar(crawls ? 0.75 : kind === "crab" || kind === "parrot" ? 0.5 : kind === "crocodile" ? 1.9 : kind === "wildBoar" || kind === "jaguar" || kind === "giantSpider" ? 1.5 : 1);
           helper.updateMatrix();
           shade.setMatrixAt(shade.count++, helper.matrix);
         }

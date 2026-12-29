@@ -52,7 +52,7 @@ export const iconOf = (id: RecipeId): string => { const { result } = recipes[id]
 export const shelves: readonly Shelf[] = [
   { id: "plants", icon: "🌴", name: "Rośliny", all: true, wares: things.filter((kind) => GROWS.has(kind)).map(thing) },
   { id: "finds", icon: "🪨", name: "Skały i znaleziska", all: true, wares: things.filter((kind) => !GROWS.has(kind)).map(thing) },
-  { id: "animals", icon: "🐗", name: "Zwierzęta", all: true, wares: [...ashore.filter((id) => !MONSTERS.includes(id) && !people.includes(id)).map(creature), ...(["snake", "treeSnake"] as const).map(thing)] },
+  { id: "animals", icon: "🐗", name: "Zwierzęta", all: true, wares: [...ashore.filter((id) => !MONSTERS.includes(id) && !people.includes(id)).map(creature)] },
   { id: "monsters", icon: "💀", name: "Potwory", all: true, wares: [...MONSTERS.map(creature), ...(["spider", "mine"] as const).map(thing)] },
   { id: "people", icon: "🧑", name: "Ludzie", all: true, wares: people.map(creature) },
   { id: "camp", icon: "⛺", name: "Budowle", all: true, wares: [

@@ -44,7 +44,7 @@ def save(name, img, size, quality=82):
 
 ui, slots, frame = sheet("51"), sheet("04"), sheet("03")
 light, dark = cut(ui, (190, 95, 835, 255)), cut(ui, (190, 315, 835, 475))
-for name, wood, colour, rich, gain in (("bright", light, (255, 206, 118), 1.0, 1.12), ("pale", light, (250, 226, 180), 0.8, 1.06), ("plank", dark, (255, 226, 190), 1.0, 1.35), ("dark", dark, (235, 205, 180), 0.9, 0.82), ("blood", dark, (225, 105, 85), 0.7, 1.15)):
+for name, wood, colour, rich, gain in (("bright", light, (255, 206, 118), 1.0, 1.12), ("pale", light, (250, 226, 180), 0.8, 1.06), ("plank", dark, (255, 222, 180), 1.0, 1.6), ("dark", dark, (255, 214, 176), 1.0, 1.2), ("blood", dark, (225, 105, 85), 0.7, 1.15)):
     save(name, tint(wood, colour, rich, gain), (420, 84))
 save("hoop", cut(ui, (590, 620, 945, 955), holes=True), (260, 260))
 
@@ -66,8 +66,25 @@ save("slice", tint(disc, (255, 226, 170), 1.2, 1.06), (264, 264))
 save("knob", tint(disc, (236, 205, 165), 1.0, 0.95), (140, 140))
 save("hot", tint(disc, (245, 140, 84), 0.8, 1.0), (264, 264))
 
-save("slot", tint(cut(slots, (120, 350, 440, 670)), (255, 232, 205), 1.0, 1.35), (170, 170))
-save("lit", tint(cut(slots, (565, 350, 885, 670)), (255, 236, 205), 1.1, 1.45), (170, 170))
+
+def hide(img, colour, frame, gain):
+    """Okienko na rzecz: skórzana ramka, a w środku jasna, wyprawiona skóra, na której widać każdą ikonę."""
+    h, w = img.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    # Zaokrąglony prostokąt wnętrza: ujemne w środku.
+    dx, dy = np.abs(xx / w - 0.5) - 0.315, np.abs(yy / h - 0.468) - 0.275
+    off = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) + np.minimum(np.maximum(dx, dy), 0) - 0.07
+    inside = np.clip(-off / 0.02, 0, 1)[..., None]
+    grey = img[..., :3].astype(np.float32).mean(2)
+    grain = (grey - cv2.GaussianBlur(grey, (0, 0), 18)) / 255
+    shade = np.clip(1.0 + grain * 0.55 - 0.3 * np.exp(-np.clip(-off, 0, 1) / 0.035), 0, 1)[..., None]
+    rim = tint(img, frame, 1.1, gain)[..., :3]
+    rgb = rim * (1 - inside) + shade ** np.array([0.6, 1.0, 1.7]) * np.array(colour) * inside
+    return np.dstack([rgb.clip(0, 255).astype(np.uint8), img[..., 3:]])
+
+
+save("slot", hide(cut(slots, (120, 350, 440, 670)), (250, 236, 204), (255, 214, 168), 2.1), (170, 170))
+save("lit", hide(cut(slots, (565, 350, 885, 670)), (255, 238, 168), (255, 214, 150), 1.9), (170, 170))
 
 # Papier ze środka ramy: wyrównany, a brzegi przechodzą w siebie, żeby kafle układały się bez szwu.
 paper = frame[300:860, 200:700].astype(float)

@@ -16,8 +16,8 @@ export type CreatureId =
   | "villager" | "villagerWoman" | "villageChild" | "worker" | "workerWoman" | "warrior" | "chief"
   // Kanibale z długich łodzi. Pojawiają się tylko podczas najazdu (`raid.ts`).
   | "cannibal" | "cannibalBrute"
-  // Pełzający wąż. Zwinięte i wiszące na drzewach to zagrożenia z `hazards.ts`.
-  | "viper"
+  // Węże (`world/snakes.ts`): żmija goni, zwykły pilnuje swojego miejsca, a trzeci zwisa z drzewa.
+  | "viper" | "snake" | "treeSnake"
   // Hodowla (`farm.ts`): dzikie da się oswoić, a pszczoły krążą przy ulu.
   | "hen" | "goat" | "bees";
 
@@ -76,6 +76,8 @@ export const creatures: Record<CreatureId, Creature> = {
   crocodile: { name: "Krokodyl", icon: "🐊", pace: 0.5, threat: { health: 110, minDamage: 14, maxDamage: 24, sight: 8, view: 3.2, hearing: 4, habit: "Leży i widzi wszystko dookoła. Obejdź go z daleka.", chase: 3.7, stamina: 5, reach: 3, message: "Krokodyl kłapnął paszczą!", loot: [], returnDays: 25 } },
   monitor: { name: "Waran", icon: "🦎", pace: 0.8, threat: { health: 40, minDamage: 5, maxDamage: 9, sight: 7, view: 1.2, hearing: 6, habit: "Czujny, ale tylko z bliska.", chase: 4.3, stamina: 4, reach: 2.1, message: "Ugryzł cię waran!", loot: [], returnDays: 25 } },
   viper: { name: "Żmija", icon: "🐍", pace: 0.55, threat: { health: 14, minDamage: 5, maxDamage: 14, sight: 5, view: 1.4, hearing: 6, habit: "Atakuje tylko z bliska i jest wolna. Wystarczy ją obejść.", chase: 2.3, stamina: 3, reach: 1.7, message: "Ukąsiła cię żmija!", loot: [{ id: "rawHide", chance: 30 }], returnDays: 25 } },
+  snake: { name: "Wąż", icon: "🐍", pace: 0.8, threat: { health: 18, minDamage: 5, maxDamage: 13, sight: 4.2, view: 3.2, hearing: 3.5, habit: "Syczy, zanim ukąsi. Cofnij się, a zostawi cię w spokoju.", chase: 2.6, stamina: 3, reach: 2, message: "Ukąsił cię wąż!", loot: [{ id: "rawHide", chance: 30 }], returnDays: 25 } },
+  treeSnake: { name: "Wąż na drzewie", icon: "🐍", pace: 0.8, threat: { health: 16, minDamage: 5, maxDamage: 13, sight: 4.2, view: 3.2, hearing: 3.5, habit: "Zwisa z konaru i syczy. Trafiony spada i odpełza.", chase: 2.6, stamina: 3, reach: 1.9, message: "Ukąsił cię wąż zwisający z drzewa!", loot: [{ id: "rawHide", chance: 30 }], returnDays: 25 } },
   crab: { name: "Krab", icon: "🦀", pace: 0.7, shy: 3, game: { health: 10, loot: [{ id: "meat", chance: 60 }], returnDays: 14 } },
   turtle: { name: "Żółw", icon: "🐢", pace: 0.25, game: { health: 45, loot: [], returnDays: 14 } },
   parrot: { name: "Papuga", icon: "🦜", pace: 0.4, shy: 6, flies: true, game: { health: 9, loot: [{ id: "meat", chance: 50 }], returnDays: 14 } },
@@ -109,7 +111,7 @@ export const lifeOf = (kind: CreatureId): Pick<Threat, "health" | "loot" | "retu
 
 /** Rozmiar ciała tych, które po zranieniu krwawią: od niego zależą ślady na ziemi. Bez krwi są kości, bandaże, pancerzyki i wszystko, co pływa. */
 export const BLOODY: Partial<Record<CreatureId, number>> = {
-  wildBoar: 1.6, jaguar: 1.7, crocodile: 1.9, monitor: 0.9, viper: 0.4, turtle: 0.8, parrot: 0.35, capybara: 1.1, monkey: 0.6, bat: 0.5, warrior: 1, cannibal: 1, cannibalBrute: 1.2,
+  wildBoar: 1.6, jaguar: 1.7, crocodile: 1.9, monitor: 0.9, viper: 0.4, snake: 0.4, treeSnake: 0.4, turtle: 0.8, parrot: 0.35, capybara: 1.1, monkey: 0.6, bat: 0.5, warrior: 1, cannibal: 1, cannibalBrute: 1.2,
 };
 export const bleeds = (kind: CreatureId) => BLOODY[kind] !== undefined;
 
@@ -161,6 +163,19 @@ export interface Habitat {
 }
 /** Ile żmij pełza po jednym heksie. */
 export const VIPERS: Partial<Record<BiomeId, number>> = { jungle: 6, swamp: 7, savanna: 5, hills: 3 };
+/** Ile zwiniętych węży leży na heksie i ile zwisa z drzew. */
+export const COILED: Partial<Record<BiomeId, readonly [ground: number, trees: number]>> = { jungle: [9, 6], swamp: [4, 3], savanna: [3, 0], hills: [2, 0] };
+/** Zwyczaje węży. */
+export const SNAKES = {
+  /** Od ilu do ilu sekund leży w jednym miejscu i od ilu do ilu metrów dalej się przenosi. */
+  rest: [9, 26], roam: [5, 14],
+  /** Tyle sekund syczy na kogoś w zasięgu kłów, zanim się zamachnie, tyle trwa zamach, a po tylu sekundach samego syczenia odpuszcza. */
+  warn: 1.1, strike: 0.45, patience: 6,
+  /** Trafiony ucieka przez tyle sekund i z taką prędkością. */
+  flee: 6, run: 2.7,
+  /** Na drzewo wraca, gdy gracz jest dalej niż tyle metrów. */
+  climb: 18,
+} as const;
 /** Dzikie kury i kozy, które da się oswoić. Doszły później, więc `spawnLand` dodaje je na samym końcu. */
 export const strays: Partial<Record<BiomeId, readonly Habitat[]>> = {
   beach: [{ kind: "hen", groups: 3, size: [1, 2], shore: [18, 200] }],

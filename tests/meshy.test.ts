@@ -12,7 +12,6 @@ import { createAgave, createAloe, createBamboo, createBananaPlant, createBerryBu
 import { createFallenPalm, createFarPalm, createGrass, createSprig, createPalm, createBough, createJungleTree, createMahogany, createPalmLeaf, createVine } from "../src/models/plants";
 import { createBoulder, createFarRock, createFarSpire, createLump, createRock, createShell, createSpire, createStone } from "../src/models/objects";
 import { createCrawlingSnake, createHangingSnake, createSnake, SNAKE_HANGS } from "../src/models/snakes";
-import { worldOf } from "./world";
 import { ARMS, type FolkJob, type FolkPose, folkPose, gripTilt, jobSpan, KIT, WORK_BEAT } from "../src/models/folkMoves";
 import { createPerson, isArmed } from "../src/models/people";
 import { lumpsOf, MEADOW, sprigsOf } from "../src/world/boughs";
@@ -93,12 +92,9 @@ it("wokół każdej kępy rośnie inny płat trawy, który nie rozłazi się dal
   for (const patch of patches) { expect(patch.length).toBeGreaterThanOrEqual(5); expect(patch.length).toBeLessThanOrEqual(11); }
   for (const { x, z } of patches.flat()) expect(Math.hypot(x, z)).toBeLessThanOrEqual(MEADOW);
 });
-it("węże są lekkie, a wiszące zwisają na wysokości twarzy z prawdziwych drzew", () => {
-  for (const geometry of [createSnake(), createCrawlingSnake(), createHangingSnake(1.7)]) expect(geometry.getAttribute("position").count / 3).toBeLessThanOrEqual(360);
+it("węże są lekkie, a wiszące zwisają na wysokości twarzy", () => {
+  for (const geometry of [createSnake(), createCrawlingSnake(), createHangingSnake()]) expect(geometry.getAttribute("position").count / 3).toBeLessThanOrEqual(360);
   expect(SNAKE_HANGS).toBeGreaterThan(1.4);
-  const items = worldOf(7).itemsOf(1), hung = items.filter((o) => o.kind === "treeSnake");
-  expect(hung.length).toBeGreaterThan(5);
-  for (const one of hung) expect(items.some((o) => o.kind === "tree" && Math.hypot(o.x - one.x, o.z - one.z) < 2.6)).toBe(true);
 });
 
 it("potwory i zwierzęta z Meshy stoją na ziemi, patrzą w stronę +z, mają się czym ruszać i mieszczą się w limicie", () => {

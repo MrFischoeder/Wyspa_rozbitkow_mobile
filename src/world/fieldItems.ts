@@ -13,7 +13,10 @@ import { fromHulk, hulkShapes } from "./hulks";
 import { gaugeOf, onPath, ruinShape, type Outpost } from "./ruins";
 import { CORNER, nearestSide, type Point } from "./hex";
 
-export type ItemKind = "fish" | NodeKind | HazardKind | SiteKind | HulkKind | "station" | "village" | "villageFire" | "seismograph" | "water" | "grass" | "flowers" | "rock" | "spire" | "wreck"
+export type ItemKind = "fish"
+  // Dawne miejsca węży. Na mapę nie trafiają, bo węże to dziś stworzenia, ale trzymają numery i odstępy pozostałych rzeczy.
+  | "snake" | "treeSnake"
+  | NodeKind | HazardKind | SiteKind | HulkKind | "station" | "village" | "villageFire" | "seismograph" | "water" | "grass" | "flowers" | "rock" | "spire" | "wreck"
   // Część wraku na lądzie, której nie widać, bo rysuje ją jeden model. Tylko zatrzymuje postać.
   | "hull"
   // Jezioro lawy: zatrzymuje postać, a rysuje je `landMesh.ts`.
@@ -501,7 +504,7 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
   // Skalny przylądek bywa tuż przy osadzie. Skały, które stanęłyby w środku, znikają, a numery reszty się nie zmieniają.
   const village = field.stations.find(({ kind }) => kind === "village");
   // Ławic przy brzegu już nie ma (ryby pływają po całym morzu, `fishing.ts`), ale ich numery zostają zajęte.
-  return items.filter((o) => !washed.has(o)).filter(({ kind, id, ...p }) => !gone.has(idInZone(id)) && kind !== "fish" && ((kind !== "spire" && kind !== "chest") || !village?.within(p, 1)));
+  return items.filter((o) => !washed.has(o)).filter(({ kind, id, ...p }) => !gone.has(idInZone(id)) && kind !== "fish" && kind !== "snake" && kind !== "treeSnake" && ((kind !== "spire" && kind !== "chest") || !village?.within(p, 1)));
 }
 
 /** To z ładunku i sprzętu statku stoi w jego wnętrzu. */

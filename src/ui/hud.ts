@@ -139,7 +139,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
 const beastNames = Object.fromEntries((Object.keys(creatures) as CreatureId[]).map((id) => [id, creatures[id].name.toLowerCase()])) as Record<CreatureId, string>;
 export const causes = {
   ...beastNames,
-  snake: hazards.snake.name, treeSnake: hazards.treeSnake.name, spider: hazards.spider.name, dartTrap: hazards.dartTrap.name, brokenFloor: hazards.brokenFloor.name, mine: hazards.mine.name, vent: hazards.vent.name, jellyfish: hazards.jellyfish.name, shark: hazards.shark.name, barracuda: hazards.barracuda.name, moray: hazards.moray.name,
+  spider: hazards.spider.name, dartTrap: hazards.dartTrap.name, brokenFloor: hazards.brokenFloor.name, mine: hazards.mine.name, vent: hazards.vent.name, jellyfish: hazards.jellyfish.name, shark: hazards.shark.name, barracuda: hazards.barracuda.name, moray: hazards.moray.name,
   animal: "dzikie zwierzę", sea: "zatonięcie tratwy", drowning: "utonięcie", worn: "utonięcie z braku sił", storm: "burza", eruption: "kamień z wulkanu", hunger: "głód", thirst: "pragnienie",
 } as const;
 

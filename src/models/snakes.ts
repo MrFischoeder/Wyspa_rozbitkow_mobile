@@ -44,17 +44,19 @@ export function createSnake(): BufferGeometry {
   const coil: V3[] = Array.from({ length: 13 }, (_, i) => { const a = i * 0.95, r = 0.5 - i * 0.026; return [Math.cos(a) * r, 0.08 + i * 0.012, Math.sin(a) * r]; });
   return serpent([...coil, [0.02, 0.36, -0.04], [0, 0.56, 0], [0, 0.66, 0.14], [0, 0.66, 0.26]], 0.085, 30);
 }
-/** Pełznący po ziemi, głową w stronę +z. Falę dokłada karta graficzna. */
-export const createCrawlingSnake = () => serpent([[0.05, 0.05, -1.15], [-0.2, 0.06, -0.8], [0.2, 0.075, -0.42], [-0.18, 0.08, 0], [0.16, 0.085, 0.4], [0, 0.1, 0.72], [0, 0.13, 0.95]], 0.085, 20);
+/** Pełznący po ziemi, głową w stronę +z. Ciało jest proste, a fale, po których sunie, dokłada karta graficzna. */
+export const createCrawlingSnake = () => serpent([[0, 0.05, -1.2], [0, 0.06, -0.8], [0, 0.075, -0.4], [0, 0.08, 0], [0, 0.085, 0.4], [0, 0.1, 0.72], [0, 0.13, 0.95]], 0.085, 26);
 
 /** Na tej wysokości nad ziemią wisi głowa węża, przy skali 1. */
 export const SNAKE_HANGS = 1.75;
-/** Owinięty wokół konaru i zwisający w dół. Pień jest w punkcie [0, 0, -arm], jak przy lianie. */
-export function createHangingSnake(arm: number): BufferGeometry {
-  const top = 3.3, wraps: V3[] = Array.from({ length: 9 }, (_, i) => { const a = i * 1.35; return [Math.cos(a) * 0.17, top - 0.12 + Math.sin(a) * 0.17, -0.75 + i * 0.09]; });
-  return merge([
-    part(new CylinderGeometry(0.06, 0.16, arm + 0.6, 5, 1, true).rotateX(Math.PI / 2 - 0.12), palette.trunkDark, { at: [0, top - 0.2, -arm / 2 + 0.2] }),
-    meshy("clumpLow", { at: [0.1, top + 0.15, 0.65], scale: [1.2, 0.7, 1.1] }),
-    serpent([...wraps, [0.2, top - 0.45, 0.02], [0.1, top - 0.95, 0.03], [-0.03, SNAKE_HANGS + 0.02, 0.03], [0, SNAKE_HANGS - 0.16, 0.2], [0.02, SNAKE_HANGS + 0.06, 0.38], [0.02, SNAKE_HANGS + 0.14, 0.52]], 0.095, 30),
-  ]);
+const TOP = 3.3;
+/** Owinięty wokół konaru i zwisający w dół. Pień jest za nim, w odległości, na jaką sięga konar z `createPerch`. */
+export function createHangingSnake(): BufferGeometry {
+  const wraps: V3[] = Array.from({ length: 9 }, (_, i) => { const a = i * 1.35; return [Math.cos(a) * 0.17, TOP - 0.12 + Math.sin(a) * 0.17, -0.75 + i * 0.09]; });
+  return serpent([...wraps, [0.2, TOP - 0.45, 0.02], [0.1, TOP - 0.95, 0.03], [-0.03, SNAKE_HANGS + 0.02, 0.03], [0, SNAKE_HANGS - 0.16, 0.2], [0.02, SNAKE_HANGS + 0.06, 0.38], [0.02, SNAKE_HANGS + 0.14, 0.52]], 0.095, 30);
 }
+/** Konar, z którego zwisa wąż. Zostaje na drzewie, gdy wąż spadnie. */
+export const createPerch = (arm: number): BufferGeometry => merge([
+  part(new CylinderGeometry(0.06, 0.16, arm + 0.6, 5, 1, true).rotateX(Math.PI / 2 - 0.12), palette.trunkDark, { at: [0, TOP - 0.2, -arm / 2 + 0.2] }),
+  meshy("clumpLow", { at: [0.1, TOP + 0.15, 0.65], scale: [1.2, 0.7, 1.1] }),
+]);

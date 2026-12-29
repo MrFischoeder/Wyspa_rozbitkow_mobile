@@ -17,6 +17,7 @@ import { dodge, hitCreature, hurtOf, isSlain, lungeOf, sufferBite, swingOf, vigo
 import { loadGame, saveGame } from "../src/game/save";
 import type { GameState, Position } from "../src/game/state";
 import { createHerd, wake, PACE, spawnInside, spawnLand, type Animal, type Spawn, type Surroundings } from "../src/world/creatures";
+import { isSnake } from "../src/world/snakes";
 import { ENTRANCE } from "../src/world/field";
 import { createInterior, furnish, TILE } from "../src/world/interior";
 import { createWalker, isEmptied, isLoot, isNode, WALK_SPEED } from "../src/world/walker";
@@ -249,7 +250,8 @@ describe("ruch", () => {
     for (let t = 0; t < seconds; t += 0.05) bites.push(...herd.update(0.05, look(t)));
     return bites;
   };
-  it.each(hostile)("%s zauważa gracza, ostrzega, goni i gryzie z przerwami", (kind) => {
+  // Węże zachowują się inaczej i mają własne testy (`snakes.test.ts`).
+  it.each(hostile.filter((id) => !isSnake(id)))("%s zauważa gracza, ostrzega, goni i gryzie z przerwami", (kind) => {
     const herd = meet(kind, 3.4);
     for (let i = 0; i < 80 && herd.near()[0]?.mood !== "alert"; i++) run(herd, 0.05, () => around());
     expect(herd.near()[0]!.mood).toBe("alert");

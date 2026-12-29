@@ -211,13 +211,14 @@ test("na sąsiedni heks po prostu się wchodzi, bez przerwy i bez kosztu", async
 
 test("woda i wąż w dżungli", async ({ page }) => {
   const errors = collectErrors(page);
-  const things = jungleItems, pond = field.fields[1]!.pond!;
+  const pond = field.fields[1]!.pond!;
   await resume(page, { zone: 1, position: { x: pond.x + 18, z: pond.z }, thirst: 40 });
   await expect(page.locator("#action")).toContainText("Pij");
   await page.locator("#action").click();
   await expect(page.locator("#log")).toContainText("Napojenie +", { timeout: 45_000 });
-  const snake = things.find((o) => o.kind === "snake")!;
-  await open(page, at(1, { x: snake.x + 0.5, z: snake.z }));
+  // Kto stoi przy syczącym wężu i nic nie robi, ten w końcu zostanie ukąszony.
+  await open(page, `${at(1, { x: pond.x + 22, z: pond.z })}&stwor=snake&dalej=1.3&spokoj`);
+  await expect(page.locator("#log")).toContainText("Wąż syczy", { timeout: 30_000 });
   await expect(page.locator("#log")).toContainText(/Ukąsił cię wąż|Jad krąży/);
   await expect(page.locator("#health")).not.toContainText("100");
   expect(errors).toEqual([]);

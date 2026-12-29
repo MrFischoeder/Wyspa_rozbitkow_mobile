@@ -68,9 +68,9 @@ describe("miejsca przed graczem", () => {
     expect(placed[0]!.z).toBe(-4);
   });
   it("nad wodą nie ma gdzie postawić", () => expect(freeSpot({ x: 0, z: 0 }, { x: 1, z: 0 }, 1, () => false)).toBeNull());
-  it("liana i wąż wiszą na własnym drzewie", () => {
+  it("liana wisi na własnym drzewie", () => {
     let id = 0;
-    for (const kind of ["vine", "treeSnake"] as const) expect(thingsAt(kind, { x: 5, z: 5 }, 0, () => id++, () => 2).map((one) => one.kind)).toEqual(["tree", kind]);
+    for (const kind of ["vine"] as const) expect(thingsAt(kind, { x: 5, z: 5 }, 0, () => id++, () => 2).map((one) => one.kind)).toEqual(["tree", kind]);
     expect(new Set([...thingsAt("palm", { x: 0, z: 0 }, 0, () => id++, () => 0), ...thingsAt("vine", { x: 0, z: 0 }, 0, () => id++, () => 0)].map((one) => one.id)).size).toBe(3);
   });
 });

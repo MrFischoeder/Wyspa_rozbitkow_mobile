@@ -4,17 +4,17 @@ import { palette as c } from "../world/palette";
 import { createBat, createBoarBeast, createCrab, createJaguar, createManta, createReptile, createShark, createSpider, createTurtle } from "./beasts";
 import { merge, part, type Placement } from "./mesh";
 import { createPerson, type PersonLook } from "./people";
-import { createCrawlingSnake } from "./snakes";
+import { createCrawlingSnake, createHangingSnake, createSnake } from "./snakes";
 
 // Każde stworzenie to jedna siatka zwrócona w stronę +z. Atrybut `limb` mówi, wokół czego i jak mocno macha dana część,
 // więc nogi i skrzydła rusza karta graficzna, a cały gatunek rysuje się za jednym razem. `glow` to świecenie w ciemności.
 
 type V3 = [number, number, number];
-/** `wave` to ciało węża, po którym biegnie fala szeroka na `swing`. Oś 0: noga albo ręka, obraca się wokół wysokości `a` i głębokości `b`. Oś 1: skrzydło, wokół `a` w bok i wysokości `b`. */
-interface Motion { a?: number; b?: number; swing?: number; wing?: boolean; wave?: boolean; glow?: number }
-function moving(geometry: BufferGeometry, { a = 0, b = 0, swing = 0, wing = false, wave = false, glow = 0 }: Motion = {}): BufferGeometry {
+/** `bends` to ciało węża: pełznącego falą szeroką na `swing`, zwiniętego albo zwisającego z drzewa. Oś 0: noga albo ręka, obraca się wokół wysokości `a` i głębokości `b`. Oś 1: skrzydło, wokół `a` w bok i wysokości `b`. */
+interface Motion { a?: number; b?: number; swing?: number; wing?: boolean; bends?: "crawl" | "coil" | "hang"; glow?: number }
+function moving(geometry: BufferGeometry, { a = 0, b = 0, swing = 0, wing = false, bends, glow = 0 }: Motion = {}): BufferGeometry {
   const { count } = geometry.getAttribute("position"), limb = new Float32Array(count * 4), shine = new Float32Array(count).fill(glow);
-  for (let i = 0; i < count; i++) limb.set([a, b, swing, wave ? 2 : wing ? 1 : 0], i * 4);
+  for (let i = 0; i < count; i++) limb.set([a, b, swing, bends ? { crawl: 2, coil: 3, hang: 4 }[bends] : wing ? 1 : 0], i * 4);
   geometry.setAttribute("limb", new BufferAttribute(limb, 4));
   geometry.setAttribute("glow", new BufferAttribute(shine, 1));
   return geometry;
@@ -82,7 +82,7 @@ export const isPerson = (kind: CreatureId): kind is PersonKind => Object.hasOwn(
 
 export const creatureModels: Record<CreatureId, () => BufferGeometry> = {
   wildBoar: createBoarBeast, jaguar: () => createJaguar(), crocodile: () => createReptile("crocodile"), monitor: () => createReptile("monitor"),
-  viper: () => moving(createCrawlingSnake(), { swing: 0.13, wave: true }),
+  viper: () => moving(createCrawlingSnake(), { swing: 0.2, bends: "crawl" }), snake: () => moving(createSnake(), { bends: "coil" }), treeSnake: () => moving(createHangingSnake(), { bends: "hang" }),
   crab: createCrab, turtle: () => createTurtle(true), parrot, capybara, monkey, hen, goat, bees, bat: createBat, giantSpider: createSpider,
   ...(Object.fromEntries(Object.entries(personLooks).map(([kind, look]) => [kind, () => createPerson(look)])) as Record<PersonKind, () => BufferGeometry>),
   reefShark: () => moving(createShark()), dolphin, manta: createManta, seaTurtle: () => createTurtle(false),

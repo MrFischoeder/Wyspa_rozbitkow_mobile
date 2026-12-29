@@ -1,7 +1,7 @@
 import type { FolkJob } from "../models/folkMoves";
 import { RUN } from "../game/data/balance";
 import { FARM, isFarmAnimal } from "../game/data/farm";
-import { CROCODILES, creatures, DRINKERS, LURKERS, dwellers, FIGHT, habitats, JAGUARS, nesting, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
+import { COILED, CROCODILES, creatures, DRINKERS, LURKERS, dwellers, FIGHT, habitats, JAGUARS, nesting, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
 import { zoneAt } from "../game/data/zones";
 import { createRng } from "../game/rng";
 import type { Position } from "../game/state";
@@ -11,6 +11,7 @@ import { depthInZone, ENTRANCE, POND, type Land } from "./field";
 import { APOTHEM, type Point } from "./hex";
 import { furnish, nestOf, TILE, type Interior } from "./interior";
 import { createTroop, type Climbing } from "./monkeys";
+import { createSnakes, isSnake, type Slither } from "./snakes";
 import { WALK_SPEED, type Walker } from "./walker";
 
 // Stworzenia, które same się ruszają. Czysta matematyka, bez Three.js. Rany i śmierć liczy `src/game/fight.ts`.
@@ -53,6 +54,8 @@ export interface Animal extends Position {
   crouch?: boolean;
   /** Małpa: co robi na drzewie albo pod nim (`monkeys.ts`). */
   climb?: Climbing | undefined;
+  /** Wąż: gdzie teraz mieszka i czy zwisa z drzewa (`snakes.ts`). */
+  snake?: Slither | undefined;
   /** Teraz go tu nie ma. */
   hidden?: boolean;
   /** Numer gracza, na którego stworzenie teraz patrzy (`who`). */
@@ -206,6 +209,7 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
     return Math.max(seen, heard, seen + heard > 0 ? 0.05 : 0);
   };
 
+  const snakes = createSnakes(walker, rng, { go, turnTo, enter, senses, dry });
   /** Prawda, gdy stworzenie właśnie dosięgło gracza. */
   const live = (one: Animal, dt: number, around: Surroundings): boolean => {
     const { player } = around, { shy, flies, threat, pace } = creatures[one.spawn.kind], away = distance(one, player), level = Math.abs(walker.footing(one) - walker.footing(player)) < 1.6;
@@ -217,6 +221,7 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
     if (one.spawn.yard) { potter(one, one.spawn.yard, dt); return false; }
     if (isPerson(one.spawn) && (!around.folk || around.folk(one, dt))) return false;
     if (one.spawn.kind === "monkey" && troop(one, dt, around)) return false;
+    if (isSnake(one.spawn.kind)) { const bitten = snakes.live(one, dt, around); if (bitten !== null) return bitten; }
     if (!threat || one.spawn.tame) {
       if (one.mood === "flee") {
         if (flies) one.lift += ((one.time < 6 ? FLY : 0) - one.lift) * Math.min(1, dt * (one.time < 6 ? 1.3 : 0.7));
@@ -285,7 +290,7 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
         sinceLook = 0;
         const close = all.filter((one) => (one.spawn.raider !== undefined ? !one.hidden : everyone.some(({ player }) => distance(one, player) < ALIVE)) && (one.mood !== "dead" || one.time < PACE.dead));
         // Kto został daleko, przy następnym spotkaniu jest znowu u siebie.
-        for (const one of near) if (one.mood !== "dead" && !close.includes(one)) Object.assign(one, wake(one.spawn));
+        for (const one of near) if (one.mood !== "dead" && !close.includes(one)) Object.assign(one, wake(one.spawn), one.snake && { ...one.snake.home, lift: one.snake.perch ? one.lift : 0 });
         near = close;
       }
       const bites: Animal[] = [];
@@ -303,13 +308,17 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
       one.hurt = one.aware = 1;
       // Cios przerywa zamach, ale rozzłoszczone stworzenie zaraz wraca.
       if (one.spawn.raider !== undefined) return;
+      // Wąż po ciosie nie wraca, tylko odpełza w inne miejsce.
+      if (isSnake(one.spawn.kind)) return snakes.escape(one);
       if (!creatures[one.spawn.kind].threat) return enter(one, "flee");
       if (one.mood !== "retreat") { enter(one, "retreat"); one.time = PACE.retreat - 0.55; }
       one.stamina = Math.max(one.stamina, 4);
     },
-    frighten(one) { if (one.mood !== "dead") enter(one, "tired"); },
+    frighten(one) { if (one.mood === "dead") return; if (isSnake(one.spawn.kind)) snakes.escape(one); else enter(one, "tired"); },
     noise(at) {
       for (const one of near) {
+        // Węża płoszy każda rzecz, która upadnie tuż obok, nawet gdy już syczy.
+        if (isSnake(one.spawn.kind)) { if (one.mood !== "dead" && one.mood !== "flee" && distance(one, at) < NOISE / 3) snakes.escape(one); continue; }
         if (one.mood !== "calm" || isPerson(one.spawn) || distance(one, at) > NOISE) continue;
         if (creatures[one.spawn.kind].shy) enter(one, "flee");
         else if (creatures[one.spawn.kind].threat) { one.goal = { ...at }; one.rest = one.time = 0; }
@@ -322,7 +331,7 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
         // Oswojone zwierzę znika z łąki, bo jest już w domku.
         if (isFarmAnimal(one.spawn.kind)) { one.hidden = down; continue; }
         if (down && one.mood !== "dead") { enter(one, "dead"); if (!near.includes(one)) one.time = PACE.dead; }
-        else if (!down && one.mood === "dead") Object.assign(one, wake(one.spawn));
+        else if (!down && one.mood === "dead") Object.assign(one, wake(one.spawn), { snake: undefined });
       }
     },
     dismiss(goes = (spawn) => spawn.raider !== undefined) { const stays = ({ spawn }: Animal) => !goes(spawn); all = all.filter(stays); near = near.filter(stays); },
@@ -387,6 +396,10 @@ export function spawnLand(land: Land, zone: number): Spawn[] {
     if (fits(p, true)) add(kind === "jaguar" && island === 0 ? "wildBoar" : kind, p);
   });
   if (biome === "swamp") for (let n = 0; n < LURKERS; n++) group("crocodile", 1, [45, 1000]);
+  // Zwinięte i zwisające węże były kiedyś pułapkami na mapie. Jako stworzenia doszły na końcu.
+  const [ground, trees] = (!field.wrecked && !village && COILED[biome]) || [0, 0];
+  for (let n = 0; n < ground; n++) group("snake", 1, [22, 1000]);
+  for (let n = 0; n < trees; n++) group("treeSnake", 1, [25, 1000]);
   return spawns;
 }
 

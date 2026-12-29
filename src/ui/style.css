@@ -11,6 +11,8 @@
   --brush: "Ikony", "Caveat Brush", system-ui, sans-serif; --hand: "Ikony", "Patrick Hand", system-ui, sans-serif;
   /* Napis wiszący w powietrzu: ciemny kontur jak u ikon, żeby było go widać na piasku, morzu i w nocy. */
   --hang: 1.5px 0 #2a170c, -1.5px 0 #2a170c, 0 1.5px #2a170c, 0 -1.5px #2a170c, 1.1px 1.1px #2a170c, -1.1px 1.1px #2a170c, 1.1px -1.1px #2a170c, -1.1px -1.1px #2a170c, 0 2px 6px rgb(20 9 2 / 0.75);
+  /* Pismo na jasnej skórze okienek: ciemne, z jasną poświatą, żeby było czytelne także na obrazku. */
+  --lift: 1px 0 #fff3d6, -1px 0 #fff3d6, 0 1px #fff3d6, 0 -1px #fff3d6, 0 0 3px #fff3d6, 0 0 3px #fff3d6, 0 0 6px #fff3d6;
   --top: calc(env(safe-area-inset-top) + var(--edge)); --bottom: env(safe-area-inset-bottom); }
 :root.plain-icons { --brush: "Caveat Brush", system-ui, sans-serif; --hand: "Patrick Hand", system-ui, sans-serif; }
 * { box-sizing: border-box; margin: 0; }
@@ -144,8 +146,8 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 #panel { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgb(20 9 2 / 0.35); }
 #panel section { display: flex; flex-direction: column; width: min(560px, 100%); height: min(720px, 84%); border: solid transparent; border-width: 18px 14px 0; border-image: var(--frame) 76 66 60 66 / 18px 15px 0; background: var(--parchment) 0 0 / 360px 414px padding-box; box-shadow: inset 0 0 40px rgb(120 76 30 / 0.35); }
 #panel nav { display: flex; flex: none; margin: -22px -8px 0; padding: 0; gap: 2px; }
-#panel nav button { flex: 1; min-height: 46px; padding: 0 4px; background: var(--dark) center / 100% 100%; color: var(--cream); font-size: 1.1rem; text-shadow: var(--hang); }
-#panel nav button[aria-selected="true"] { background-image: var(--bright); color: #2a170c; text-shadow: none; }
+#panel nav button { flex: 1; min-height: 46px; padding: 0 4px; background: var(--pale) center / 100% 100%; color: #2a170c; font-size: 1.1rem; }
+#panel nav button[aria-selected="true"] { background-image: var(--bright); }
 #panel nav #panel-close { flex: 0 0 46px; font-size: 1.1rem; }
 #panel nav button:focus-visible { outline-offset: -3px; outline-color: #ffc850; }
 #panel-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding: 4px 10px calc(var(--bottom) + 20px); }
@@ -179,7 +181,8 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 #panel blockquote.signs { font-size: 1.35rem; line-height: 1.6; overflow-wrap: anywhere; }
 #panel .note { color: #8d2413; margin-top: 6px; font-size: 1rem; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; margin: 8px 0; }
-.tile { position: relative; display: grid; justify-items: center; align-content: center; gap: 0; min-height: 78px; padding: 6px 5px 8px; background: var(--slot) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); }
+.tile { position: relative; display: grid; justify-items: center; align-content: center; gap: 0; min-height: 78px; padding: 6px 5px 8px; background: var(--slot) center / 100% 100%; color: #2a170c; text-shadow: var(--lift); }
+.tile .icon, .palm .icon { text-shadow: none; }
 .tile .icon { font-size: 2.6rem; line-height: 1; }
 .tile b { position: absolute; top: 5px; right: 10px; font-size: 1.05rem; }
 .tile em { font-style: normal; font-size: 0.9rem; line-height: 1; opacity: 0.85; }
@@ -211,7 +214,7 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 .grip h3 { margin-top: 0; }
 .grip .row { border-bottom: 0; }
 #panel .grip .lead { margin: 6px 0 4px; }
-.palm { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 92px; padding: 5px 4px; border: 0; background: var(--slot) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); font: inherit; }
+.palm { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 92px; padding: 5px 4px; border: 0; background: var(--slot) center / 100% 100%; color: #2a170c; text-shadow: var(--lift); font: inherit; }
 .palm .icon { font-size: 2.5rem; line-height: 1; opacity: 0.35; }
 .palm.full { background-image: var(--lit); }
 .palm.full .icon { opacity: 1; }

@@ -209,25 +209,25 @@ describe("woda (błąd 8)", () => {
   });
 });
 
-describe("węże", () => {
-  it("ukąszenie zabiera 5-19 zdrowia, a ten sam wąż nie kąsa drugi raz", () => {
-    const amounts = new Set(seeds(500).map((rng) => 100 - stepOn(game({ zone: 1, rng }), { id: 9, kind: "snake" }).state.health));
-    expect(Math.min(...amounts)).toBe(5);
-    expect(Math.max(...amounts)).toBe(19);
-    const bitten = stepOn(game({ zone: 1 }), { id: 9, kind: "snake" }).state;
-    expect(rejection(stepOn(bitten, { id: 9, kind: "snake" }))).toBe("alreadyGathered");
+describe("jadowite pająki", () => {
+  it("ukąszenie zabiera 6-14 zdrowia, a ten sam pająk nie kąsa drugi raz", () => {
+    const amounts = new Set(seeds(500).map((rng) => 100 - stepOn(game({ zone: 1, rng }), { id: 9, kind: "spider" }).state.health));
+    expect(Math.min(...amounts)).toBe(6);
+    expect(Math.max(...amounts)).toBe(14);
+    const bitten = stepOn(game({ zone: 1 }), { id: 9, kind: "spider" }).state;
+    expect(rejection(stepOn(bitten, { id: 9, kind: "spider" }))).toBe("alreadyGathered");
   });
   it("może zabić", () => {
-    expect(stepOn(game({ zone: 1, health: 3 }), { id: 9, kind: "snake" }).events.at(-1)).toEqual({ type: "gameLost", cause: "snake" });
+    expect(stepOn(game({ zone: 1, health: 3 }), { id: 9, kind: "spider" }).events.at(-1)).toEqual({ type: "gameLost", cause: "spider" });
   });
 });
 
 describe("koniec gry", () => {
   it("zdrowie 0 kończy grę i blokuje dalsze akcje", () => {
-    const lost = stepOn(game({ health: 3 }), { id: 9, kind: "snake" });
+    const lost = stepOn(game({ health: 3 }), { id: 9, kind: "spider" });
     expect(lost.state).toMatchObject({ health: 0, status: "lost" });
-    expect(lost.events.at(-1)).toEqual({ type: "gameLost", cause: "snake" });
-    for (const result of [enterZone(lost.state, 1), stepOn(lost.state, { id: 1, kind: "snake" }), consume(lost.state, "coconut")]) {
+    expect(lost.events.at(-1)).toEqual({ type: "gameLost", cause: "spider" });
+    for (const result of [enterZone(lost.state, 1), stepOn(lost.state, { id: 1, kind: "spider" }), consume(lost.state, "coconut")]) {
       expect(rejection(result)).toBe("gameOver");
     }
   });

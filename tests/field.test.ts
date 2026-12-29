@@ -200,11 +200,10 @@ describe.each(maps)("seed %i, heks %i", (seed, zone) => {
       // Ryby pływają po całym morzu, więc przy brzegu nie ma ławic.
       expect(count("fish")).toBe(0);
       expect(count("palm") + count("acacia")).toBeGreaterThan(250);
-      expect(count("snake")).toBe(0);
+      expect(count("snake") + count("treeSnake")).toBe(0);
     } else {
       expect(count("berryBush")).toBeGreaterThanOrEqual(6);
       expect(count("vine")).toBeGreaterThan(6);
-      expect(count("snake")).toBeGreaterThan(14);
       const trees = [...treeKinds].reduce((sum, kind) => sum + count(kind), 0);
       // Na wulkanie las jest rzadki, żeby było widać całą górę.
       expect(trees).toBeGreaterThan(options.biome === "volcano" ? 220 : options.biome === "jungle" ? 700 : 350);

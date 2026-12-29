@@ -21,7 +21,6 @@ import { PALMS } from "./finds";
 import { treeKinds } from "../game/data/nodes";
 import { createAcacia, createBulrush, createRiverWeed, createDeadTree, createLilyPads, createFarAcacia, createFarDeadTree, createFarMangrove, createFarCopal, createMangrove, createFallenObsidian, createObsidianRock, createOreVein, createCopal, createVent } from "../models/biomes";
 import { createMoai, createTiki } from "../models/statues";
-import { createHangingSnake, createSnake } from "../models/snakes";
 import { createDrift } from "../models/drift";
 import { palette } from "./palette";
 
@@ -115,8 +114,8 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   moai: () => [{ near: createMoai(), range: 220 }],
   vine: () => [{ near: createVine(VINE_ARM), range: 85 }],
   fish: () => [{ near: createFishSchool({ seed: 16 }), range: 110 }],
-  snake: () => [{ near: createSnake(), range: 60 }],
-  treeSnake: () => [{ near: createHangingSnake(VINE_ARM), range: 60 }],
+  snake: () => [],
+  treeSnake: () => [],
   flowers: () => [{ near: createFlowers({ seed: 9 }), range: 50 }],
   // Brzeg jeziorka to samo miejsce do picia, bez modelu.
   water: () => [],
