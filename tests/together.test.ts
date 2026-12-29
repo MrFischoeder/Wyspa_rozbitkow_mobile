@@ -681,7 +681,8 @@ describe("zwierzęta na wspólnej wyspie", () => {
     expect(look().get(key)?.[1]).toBe("wildBoar");
     // Po wejściu na wyspę przez chwilę nic nie rani.
     expect(wounds(heard[0]!)).toHaveLength(0);
-    run(room, 25);
+    // Kiedy spacerujący dzik zauważy gracza, zależy od losu, więc test czeka na pierwszy cios.
+    for (let s = 0; s < 60 && !wounds(heard[0]!).length; s++) run(room, 1);
     expect(wounds(heard[0]!).length).toBeGreaterThan(0);
     expect(wounds(heard[1]!)).toHaveLength(0);
     expect(room.view(0).health).toBeLessThan(room.view(1).health);
