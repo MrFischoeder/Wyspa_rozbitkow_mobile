@@ -125,7 +125,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
     for (const [list, fine, look] of [[sorted.slice(0, CLOSE), true, boxes], [sorted.slice(CLOSE, PLAIN), true, plain], [sorted.slice(PLAIN), false, crude]] as const) {
       if (!list.length) continue;
       // Te z piętra są na końcu, więc wystarczy ich nie dorysować.
-      const parts = [...list].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).map((store) => ({ level: store.level ?? 0, shape: ((fine && (barrel(store) || (store.open && (ajar[store.kind] ??= openModels[store.kind]?.())))) || look[store.kind]).clone().scale(...shrink(store)).rotateY(store.turn).translate(store.x, store.y, store.z) }));
+      const parts = [...list].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).map((store) => ({ level: store.level ?? 0, shape: ((fine && (barrel(store, look === plain) || (store.open && (ajar[store.kind] ??= openModels[store.kind]?.())))) || look[store.kind]).clone().scale(...shrink(store)).rotateY(store.turn).translate(store.x, store.y, store.z) }));
       const size = (some: typeof parts) => some.reduce((sum, { shape }) => sum + (shape.index?.count ?? shape.getAttribute("position").count), 0);
       const mesh = new Mesh(merge(parts.map(({ shape }) => shape)), material), ground = size(parts.filter(({ level }) => level === 0));
       for (const { shape } of parts) shape.dispose();
@@ -139,7 +139,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   const shapes: Partial<Record<BuildingId, BufferGeometry>> = {}, rows: Record<string, BufferGeometry> = {}, boxes = Object.fromEntries(Object.entries(storeModels).map(([kind, model]) => [kind, model()])) as Record<StoreKind, BufferGeometry>;
   const ajar: Partial<Record<StoreKind, BufferGeometry>> = {};
   /** Beczka stoi otwarta, więc widać, ile w niej zostało. */
-  const barrel = (store: Store) => { const model = barrelModels[store.kind]; if (!model) return null; const { level, dirty } = barrelLevel(store); return (rows[`${store.kind}-${level}-${dirty}`] ??= model(level, dirty)); };
+  const barrel = (store: Store, far: boolean) => { const model = barrelModels[store.kind]; if (!model) return null; const { level, dirty } = barrelLevel(store); return (rows[`${store.kind}-${level}-${dirty}-${far}`] ??= model(level, dirty, far)); };
   const plain = Object.fromEntries(Object.entries(boxes).map(([kind, shape]) => [kind, plainModels[kind as StoreKind]?.() ?? shape])) as typeof boxes;
   const crude = Object.fromEntries(Object.entries(boxes).map(([kind, shape]) => [kind, crateOf(shape)])) as typeof boxes;
 

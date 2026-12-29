@@ -12,8 +12,8 @@ export function lidded(body: BufferGeometry[], lid: BufferGeometry[], open: bool
 
 /** Model, wielkość, wysokość szpary pod wiekiem i kolor pudła w środku. */
 export type ChestShape = readonly [id: MeshyId, size: [number, number, number], seam: number, inside: number];
-/** Jaką część szerokości i głębokości zajmuje pudło w środku. Wzmocniona skrzynia ma w siatce z Meshy dziury między deskami, więc jej pudło sięga prawie do ścian. */
-const filling = (id: MeshyId): number => (id === "chestSteel" ? 0.95 : 0.84);
+/** Jaką część szerokości i głębokości zajmuje pudło w środku. Wzmocniona skrzynia i walizka mają w siatce z Meshy dziury, więc ich pudło sięga prawie do ścian. */
+const filling = (id: MeshyId): number => (id === "chestSteel" || id === "suitcaseBrown" ? 0.95 : 0.84);
 /** Prostsza wersja skrzyni z Meshy, dla stojących dalej. Zawsze zamknięta, a pudło w środku zasłania to, co zgubiło upraszczanie. */
 export function plainChest(id: MeshyId, size: [number, number, number], seam: number, inside: number): BufferGeometry {
   const whole = meshy((id + "Low") as MeshyId, { scale: size });

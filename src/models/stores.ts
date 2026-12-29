@@ -4,9 +4,10 @@ import { createDiveBag, createLaidPack, createSack } from "./packs";
 import type { StoreKind } from "../game/data/stores";
 import { palette as c } from "../world/palette";
 import { createFirstAidBox } from "./armour";
-import { cargo, createShipBox, createSuitcase, createToolbox } from "./hulks";
+import { cargo, createShipBox, createSuitcase, createToolbox, suitcase } from "./hulks";
 import { meshyChest, plainChest, type ChestShape } from "./lid";
 import { merge, part } from "./mesh";
+import { meshy, type MeshyId } from "./meshy";
 import { createChest, oldShape } from "./objects";
 import { army, captain, createCrate, createStrongbox } from "./sites";
 
@@ -14,33 +15,20 @@ import { army, captain, createCrate, createStrongbox } from "./sites";
 const planks: ChestShape = ["chestPlank", [1.08, 1.18, 0.98], 0.79, c.plank];
 export const createStoreChest = (open = false): BufferGeometry => meshyChest(...planks, open);
 
-/** Kosz pleciony z liści, z ciemniejszymi pasami. */
-export function createBasket(): BufferGeometry {
-  return merge([
-    part(new CylinderGeometry(0.36, 0.28, 0.2, 9), c.thatch, { at: [0, 0.11, 0] }),
-    part(new CylinderGeometry(0.39, 0.36, 0.14, 9), c.thatchDark, { at: [0, 0.28, 0] }),
-    part(new CylinderGeometry(0.4, 0.39, 0.12, 9), c.thatch, { at: [0, 0.41, 0] }),
-    part(new CylinderGeometry(0.42, 0.42, 0.05, 9), c.palmLeaf, { at: [0, 0.49, 0] }),
-    part(new TorusGeometry(0.34, 0.028, 4, 8, Math.PI), c.vine, { at: [0, 0.48, 0] }),
-  ]);
-}
+/** Kosz pleciony z liści palmy, z pokrywą i uszami ze sznura. */
+export const createBasket = (plain = false): BufferGeometry => meshy(plain ? "basketWovenLow" : "basketWoven", { scale: [0.94, 0.84, 0.94] });
 
-/** Wnętrze otwartej beczki: ciemne ścianki, dno i płyn na wysokości, do której sięga. */
-const inside = (radius: number, top: number, level: number, color: number) => [part(new CylinderGeometry(radius, radius, top - 0.04, 10, 1, true).scale(-1, 1, 1), c.trunkDark, { at: [0, top / 2 + 0.02, 0] }), part(new CylinderGeometry(radius, radius, 0.02, 10), c.trunkDark, { at: [0, 0.06, 0] }), ...(level > 0 ? [part(new CylinderGeometry(radius, radius, 0.02, 10), color, { at: [0, 0.14 + (top - 0.2) * level, 0] })] : [])];
-/** Beczka z klepek, spięta linami. Niesiona ma wieko, a stojąca jest otwarta (`level` od 0 do 1), żeby było widać, ile w niej wody. */
-export function createWoodBarrel(level?: number, color: number = c.pond): BufferGeometry {
-  const staves = Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return [-1, 1].map((half) => part(new BoxGeometry(0.25, 0.5, 0.06), i % 2 ? c.plank : c.plankDark, { at: [Math.sin(a) * 0.36, 0.48 + half * 0.23, Math.cos(a) * 0.36], rotate: [half * -0.13, a, 0] })); }).flat(), open = level !== undefined;
-  return merge([...staves, ...[0.2, 0.48, 0.76].map((y) => part(new CylinderGeometry(0.44, 0.44, 0.05, 10, 1, open), c.palmLeaf, { at: [0, y, 0], rotate: [0, Math.PI / 10, 0] })),
-    ...(open ? inside(0.32, 0.94, level, color) : [part(new CylinderGeometry(0.33, 0.33, 0.05, 10), c.plankLight, { at: [0, 0.9, 0] }), part(new CylinderGeometry(0.08, 0.06, 0.1, 7), c.trunk, { at: [0.08, 0.97, 0.05] }), part(new BoxGeometry(0.3, 0.03, 0.04), c.trunkDark, { at: [-0.1, 0.99, 0.05] })])]);
-}
-/** Beczka z blachy z kranem. Tak samo: niesiona zamknięta, stojąca otwarta. */
-export function createMetalBarrel(level?: number, color: number = c.pond): BufferGeometry {
-  const open = level !== undefined;
-  return merge([part(new CylinderGeometry(0.36, 0.36, 0.95, 11, 1, open), c.army, { at: [0, 0.48, 0] }), ...[0.05, 0.34, 0.63, 0.93].map((y) => part(new CylinderGeometry(0.385, 0.385, 0.055, 11, 1, open), c.armyDark, { at: [0, y, 0] })),
-    ...(open ? inside(0.355, 0.95, level, color) : [part(new CylinderGeometry(0.07, 0.07, 0.06, 7), c.gold, { at: [0.18, 0.98, 0.05] })]), part(new BoxGeometry(0.06, 0.06, 0.16), c.iron, { at: [0, 0.2, 0.42] }), part(new BoxGeometry(0.12, 0.03, 0.03), c.flag, { at: [0, 0.26, 0.47] })]);
-}
-/** Stojąca beczka z tym, co w niej jest. */
-export const barrelModels: Partial<Record<StoreKind, (level: number, dirty: boolean) => BufferGeometry>> = { woodBarrel: (level, dirty) => createWoodBarrel(level, dirty ? c.bogPond : c.pond), metalBarrel: (level, dirty) => createMetalBarrel(level, dirty ? c.bogPond : c.pond) };
+/** Beczka z Meshy jest pusta w środku. Niesiona ma wieko, a stojąca jest otwarta (`level` od 0 do 1) i widać, ile w niej wody. */
+const barrel = (id: "barrelWood" | "barrelMetal", at: number, radius: number, [lid, knob]: readonly [number, number], level: number | undefined, color: number, plain: boolean): BufferGeometry => merge([
+  meshy(plain ? (id + "Low") as MeshyId : id, { at: [0, 0, at], scale: 0.96 }),
+  ...(level === undefined ? [part(new CylinderGeometry(radius, radius, 0.05, 10), lid, { at: [0, 0.92, 0] }), part(new CylinderGeometry(0.05, 0.06, 0.06, 7), knob, { at: [0, 0.97, 0] })] : [part(new CylinderGeometry(radius, radius, 0.02, 10), level > 0 ? color : c.trunkDark, { at: [0, level > 0 ? 0.14 + 0.72 * level : 0.06, 0] })]),
+]);
+/** Beczka z klepek, spięta obręczami. */
+export const createWoodBarrel = (level?: number, color: number = c.pond, plain = false): BufferGeometry => barrel("barrelWood", 0.093, 0.285, [c.plankLight, c.trunk], level, color, plain);
+/** Zardzewiała beczka z blachy. */
+export const createMetalBarrel = (level?: number, color: number = c.pond, plain = false): BufferGeometry => barrel("barrelMetal", 0, 0.32, [c.plate, c.iron], level, color, plain);
+/** Stojąca beczka z tym, co w niej jest. `plain` to prostsza wersja dla stojących dalej. */
+export const barrelModels: Partial<Record<StoreKind, (level: number, dirty: boolean, plain: boolean) => BufferGeometry>> = { woodBarrel: (level, dirty, plain) => createWoodBarrel(level, dirty ? c.bogPond : c.pond, plain), metalBarrel: (level, dirty, plain) => createMetalBarrel(level, dirty ? c.bogPond : c.pond, plain) };
 
 /** Większa skrzynia okuta blachą. */
 const steel: ChestShape = ["chestSteel", [1.26, 1.3, 1.2], 0.757, c.maroon];
@@ -138,7 +126,7 @@ export function createWoodshed(): BufferGeometry {
   return merge(parts);
 }
 
-export const storeModels: Record<StoreKind, () => BufferGeometry> = { basket: createBasket, chest: () => createStoreChest(), strongChest: () => createStrongChest(), bunk: createBunk, cot: createCot, cellar: createCellar, shelves: createShelves, bundle: createBundle, woodBarrel: () => createWoodBarrel(), metalBarrel: () => createMetalBarrel(), woodshed: createWoodshed,
+export const storeModels: Record<StoreKind, () => BufferGeometry> = { basket: () => createBasket(), chest: () => createStoreChest(), strongChest: () => createStrongChest(), bunk: createBunk, cot: createCot, cellar: createCellar, shelves: createShelves, bundle: createBundle, woodBarrel: () => createWoodBarrel(), metalBarrel: () => createMetalBarrel(), woodshed: createWoodshed,
   oldChest: () => createChest(), suitcase: () => createSuitcase(), shipBox: () => createShipBox(), crate: () => createCrate(), strongbox: () => createStrongbox(), toolbox: () => createToolbox(), firstAidBox: createFirstAidBox,
   sack: createSack, palmBasket: () => createLaidPack("palmBasket"), backpack: () => createLaidPack("backpack"), bigSack: () => createLaidPack("bigSack"), hidePack: () => createLaidPack("hidePack"), diveBag: () => createDiveBag() };
 /** Pojemniki z wiekiem, otwarte i zamknięte. Zamknięte to te same modele co w `storeModels`. */
@@ -147,5 +135,5 @@ export const openModels: Partial<Record<StoreKind, () => BufferGeometry>> = { ch
 export const closedModels: Partial<Record<StoreKind, () => BufferGeometry>> = Object.fromEntries(Object.keys(openModels).map((kind) => [kind, storeModels[kind as StoreKind]]));
 /** Te same skrzynie z mniejszą liczbą ścianek. Rysuje się nimi wszystkie poza najbliższymi. */
 export const plainModels: Partial<Record<StoreKind, () => BufferGeometry>> = {
-  chest: () => plainChest(...planks), strongChest: () => plainChest(...steel), oldChest: () => plainChest(...oldShape), strongbox: () => plainChest(...captain), crate: () => plainChest(...army), shipBox: () => plainChest(...cargo),
+  chest: () => plainChest(...planks), strongChest: () => plainChest(...steel), oldChest: () => plainChest(...oldShape), strongbox: () => plainChest(...captain), crate: () => plainChest(...army), shipBox: () => plainChest(...cargo), suitcase: () => plainChest(...suitcase), basket: () => createBasket(true),
 };

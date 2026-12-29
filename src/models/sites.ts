@@ -46,10 +46,6 @@ export const createAltar = (): BufferGeometry => merge([
   part(new ConeGeometry(0.22, 0.75, 4), c.obsidian, { at: [0, 1.35, 0], rotate: [0.12, 0.5, 0] }), part(new ConeGeometry(0.13, 0.4, 4), c.obsidianLight, { at: [0.28, 1.18, 0.1], rotate: [0, 0.2, -0.35] }),
   box(0.14, 0.14, 0.1, c.gold, [-0.3, 0.6, 0.42]), box(0.14, 0.14, 0.1, c.gold, [0.3, 0.6, 0.42]),
 ]);
-export const createBarrel = (): BufferGeometry => merge([
-  part(new CylinderGeometry(0.4, 0.33, 0.45, 9), c.plank, { at: [0, 0.27, 0] }), part(new CylinderGeometry(0.33, 0.4, 0.45, 9), c.plank, { at: [0, 0.72, 0] }),
-  part(new CylinderGeometry(0.42, 0.42, 0.08, 9), c.iron, { at: [0, 0.35, 0] }), part(new CylinderGeometry(0.42, 0.42, 0.08, 9), c.iron, { at: [0, 0.65, 0] }), part(new CylinderGeometry(0.29, 0.29, 0.05, 9), c.plankDark, { at: [0, 0.95, 0] }),
-]);
 export const captain: ChestShape = ["chestCaptain", [1.3, 1.2, 1.08], 0.59, c.maroon];
 export const createStrongbox = (open = false): BufferGeometry => meshyChest(...captain, open);
 export const army: ChestShape = ["chestArmy", [1, 1.45, 1.05], 0.87, c.armyDark];

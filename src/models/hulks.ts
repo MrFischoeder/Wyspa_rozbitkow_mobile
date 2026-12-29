@@ -20,10 +20,9 @@ export function createContainer(): BufferGeometry {
   ]);
 }
 
-/** Walizka. Z otwartej wystają ubrania. */
-export const createSuitcase = (open = false): BufferGeometry => lidded(
-  [box(0.7, 0.24, 0.5, c.mahogany, [0, 0.13, 0]), box(0.2, 0.05, 0.05, c.iron, [0, 0.16, 0.27]), ...(open ? [box(0.55, 0.08, 0.38, c.flag, [0, 0.27, 0]), box(0.25, 0.09, 0.2, c.sail, [0.12, 0.3, 0.08])] : [box(0.14, 0.03, 0.1, c.sail, [0.2, 0.25, 0.27])])],
-  [box(0.7, 0.08, 0.5, c.mahogany, [0, 0.29, 0]), ...[-0.22, 0.22].map((x) => box(0.06, 0.1, 0.52, c.trunkDark, [x, 0.29, 0]))], open, { y: 0.25, z: -0.25, wide: 0.62, deep: 0.42 });
+/** Walizka z pasami. */
+export const suitcase: ChestShape = ["suitcaseBrown", [0.8, 0.85, 0.72], 0.53, c.suitcase];
+export const createSuitcase = (open = false): BufferGeometry => meshyChest(...suitcase, open);
 /** Drewniana skrzynia ładunkowa. */
 export const cargo: ChestShape = ["chestCargo", [1.04, 0.84, 0.86], 0.915, c.plankLight];
 export const createShipBox = (open = false): BufferGeometry => meshyChest(...cargo, open);

@@ -107,5 +107,13 @@
   "chestOldLow": {"file": "stara", "triangles": 130, "size": ["x", 1]},
   "chestCargoLow": {"file": "ladunkowa", "triangles": 130, "size": ["x", 1]},
   "chestArmyLow": {"file": "wojskowa", "triangles": 130, "size": ["x", 1]},
-  "chestCaptainLow": {"file": "kapitana", "triangles": 130, "size": ["x", 1]}
+  "chestCaptainLow": {"file": "kapitana", "triangles": 130, "size": ["x", 1]},
+  "suitcaseBrown": {"file": "walizka", "triangles": 700, "size": ["x", 1], "slice": [["y", 0.53]]},
+  "basketWoven": {"file": "kosz", "triangles": 700, "size": ["x", 1], "tint": [1.15, 1.12, 1]},
+  "barrelWood": {"file": "beczka", "triangles": 700, "size": ["y", 1]},
+  "barrelMetal": {"file": "blaszana", "triangles": 700, "size": ["y", 1]},
+  "suitcaseBrownLow": {"file": "walizka", "triangles": 130, "size": ["x", 1]},
+  "basketWovenLow": {"file": "kosz", "triangles": 130, "size": ["x", 1], "tint": [1.15, 1.12, 1]},
+  "barrelWoodLow": {"file": "beczka", "triangles": 130, "size": ["y", 1]},
+  "barrelMetalLow": {"file": "blaszana", "triangles": 130, "size": ["y", 1]}
 }

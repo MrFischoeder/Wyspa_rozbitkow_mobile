@@ -25,7 +25,7 @@ it.each(ids)("%s: model z Meshy jest mały, pokolorowany i bez błędnych liczb"
   const large = ["hutBody", "chiefHutBody", "shipwreckBody", "raftCabin"].includes(id);
   // Do wraków na lądzie wchodzi się pieszo, a w okolicy stoi najwyżej jeden. Ich wyposażenie widać tylko w środku.
   const wreck = id.startsWith("wreck"), fitting = ["raftDeck", "raftRudder", "raftSail", "planeSeats", "planeYokes", "shipHelm", "shipEngine", "shipBunk", "hatchDoor"].includes(id);
-  const box = id.startsWith("chest") || id.startsWith("pack");
+  const box = /^(chest|pack|suitcase|basket|barrel)/.test(id);
   expect(trianglesOf(id)).toBeLessThanOrEqual(wreck ? 2500 : box ? 800 : fitting ? 700 : large ? 1400 : id.endsWith("Body") ? 800 : 400);
   expect(meshyData[id].length).toBeLessThan(wreck ? 45_000 : box ? 14_000 : fitting ? 13_000 : large ? 25_000 : id.endsWith("Body") ? 14_000 : 8000);
   expect(position.count).toBe(trianglesOf(id) * 3);
