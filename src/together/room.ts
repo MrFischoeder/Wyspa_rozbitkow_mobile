@@ -30,7 +30,8 @@ import type { LookId } from "../game/data/looks";
 import { buildings, onRiver, recipes, type RecipeId } from "../game/data/recipes";
 import { breakDown, foldUp, foldWork, setUp } from "../game/moving";
 import { emptyHands, sideOf } from "../game/hands";
-import { crackShell, feedHearth, fireSource, KINDLE, lightHearth } from "../game/fire";
+import { crackShell, feedHearth, hearthSource, KINDLE, lightHearth } from "../game/fire";
+import { inSlots } from "../game/furnace";
 import { COOKING } from "../game/data/balance";
 import { inPot, tendPot } from "../game/kettle";
 import { bakeProblem, isStuck, roast, roastProblem, lightStove, rawOf, roastFire, roastLook, roastOf, roastSeconds, stoveOn, verdict, type Stove } from "../game/cooking";
@@ -702,7 +703,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
         const raw = rawOf(recipe);
         if (raw) return startRoast(one, raw);
         // Dania z garnka gotują się na ogniu, a nie w rękach.
-        if (inPot(recipe) && recipes[recipe].category === "food") return;
+        if ((inPot(recipe) && recipes[recipe].category === "food") || inSlots(recipe)) return;
         const radius = result.kind === "item" ? 0 : sizeOf(result.id);
         const place = () => {
           if (result.kind === "item" || recipes[recipe].upgrades) return undefined;
@@ -771,7 +772,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
         return pullBack(one);
       }
       case "light": {
-        const hearth = common().buildings[wish.index], source = fireSource(now());
+        const hearth = common().buildings[wish.index], source = hearthSource(now());
         return hearth && begin(one, said(source === "sticks" ? "Pocierasz patyki…" : "Rozpalasz ogień…"), source ? KINDLE.work[source] : 0, null, hearth, () => lightHearth(now(), wish.index));
       }
       case "tend": {

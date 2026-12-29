@@ -30,7 +30,7 @@ import { items } from "../game/data/items";
 import { lookIds, looks, type LookId } from "../game/data/looks";
 import { gatherNodes, treeKinds, type NodeKind } from "../game/data/nodes";
 import { biomes, isMurky, zoneAt, zones } from "../game/data/zones";
-import { fireSource, isCold, kindlingOf } from "../game/fire";
+import { hearthSource, isCold } from "../game/fire";
 import { burnsFor, fuelIn } from "../game/hearth";
 import { laidNear, readyShooter, throwerOf } from "../game/shooting";
 import type { Building, GameState, House, HousePlan, RaftPlan, Place, Position, Store } from "../game/state";
@@ -40,7 +40,7 @@ import { countItem, isNight, takesWood } from "../game/turn";
 import { COOKING } from "../game/data/balance";
 import { roastProblem, roastFire, roastLook, toRoast, verdict, type Stove } from "../game/cooking";
 import type { ItemId } from "../game/data/items";
-import { burns, isHearth, isHot } from "../game/effects";
+import { burns, hasSlots, isHearth, isHot } from "../game/effects";
 import { createStoveBar } from "../ui/stove";
 import { createCompass } from "../ui/compass";
 import { createStarName } from "../ui/starName";
@@ -1076,8 +1076,7 @@ function play(first: ToPhone & { t: "room" }): void {
     const ladder = ladderOffer(here);
     if (ladder && ladder.away < 0.75) { view.setTarget(null); return offer(ladder.verb, ladder.detail, { t: "climb" }); }
     const hearth = state.buildings.findIndex((one) => isHearth(one.id) && Math.hypot(one.x - player.x, one.z - player.z) < 2.6), fire = state.buildings[hearth];
-    const tinder = kindlingOf(here);
-    if (fire && isCold(fire) && fuelIn(fire) > 0 && tinder && fireSource(here)) { return offer("Rozpal", `Podpałka: ${items[tinder].name.toLowerCase()}`, { t: "light", index: hearth }); }
+    if (fire && isCold(fire) && fuelIn(fire) > 0 && hearthSource(here)) { return offer("Rozpal", buildings[fire.id].name, { t: "light", index: hearth }); }
     // Patyk z jedzeniem w ręce od razu się piecze, a wszystko inne przy ogniu i na stanowiskach robi się w ich oknie.
     const raw = toRoast(here), over = roastFire(here), bench = state.buildings[stationNear(here)];
     if (over && raw && !roastProblem(here, raw)) { view.setTarget(null); return offer("Upiecz", items[raw].name, { t: "roast", item: raw }); }
@@ -1104,7 +1103,8 @@ function play(first: ToPhone & { t: "room" }): void {
     if (berth) { view.setTarget(null); hud.setAction({ verb: isNight(state) || state.minute >= SLEEP.evening ? "Śpij" : "Połóż się", detail: berth.kind === "shelter" ? "W szałasie" : BERTHS[berth.kind].title }); errand = () => bedside.ask(here); return; }
     const chore = millOffer(here) ?? gardenOffer(here) ?? rackOffer(here) ?? trapOffer(here) ?? filterOffer(here) ?? rainOffer(here) ?? wellOffer(here);
     if (chore) return propose(chore);
-    if (bench && !nearer(bench)) { view.setTarget(null); hud.setAction({ verb: "Użyj", detail: `${buildings[bench.id].name}${bench.pot?.dish && !bench.pot.left ? ` · gotowe: ${items[bench.pot.dish.id].name.toLowerCase()}` : isCold(bench) ? " · trzeba rozpalić" : takesWood(bench.id) ? ` · pali się ${hoursOf(burnsFor(bench))}` : ""}` }); errand = () => bag.atWork(); return; }
+    if (bench?.pot?.dish && !bench.pot.left && !nearer(bench)) { view.setTarget(null); return offer("Zabierz", items[bench.pot.dish.id].name, { t: "pot", index: state.buildings.indexOf(bench), job: { do: "serve" } }); }
+    if (bench && !nearer(bench)) { view.setTarget(null); hud.setAction({ verb: "Użyj", detail: `${buildings[bench.id].name}${hasSlots(bench.id) ? (bench.pot?.left ? ` · jeszcze ${hoursOf(bench.pot.left)}` : "") : isCold(bench) ? " · trzeba rozpalić" : takesWood(bench.id) ? ` · pali się ${hoursOf(burnsFor(bench))}` : ""}` }); errand = () => bag.atWork(); return; }
     if (target?.kind === "water") return offer(atSpring(state).verb, atSpring(state).detail, { t: "gather", id: target.id });
     if (target?.kind === "rubberTree") { const { verb, detail } = tapLabel(here, zoneOf(target.id), idInZone(target.id)); return offer(verb, detail, { t: "gather", id: target.id }); }
     if (target && isYoung(state, zoneOf(target.id), idInZone(target.id))) return offer(sapling.verb, sapling.detail, { t: "gather", id: target.id });

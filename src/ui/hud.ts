@@ -52,7 +52,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   noKettle: "Nad ogniem nie ma garnka. Przenieś go tu z plecaka.",
   potFull: "Więcej do garnka nie wejdzie.",
   potBusy: "Garnek jest zajęty.",
-  needsFuel: "Nie ma w nim drewna. Najpierw dołóż patyków.",
+  needsFuel: "Brakuje opału. Nazbieraj patyków.",
   fireFull: "Więcej drewna się nie zmieści.",
   notWorn: "Jest jeszcze w dobrym stanie.",
   needsWorkshop: "Stań przy warsztacie.",
@@ -101,7 +101,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   needsDugWell: "Najpierw pogłęb dołek na wodę, a dopiero potem buduj nad nim studnię.",
   collectorEmpty: "Zbieracz jest pusty. Woda przybywa o świcie.",
   alreadyBuilt: "To już stoi obok.",
-  furnaceCold: "Najpierw rozpal piec: dołóż drewna i podłóż ogień.",
+  furnaceCold: "Otwórz okno pieca i wybierz, co zrobić. Rozpali się sam.",
   stillBurning: "Tu się jeszcze pali. Poczekaj, aż ogień zgaśnie.",
   notOnBeach: "Tratwę buduje się przy samej wodzie.",
   farFromBoat: "Trzeba stać przy tratwie.",
@@ -113,7 +113,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   needsCup: "Potrzebny jest pusty kokos na sok. Zostaje po zjedzonym kokosie.",
   sapSlow: "Sok dopiero kapie do kubka. Wróć za kilka godzin.",
   needsKnife: "Potrzebny jest nóż albo ostrze z muszli. Zrobisz je w księdze receptur.",
-  needsKindling: "Brakuje podpałki. Weź liść palmowy, wióry ze struganego patyka, korę albo hubkę.",
+  slotBusy: "Jest zajęty. Poczekaj, aż skończy.",
   needsFire: "Nie masz czym zapalić ognia. Wystarczą dwa patyki.",
   tooWetForFire: "W burzy patyki nie zapłoną. Potrzebne są zapałki, zapalniczka albo krzesiwo z hubką.",
   needsHammer: "Do budowania potrzebny jest młotek. Zrobisz go w księdze receptur.",
@@ -165,11 +165,11 @@ export function describe(event: GameEvent, told = true): string | null {
     case "tankOpened": return `🧯 Oddychasz z butli${told ? `: ${event.seconds} s powietrza` : ""}. ${event.left > 0 ? `Butle z powietrzem na później: ${event.left}` : "To ostatnia!"}`;
     case "airLow": return told ? `🫧 Powietrza na ${event.seconds} s. Wypływaj!` : "🫧 Powietrze się kończy. Wypływaj!";
     case "torchLit": return !event.source ? `🔥 Pochodnia się wypaliła. Zapalasz od niej następną. ${event.left > 0 ? `W zapasie zostało: ${event.left}` : "To ostatnia!"}` : `🔥 Zapalasz pochodnię${event.source && event.source !== "hearth" ? ` ${litBy[event.source]}` : event.source ? " od ognia" : ""}. ${event.left > 0 ? `Zostało ich: ${event.left}` : "To ostatnia!"}`;
-    case "fireOut": return event.near ? "🔥 Ogień zgasł, bo drewno się wypaliło. Dołóż patyków i rozpal go na nowo." : null;
+    case "fireOut": return event.near ? "🔥 Ogień zgasł, bo drewno się wypaliło. Dołóż opału." : null;
     case "fireLow": return event.near ? "🔥 Ogień dogasa. Dołóż drewna." : null;
     case "fireFed": return `${items[event.itemId].icon} Dokładasz do ognia.${told ? ` Starczy na ${hoursOf(event.minutes)}.` : ""}`;
     case "fireTended": return null;
-    case "potReady": return event.near ? `🍲 Gotowe: ${items[event.itemId].icon} ${items[event.itemId].name.toLowerCase()}. Zdejmij z ognia.` : null;
+    case "potReady": return event.near ? `🍲 Gotowe: ${items[event.itemId].icon} ${items[event.itemId].name.toLowerCase()}. Możesz zabrać.` : null;
     case "fireLit": return event.source === "hearth" ? null : `🔥 Rozpalasz ogień ${litBy[event.source]}.`;
     case "torchCold": return "🌑 Pochodnia się nie pali. Zapal ją przyciskiem obok.";
     case "torchSoaked": return "💦 Woda zgasiła pochodnię.";

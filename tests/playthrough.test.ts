@@ -3,7 +3,7 @@ import { countOwned } from "../src/game/effects";
 import { addModule, moduleProblem, raftNearby } from "../src/game/modules";
 import { boatBills, moduleBills, raiseBoat, raiseHut } from "../src/game/raising";
 import { fuelIn } from "../src/game/hearth";
-import { feedHearth, canKindle, fireSource, isCold, kindlingOf, lightHearth, lightTorch } from "../src/game/fire";
+import { feedHearth, canKindle, fireSource, isCold, lightHearth, lightTorch } from "../src/game/fire";
 import { describe, expect, it } from "vitest";
 import { consume, openerOf, craft, drink, drop, enterSite, enterWater, enterZone, gather, hold, leaveSite, paddle, stepOn, wait, walk } from "../src/game/actions";
 import { CLOCK, PER_HOUR, WORK, SLOTS, STAMINA } from "../src/game/data/balance";
@@ -177,10 +177,10 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
   if (!goals.includes("axe") && (missing("tar") > 0 || missing("sailcloth") > 0) && has("torch") < 3) goals.push("torch");
   if (wantsCamp && !afloat && !state.buildings.some((b) => b.id === "shelter")) goals.push("shelter");
   if (wantsCamp && !afloat && !state.buildings.some((b) => b.id === "campfire")) goals.push("campfire");
-  // Ułożone ognisko trzeba jeszcze rozpalić: na podpałkę bot struga patyk.
+  // Ułożone ognisko trzeba jeszcze rozpalić.
   const cold = state.buildings.findIndex((b) => isCold(b) && isNear(state, b));
   if (cold >= 0 && has("knife")) {
-    const lit = kindlingOf(state) ? toil(lightHearth(state, cold), 30) : toil(craft(state, "carveStick"), 12);
+    const lit = toil(lightHearth(state, cold), 30);
     if (!rejection(lit)) return lit;
   }
   // Do dogasającego ognia dokłada, zanim zgaśnie.

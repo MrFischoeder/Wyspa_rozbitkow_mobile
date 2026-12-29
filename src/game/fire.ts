@@ -1,6 +1,6 @@
-import { burnsFor, fuelIn, lay, mostLogs, type Log } from "./hearth";
-import { addItem, atStation, countOwned, hasLight, isNear, houseCover, isNight, isSheltered, removeItem, spend, takesWood, takeTurn, useTool, type TurnResult } from "./turn";
-import { LIGHT } from "./data/balance";
+import { burnsFor, fuelIn, lay, mostLogs, stoke, type Log } from "./hearth";
+import { addItem, atStation, countOwned, hasLight, isNear, houseCover, isNight, isSheltered, removeItem, spend, takesWood, takeTurn, useTool, isFurnace, type Rejection, type TurnResult } from "./turn";
+import { HEARTH, LIGHT } from "./data/balance";
 import type { Building, GameState } from "./state";
 
 // Skąd wziąć ogień: z ogniska obok, z palącej się pochodni, z zapalniczki, z krzesiwa i hubki albo wiórów, z zapałek albo z dwóch patyków.
@@ -30,28 +30,25 @@ function useUp(turn: TurnResult, source: FireSource): void {
   spend(turn, countOwned(turn.state, "shavings") > 0 ? "shavings" : "tinder", 1);
   useTool(turn, "fireSteel", 4);
 }
-/** Podpałka pod ognisko i ile jej trzeba, od najłatwiejszej do zdobycia. Liści palmowych jest najwięcej, więc idą pierwsze. */
-export const kindling = { leaf: 1, shavings: 1, bark: 1, tinder: 1 } as const;
-export type Kindling = keyof typeof kindling;
-export const kindlingOf = (state: GameState): Kindling | null => (Object.keys(kindling) as Kindling[]).find((id) => countOwned(state, id) >= kindling[id]) ?? null;
 /** Ułożone, ale jeszcze zimne ognisko, trójnóg, kuchnia albo piec. */
 export const isCold = ({ id, cold }: Building) => takesWood(id) && cold === true;
 
-/** Rozpala ułożone ognisko: podpałka idzie pod patyki, a potem trzeba ją od czegoś zapalić. */
+/** Od czego zapali się ognisko. Dwa patyki do pocierania zawsze znajdą się w samym ognisku, więc brakuje ognia tylko w burzy pod gołym niebem. */
+export const hearthSource = (state: GameState): FireSource | null => fireSource(state) ?? (tooWet(state) ? null : "sticks");
+/** Rozpala to, co leży w ognisku, a gdy jest puste, sam dokłada opału. Podpałki nie trzeba. */
+export function kindle(turn: TurnResult, hearth: Building): Rejection | undefined {
+  const source = hearthSource(turn.state);
+  if (fuelIn(hearth) <= 0 && !stoke(turn, hearth, HEARTH.logs.stick * 2)) return "needsFuel";
+  if (!source) return "tooWetForFire";
+  if (source !== "sticks") useUp(turn, source);
+  delete hearth.cold;
+  turn.events.push({ type: "fireLit", source });
+}
 export function lightHearth(state: GameState, index: number): TurnResult {
-  const source = fireSource(state), hearth = state.buildings[index];
+  const source = hearthSource(state);
   return takeTurn(state, { work: source ? KINDLE.work[source] : 0, effort: source === "sticks" ? "hard" : "light" }, (turn) => {
-    if (!hearth || !isNear(state, hearth) || !isCold(hearth)) return "notHere";
-    if (fuelIn(hearth) <= 0) return "needsFuel";
-    const under = kindlingOf(state);
-    if (!under) return "needsKindling";
-    if (!source) return tooWet(state) ? "tooWetForFire" : "needsFire";
-    // Iskry z krzesiwa łapie ta sama hubka albo wióry, które leżą już pod patykami.
-    if (source === "fireSteel" && (under === "shavings" || under === "tinder")) useTool(turn, "fireSteel", 4);
-    else useUp(turn, source);
-    if (!spend(turn, under, Math.min(kindling[under], countOwned(turn.state, under)))) return "needsKindling";
-    delete turn.state.buildings[index]!.cold;
-    turn.events.push({ type: "fireLit", source });
+    const hearth = turn.state.buildings[index];
+    return !hearth || !isNear(state, hearth) || !isCold(hearth) ? "notHere" : kindle(turn, hearth);
   });
 }
 /** Dokłada do ognia tyle kawałków drewna, ile wybrał gracz. Do zimnego też można, na zapas. */
@@ -62,6 +59,8 @@ export function feedHearth(state: GameState, index: number, log: Log, count = 1)
     if (!Number.isInteger(count) || count < 1 || mostLogs(hearth, log) < count) return "fireFull";
     if (!spend(turn, log, count)) return "missingMaterials";
     for (let i = 0; i < count; i++) lay(hearth, log);
+    // Piec z robotą w środku od razu pali się dalej.
+    if (isFurnace(hearth.id) && hearth.pot?.left) delete hearth.cold;
     turn.events.push({ type: "fireFed", itemId: log, minutes: Math.round(burnsFor(hearth)) });
   });
 }

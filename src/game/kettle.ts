@@ -2,7 +2,10 @@ import { KETTLE } from "./data/balance";
 import { items, type ItemId } from "./data/items";
 import { recipes, type BuildingId, type RecipeId } from "./data/recipes";
 import { rawOf } from "./cooking";
-import { containersNearby, hasTool, isHearth, isNear, pourAlong, put, standsIn, takeFrom, waterAlong, waterRoom } from "./effects";
+import { isCold, kindle } from "./fire";
+import { stoke } from "./hearth";
+import { tendSlots } from "./furnace";
+import { containersNearby, hasSlots, hasTool, isHearth, isNear, pourAlong, put, standsIn, takeFrom, waterAlong, waterRoom } from "./effects";
 import { needsList, type Needs } from "./parts";
 import { handOver, type Feet } from "./shooting";
 import type { Building, GameState, Kettle } from "./state";
@@ -46,7 +49,7 @@ export function potProblem(state: GameState, { id, pot }: Building): Rejection |
 export const potMinutes = (dish: RecipeId | null, id: BuildingId): number => Math.round((dish ? recipes[dish].work : KETTLE.mush) / (id === "kitchen" ? KETTLE.kitchen : 1));
 
 /** Co gracz robi z garnkiem. */
-export type PotJob = { do: "hang" } | { do: "take" } | { do: "fill"; item: ItemId; count: number } | { do: "empty"; item: ItemId } | { do: "start" } | { do: "serve" } | { /** Całe danie jednym przyciskiem: garnek na ogień, składniki do środka i gotowanie. */ do: "cook"; dish: RecipeId };
+export type PotJob = { do: "hang" } | { do: "take" } | { do: "fill"; item: ItemId; count: number } | { do: "empty"; item: ItemId } | { do: "start" } | { do: "serve" } | { /** Całe danie jednym przyciskiem: garnek na ogień, składniki do środka i gotowanie. */ do: "cook"; dish: RecipeId; /** Ile razy naraz, tylko w piecu, kuźni i suszarni. */ times?: number };
 
 /** Zestaw składników, z którego to danie da się od razu ugotować przy tym ogniu. Null, gdy czegoś brakuje. */
 export function potSet(state: GameState, { id, pot }: Building, dish: RecipeId): Needs | null {
@@ -58,6 +61,7 @@ export function potSet(state: GameState, { id, pot }: Building, dish: RecipeId):
 export const hearthFor = (state: GameState, dish: RecipeId): number => { const { position } = state; return position ? state.buildings.map((one, index) => ({ one, index, away: Math.hypot(one.x - position.x, one.z - position.z) })).filter(({ one }) => isNear(state, one) && potSet(state, one, dish)).sort((a, b) => a.away - b.away)[0]?.index ?? -1 : -1; };
 
 export function tendPot(state: GameState, index: number, job: PotJob, feet?: Feet): TurnResult {
+  if (state.buildings[index] && hasSlots(state.buildings[index]!.id)) return tendSlots(state, index, job, feet);
   return takeTurn(state, { work: 2 }, (turn) => {
     const hearth = turn.state.buildings[index], pot = hearth?.pot;
     if (!hearth || !isNear(state, hearth) || !holdsPot(hearth.id)) return "notHere";
@@ -129,6 +133,8 @@ function cookAll(turn: TurnResult, hearth: Building, dish: RecipeId, feet?: Feet
   }
   for (const tool of tools) if (tool !== "pot") useTool(turn, tool, items[tool].wear?.craft ?? 0);
   hearth.pot = { inside: [], dish: { id: result.id as ItemId, count }, left: potMinutes(dish, hearth.id) };
+  // Opał dokłada się sam, a zimne ognisko od razu się rozpala. Gdy się nie da, danie czeka na ogień.
+  if (stoke(turn, hearth, hearth.pot.left!) && isCold(hearth)) kindle(turn, hearth);
 }
 /** Bierze garnek z plecaka albo z pojemnika obok. Czysta woda, na którą nie starcza już innych naczyń, zostaje w nim. */
 function hang({ state }: TurnResult, hearth: Building): Rejection | undefined {
@@ -145,8 +151,8 @@ function hang({ state }: TurnResult, hearth: Building): Rejection | undefined {
 /** Zapis: czy garnek ma sens. */
 export const isGoodPot = (id: BuildingId, pot: unknown): boolean => {
   if (pot === undefined) return true;
-  if (!holdsPot(id) || typeof pot !== "object" || pot === null) return false;
-  const { inside, dish, left } = pot as Partial<Kettle>, isPiece = (one: unknown): one is ItemId => typeof one === "string" && Object.hasOwn(items, one), whole = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
-  return Array.isArray(inside) && inside.every((one) => one && isPiece(one.id) && whole(one.quantity)) && potSize({ inside }) <= KETTLE.holds + 8 &&
-    (dish === undefined ? left === undefined : typeof dish === "object" && dish !== null && isPiece(dish.id) && whole(dish.count) && typeof left === "number" && left >= 0 && left < 1000);
+  if ((!holdsPot(id) && !hasSlots(id)) || typeof pot !== "object" || pot === null) return false;
+  const { inside, dish, left, whole: all } = pot as Partial<Kettle>, isPiece = (one: unknown): one is ItemId => typeof one === "string" && Object.hasOwn(items, one), whole = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
+  return Array.isArray(inside) && inside.every((one) => one && isPiece(one.id) && whole(one.quantity)) && (hasSlots(id) || potSize({ inside }) <= KETTLE.holds + 8) && (all === undefined || whole(all)) &&
+    (dish === undefined ? left === undefined : typeof dish === "object" && dish !== null && isPiece(dish.id) && whole(dish.count) && (dish.wear === undefined || Number.isInteger(dish.wear)) && typeof left === "number" && left >= 0 && left < 1000);
 };

@@ -146,7 +146,7 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
   const book = createBook({
     button, redraw() { drawn = ""; draw(); }, allowed: isTogether, craft: (id) => send(id),
     problemOf(id) { const no = craft(state!, id).events.find((e) => e.type === "actionRejected"); return no?.type === "actionRejected" ? no.reason : null; },
-    cook: (index, dish) => { ask({ t: "pot", index, job: { do: "cook", dish } }); if (state && stationNear(state) === index) { station.open(); show("station"); } },
+    cook: (index, dish, times = 1) => { ask({ t: "pot", index, job: { do: "cook", dish, times } }); if (state && stationNear(state) === index) { station.open(); show("station"); } },
     bake(raw) { ask({ t: "roast", item: raw as ItemId }); close(); },
   });
   /** Najbliższe stanowisko z własnym oknem. */

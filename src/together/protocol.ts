@@ -11,6 +11,7 @@ import { sites } from "../game/data/sites";
 import { PINS } from "../game/explore";
 import { isLog, type Log } from "../game/hearth";
 import type { Wet } from "../game/effects";
+import { AT_ONCE } from "../game/crafting";
 import type { PotJob } from "../game/kettle";
 import { bins } from "../game/bins";
 import { RAID } from "../game/data/raid";
@@ -219,7 +220,7 @@ function readPot(raw: unknown): PotJob | null {
   switch (what) {
     case "hang": case "take": case "start": case "serve": return { do: what };
     case "fill": return isKeyOf(items, item) && isIndex(count) && count > 0 && count < 100 ? { do: what, item, count } : null;
-    case "cook": { const { dish } = raw as Record<string, unknown>; return isKeyOf(recipes, dish) ? { do: what, dish } : null; }
+    case "cook": { const { dish, times = 1 } = raw as Record<string, unknown>; return isKeyOf(recipes, dish) && isIndex(times) && times >= 1 && times <= AT_ONCE ? { do: what, dish, times } : null; }
     case "empty": return isKeyOf(items, item) ? { do: what, item } : null;
     default: return null;
   }

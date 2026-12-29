@@ -1503,11 +1503,10 @@ test("ogień dogasa, dokłada się do niego drewna i obkłada go kamieniami", as
   expect((await hearth()).cold).toBeUndefined();
   expect(errors).toEqual([]);
 });
-test("ognisko: układa się je, dokłada podpałkę i dopiero rozpala", async ({ page }, info) => {
+test("ognisko: układa się je, a potem rozpala jednym dotknięciem", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action"), cold = () => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).buildings[0]?.cold ?? false, SAVE_KEY), spot = { x: zoneCenter(0).x + 95, z: zoneCenter(0).z + 128 };
   await resume(page, { minute: 600, position: { x: spot.x, z: spot.z }, inventory: [{ id: "stick", quantity: 4 }, { id: "shavings", quantity: 1 }], buildings: [{ id: "campfire", zone: 0, x: spot.x, z: spot.z - 1.2, turn: 0, cold: true }] });
   await expect(action).toContainText("Rozpal");
-  await expect(action).toContainText("wióry");
   expect(await cold()).toBe(true);
   await page.screenshot({ path: `test-results/ognisko-zimne-${info.project.name}.png` });
   await action.click();
@@ -2040,61 +2039,47 @@ test("wiatraki: mąka, wsad i zwijanie skrzydeł jednym przyciskiem", async ({ p
   expect(errors).toEqual([]);
 });
 
-test("piec: główny przycisk otwiera okno, piec trzeba rozpalić, a cegłę wypala jeden przycisk", async ({ page }, info) => {
+test("piec i kuźnia: jedno dotknięcie wkłada opał i materiał, a gotowe się zabiera", async ({ page }, info) => {
   const errors = collectErrors(page), panel = page.locator("#panel"), action = page.locator("#action"), key = (name: string) => page.locator(`#panel [data-key="${name}"]`), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  await resume(page, { position: slipway, inventory: [{ id: "clay", quantity: 9 }, { id: "stick", quantity: 6 }, { id: "leaf", quantity: 2 }], buildings: [{ id: "kiln", zone: 0, x: slipway.x, z: slipway.z + 2, turn: Math.PI, cold: true, fuel: 0 }] });
-  await expect(action).toContainText("trzeba rozpalić");
-  await shot("piec-zimny");
+  const cold = (id: "kiln" | "forge", x: number) => ({ id, zone: 0, x: slipway.x + x, z: slipway.z + 2.1, turn: Math.PI, cold: true as const, fuel: 0 });
+  await resume(page, { position: slipway, inventory: [{ id: "clay", quantity: 9 }, { id: "stick", quantity: 9 }], buildings: [cold("kiln", 0)] });
+  await expect(action).toContainText("Użyj");
   await action.click();
-  await expect(panel).toContainText("Ognia nie ma");
-  // Rzeczy przeciąga się z plecaka, który jest pod piecem. Dotknięcie też działa.
-  const pull = async (from: string, to: string) => {
-    const [a, b] = [(await key(from).boundingBox())!, (await page.locator(to).first().boundingBox())!];
-    if (info.project.name === "telefon") {
-      // Prawdziwy palec: przeglądarka mogłaby wziąć taki ruch za przewijanie okna.
-      const finger = await page.context().newCDPSession(page), touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: number) => finger.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x: a.x + a.width / 2 + (b.x + b.width / 2 - a.x - a.width / 2) * at, y: a.y + a.height / 2 + (b.y + b.height / 2 - a.y - a.height / 2) * at }] });
-      await touch("touchStart", 0);
-      for (let i = 1; i <= 8; i++) await touch("touchMove", i / 8);
-      await touch("touchEnd");
-      return;
-    }
-    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
-    await page.mouse.up();
-  };
-  await pull("pack-stick", '#panel [data-key="fire-slot"]');
-  await key("log-stick-2").click();
-  await expect(key("pack-stick")).toContainText("4");
-  await shot("piec-okno");
-  await key("station-light").click();
-  await expect(panel).toContainText("Pali się.", { timeout: 45_000 });
+  await expect(panel).toContainText("Brak opału");
   // Bez złomu metalu nie będzie, a cegła to jedno dotknięcie.
   await expect(key("metal")).toHaveCount(0);
   await expect(key("brick")).toHaveText("Wypal");
-  await shot("piec-lista");
+  await shot("piec-okno");
+  await key("brick").click();
+  await expect(panel.locator(".simmer")).toBeVisible();
+  await expect(panel).toContainText("Możesz odejść");
+  // Patyk poszedł na opał i plecak od razu to pokazuje.
+  await expect(key("pack-stick")).toContainText("8");
+  await shot("piec-praca");
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
-  await key("brick").click();
-  await carries(page, "brick", undefined, 45_000);
-  // Po robocie okno pieca wraca.
-  await expect(key("brick")).toHaveText("Wypal", { timeout: 20_000 });
+  await key("pot-serve").click({ timeout: 60_000 });
+  await carries(page, "brick");
+  await expect(key("brick")).toHaveText("Wypal");
   expect(errors).toEqual([]);
 });
 
 test("metalowa siekiera z kuźni", async ({ page }, info) => {
-  const errors = collectErrors(page), panel = page.locator("#panel");
-  const inventory: GameState["inventory"] = [{ id: "scrap", quantity: 4 }, { id: "stick", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "pliers", quantity: 1 }];
-  await resume(page, { position: slipway, inventory, buildings: [{ id: "forge", zone: 0, x: slipway.x, z: slipway.z + 2.1, turn: Math.PI }, { id: "kiln", zone: 0, x: slipway.x - 4, z: slipway.z, turn: 0 }] });
-  // Kuźnia ma własne okno, które otwiera główny przycisk.
-  await expect(page.locator("#action")).toContainText("Użyj");
-  await page.locator("#action").click();
-  await expect(panel).toContainText("Pali się.");
-  // Złom przetapia się po drodze, bo piec stoi obok.
+  const errors = collectErrors(page), panel = page.locator("#panel"), action = page.locator("#action");
+  await resume(page, { position: slipway, inventory: [{ id: "scrap", quantity: 4 }, { id: "stick", quantity: 4 }], buildings: [{ id: "forge", zone: 0, x: slipway.x, z: slipway.z + 2.1, turn: Math.PI, cold: true, fuel: 0 }, { id: "kiln", zone: 0, x: slipway.x - 4, z: slipway.z, turn: 0 }] });
+  await expect(action).toContainText("Użyj");
+  await action.click();
+  // Złom przetapia się po drodze, bo piec stoi obok. Młotka ani szczypiec nie trzeba.
   await page.getByRole("button", { name: "Wykuj: Metalowa siekiera" }).click();
   // Kucie słychać: młot bije w kowadło.
   await expect(page.locator("body")).toHaveAttribute("data-sounds", /anvil/, { timeout: 30_000 });
-  await carries(page, "axe", undefined, 45_000);
+  await expect(panel).toContainText("Możesz odejść", { timeout: 30_000 });
+  await page.screenshot({ path: `test-results/kuznia-praca-${info.project.name}.png` });
+  await page.locator("#panel-close").click();
+  // Gotową rzecz zabiera od razu główny przycisk.
+  await expect(action).toContainText("Zabierz", { timeout: 120_000 });
+  await action.click();
+  await carries(page, "axe");
   if (!(await panel.isVisible())) await page.locator("#bag-open").click();
   await page.locator("#tab-bag").click();
   await page.locator("[data-key^=pick-axe]").first().click();
@@ -3140,7 +3125,8 @@ test("rzeczy bierze się prosto z plecaka: jeden przycisk, bez rąk i pleców", 
 
 test("niesiona skrzynia spada na ziemię, gdy atakuje dzik i gracz chwyta broń", async ({ page }, info) => {
   const errors = collectErrors(page), body = page.locator("body"), action = page.locator("#action");
-  await page.goto("?heks=1&x=95&z=128&kat=0&godzina=11&skrzynie=1&stwor=wildBoar&dalej=5&obok=40&spokoj&mam=spear");
+  // Tak blisko dzik zauważa każdego, nawet kogoś, kto stoi za nim bez ruchu.
+  await page.goto("?heks=1&x=95&z=128&kat=0&godzina=11&skrzynie=1&stwor=wildBoar&dalej=1.1&obok=60&spokoj&mam=spear");
   await page.locator("#bag-open").click();
   await page.locator('[data-key="lift"]').click();
   await expect(body).toHaveAttribute("data-arms", "0");

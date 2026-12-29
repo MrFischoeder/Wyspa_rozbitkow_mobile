@@ -209,7 +209,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
   const drawHouse = (s: GameState) => shelf.append(...homes.book(s));
   const book = createBook({
     button, redraw: () => draw(), allowed: () => true, problemOf: actions.craftProblem, craft: (id, times) => actions.craft(id, times), bake: (raw) => actions.bake(raw as Stuck),
-    cook(index, dish) { actions.pot(index, { do: "cook", dish }); if (actions.stationHere() === index) { station.open(); show("station"); } },
+    cook(index, dish, times = 1) { actions.pot(index, { do: "cook", dish, times }); if (actions.stationHere() === index) { station.open(); show("station"); } },
   });
   const drawFound = (s: GameState, found: NonNullable<ReturnType<typeof search>>) => {
     const { exact, parts, uses, loose, house, raft } = found, part = (title: string, ids: readonly RecipeId[]) => { if (ids.length) shelf.append(make("h3", "", title)); for (const id of ids) shelf.append(book.one(s, id)); };

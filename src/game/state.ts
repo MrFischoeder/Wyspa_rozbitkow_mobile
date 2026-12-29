@@ -131,7 +131,7 @@ export interface Building extends Place {
   hurt?: number;
 }
 /** Garnek na ogniu: najpierw składniki, potem danie, które dochodzi (`left` minut), a na końcu gotowe czeka. */
-export interface Kettle { inside: { id: ItemId; quantity: number }[]; dish?: { id: ItemId; count: number }; left?: number }
+export interface Kettle { inside: { id: ItemId; quantity: number }[]; dish?: { id: ItemId; count: number; /** Metalowe narzędzie z kuźni. */ wear?: number }; left?: number; /** Ile minut trwa cała robota w piecu, kuźni albo suszarni (`furnace.ts`). */ whole?: number }
 /** Ile zdobyczy pułapka jeszcze wytrzyma, czy ma przynętę i co w niej siedzi od którego dnia. */
 export interface TrapState { left: number; bait?: true; prey?: PreyId; since?: number }
 

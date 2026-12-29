@@ -4,6 +4,7 @@ import { makeOf } from "./data/upkeep";
 import { sortTanks, tanksIn } from "./air";
 import { tideOf } from "./crates";
 import { AGAVE, isAgaveSpot } from "./agave";
+import { payFor } from "./pay";
 import { tapTree } from "./tapping";
 import { lightInDark } from "./fire";
 import { fits, setHand, sideOf, type Side } from "./hands";
@@ -27,13 +28,13 @@ import { items, type ItemId } from "./data/items";
 import { gatherNodes, type NodeKind } from "./data/nodes";
 import { SPROUTS, type Roamer, shareOf, BUSHES, isBush, isYoung } from "./tides";
 import { buildings, recipes, type BuildingId, isCrossing, onRiver, type RecipeId } from "./data/recipes";
-import { AT_ONCE, craftWear, inBulk, planCraft } from "./crafting";
+import { AT_ONCE, inBulk, planCraft } from "./crafting";
 import { needsList } from "./parts";
 import { sites } from "./data/sites";
 import { weathers } from "./data/weather";
 import { isCoastal, hasFreshWater, isMurky, zones } from "./data/zones";
 import { placeKey, type GameState, type Place } from "./state";
-import { isFurnace, apartIn, pieceOf, oldAmong, portions, waterAlong, pourAlong, fillings, type Wet, put, addItem, atStation, spills, waterRoom, isNear, bagRoom, burnLight, canHold, holdable, chance, changeStat, countItem, damage, hasLight, keepsBackpack, randomInt, removeItem, spend, stow, takeTurn, useTool, type Rejection, type TurnResult } from "./turn";
+import { isFurnace, apartIn, pieceOf, oldAmong, portions, waterAlong, pourAlong, fillings, type Wet, put, addItem, atStation, spills, waterRoom, isNear, bagRoom, burnLight, canHold, holdable, chance, changeStat, countItem, damage, hasLight, keepsBackpack, randomInt, removeItem, takeTurn, useTool, type Rejection, type TurnResult } from "./turn";
 
 /** Czas mijający podczas chodzenia. Ciemność nie rani: karą jest to, że prawie nic nie widać. */
 export function walk(state: GameState, minutes: number, running = false): TurnResult {
@@ -400,14 +401,8 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
     if (plan.tools.length > 0) return "missingTools";
     if (plan.steps.some(({ id }) => recipes[id].sea) && !isCoastal(state.zone)) return "needsSeaWater";
     if (needsList(plan.missing).length > 0) return "missingMaterials";
-    for (const [id, quantity] of needsList(plan.spent)) if (!spend(turn, id, quantity)) return "missingMaterials";
-    // Narzędzie może się złamać dopiero na końcu, więc zaczętą robotę zawsze da się skończyć.
-    const wear = new Map<ItemId, number>();
-    for (const step of plan.steps) for (const tool of recipes[step.id].tools ?? []) wear.set(tool, (wear.get(tool) ?? 0) + Math.ceil(craftWear(tool, step.times) * (recipes[step.id].ease ?? 1)));
-    for (const [tool, points] of wear) useTool(turn, tool, points);
-    // Przy struganiu patyka zostają wióry.
-    for (const { id, times: done } of plan.steps) for (const [left, quantity] of needsList(recipes[id].also ?? {})) { const kept = stow(turn, left, quantity * done); if (kept < quantity * done) handOver(turn, left, quantity * done - kept, feet); }
-    for (const [id, quantity] of needsList(plan.spare)) { const kept = stow(turn, id, quantity); if (kept < quantity && !handOver(turn, id, quantity - kept, feet)) return "inventoryFull"; }
+    const no = payFor(turn, plan, feet);
+    if (no) return no;
     if (result.kind === "building" && upgrades) {
       // Dobudowuje się do tego, co już stoi, więc ogień może się dalej palić.
       const one = turn.state.buildings[base]!;

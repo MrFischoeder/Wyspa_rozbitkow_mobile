@@ -28,7 +28,7 @@ describe("ognisko, do którego się dokłada", () => {
   });
   it("przyjmuje drewno, dopóki się mieści, a wypalone trzeba rozpalić na nowo", () => {
     const empty = game({ inventory: [slot("stick", 12), slot("wood", 2), slot("shavings"), slot("matches")], buildings: [lit("campfire", { cold: true, fuel: 0 })] });
-    expect(rejection(lightHearth(empty, 0))).toBe("needsFuel");
+    expect(rejection(lightHearth({ ...empty, inventory: [slot("matches")] }, 0))).toBe("needsFuel");
     const fed = feedHearth(empty, 0, "stick").state, burning = lightHearth(fed, 0).state;
     expect([fuelIn(fed.buildings[0]!), burning.buildings[0]!.cold]).toEqual([HEARTH.logs.stick, undefined]);
     const big = feedHearth(burning, 0, "wood").state;

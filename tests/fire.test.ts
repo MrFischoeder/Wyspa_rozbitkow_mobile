@@ -4,7 +4,7 @@ import { planCraft } from "../src/game/crafting";
 import type { ItemId } from "../src/game/data/items";
 import { LIGHT } from "../src/game/data/balance";
 import { hitCreature } from "../src/game/fight";
-import { crackShell, fireSource, isCold, KINDLE, kindling, lightHearth, lightTorch, type Kindling } from "../src/game/fire";
+import { crackShell, fireSource, isCold, KINDLE, lightHearth, lightTorch } from "../src/game/fire";
 import type { GameState } from "../src/game/state";
 import { loadGame, saveGame } from "../src/game/save";
 import { dropFinds, FINDS } from "../src/game/tides";
@@ -49,18 +49,14 @@ describe("rozpalanie ognia", () => {
     expect([hasNearby(state, "campfire"), state.milestones.includes("fire"), rejection(craft(state, "cookedFish"))]).toEqual([false, game().milestones.includes("fire"), "needsCampfire"]);
     const lit = lightHearth(state, 0);
     expect(lit.events).toContainEqual({ type: "fireLit", source: "sticks" });
-    expect([isCold(lit.state.buildings[0]!), countItem(lit.state, "leaf"), countItem(lit.state, "stick")]).toEqual([false, 0, 0]);
+    expect([isCold(lit.state.buildings[0]!), countItem(lit.state, "leaf"), countItem(lit.state, "stick")]).toEqual([false, 1, 2]);
     expect(rejection(craft(lit.state, "cookedFish"))).toBeUndefined();
     expect(rejection(lightHearth(lit.state, 0))).toBe("notHere");
   });
-  it("podpałką są liście, wióry, kora i hubka", () => {
-    for (const [id, count] of Object.entries(kindling) as [Kindling, number][]) {
-      expect(countItem(lightHearth(cold([slot(id, count), slot("matches")]), 0).state, id), id).toBe(0);
-    }
-    expect(rejection(lightHearth(cold([slot("matches")]), 0))).toBe("needsKindling");
-    expect(rejection(lightHearth(cold([slot("shavings")]), 0))).toBe("needsFire");
-    // Jedna porcja wiórów wystarczy i pod patyki, i na iskry.
-    expect(rejection(lightHearth(cold([slot("shavings"), slot("fireSteel")]), 0))).toBeUndefined();
+  it("ognisko nie potrzebuje podpałki, a dwa patyki zawsze się znajdą", () => {
+    expect(lightHearth(cold([]), 0).events).toContainEqual({ type: "fireLit", source: "sticks" });
+    const { state } = lightHearth(cold([slot("matches", 2), slot("leaf")]), 0);
+    expect([countItem(state, "matches"), countItem(state, "leaf")]).toEqual([1, 1]);
   });
   it("w burzy ogniska nie rozpali się patykami, ale zapałką tak", () => {
     const storm = { weather: "storm" as const };

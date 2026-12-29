@@ -4,7 +4,7 @@ import { items, type ItemId } from "./data/items";
 import { recipes, type BuildingId, type RecipeId } from "./data/recipes";
 import { needsList, type Needs } from "./parts";
 import type { GameState } from "./state";
-import { atStation, containersNearby, countOwned, hasTool, isHearth } from "./effects";
+import { atStation, containersNearby, countOwned, hasSlots, hasTool, isHearth, isNear } from "./effects";
 
 // Wytwarzanie razem z półproduktami: kto chce siekierę, a ma same włókna, ten nie musi osobno zlecać sznurka i liny.
 
@@ -94,7 +94,7 @@ export function ownedOf(state: GameState, id: RecipeId): number {
 export const ownedNow = (state: GameState, id: ItemId): number => (items[id].heavy ? countOwned(state, id) : stockOf(state).get(id) ?? 0);
 const aroundPlayer = (state: GameState): Around => {
   const owned = (id: ItemId) => ownedNow(state, id);
-  return { owned, tool: (id) => owned(id) > 0 || hasTool({ ...state, stores: [], boats: [] }, id), near: (id) => atStation(state, id) };
+  return { owned, tool: (id) => owned(id) > 0 || hasTool({ ...state, stores: [], boats: [] }, id), near: (id) => (hasSlots(id) ? state.buildings.some((one) => one.id === id && isNear(state, one)) : atStation(state, id)) };
 };
 const planFrom = (draft: Draft, { owned, tool }: Around): CraftPlan => {
   const positive = (list: Iterable<readonly [ItemId, number]>): Needs => Object.fromEntries([...list].filter(([, count]) => count > 0));

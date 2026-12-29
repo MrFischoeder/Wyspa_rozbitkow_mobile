@@ -10,12 +10,12 @@ export interface Goal { icon: string; text: string; how: string; done: boolean }
 /** Kroki milowe na głównej drodze i wskazówka do każdego. Reszta kroków jest w księdze receptur. */
 const way: readonly [MilestoneId, string][] = [
   ["knife", "Zbierz patyki, kamienie i włókna. Nóż zrobisz jednym przyciskiem w plecaku, w zakładce „Receptury”."],
-  ["fire", "Ułóż ognisko z patyków, a potem rozpal je liściem palmowym i dwoma patykami."],
+  ["fire", "Ułóż ognisko z patyków, a potem dotknij „Rozpal”."],
   ["axe", "Siekierą zetniesz drzewa i palmy."],
   ["hammer", "Bez młotka nie postawisz domu ani warsztatu."],
   ["camp", "Pod dachem nocne zwierzęta są mniej groźne."],
   ["workshop", "W warsztacie zrobisz kilof, łóżka i palisadę."],
-  ["kiln", "Piec wypala cegły i gliniane naczynia. Włóż do niego drewno i rozpal go. Potem zbudujesz kuźnię."],
+  ["kiln", "Piec wypala cegły i gliniane naczynia. Wybierz, co ma powstać, a opał i glina włożą się same. Potem zbudujesz kuźnię."],
   ["forge", "Kuźnia topi złom z wraków na metal."],
 ];
 

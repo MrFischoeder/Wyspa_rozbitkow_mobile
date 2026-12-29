@@ -3,6 +3,7 @@ import { AT_ONCE, atWindow, inBulk, mostTimes, ownedOf, planCraft, stationOf } f
 import { items, type ItemId } from "../game/data/items";
 import { buildings, recipes, type BuildingId, type Recipe, type RecipeId } from "../game/data/recipes";
 import { atStation, countItem } from "../game/effects";
+import { inSlots, slotFor, slotProblem } from "../game/furnace";
 import { hearthFor, inPot } from "../game/kettle";
 import { knows } from "../game/milestones";
 import { needsList, type Needs } from "../game/parts";
@@ -29,8 +30,8 @@ export interface BookView {
   allowed(id: RecipeId): boolean;
   problemOf(id: RecipeId): Rejection | null;
   craft(id: RecipeId, times: number): void;
-  /** Gotuje danie w garnku przy tym ogniu. */
-  cook(index: number, dish: RecipeId): void;
+  /** Gotuje danie w garnku przy tym ogniu albo wkłada robotę do pieca, kuźni i suszarni. */
+  cook(index: number, dish: RecipeId, times?: number): void;
   /** Nabija jedzenie na patyk i kuca z nim przy ogniu. */
   bake(raw: RecipeId): void;
 }
@@ -43,13 +44,13 @@ export function createBook({ button, redraw, allowed, problemOf, craft, cook, ba
 
   const lookAt = (s: GameState, id: RecipeId): Look => {
     const { station, upgrades } = recipes[id], raw = rawOf(id), plan = planCraft(s, raw ?? id), stuck = raw !== null && countItem(s, raw) > 0;
-    const missing = stuck ? [] : needsList(plan.missing), tools = stuck ? [] : plan.tools, pot = inPot(id) && recipes[id].category === "food";
+    const missing = stuck ? [] : needsList(plan.missing), tools = stuck ? [] : plan.tools, pot = inPot(id) && recipes[id].category === "food", at = slotFor(s, id);
     // Garnek może poczekać na ogień, a wszystko inne potrzebuje go od razu.
     const cooks = pot && hearthFor(s, id) >= 0, out = !cooks && station !== undefined && isOut(s, station);
-    const away = station && !cooks && !out && !atStation(s, station) ? station : upgrades && !s.buildings.some((one) => one.id === upgrades) ? upgrades : null;
+    const away = station && !cooks && !out && at < 0 && !atStation(s, station) ? station : upgrades && !s.buildings.some((one) => one.id === upgrades) ? upgrades : null;
     const between = plan.steps.slice(0, -1).map(({ id: step, times }): [ItemId, number] => [recipes[step].result.id as ItemId, times * (recipes[step].count ?? 1)]);
     const lacks = missing.length > 0 || tools.length > 0 || away !== null;
-    const problem = lacks ? null : out ? "needsFlame" : raw ? bakeProblem(s, raw) : pot ? (cooks ? null : "noKettle") : problemOf(id);
+    const problem = lacks ? null : out ? "needsFlame" : at >= 0 ? slotProblem(s, s.buildings[at]!, id) : raw ? bakeProblem(s, raw) : pot ? (cooks ? null : "noKettle") : problemOf(id);
     return { id, missing, tools, away, problem, ready: !lacks && problem === null, spent: stuck ? { [raw]: 1 } : plan.spent, between, work: plan.work + (raw ? recipes[id].work : 0) };
   };
   /** Im mniej, tym bliżej do zrobienia. */
@@ -84,11 +85,11 @@ export function createBook({ button, redraw, allowed, problemOf, craft, cook, ba
     const side: HTMLElement[] = [];
     if (ready) {
       const label = recipe.station && atWindow(id) ? works[recipe.station] ?? "Zrób" : recipe.result.kind !== "item" ? "Zbuduj" : raw ? "Upiecz" : pot ? "Ugotuj" : "Zrób";
-      const go = button(id, label, () => { if (raw) bake(raw as RecipeId); else if (pot) cook(hearthFor(s, id), id); else craft(id, 1); }), most = !raw && !pot && inBulk(id) ? mostTimes(s, id, AT_ONCE) : 0;
+      const go = button(id, label, () => { if (raw) bake(raw as RecipeId); else if (inSlots(id)) cook(slotFor(s, id), id); else if (pot) cook(hearthFor(s, id), id); else craft(id, 1); }), most = !raw && !pot && inBulk(id) ? mostTimes(s, id, AT_ONCE) : 0;
       go.setAttribute("aria-label", `${label}: ${name}`);
       side.push(go);
       if (most > 1) {
-        const many = button(`${id}-many`, `× ${most}`, () => craft(id, most));
+        const many = button(`${id}-many`, `× ${most}`, () => (inSlots(id) ? cook(slotFor(s, id), id, most) : craft(id, most)));
         many.classList.add("plain");
         many.setAttribute("aria-label", `${label} ${most} razy: ${name}`);
         side.push(many);

@@ -31,9 +31,9 @@ import type { Bin, GameState, InventorySlot, Place } from "./state";
 export type Rejection =
   | "tribalLand" | "tribeAngry" | "giftToday" | "fedToday" | "noTrust" | "tooPoor" | "soldOut" | "emptyPurse"
   | "gameOver" | "notWorn" | "tooHungry" | "tooThirsty" | "tooTired" | "noFreshWater" | "missingItem" | "notFood"
-  | "missingMaterials" | "needsSail" | "needsCoop" | "needsGoatPen" | "needsTreat" | "furnaceCold" | "needsFlame" | "stillBurning" | "needsOpener" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "needsDirtyWater" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsPot" | "needsVessel" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "needsSeaWater" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
+  | "missingMaterials" | "needsSail" | "needsCoop" | "needsGoatPen" | "needsTreat" | "furnaceCold" | "slotBusy" | "needsFlame" | "stillBurning" | "needsOpener" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "needsDirtyWater" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsPot" | "needsVessel" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "needsSeaWater" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
   | "foodWouldSpoil" | "notOnBeach" | "farFromBoat" | "alreadyGathered" | "boatHasEnough"
-  | "needsFire" | "needsKindling" | "tooWetForFire"
+  | "needsFire" | "tooWetForFire"
   | "needsCup" | "sapSlow" | "missingTools" | "needsAxe" | "needsKnife" | "needsShovel" | "needsPickaxe" | "needsHammer" | "raftUnfinished" | "notOceanGoing" | "needsProvisions" | "boatDamaged" | "atSea" | "notAtSea"
   | "underwater" | "tooDeep" | "roughSea"
   | "notHere" | "badPlan" | "farFromHouse" | "insideSite" | "tooDark" | "liftDead" | "hatchBolted" | "needsKey" | "needsCode" | "swimming" | "cantHold" | "unknownRecipe"
@@ -219,6 +219,8 @@ export const isHearth = (id: BuildingId): boolean => id === "campfire" || (bette
 export const burns = ({ id, cold }: { id: BuildingId; cold?: true }): boolean => isHearth(id) && !cold;
 /** Piece: ogień jest w środku, więc zwierząt nie odstrasza i nie piecze się nad nim, ale bez niego nic się nie wypali. */
 export const isFurnace = (id: BuildingId): boolean => id === "kiln" || id === "oven" || id === "forge";
+/** Stanowiska z okienkami (`furnace.ts`): opał i materiał wchodzą same, a robota idzie z zegarem. Suszarnia opału nie potrzebuje. */
+export const hasSlots = (id: BuildingId): boolean => isFurnace(id) || id === "dryer";
 /** Wszystko, co pali drewno. */
 export const takesWood = (id: BuildingId): boolean => isHearth(id) || isFurnace(id);
 /** Ognisko albo piec, w którym teraz się pali. */
@@ -231,7 +233,7 @@ export const holdsHammer = (state: GameState): boolean => countItem(state, "hamm
 /** Jednorazowe zastępstwa: ostrze z muszli za nóż i zestaw do szycia za igłę. */
 export const makeshift: Partial<Record<ItemId, ItemId>> = { knife: "shellBlade", needle: "sewingKit" };
 /** Czy jest czym pracować. Garnek może też stać na ogniu obok. */
-export const hasTool = (state: GameState, id: ItemId): boolean => countOwned(state, id) > 0 || (id === "pot" && state.buildings.some((one) => one.pot && isNear(state, one))) || (makeshift[id] !== undefined && countOwned(state, makeshift[id]) > 0);
+export const hasTool = (state: GameState, id: ItemId): boolean => countOwned(state, id) > 0 || (id === "pot" && state.buildings.some((one) => one.pot && isHearth(one.id) && isNear(state, one))) || (makeshift[id] !== undefined && countOwned(state, makeshift[id]) > 0);
 /** Co gracz naprawdę ma na miejscu tego narzędzia: ostrze z muszli udaje nóż, a zestaw do szycia igłę. */
 export const standIn = (state: GameState, id: ItemId): ItemId => { const other = makeshift[id]; return other && countOwned(state, id) === 0 && countOwned(state, other) > 0 ? other : id; };
 /** Czy gracz jest w zamkniętym, murowanym pokoju. */

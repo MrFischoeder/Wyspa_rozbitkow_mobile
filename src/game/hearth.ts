@@ -1,7 +1,7 @@
 import { HEARTH } from "./data/balance";
 import type { ItemId } from "./data/items";
 import type { BuildingId } from "./data/recipes";
-import { isHot, isNear, type TurnResult } from "./effects";
+import { hasSlots, isFurnace, isHot, isNear, spend, type TurnResult } from "./effects";
 import type { Building } from "./state";
 
 // Drewno w ognisku: ile go jest, jak szybko się wypala i kiedy ogień gaśnie. Bez akcji, bo woła to zegar.
@@ -41,6 +41,12 @@ export const lay = (one: Building, log: Log): void => {
   one.pile = { ...pile, [log]: (pile[log] ?? 0) + 1 };
 };
 
+/** Dokłada z zapasów tyle opału, ile trzeba na te minuty, od najdrobniejszego. Zwraca, czy jest co palić. */
+export function stoke(turn: TurnResult, one: Building, minutes: number): boolean {
+  for (const log of bySize) while (burnsFor(one) < minutes && fits(one, log) && spend(turn, log, 1)) lay(one, log);
+  return fuelIn(one) > 0;
+}
+
 /** Danie w garnku dochodzi tylko nad ogniem. Gotowe czeka na gracza i nigdy się nie przypala. */
 function simmer(turn: TurnResult, one: Building, minutes: number, near: boolean): void {
   const { pot } = one;
@@ -51,7 +57,11 @@ function simmer(turn: TurnResult, one: Building, minutes: number, near: boolean)
 /** Wypala drewno we wszystkich ogniskach. */
 export function burnHearths(turn: TurnResult, minutes: number): void {
   for (const one of turn.state.buildings) {
+    // Suszarni wystarczy wiatr.
+    if (hasSlots(one.id) && !isFurnace(one.id)) { simmer(turn, one, minutes, isNear(turn.state, one)); continue; }
     if (!isHot(one)) continue;
+    // Pusty piec przygasa sam, a opał zostaje w nim na następny raz.
+    if (isFurnace(one.id) && !one.pot?.left) { one.cold = true; continue; }
     const before = burnsFor(one), after = before - minutes, near = isNear(turn.state, one);
     simmer(turn, one, Math.min(minutes, before), near);
     one.fuel = Math.max(0, after * pace(one.id));

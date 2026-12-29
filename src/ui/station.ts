@@ -6,12 +6,11 @@ import { pileIn, type Log } from "../game/hearth";
 import type { PotJob } from "../game/kettle";
 import { needsList } from "../game/parts";
 import type { GameState } from "../game/state";
-import { isFurnace, isHearth } from "../game/turn";
-import { createFuel } from "./fuel";
+import { hasSlots, isHearth } from "../game/turn";
 import { createHearthPage } from "./hearthPage";
 import type { Book } from "./book";
 import { make, need } from "./chips";
-import { woodStrip } from "./strip";
+import { createSlotPage } from "./slotPage";
 
 // Okno stanowiska: otwiera się przy piecu, warsztacie czy krośnie i pokazuje tylko to, co się przy nim robi. To samo w zwykłej grze i na wspólnej wyspie.
 
@@ -23,7 +22,7 @@ export interface StationView {
   here(): number;
   feed(index: number, log: Log, count: number): void;
   light(index: number): void;
-  /** Garnek na ogniu, tylko przy ognisku. */
+  /** Garnek na ogniu albo okienka pieca, kuźni i suszarni. */
   pot(index: number, job: PotJob): void;
   /** Naprawia rzecz o tym numerze w plecaku. Bez tego warsztat nie pokazuje listy do naprawy. */
   mend?(index: number): void;
@@ -36,7 +35,7 @@ export const isStation = (id: BuildingId): boolean => isHearth(id) || madeAt(id)
 
 export function createStation({ body, button, redraw, here, feed, light, pot, mend, book }: StationView): Station {
   let first: RecipeId | null = null, drawn = "";
-  const view = { body, button, redraw, feed, light }, fire = createFuel(view), hearth = createHearthPage({ ...view, pot, book });
+  const hearth = createHearthPage({ body, button, redraw, feed, light, pot, book }), slots = createSlotPage({ body, button, redraw, feed, pot, book });
   /** Wszystko, od czego zależy wygląd okna, poza upływającym czasem. */
   const looks = (s: GameState) => { const one = s.buildings[here()]; return JSON.stringify([one && [one.id, one.cold, pileIn(one), one.pot && [one.pot.inside, one.pot.dish, !one.pot.left]], s.inventory, s.hand, s.offhand, s.stores.length]); };
 
@@ -55,12 +54,12 @@ export function createStation({ body, button, redraw, here, feed, light, pot, me
   };
 
   return {
-    open(id = null) { first = id; body.scrollTop = 0; fire.close(); hearth.open(id); },
+    open(id = null) { first = id; body.scrollTop = 0; hearth.open(id); },
     watches(s) { return Boolean(s.buildings[here()]?.pot?.left); },
     tick(s) {
       const index = here(), one = s.buildings[index];
-      if (!one || !isHearth(one.id) || looks(s) !== drawn) return false;
-      hearth.tick(s, index);
+      if (!one || !(isHearth(one.id) || hasSlots(one.id)) || looks(s) !== drawn) return false;
+      (isHearth(one.id) ? hearth : slots).tick(s, index);
       return true;
     },
     draw(s) {
@@ -68,9 +67,9 @@ export function createStation({ body, button, redraw, here, feed, light, pot, me
       if (!one) { body.append(make("p", "lead", "Podejdź do stanowiska.")); return; }
       drawn = looks(s);
       if (isHearth(one.id)) return hearth.draw(s, index);
+      if (hasSlots(one.id)) return slots.draw(s, index, first);
       const { name, icon } = buildings[one.id];
       body.append(make("h3", "", `${icon} ${name}`));
-      if (isFurnace(one.id)) { fire.draw(s, index); body.append(...woodStrip(s, one, button, (id) => { fire.put(s, index, id); })); }
       if (mend && one.id === "workshop") drawMends(s, mend);
       body.append(...book.list(s, book.known(s).filter((id) => madeAt(one.id).includes(id)), first));
     },

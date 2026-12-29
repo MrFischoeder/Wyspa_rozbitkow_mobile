@@ -129,5 +129,8 @@
  "{0}Toe_End",
  "{0}UpLeg",
  "row thin",
- "32px Ikony"
+ "32px Ikony",
+ "tile {0}",
+ "tile empty",
+ "laid many"
 ]

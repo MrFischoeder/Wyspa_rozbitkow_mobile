@@ -4,7 +4,7 @@ import { makes, type Make } from "../game/data/upkeep";
 import { lookOf } from "./piles";
 import { type ItemId } from "../game/data/items";
 import type { Building, GameState } from "../game/state";
-import { isCold, kindlingOf } from "../game/fire";
+import { takesWood } from "../game/effects";
 import { isLog } from "../game/hearth";
 import { make } from "./chips";
 
@@ -77,8 +77,8 @@ export function createStrip({ button, things, key, verb, put }: StripView): HTML
   requestAnimationFrame(() => { row.scrollLeft = scrolled; });
   return box;
 }
-/** Drewno i podpałka z plecaka obok ognia. Bez nich nie ma czego pokazywać. */
+/** Opał z plecaka obok ognia. Bez nich nie ma czego pokazywać. */
 export function woodStrip(s: GameState, hearth: Building, button: StripView["button"], put: StripView["put"]): HTMLElement[] {
-  const under = kindlingOf(s), things = atHand(s).filter((id) => isLog(id) || (id === under && isCold(hearth))).map((id) => ({ id, count: countOwned(s, id), useful: true }));
+  const things = !takesWood(hearth.id) ? [] : atHand(s).filter(isLog).map((id) => ({ id, count: countOwned(s, id), useful: true }));
   return things.length ? [createStrip({ button, key: "pack", verb: "Dołóż", things, put })] : [];
 }
