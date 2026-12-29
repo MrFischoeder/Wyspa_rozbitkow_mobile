@@ -47,7 +47,7 @@ import { planCraft } from "./game/crafting";
 import { buildings, recipes, type BuildingId, type RecipeId } from "./game/data/recipes";
 import { SIZE } from "./game/data/sizes";
 import { createBedside } from "./ui/bed";
-import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
+import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, filterOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
 import { loadGame, saveGame, startNewGame, type SaveStore } from "./game/save";
 import { boatNearby, dismantleRaft, embark, hitRock, land, packFood, repairBoat, sail, sailHome } from "./game/sailing";
 import { boatName, isCanoe, cellUnderDeck, DECK, deckCenter, deckSpots, helmCell, builtPlan, builtTraits, finished, seaworthy } from "./game/raftPlan";
@@ -135,7 +135,7 @@ import { nextGoal } from "./game/goals";
 import { modes, tells, withMode, type Mode } from "./game/mode";
 import { buryWorld } from "./game/slots";
 import { rollLayout } from "./game/layout";
-import { bogNear, createLand, depthInZone, VOLCANO, WADE_DEPTH } from "./world/field";
+import { bogNear, createLand, depthInZone, floods, riverNear, VOLCANO, WADE_DEPTH } from "./world/field";
 import { isAttached } from "./world/crates";
 import { cratesAshore, noteCrate } from "./game/crates";
 import { hulkName, isHulk, isStranded } from "./game/data/hulks";
@@ -281,8 +281,11 @@ function start(): void {
   const testBoat = params.get("morze");
   if (testBoat === "raft" || testBoat === "canoe") state = { ...state, sailing: 0, boats: [{ ...finished(boatPlans[testBoat]), zone: state.zone, x: 0, z: 0, turn: 0 }] };
 
-  placeIslands(state.scattered ? rollLayout(state.seed, state.wide === true, state.split === true, state.deep === true) : null);
-  const isles = createLand(state.seed), sea = createOcean(isles), seabed = createSeabed(state.seed, isles, sea.wrecks, sea.items);
+  const settle = (rivers: boolean) => { placeIslands(state.scattered ? rollLayout(state.seed, state.wide === true, state.split === true, state.deep === true, rivers) : null); return createLand(state.seed); };
+  let isles = settle(true);
+  // Dawny świat też dostaje rzeki, chyba że w korycie coś już stoi.
+  if (!state.rivers && state.scattered) { if (floods(isles, state)) isles = settle(false); else state = { ...state, rivers: true }; }
+  const sea = createOcean(isles), seabed = createSeabed(state.seed, isles, sea.wrecks, sea.items);
   if (saved) state = clearRuins(state, isles, (zone) => scatterField(isles, zone));
   // ?baza stawia dookoła gracza (albo `&oboz=-40` metrów dalej) duży obóz. Drzew nie omija, więc trzeba wybrać polanę.
   if (testing && params.has("baza")) {
@@ -1919,11 +1922,12 @@ function start(): void {
   }
 
   /** Nabiera brudnej wody z bagna. */
-  const scoop = async (at: Point) => { const result = await toil("Nabierasz wodę…", WORK.drink, () => scoopBog(state), Object.assign({ kind: "water" as const }, at)); if (result) apply(result); };
-  /** Rozlewisko bagna tuż przed graczem. Bez pustego naczynia i z łopatą w ręce przycisk się nie pojawia. */
+  const scoop = async (at: Point, river = false) => { const result = await toil("Nabierasz wodę…", WORK.drink, () => scoopBog(state, river), Object.assign({ kind: "water" as const }, at)); if (result) apply(result); };
+  /** Rozlewisko bagna albo rzeka tuż przed graczem. Bez pustego naczynia i z łopatą w ręce przycisk się nie pojawia. */
   const bogJob = () => {
-    const at = waterRoom(state, "dirtyWater") > 0 && state.hand !== "shovel" && isMurky(state.zone) ? bogNear(isles, player, inFront()) : null;
-    return at && { ...atBog(state), run: () => void scoop(at) };
+    if (waterRoom(state, "dirtyWater") <= 0 || state.hand === "shovel" || state.site !== null || state.swimming) return null;
+    const pool = isMurky(state.zone) ? bogNear(isles, player, inFront()) : null, at = pool ?? riverNear(isles, player, inFront());
+    return at && { ...atBog(state), run: () => void scoop(at, !pool) };
   };
   /** Praca przy rzeczy. Z otwartej skrzyni zostaje pojemnik i wraca jego numer. */
   async function work(item: Target): Promise<number | undefined> {
@@ -2729,7 +2733,7 @@ function start(): void {
     if (fencing) return fencing;
     const pier = climbPier() ?? longerPier();
     if (pier) return pier;
-    const water = offered(rainOffer(here()) ?? wellOffer(here()));
+    const water = offered(filterOffer(here()) ?? rainOffer(here()) ?? wellOffer(here()));
     if (water) return water;
     const at = stationNear(), job = state.buildings[at];
     if (job && !boatCloser(job)) return { verb: "Użyj", detail: `${buildings[job.id].name}${job.pot?.dish && !job.pot.left ? ` · gotowe: ${items[job.pot.dish.id].name.toLowerCase()}` : takesWood(job.id) ? (job.cold ? " · trzeba rozpalić" : ` · pali się ${hoursOf(burnsFor(job))}`) : ""}`, run: () => panel.atWork() };

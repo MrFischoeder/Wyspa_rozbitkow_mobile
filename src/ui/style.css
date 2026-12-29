@@ -253,6 +253,8 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 .chart .sea { fill: #2f86b8; }
 .chart .coast { fill: #8fa3ab; stroke: #7fc4d6; stroke-width: 26px; paint-order: stroke; stroke-linejoin: round; }
 .chart .known .coast { fill: #ecd699; }
+.chart .river { display: none; fill: none; stroke: #4f9fb8; stroke-width: 11px; stroke-linecap: round; stroke-linejoin: round; }
+.chart .known .river { display: inline; }
 .chart .terrain { display: none; }
 .chart .known .terrain { display: inline; }
 .chart .jungle { fill: #4f9447; }

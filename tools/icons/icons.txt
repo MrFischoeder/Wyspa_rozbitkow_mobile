@@ -328,3 +328,4 @@
 🍚 powder-bag bone
 🛁 water-tank stone
 🪁 windmill bone
+⏳ funnel water

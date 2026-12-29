@@ -70,7 +70,9 @@ const flora: Record<BiomeId, Flora> = {
 
 /** Rozstawia wszystko, co stoi na heksie. Numery rzeczy są stałe dla danego seeda. */
 export function scatterField(land: Land, zone: number): FieldItem[] {
-  const field = { ...land.fields[zone]!, heightAt: land.heightAt, shoreAt: land.shoreAt, groveAt: land.groveAt }, { center } = field;
+  const field = { ...land.fields[zone]!, heightAt: land.dry.heightAt, shoreAt: land.shoreAt, groveAt: land.groveAt }, { center } = field;
+  /** Czy to miejsce leży poza korytem i skarpami rzeki. */
+  const offStream = (p: Point) => land.streamAt(p.x, p.z) === null;
   const rng = createRng(field.seed * 7919 + 3);
   const items: FieldItem[] = [];
   const size = 6, buckets = new Map<string, FieldItem[]>();
@@ -205,6 +207,7 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
       if (!far(p, field.start, 60) || !far(p, field.wreck, 60) || !far(p, field.pond, POND.radius + 16) || !far(p, field.stoneRing, 30 * ease) || !far(p, field.hill, 30 * ease) || !far(p, field.cape, 24 * ease) || structures.some((o) => o.within(p, 16)) || !field.entrances.every((o) => far(p, o, 24)) || !laid.every((o) => far(p, o, 60))) continue;
       const y = field.heightAt(p.x, p.z), at = (o: Point) => fromHulk(p, o), level = (o: Point, step: number) => Math.abs(field.heightAt(o.x, o.z) - y) < step;
       if (!hull.every((o) => level(at(o), (stranded ? 1.9 : 0.8) / ease) && free(at(o), o.radius + ease)) || !spots.every((o) => { const spot = at(o); return level(spot, 1.9 / ease) && shore(spot) > 1.5 && field.heightAt(spot.x, spot.z) > 0.36 && free(spot, 2.2 * ease); })) continue;
+      if (![p, ...hull, ...spots, ...trail].every((o, i) => offStream(i ? at(o) : o))) continue;
       if (!trail.every((o) => level(at(o), 1.6) && free(at(o), o.radius))) continue;
       // Wydma nie może wystawać przez podłogę ładowni.
       if (late && isBeached(kind)) {
@@ -296,7 +299,7 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
   const sea = createRng(field.seed * 79 + 41), late = (kind: ItemKind, count: number, apart: number, radius: number, room: number, fits: (p: Point) => boolean) => {
     for (let attempt = 0, placed = 0; attempt < 20_000 && placed < count; attempt++) {
       const p = { x: center.x + (sea() * 2 - 1) * CORNER, z: center.z + (sea() * 2 - 1) * CORNER };
-      if (!insideHex(p, 3) || !fits(p) || !clear(p, false) || wrecked.some((o) => !far(p, o.at, hulkShapes[o.kind].room)) || near(p, room + 4).some((o) => o.kind !== "grass" && o.kind !== "flowers" && Math.hypot(o.x - p.x, o.z - p.z) < o.radius + room) || near(p, apart).some((o) => o.kind === kind)) continue;
+      if (!insideHex(p, 3) || !fits(p) || !clear(p, false) || !offStream(p) || wrecked.some((o) => !far(p, o.at, hulkShapes[o.kind].room)) || near(p, room + 4).some((o) => o.kind !== "grass" && o.kind !== "flowers" && Math.hypot(o.x - p.x, o.z - p.z) < o.radius + room) || near(p, apart).some((o) => o.kind === kind)) continue;
       add(kind, p, 1, radius);
       placed++;
     }
@@ -380,6 +383,28 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
       left--;
     }
   }
+  // Koryto i brzegi rzeki: pojedyncze kamienie w nurcie, a dookoła krzaki, pałki, trawa i kwiaty. Woła się to na samym końcu.
+  const banks = () => {
+    const wet = createRng(field.seed * 223 + 7), below = (p: Point) => land.heightAt(p.x, p.z);
+    for (const { bends } of land.rivers) for (let n = 2; n + 1 < bends.length; n++) {
+      const a = bends[n]!, b = bends[n + 1]!, long = Math.hypot(b.x - a.x, b.z - a.z) || 1, across = { x: -(b.z - a.z) / long, z: (b.x - a.x) / long };
+      const put = (kind: ItemKind, off: number, scale: number, radius: number, gap: number) => {
+        const slide = wet(), p = { x: a.x + (b.x - a.x) * slide + across.x * off, z: a.z + (b.z - a.z) * slide + across.z * off };
+        if (!insideHex(p, 1) || shore(p) < 6 || !clear(p, true) || near(p, gap + 1.5).some((o) => !washed.has(o) && o.kind !== "grass" && Math.hypot(o.x - p.x, o.z - p.z) < o.radius + gap)) return;
+        // Zakręt mógłby zawrócić, więc pytamy o prawdziwą odległość od nurtu.
+        const stream = land.streamAt(p.x, p.z);
+        if (stream && (Math.abs(off) < a.half ? stream.off < stream.half : stream.off > stream.half - 0.2)) add(kind, p, scale, radius, below(p));
+      };
+      if (wet() < RIVERBANK.rocks) put("rock", (wet() * 2 - 1) * a.half * 0.8, 0.35 + wet() * wet() * 0.9, 0.7, 1.1);
+      if (wet() < RIVERBANK.stones) put("stone", (wet() < 0.5 ? -1 : 1) * a.half * (0.6 + wet() * 0.35), 0.9 + wet() * 0.3, 0, 0.6);
+      for (const side of [-1, 1]) {
+        if (wet() < RIVERBANK.bushes) put("bush", side * (a.half + 1.7 + wet() * 3), 0.8 + wet() * 1.1, 0, 1.6);
+        if (wet() < RIVERBANK.rushes) for (let i = 0; i < 2; i++) put("bulrush", side * (a.half + wet() * 1.1), 0.7 + wet() * 0.6, 0, 0.5);
+        if (wet() < RIVERBANK.flowers) put("flowers", side * (a.half + 1.6 + wet() * 2.6), 1 + wet() * 0.6, 0, 0.8);
+        for (let i = 0; i < 2; i++) put("grass", side * (a.half + 1.1 + wet() * 3.4), 1 + wet() * 0.9, 0, 0.7);
+      }
+    }
+  };
   // Mokradła: pałki i lilie na rozlewiskach i wokół bagiennego jeziorka oraz martwe drzewa. Dopisane po jagodach, więc nie zmieniają numerów.
   const bog = () => {
     const wet = createRng(field.seed * 211 + 9), pool = (p: Point) => shore(p) > 38 && field.heightAt(p.x, p.z) < -0.05, spare = (p: Point, gap: number) => insideHex(p, 2) && clear(p, true) && near(p, gap).length === 0;
@@ -460,10 +485,18 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
     const ship = items.find((o) => o.kind === kind && o.x === at.x && o.z === at.z)!, cargo = items.filter((o) => STOWED.has(o.kind) && !far(o, at, hulkShapes[kind].room));
     holds[kind].berths.forEach((berth, i) => { const one = cargo[i]; if (one) Object.assign(one, fromHulk(at, berth), { y: ship.y + berth.y, turn: at.turn + berth.turn }); });
   }
+  // Rzeka zabiera to, co stało w korycie, razem z lianami i grzybami na zabranych drzewach. Reszta przy brzegu opada na nowy grunt.
+  const washed = new Set<FieldItem>();
+  if (land.rivers.length) {
+    for (const o of items) { const stream = land.streamAt(o.x, o.z); if (stream && stream.off < stream.half + 1.3) washed.add(o); }
+    for (const o of items) if (clings(o)) { const host = hostOf(o, near(o, 5)); if (host && washed.has(host)) washed.add(o); }
+    for (const o of items) if (!washed.has(o) && !offStream(o)) o.y += land.heightAt(o.x, o.z) - field.heightAt(o.x, o.z);
+    banks();
+  }
   // Skalny przylądek bywa tuż przy osadzie. Skały, które stanęłyby w środku, znikają, a numery reszty się nie zmieniają.
   const village = field.stations.find(({ kind }) => kind === "village");
   // Ławic przy brzegu już nie ma (ryby pływają po całym morzu, `fishing.ts`), ale ich numery zostają zajęte.
-  return items.filter(({ kind, id, ...p }) => !gone.has(idInZone(id)) && kind !== "fish" && ((kind !== "spire" && kind !== "chest") || !village?.within(p, 1)));
+  return items.filter((o) => !washed.has(o)).filter(({ kind, id, ...p }) => !gone.has(idInZone(id)) && kind !== "fish" && ((kind !== "spire" && kind !== "chest") || !village?.within(p, 1)));
 }
 
 /** To z ładunku i sprzętu statku stoi w jego wnętrzu. */
@@ -507,6 +540,8 @@ const FORAGE: Partial<Record<BiomeId, readonly (readonly ["redBerryBush" | "wolf
   glowwood: [["amanitaRing", 6], ["boleteRing", 5], ["wolfBerryBush", 4]],
 };
 
+/** Jak często, co kilka metrów rzeki, trafia się kamień w nurcie i roślina na każdym z brzegów. */
+const RIVERBANK = { rocks: 0.4, stones: 0.1, bushes: 0.42, rushes: 0.3, flowers: 0.2 };
 /** Tyle kokosów leży na początku gry pod palmami przy statku. */
 const WINDFALL = 10;
 /** Ile kęp aloesu i guako jest na heksie. */

@@ -73,7 +73,7 @@ export const items: Record<ItemId, Item> = {
   fish: { name: "Ryba", icon: "🐟", category: "food", stack: 6, restores: { hunger: 35 }, spoils: true },
   lobster: { name: "Homar", icon: "🦞", category: "food", stack: 4, restores: { hunger: 20 }, spoils: true, purpose: "Upiecz go na ognisku." },
   berries: { name: "Jagody", icon: "🫐", category: "food", stack: 12, restores: { hunger: 15 }, spoils: true },
-  dirtyWater: { name: "Brudna woda", icon: "🫧", category: "material", stack: 5, purpose: "Z bagna. Nie da się jej pić, ale można nią podlewać grządki." },
+  dirtyWater: { name: "Brudna woda", icon: "🫧", category: "material", stack: 5, purpose: "Z rzeki albo z bagna. Przepuść ją przez filtr, a będzie do picia. Bez filtra nadaje się tylko do podlewania." },
   water: { name: "Woda pitna", icon: "💧", category: "food", stack: 5, restores: { thirst: 50 } },
   meat: { name: "Surowe mięso", icon: "🥩", category: "food", stack: 6, restores: { hunger: 18 }, spoils: true },
   roastMeat: { name: "Pieczone mięso", icon: "🍗", category: "food", stack: 8, restores: { hunger: 40, health: 5 } },

@@ -244,6 +244,8 @@ export interface GameState {
   split?: true;
   /** Dodatkowe jaskinie z niższymi poziomami. Brak oznacza świat sprzed wersji 0.150. */
   deep?: true;
+  /** Rzeki. Dawny świat dostaje je przy wczytaniu, o ile nic nie stoi w korycie. */
+  rivers?: true;
   /** Bieżący stan generatora losowego. */
   rng: number;
   status: "playing" | "won" | "lost";
@@ -372,6 +374,7 @@ export function newGame(seed: number): GameState {
     wide: true,
     split: true,
     deep: true,
+    rivers: true,
     rng,
     status: "playing",
     day: 1,

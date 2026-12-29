@@ -56,6 +56,7 @@ export type SiteProblem = "steep" | "water" | "edge" | "tree" | "rock" | "thing"
 /** Czy dom zmieści się w tym miejscu. Małe rzeczy na ziemi nie przeszkadzają. */
 export function siteProblem(field: Ground, plan: HousePlan, place: Spot, obstacles: readonly (Point & { radius: number; tree?: boolean; building?: boolean })[], neighbours: readonly House[] = []): SiteProblem | null {
   const spots = plan.rooms[0].flatMap(corners).map((p) => fromPlan(place, p));
+  if (spots.some((p) => field.inRiver?.(p.x, p.z))) return "water";
   if (spots.some((p) => field.margin(p) < field.inset + 1)) return "edge";
   const { base, lowest } = levelGround(field, plan, place);
   if (lowest < 0.25) return "water";

@@ -25,6 +25,8 @@ export interface Chart {
 }
 
 /** Gładka linia przez środki odcinków. */
+/** Rzeka na mapie: niebieska linia od źródła do morza. */
+export const riverLine = (river: readonly Point[]) => shape("path", { d: river.map(({ x, z }, i) => `${i ? "L" : "M"}${x.toFixed(0)} ${z.toFixed(0)}`).join(""), class: "river" });
 export const trace = (lines: readonly (readonly Point[])[]) => lines.map((line) => {
   const at = (i: number) => line[i % line.length]!, middle = (i: number) => `${((at(i).x + at(i + 1).x) / 2).toFixed(0)} ${((at(i).z + at(i + 1).z) / 2).toFixed(0)}`;
   return `M${middle(0)}${line.map((_, i) => `Q${at(i + 1).x.toFixed(0)} ${at(i + 1).z.toFixed(0)} ${middle(i + 1)}`).join("")}Z`;
@@ -51,7 +53,7 @@ export function createChart(names: boolean, outlines: readonly IslandOutline[]):
   svg.append(shape("circle", { cx: seaCenter.x, cy: seaCenter.z, r: archipelago.radius, class: "sea" }));
   const spots = names ? placeNames(unit, size) : [];
   const labels = islandCenters.map((center, island) => {
-    const { coast, terrains } = outlines[island]!, lands = [shape("path", { d: trace(coast), class: "coast" }), ...terrains.map(({ biome, areas }) => shape("path", { d: trace(areas), class: `terrain ${biome}` }))];
+    const { coast, terrains, river } = outlines[island]!, lands = [shape("path", { d: trace(coast), class: "coast" }), ...terrains.map(({ biome, areas }) => shape("path", { d: trace(areas), class: `terrain ${biome}` })), riverLine(river)];
     const spot = names ? spots[island]! : { x: center.x, z: center.z + 45 * unit };
     const label = shape("text", { x: spot.x, y: spot.z, "font-size": (names ? 76 : 150) * unit, "text-anchor": "middle" }), group = shape("g", {});
     group.append(...lands, label);

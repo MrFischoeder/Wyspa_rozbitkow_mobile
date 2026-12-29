@@ -3467,6 +3467,30 @@ test("brudna woda: nabieranie na bagnie i mieszanie w beczce", async ({ page }, 
   expect(errors).toEqual([]);
 });
 
+test("rzeka: nabieranie wody, łowienie z brzegu i filtr", async ({ page }, info) => {
+  const errors = collectErrors(page), action = page.locator("#action"), bank = "?seed=7&heks=29&x=-86&z=126&kat=137&spokoj&godzina=11";
+  await page.goto(`${bank}&mam=bucket`);
+  await expect(action).toContainText("Brudna woda do pustych naczyń", { timeout: 45_000 });
+  await page.screenshot({ path: `test-results/rzeka-${info.project.name}.png` });
+  await action.click();
+  await expect(page.locator("body")).toHaveAttribute("data-bag", /dirtyWater/, { timeout: 20_000 });
+
+  await page.goto(`${bank}&mam=fishingRod`);
+  const fish = page.getByRole("button", { name: "Łów ryby" });
+  await expect(fish).toBeVisible({ timeout: 45_000 });
+  await fish.click();
+  await page.waitForTimeout(3500);
+  await page.screenshot({ path: `test-results/rzeka-ryby-${info.project.name}.png` });
+
+  await resume(page, { position: slipway, inventory: [{ id: "bucket", quantity: 1, foul: 1 }, { id: "dirtyWater", quantity: 4 }], buildings: [{ id: "waterFilter", zone: 0, x: slipway.x + 1.3, z: slipway.z - 0.6, turn: 0 }] });
+  await expect(action).toContainText("Przefiltruj", { timeout: 45_000 });
+  await page.screenshot({ path: `test-results/filtr-${info.project.name}.png` });
+  await action.click();
+  await expect(page.locator("body")).toHaveAttribute("data-bag", /(^| )water:4/, { timeout: 30_000 });
+  await expect(action).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test("noże z różnych materiałów leżą osobno, a warsztat ma listę do naprawy", async ({ page }, info) => {
   const errors = collectErrors(page), panel = page.locator("#panel");
   await resume(page, { position: slipway, inventory: [{ id: "knife", quantity: 1, wear: 80 }, { id: "knife", quantity: 1 }, { id: "knife", quantity: 1, wear: -100, make: "obsidian", apart: 1 }, { id: "knife", quantity: 1, wear: 60, make: "metal", apart: 2 }, { id: "axe", quantity: 1, wear: 70 }, { id: "metal", quantity: 1 }],

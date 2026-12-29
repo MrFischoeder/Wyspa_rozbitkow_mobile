@@ -208,7 +208,7 @@ export function createWalker(field: Ground, items: readonly FieldItem[]): Walker
     const ring = Array.from({ length: 8 }, (_, i) => field.heightAt(p.x + Math.cos((i * Math.PI) / 4) * radius, p.z + Math.sin((i * Math.PI) / 4) * radius));
     if (field.margin(p) < radius + field.inset) return "edge";
     if (pierUnder(piers, p, radius) || inHouse(p, radius + 0.4) || ruinsAt(p, radius).some((ruin) => ruin.distance(p) <= radius + 0.4)) return "building";
-    if (Math.min(...ring) <= 0.15) return "water";
+    if (Math.min(...ring) <= 0.15 || field.inRiver?.(p.x, p.z) || (radius > 1 && Array.from({ length: 8 }, (_, i) => field.inRiver?.(p.x + Math.cos((i * Math.PI) / 4) * radius, p.z + Math.sin((i * Math.PI) / 4) * radius)).some(Boolean))) return "water";
     if (Math.max(...ring) - Math.min(...ring) >= 0.35 + radius * 0.35) return "steep";
     const touches = (o: Point & { radius: number }) => Math.hypot(o.x - p.x, o.z - p.z) < o.radius + radius + 0.4, thing = around(p).find((o) => !isRuin(o.kind) && (tidy || !small.has(o.kind)) && touches(o));
     return thing ? (treeKinds.has(thing.kind) ? "tree" : isObstacle(thing) ? "rock" : "thing") : blocks.some(touches) ? "building" : null;

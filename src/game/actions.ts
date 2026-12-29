@@ -1,3 +1,4 @@
+import { countIn, takeFrom } from "./effects";
 import { makeOf } from "./data/upkeep";
 import { sortTanks, tanksIn } from "./air";
 import { tideOf } from "./crates";
@@ -294,15 +295,27 @@ export function drink(state: GameState): TurnResult {
   });
 }
 
-/** Nabiera brudnej wody z bagna do pustych naczyń, najpierw do tego w ręce. Do naczyń z wodą pitną nie leje, żeby jej nie zepsuć. Czy gracz stoi przy rozlewisku, pilnuje świat. */
-export function scoopBog(state: GameState): TurnResult {
+/** Nabiera surowej wody z bagna albo z rzeki (`river`) do pustych naczyń, najpierw do tego w ręce. Do naczyń z wodą pitną nie leje, żeby jej nie zepsuć. Czy gracz stoi przy rozlewisku, pilnuje świat. */
+export function scoopBog(state: GameState, river = false): TurnResult {
   return takeTurn(state, { work: WORK.drink }, (turn) => {
-    if (state.sailing !== null || state.site !== null || !isMurky(state.zone)) return "notHere";
+    if (state.sailing !== null || state.site !== null || !(river || isMurky(state.zone))) return "notHere";
     const quantity = Math.min(waterRoom(state, "dirtyWater"), bagRoom(state, "dirtyWater")), { inventory } = turn.state;
     const held = [state.hand, state.offhand].find((id) => id !== null && fillings(inventory).some((one) => one.id === id && one.empty > 0)), slot = held && pieceOf(inventory, held, true);
     if (slot) slot.foul = Math.min(slot.quantity, (slot.foul ?? 0) + 1);
     if (quantity <= 0 || !addItem(turn, "dirtyWater", quantity)) return "needsEmptyVessel";
     turn.events.push({ type: "itemFound", itemId: "dirtyWater", quantity });
+  });
+}
+
+/** Przepuszcza przez filtr całą brudną wodę niesioną w naczyniach. Zostaje w nich woda pitna. */
+export function filterWater(state: GameState, index: number): TurnResult {
+  return takeTurn(state, { work: WORK.drink }, (turn) => {
+    const filter = turn.state.buildings[index], { inventory } = turn.state;
+    if (state.sailing !== null || state.site !== null || filter?.id !== "waterFilter" || !isNear(state, filter)) return "notHere";
+    const quantity = takeFrom(inventory, "dirtyWater", countIn(inventory, "dirtyWater"));
+    if (quantity <= 0) return "needsDirtyWater";
+    put(inventory, "water", quantity);
+    turn.events.push({ type: "itemFound", itemId: "water", quantity });
   });
 }
 

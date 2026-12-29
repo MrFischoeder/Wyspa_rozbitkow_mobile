@@ -498,7 +498,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       return fishing.set({ from: hands, to: { x: spot.x, y: hoist.mesh.position.y + 0.25, z: spot.z }, sag: 0.02, end: "rope" });
     }
     if (!angler || isPole(angler.now.tool)) return fishing.hide();
-    const { now, at } = angler, t = share(), water = (p: Point, under: number): Spot => ({ x: p.x, y: waveAt(p.x, p.z, waterTime.value) - under, z: p.z }), flown = Math.max(0, (t - RELEASE) / (0.96 - RELEASE));
+    const { now, at } = angler, t = share(), water = (p: Point, under: number): Spot => ({ x: p.x, y: (field.waterAt?.(p.x, p.z) || waveAt(p.x, p.z, waterTime.value)) - under, z: p.z }), flown = Math.max(0, (t - RELEASE) / (0.96 - RELEASE));
     if (now.tool === "castNet") {
       const hands = before(0.5, 1.05), far = water(at, 0.12);
       if (now.phase === "cast") {

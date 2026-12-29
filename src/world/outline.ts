@@ -38,7 +38,7 @@ export function contours(valueAt: (x: number, z: number) => number, from: Point,
   return lines;
 }
 
-export interface IslandOutline { coast: Point[][]; /** Plamy terenów innych niż plaża. */ terrains: { biome: BiomeId; areas: Point[][] }[] }
+export interface IslandOutline { coast: Point[][]; /** Plamy terenów innych niż plaża. */ terrains: { biome: BiomeId; areas: Point[][] }[]; /** Bieg rzeki od źródła do morza. */ river: readonly Point[] }
 
 /** Co tyle metrów mierzymy brzeg. */
 const STEP = 14;
@@ -62,5 +62,5 @@ export function outlineIsland(land: Land, island: number): IslandOutline {
       return Math.min(share - 0.5, (shore - 22) / 40);
     }, { x: x0, z: z0 }, columns, rows, STEP),
   }));
-  return { coast, terrains };
+  return { coast, terrains, river: land.rivers.find((one) => one.island === island)?.bends.filter((_, i, all) => i % 3 === 0 || i === all.length - 1) ?? [] };
 }

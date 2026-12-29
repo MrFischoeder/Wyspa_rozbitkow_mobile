@@ -3,7 +3,7 @@ export const palette = {
   skyTop: 0x4fa9d8, skyHorizon: 0xf7e3bf, sun: 0xfff0d0, skyLight: 0xdff1ff, groundLight: 0x8a7a55,
   seaDeep: 0x1b6f9c, seaMid: 0x2aa3b8, seaShallow: 0x7fdccb, foam: 0xffffff,
   sand: 0xf3d99b, wetSand: 0xd8b87a, seabed: 0xc9b27a, rock: 0x948a83, rockDark: 0x6d6663, cloud: 0xf7fafa,
-  meadow: 0xa9cc5c, meadowDry: 0xc9cc74, jungleFloor: 0x3f7a3e, jungleClearing: 0x7fb04a, pondBed: 0x7a7a4e, pond: 0x4fc3dc,
+  meadow: 0xa9cc5c, meadowDry: 0xc9cc74, jungleFloor: 0x3f7a3e, jungleClearing: 0x7fb04a, pondBed: 0x7a7a4e, river: 0x5fc0d6, riverBed: 0xa89f86, riverBank: 0x6b5a3c, pond: 0x4fc3dc,
   groveFloor: 0x5f9a48, forestFloor: 0x4a8a45,
   nutGreen: 0x8fbf3f, trunk: 0x9a6b43, trunkDark: 0x6b4a33, palmLeaf: 0x4fa848, jungleLeaf: 0x2f8444, jungleLeafLight: 0x55a63f,
   bambooStem: 0xb5c95a, bambooLeaf: 0x86b53c, mangroveLeaf: 0x6f8f45, bush: 0x4b9443, grass: 0x9ccb4e,

@@ -23,11 +23,30 @@ Ustalenia właściciela z 28.12.2026. Pracujemy tylko nad tą grą. Duża wersja
 6. **Wraki do zwiedzania (0.6).** Zrobione. Kutry, frachtowce i samoloty z Meshy z pokojami, drzwiami w grodziach, schodami, drabinami i pokładem, na który się wchodzi.
 7. **Wiatraczki i akwedukty (0.7).** Zrobione. Wiatr ma siłę i zmienia się w ciągu dnia. Wiatrak napędza pompę wody, młynek i tartak. Przy wichurze trzeba zwinąć skrzydła, bo się połamią, a w ciszy maszyny stoją. Dłuższe akwedukty z bambusowych korytek.
 8. **Rozbieranie i silniejsze najazdy (0.8).** Zrobione. Wszystko, co stoi, rozbiera się młotkiem z plecaka, a materiały wracają w całości. Każda fala kanibali jest trochę większa. Osada sprzedaje narzędzia i materiały, a nie ludzi. Mapa i kompas są zawsze pod ręką i nie zajmują miejsca, a znaków na mapie można stawiać dowolnie dużo.
-9. **Rzeki (0.9).** Bardzo ważne dla właściciela. Rzeka spływa z najwyższego miejsca wyspy: zaczyna się jako strumień, po drodze się poszerza i wpada do morza jednym ujściem. W korycie leżą pojedyncze kamienie, a na brzegach rosną zarośla. Z rzeki nabiera się wodę i łowi w niej ryby. Woda z rzeki i z bagna jest nieprzefiltrowana: do picia nadaje się dopiero po przepuszczeniu przez prosty filtr jak z podręcznika survivalu (piasek, węgiel, żwir, tkanina), a wtedy pije się ją jak wodę ze studni.
-10. **Wyspa tubylców (0.10).** Wulkan z Meshy, po którym da się chodzić, a wokół normalna, zielona kraina ze zwykłą plażą, bez fioletowej ziemi i grzybów.
-11. **Owoce i rośliny z Meshy (0.11).** Dwadzieścia modeli najprostszych rzeczy do jedzenia i użycia.
-12. **Proste receptury (0.12).** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.
-13. **Tubylcy (0.13).** Reszta prostych sposobów obrony.
-14. **Szlif na telefon (0.14).** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.
+9. **Rzeki (0.9).** Zrobione. Bardzo ważne dla właściciela. Rzeka spływa z najwyższego miejsca wyspy: zaczyna się jako strumień, po drodze się poszerza i wpada do morza jednym ujściem. W korycie leżą pojedyncze kamienie, a na brzegach rosną zarośla. Z rzeki nabiera się wodę i łowi w niej ryby. Woda z rzeki i z bagna jest nieprzefiltrowana: do picia nadaje się dopiero po przepuszczeniu przez prosty filtr jak z podręcznika survivalu (piasek, węgiel, żwir, tkanina), a wtedy pije się ją jak wodę ze studni.
+10. **Stroje i plecaki z Meshy.** Szesnaście modeli: sześć plecaków, butla i dziewięć ubrań oraz pancerzy. Jeden model pasuje na każdą postać, bo gra dopasowuje go do jej sylwetki.
+11. **Tratwa z modułów.** Opis niżej.
+12. **Młyny wodne i zapory.** Koło wodne na rzece i zapora, a wiatraki i koła napędzają z czasem różne urządzenia, nie tylko młynek.
+13. **Wyspa tubylców.** Wulkan z Meshy, po którym da się chodzić, a wokół normalna, zielona kraina ze zwykłą plażą, bez fioletowej ziemi i grzybów.
+14. **Owoce i rośliny z Meshy.** Dwadzieścia modeli najprostszych rzeczy do jedzenia i użycia.
+15. **Proste receptury.** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.
+16. **Tubylcy.** Reszta prostych sposobów obrony.
+17. **Szlif na telefon.** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.
+
+## Tratwa z modułów (życzenie właściciela)
+
+- Części projektuje Meshy: pokład, kabina, żagiel, ster i jedno długie wiosło z tyłu. Tratwa zaczyna się od pokładu z wiosłem, a resztę dokłada się później, po jednym dotknięciu.
+- Na pokładzie musi zostać miejsce na kilka dużych skrzyń: cztery miejsca, każda skrzynia po 28 pól jak wzmocniona, razem 112. Dziś są dwie po 12, razem 24.
+- Układ pokładu 3 na 5 pól, dziób u góry. Prawa burta zostaje wolna, żeby dało się przejść od steru do dziobu.
+
+| lewa burta | środek | prawa burta |
+|---|---|---|
+| skrzynia | żagiel | skrzynia |
+| wolne | wolne | przejście |
+| wolne | kabina | przejście |
+| skrzynia | kabina | przejście |
+| skrzynia | ster albo wiosło | przejście |
+
+- Skrzynie dokłada się pojedynczo, jak inne części. Na dawnych tratwach zostają te dwie, które już stoją, razem z zawartością.
 
 Kolejność i zakres może zmienić tylko właściciel.

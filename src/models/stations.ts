@@ -88,6 +88,20 @@ function createCollector(level = 0): BufferGeometry {
   ]);
 }
 
+/** Filtr z podręcznika: na trójnogu wisi lejek z warstwami płótna, żwiru, węgla i piasku, a pod nim stoi miska z czystą wodą. */
+function createWaterFilter(): BufferGeometry {
+  const layer = (y: number, high: number, wide: number, color: number) => part(new CylinderGeometry(wide, wide - high * 0.42, high, 9), color, { at: [0, y, 0] });
+  return merge([
+    ...[0, 1, 2].map((i) => pole(0.04, 1.75, c.bamboo, [0, 0.83, 0.29], [-0.254, 0, 0]).rotateY((i * Math.PI * 2) / 3)),
+    part(new CylinderGeometry(0.09, 0.09, 0.12, 7), c.thatch, { at: [0, 1.6, 0] }),
+    // Od góry: brudna woda, piasek, węgiel, żwir i płótno, przez które kapie.
+    part(new CylinderGeometry(0.36, 0.34, 0.05, 9), c.bambooDark, { at: [0, 1.24, 0] }), layer(1.2, 0.1, 0.335, c.sand), layer(1.09, 0.12, 0.3, c.tar), layer(0.97, 0.13, 0.25, c.rock), layer(0.84, 0.14, 0.195, c.thatch),
+    part(new CylinderGeometry(0.02, 0.02, 0.3, 5), c.pond, { at: [0, 0.62, 0] }),
+    part(new CylinderGeometry(0.27, 0.19, 0.24, 9), c.clay, { at: [0, 0.12, 0] }), part(new CylinderGeometry(0.23, 0.23, 0.02, 9), c.pond, { at: [0, 0.235, 0] }),
+    ...[0, 1, 2, 3, 4].map((i) => part(new IcosahedronGeometry(0.08 + (i % 2) * 0.03, 0), i % 2 ? c.rock : c.rockDark, { at: [Math.sin(i * 1.26) * 0.42, 0.05, Math.cos(i * 1.26) * 0.42] })),
+  ]);
+}
+
 function createKitchen(): BufferGeometry {
   return merge([
     box(1.9, 0.75, 0.85, c.rock, [0, 0.375, 0]), ...[-0.7, -0.1, 0.62].map((x, i) => part(roughen(new IcosahedronGeometry(0.24, 0), 0.06, 80 + i), c.rockDark, { at: [x, 0.16, 0.4], scale: [1.2, 0.8, 0.5] })),
@@ -216,7 +230,7 @@ function createForge(): BufferGeometry {
 
 
 
-export const stationModels: Record<StationId, () => BufferGeometry> = { workshop: createWorkshop, loom: createLoom, decorticator: createDecorticator, tailor: createTailorTable, kiln: createKiln, collector: () => createCollector(), kitchen: createKitchen, dryer: createDryer, rack: () => createRack(), tripod: createTripod, oven: createOven, bed: createBed, waterHole: () => createHole(false), dugWell: () => createHole(true), well: () => createWell(), composter: createComposter, ...farmModels, windPump: () => millModels.windPump(), windQuern: () => millModels.windQuern(), windSaw: () => millModels.windSaw(), aqueduct: createAqueduct, basin: () => createBasin(), forge: createForge, };
+export const stationModels: Record<StationId, () => BufferGeometry> = { workshop: createWorkshop, loom: createLoom, decorticator: createDecorticator, tailor: createTailorTable, kiln: createKiln, collector: () => createCollector(), waterFilter: createWaterFilter, kitchen: createKitchen, dryer: createDryer, rack: () => createRack(), tripod: createTripod, oven: createOven, bed: createBed, waterHole: () => createHole(false), dugWell: () => createHole(true), well: () => createWell(), composter: createComposter, ...farmModels, windPump: () => millModels.windPump(), windQuern: () => millModels.windQuern(), windSaw: () => millModels.windSaw(), aqueduct: createAqueduct, basin: () => createBasin(), forge: createForge, };
 
 /** Studnie i zbieracz z widocznym poziomem wody, od 0 do 1. */
 export const waterModels = { waterHole: (level: number) => createHole(false, level), dugWell: (level: number) => createHole(true, level), well: createWell, collector: createCollector, basin: createBasin } as const;

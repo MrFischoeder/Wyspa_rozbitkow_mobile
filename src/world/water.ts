@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, CircleGeometry, Color, DoubleSide, Dyn
 import { POND } from "./field";
 import { lerp, smoothstep } from "./noise";
 import { palette } from "./palette";
+import type { Bend } from "./river";
 
 /** Wspólny zegar wody dla wszystkich shaderów i wzburzenie morza od 0 do 1. */
 export const waterTime = { value: 0 }, waterRough = { value: 0 };
@@ -69,6 +70,48 @@ export function createLava({ x, z, radius, level }: { x: number; z: number; radi
   const lava = new Mesh(new CircleGeometry(radius + 5, 28).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: palette.lava }));
   lava.position.set(x, level, z);
   return lava;
+}
+
+/** Kawałek rzeki: wstęga, która schodzi z nurtem w dół. Brzegi chowają się w ziemi, więc krawędź wody wyznacza teren. */
+export function createRiverRun(bends: readonly Bend[]): Mesh {
+  const middle = bends[bends.length >> 1]!, positions: number[] = [], along: number[] = [], index: number[] = [], rapid: number[] = [], row = 4;
+  bends.forEach((at, n) => {
+    const a = bends[Math.max(0, n - 1)]!, b = bends[Math.min(bends.length - 1, n + 1)]!, long = Math.hypot(b.x - a.x, b.z - a.z) || 1, wide = at.half + 1.7, fall = Math.max(0, (a.level - b.level) / long);
+    for (let i = 0; i <= row; i++) {
+      const side = (i / row) * 2 - 1;
+      positions.push(at.x - ((b.z - a.z) / long) * side * wide - middle.x, Math.max(at.level, 0.03) - middle.level, at.z + ((b.x - a.x) / long) * side * wide - middle.z);
+      along.push(side * wide, at.along);
+      rapid.push(smoothstep(0.22, 0.7, fall));
+    }
+    if (n > 0) for (let i = 0; i < row; i++) { const p = (n - 1) * (row + 1) + i, q = p + row + 1; index.push(p, p + 1, q, p + 1, q + 1, q); }
+  });
+  const shape = new BufferGeometry();
+  shape.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+  shape.setAttribute("stream", new BufferAttribute(new Float32Array(along), 2));
+  shape.setAttribute("rapid", new BufferAttribute(new Float32Array(rapid), 1));
+  shape.setIndex(index);
+  shape.computeVertexNormals();
+  const run = new Mesh(shape, riverMaterial());
+  run.position.set(middle.x, middle.level, middle.z);
+  return run;
+}
+let flowing: MeshLambertMaterial | null = null;
+/** Woda w rzece: przejrzysta, z jasnymi smugami, które płyną z nurtem, a na stromiznach pieni się. */
+function riverMaterial(): MeshLambertMaterial {
+  if (flowing) return flowing;
+  const material = new MeshLambertMaterial({ color: palette.river, transparent: true, opacity: 0.62, side: DoubleSide, depthWrite: false });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = waterTime;
+    shader.vertexShader = `attribute vec2 stream; attribute float rapid; varying vec2 vStream; varying float vRapid;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nvStream = stream; vRapid = rapid;");
+    shader.fragmentShader = `uniform float uTime; varying vec2 vStream; varying float vRapid;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `#include <color_fragment>
+      float down = vStream.y - uTime * (1.3 + vRapid * 1.6);
+      float bent = vStream.x + sin(down * 0.55) * 0.35;
+      float streak = sin(bent * 3.1 + sin(down * 0.4) * 1.4) * sin(down * 0.9 + bent * 1.7);
+      float foam = smoothstep(0.72 - vRapid * 0.6, 0.86 - vRapid * 0.45, streak);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), foam * (0.3 + vRapid * 0.55));
+      diffuseColor.a = mix(diffuseColor.a, 0.92, foam * 0.6 + vRapid * 0.25);`);
+  };
+  return (flowing = material);
 }
 
 export function createPond({ x, z }: { x: number; z: number }, boggy = false): Mesh {

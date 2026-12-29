@@ -46,7 +46,7 @@ function openOn(land: Land, zone: number, items: readonly FieldItem[]) {
     return true;
   };
   return (p: Point, room: number) => nearestSide({ x: p.x - center.x, z: p.z - center.z }).distance > 3 && !(pond && Math.hypot(p.x - pond.x, p.z - pond.z) < 18) && !(lava && Math.hypot(p.x - lava.x, p.z - lava.z) < 36) &&
-    clear(p, room) && land.heightAt(p.x, p.z) > 0.3 && !structures.some((o) => o.within(p, 2));
+    clear(p, room) && land.heightAt(p.x, p.z) > 0.3 && !land.inRiver(p.x, p.z) && !structures.some((o) => o.within(p, 2));
 }
 const freeUnder = (land: Land, zone: number, items: readonly FieldItem[]) => { const open = openOn(land, zone, items); return (p: Point) => open(p, 0.4); };
 

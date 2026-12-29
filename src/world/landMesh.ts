@@ -19,7 +19,7 @@ import { archipelago } from "../game/data/zones";
 import { seaCenter } from "./ocean";
 import { smoothstep } from "./noise";
 import { palette } from "./palette";
-import { createLava, createPond, createWaterMaterial, MURKY, murkColor, swellOf, waterColor } from "./water";
+import { createLava, createPond, createRiverRun, createWaterMaterial, MURKY, murkColor, swellOf, waterColor } from "./water";
 
 // Cały archipelag naraz. Blisko gracza są dokładne kawałki terenu i pełne rośliny, a dalej uproszczone, sklejone w duże płyty.
 
@@ -85,6 +85,9 @@ export interface LandView extends ItemMeshes {
   /** Dobudowuje mapę wokół gracza: po kawałku na klatkę albo od razu całą. Zwraca true, gdy coś się zmieniło. */
   stream(player: Point, all: boolean): boolean;
 }
+
+/** Rzeka jest w kawałkach po tyle zakrętów, żeby nie rysować tej za plecami i we mgle. */
+const REACHES = 36;
 
 export function createLandView(land: Land): LandView {
   const object = new Group(), helper = new Object3D(), color = new Paint();
@@ -217,6 +220,11 @@ export function createLandView(land: Land): LandView {
   for (const { look } of puddles) object.add(look);
   /** Budowle, które z bardzo daleka i tak giną we mgle. */
   const sights: { mesh: Mesh; reach: number }[] = [];
+  for (const { bends } of land.rivers) for (let n = 0; n + 1 < bends.length; n += REACHES) {
+    const mesh = createRiverRun(bends.slice(n, n + REACHES + 1));
+    object.add(mesh);
+    sights.push({ mesh, reach: 460 });
+  }
 
   const models = new Map<ItemKind, Model[]>(), batches = new Map<string, Batch>();
   const modelsOf = (kind: ItemKind) => { let found = models.get(kind); if (!found) { models.set(kind, (found = itemModels[kind]())); if (sways(kind)) found.forEach((one, look) => { for (const shape of [one.near, one.mid, one.far, one.distant]) if (shape) bend(shape, kind, look); }); } return found; };
@@ -577,6 +585,7 @@ export function createLandView(land: Land): LandView {
 function createGroundPaint(land: Land): (color: Color, x: number, y: number, z: number, slope: number) => void {
   const c = (hex: number) => new Paint(hex);
   const sand = c(palette.sand), wet = c(palette.wetSand), seabed = c(palette.seabed), meadow = c(palette.meadow), dry = c(palette.meadowDry);
+  const gravel = c(palette.riverBed), damp = c(palette.riverBank);
   const jungleFloor = c(palette.jungleFloor), clearing = c(palette.jungleClearing), pondBed = c(palette.pondBed);
   const groveFloor = c(palette.groveFloor), forest = c(palette.forestFloor), rock = c(palette.rock), mine = c(0);
   const bank = (mine: Color, shore: number, edge: Color, from = 12, to = 26) => mine.lerp(edge, 1 - smoothstep(from, to, shore));
@@ -623,5 +632,8 @@ function createGroundPaint(land: Land): (color: Color, x: number, y: number, z: 
     // Plac osady i ścieżka do morza są udeptane.
     for (const village of villages) { const trodden = troddenAt(village, { x, z }); if (trodden > 0) color.lerp(dirt, trodden); }
     if (slope > 0.62 && y > 3 && !snowy(x, y, z)) color.lerp(rock, 0.85);
+    // Żwir na dnie rzeki i wilgotna ziemia na jej brzegach.
+    const stream = shore > 0 ? land.streamAt(x, z) : null;
+    if (stream) color.lerp(damp, 0.55 * (1 - smoothstep(stream.half + 1.2, stream.half + 3.4, stream.off))).lerp(gravel, 0.9 * (1 - smoothstep(stream.half * 0.75, stream.half + 0.9, stream.off)));
   };
 }

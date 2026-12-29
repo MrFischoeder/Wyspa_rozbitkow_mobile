@@ -1,10 +1,11 @@
 import { OLD_SITES, siteAt, sites } from "../game/data/sites";
-import { hasNewCaves, hasFreshWater, neighborOf, sides, zoneAt, zoneCenter, zones, zoneUnder, type BiomeId, type Zone } from "../game/data/zones";
+import { hasNewCaves, hasFreshWater, hasRivers, neighborOf, sides, zoneAt, zoneCenter, zones, zoneUnder, type BiomeId, type Zone } from "../game/data/zones";
 import { createRng } from "../game/rng";
 import { APOTHEM, CORNER, nearestSide, normals, type Point } from "./hex";
 import { createRuin, inFrontOf, isRuin, levelRadius, ruinOrigin, ruinShape, type Ruin, type Outpost } from "./ruins";
 import { VILLAGE_ZONE } from "../game/data/tribe";
 import { createNoise, lerp, smoothstep } from "./noise";
+import { carved, createRiver, isWet, RIVER, streamFinder, type Keep, type River, type Stream } from "./river";
 
 // Kształt wysp: czysta matematyka, bez Three.js. Każdy heks ma własny teren, a na granicach sąsiednie tereny płynnie się przenikają.
 
@@ -40,6 +41,8 @@ export interface Ground {
   mounds?: readonly Ruin[];
   /** Budowle z brył, które nie mają podziemi: stacja badawcza. */
   stations?: readonly Ruin[];
+  /** Czy w tym miejscu płynie rzeka. */
+  inRiver?(x: number, z: number): boolean;
   /** Wysokość lustra wody. Morze ma zero, a zalane tunele leżą głęboko pod ziemią. Tam, gdzie wody nie ma wcale, minus nieskończoność. */
   waterAt?(x: number, z: number): number;
 }
@@ -128,6 +131,14 @@ export interface Land extends Ground {
   heightsOf(cx: number, cz: number): Float32Array;
   slopeAt(x: number, z: number): number;
   groveAt(x: number, z: number): number;
+  /** Rzeki, po jednej na wyspę. W dawnych światach ich nie ma. */
+  rivers: readonly River[];
+  /** Koryto rzeki w tym miejscu razem ze skarpami albo null. */
+  streamAt(x: number, z: number): Stream | null;
+  /** Czy w tym miejscu płynie rzeka. */
+  inRiver(x: number, z: number): boolean;
+  /** Teren sprzed wyżłobienia rzek. Z niego biorą się miejsca rzeczy, więc zostały takie same jak dawniej. */
+  dry: Pick<Land, "heightAt">;
   /** Rozlewiska w głębi bagien. Woda przy plaży zostaje morska. */
   bogAt(x: number, z: number): boolean;
   entrances: readonly Entrance[];
@@ -300,10 +311,22 @@ function createField(options: FieldOptions): Field {
 /** Jak głęboko w heksie leży punkt, licząc od najbliższego boku. Na zewnątrz ujemne. */
 export const depthInZone = (zone: number, p: Point) => { const { x, z } = zoneCenter(zone); return nearestSide({ x: p.x - x, z: p.z - z }).distance; };
 
+/** Rzeki wszystkich wysp: omijają wejścia, ruiny, osadę, statek i plażę, na której zaczyna się gra. */
+function riversOf(seed: number, fields: readonly Field[], heightAt: (x: number, z: number) => number, shoreAt: (x: number, z: number) => number): River[] {
+  return [...new Set(fields.map(({ zone }) => zoneAt(zone).island))].flatMap((island) => {
+    const mine = fields.filter(({ zone }) => zoneAt(zone).island === island), pad = CORNER + 30, xs = mine.map(({ center }) => center.x), zs = mine.map(({ center }) => center.z);
+    const keeps = mine.flatMap((o): Keep[] => {
+      const keep = (p: Point | null, r: number): Keep[] => (p ? [{ x: p.x, z: p.z, r }] : []);
+      return [...o.entrances.flatMap((p) => keep(p, 45)), ...o.ruins.flatMap((p) => keep(p, 75)), ...o.stations.flatMap((p) => keep(p, 85)), ...keep(o.stoneRing, 38), ...keep(o.hill, 9), ...keep(o.cape, 24), ...(o.wrecked ? [...keep(o.start, 60), ...keep(o.wreck, 60)] : []), ...keep(o.pond, 48), ...keep(o.lava, 48)];
+    });
+    return createRiver({ island, box: { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, z0: Math.min(...zs) - pad, z1: Math.max(...zs) + pad }, heightAt, shoreAt, keeps, home: mine.find(({ wrecked }) => wrecked)?.start, noise: createNoise(seed + 900 + island) }) ?? [];
+  });
+}
+
 /** Wszystkie wyspy naraz. */
 export function createLand(seed: number): Land {
   const fields = zones.map((_, zone) => createField(fieldOptions(seed, zone)));
-  const chunks = new Map<number, Float32Array>(), row = CHUNK_CELLS + 1;
+  const row = CHUNK_CELLS + 1;
   const shares: Share[] = [];
   /** Heksy, których teren widać w punkcie, z udziałami. Tablica jest wspólna, więc trzeba ją zużyć przed następnym wywołaniem. */
   const blend = (x: number, z: number): readonly Share[] => {
@@ -330,24 +353,32 @@ export function createLand(seed: number): Land {
   };
   /** Na pełnym morzu liczy się tylko odległość od najbliższej wyspy. */
   const offshore = (x: number, z: number) => -Math.max(130, Math.min(...fields.map(({ center }) => Math.hypot(center.x - x, center.z - z))) - 210);
-  const shapeAt = (x: number, z: number) => mixed(x, z, (field) => field.shapeAt(x, z), -9);
-  const heightsOf = (cx: number, cz: number): Float32Array => {
-    const key = (cx + 500) * 1000 + cz + 500, known = chunks.get(key);
-    if (known) return known;
-    const heights = new Float32Array(row * row);
-    for (let j = 0; j < row; j++) for (let i = 0; i < row; i++) heights[j * row + i] = shapeAt((cx * CHUNK_CELLS + i) * CELL, (cz * CHUNK_CELLS + j) * CELL);
-    chunks.set(key, heights);
-    return heights;
-  };
-  const heightAt = (x: number, z: number) => {
-    const u = x / CELL, v = z / CELL, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j;
-    const cx = Math.floor(i / CHUNK_CELLS), cz = Math.floor(j / CHUNK_CELLS), heights = heightsOf(cx, cz), at = (j - cz * CHUNK_CELLS) * row + i - cx * CHUNK_CELLS;
-    const a = heights[at]!, b = heights[at + 1]!, c = heights[at + row]!, d = heights[at + row + 1]!;
-    // Te same dwa trójkąty co w siatce: przekątna zmienia kierunek co drugą kratkę.
-    if (((i + j) & 1) === 0) return s >= t ? a + (b - a) * s + (d - b) * t : a + (d - c) * s + (c - a) * t;
-    return s + t <= 1 ? a + (b - a) * s + (c - a) * t : d + (c - d) * (1 - s) + (b - d) * (1 - t);
+  const dryShape = (x: number, z: number) => mixed(x, z, (field) => field.shapeAt(x, z), -9);
+  /** Wysokości w węzłach siatki, liczone po kawałku, i wysokość między węzłami. */
+  const gridded = (shape: (x: number, z: number) => number) => {
+    const chunks = new Map<number, Float32Array>();
+    const heightsOf = (cx: number, cz: number): Float32Array => {
+      const key = (cx + 500) * 1000 + cz + 500, known = chunks.get(key);
+      if (known) return known;
+      const heights = new Float32Array(row * row);
+      for (let j = 0; j < row; j++) for (let i = 0; i < row; i++) heights[j * row + i] = shape((cx * CHUNK_CELLS + i) * CELL, (cz * CHUNK_CELLS + j) * CELL);
+      chunks.set(key, heights);
+      return heights;
+    };
+    const heightAt = (x: number, z: number) => {
+      const u = x / CELL, v = z / CELL, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j;
+      const cx = Math.floor(i / CHUNK_CELLS), cz = Math.floor(j / CHUNK_CELLS), heights = heightsOf(cx, cz), at = (j - cz * CHUNK_CELLS) * row + i - cx * CHUNK_CELLS;
+      const a = heights[at]!, b = heights[at + 1]!, c = heights[at + row]!, d = heights[at + row + 1]!;
+      // Te same dwa trójkąty co w siatce: przekątna zmienia kierunek co drugą kratkę.
+      if (((i + j) & 1) === 0) return s >= t ? a + (b - a) * s + (d - b) * t : a + (d - c) * s + (c - a) * t;
+      return s + t <= 1 ? a + (b - a) * s + (c - a) * t : d + (c - d) * (1 - s) + (b - d) * (1 - t);
+    };
+    return { heightsOf, heightAt };
   };
   const shoreAt = (x: number, z: number) => { const found = blend(x, z); return found.length === 0 ? offshore(x, z) : mixed(x, z, (field) => field.shoreAt(x, z), 0); };
+  const rivers = hasRivers() ? riversOf(seed, fields, dryShape, shoreAt) : [], streamAt = rivers.length ? streamFinder(rivers) : () => null, dry = gridded(dryShape);
+  const shapeAt = rivers.length ? (x: number, z: number) => { const stream = streamAt(x, z), ground = dryShape(x, z); return stream ? carved(ground, stream) : ground; } : dryShape;
+  const { heightsOf, heightAt } = rivers.length ? gridded(shapeAt) : dry, inRiver = (x: number, z: number) => isWet(streamAt(x, z), heightAt(x, z));
   const landing = (from: Point): Point => {
     for (let r = 0; r < 400; r += 2) for (let i = 0, count = Math.max(1, Math.round(r / 2)); i < count; i++) {
       const angle = (i / count) * Math.PI * 2, p = { x: from.x + Math.cos(angle) * r, z: from.z + Math.sin(angle) * r }, shore = shoreAt(p.x, p.z);
@@ -357,7 +388,8 @@ export function createLand(seed: number): Land {
   };
   const bogs = fields.filter(({ biome }) => biome === "swamp").map(({ center }) => center);
   return {
-    place: "land", seed, fields, blend, shapeAt, heightsOf, heightAt, shoreAt, landing,
+    place: "land", seed, fields, blend, shapeAt, heightsOf, heightAt, shoreAt, landing, rivers, streamAt, inRiver, dry,
+    ...(rivers.length && { waterAt: (x: number, z: number) => { const stream = streamAt(x, z); return stream && isWet(stream, heightAt(x, z)) ? Math.max(0, stream.level) : 0; } }),
     bogAt: (x, z) => bogs.some((o) => Math.hypot(o.x - x, o.z - z) < 480) && shoreAt(x, z) > 32 && blend(x, z).some(({ field, weight }) => field.biome === "swamp" && weight > 0.5),
     slopeAt: (x, z) => Math.hypot(heightAt(x + 1, z) - heightAt(x - 1, z), heightAt(x, z + 1) - heightAt(x, z - 1)) / 2,
     groveAt: (x, z) => mixed(x, z, (field) => field.groveAt(x, z), 0),
@@ -377,4 +409,13 @@ export function createLand(seed: number): Land {
 /** Miejsce, w którym gracz sięga naczyniem do rozlewiska bagna, albo null, gdy stoi za daleko od wody. */
 export function bogNear(land: Land, from: Point, way: Point): Point | null {
   return [1.2, 0.5, 0].map((d) => ({ x: from.x + way.x * d, z: from.z + way.z * d })).find((p) => land.heightAt(p.x, p.z) < -0.06 && land.bogAt(p.x, p.z)) ?? null;
+}
+
+/** Czy rzeka zalałaby coś, co gracz już zbudował. */
+export const floods = (land: Pick<Land, "streamAt">, { buildings, houses, stores }: { buildings: readonly Point[]; houses: readonly { place: Point }[]; stores: readonly Point[] }): boolean =>
+  [...buildings.map((o) => ({ o, r: 2 })), ...stores.map((o) => ({ o, r: 1 })), ...houses.map(({ place }) => ({ o: place, r: 7 }))].some(({ o, r }) => { const stream = land.streamAt(o.x, o.z); return stream !== null && stream.off < stream.half + 1.6 + r; });
+
+/** Miejsce, w którym gracz sięga naczyniem do rzeki. */
+export function riverNear(land: Pick<Land, "inRiver">, from: Point, way: Point): Point | null {
+  return [RIVER.reach, 1.6, 0.8, 0].map((d) => ({ x: from.x + way.x * d, z: from.z + way.z * d })).find((p) => land.inRiver(p.x, p.z)) ?? null;
 }
