@@ -3177,6 +3177,7 @@ function start(): void {
       scene: () => ({ place, shore: shore(), height: place === "land" ? walker.footing(player) : 0, weather: state.weather, dark: isNight(state), lush: biomes[zoneAt(state.zone).biome].lush, indoors: houseCover(state) !== null, fire: nearestFire() }),
     });
     if (herd && !resting()) scape.beasts(herd.near());
+    if (!resting() && world.field.place === "land") scape.dolphins(seaLife.near());
     playMusic();
   };
   /** Podaje muzyce nastrój: menu, walka, żywioły, morze, podziemia i pora dnia. */

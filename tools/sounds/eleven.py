@@ -21,6 +21,10 @@ prompts = {
     "zaba": ("Single tropical tree frog croaking a few times near a jungle pond, then silence" + END, 4, False, 2),
     "krzaki": ("Small animal scurrying through dry leaves and bushes for a moment, light rustling, then silence" + END, 3, False, 2),
     "dzieciol": ("Woodpecker drumming on a hollow tree trunk, two short bursts, distant jungle echo, then silence" + END, 4, False, 2),
+    "delfin-gwizd": ("Wild dolphins calling just above the sea surface, two or three playful high whistles and chirps, open ocean, then silence" + END, 4, False, 3),
+    "delfin-swist": ("One single clear bottlenose dolphin whistle, pure clean tone sliding up and then down, soft and gentle, no distortion, then silence" + END, 2, False, 3),
+    "delfin-klik": ("Dolphin chattering above water, rapid clicking and squeaky cackling burst, friendly and playful, then silence" + END, 3, False, 3),
+    "delfin-skok": ("Dolphin surfacing: short airy blowhole breath puff, then a leap and a splash back into the sea, then silence" + END, 3, False, 3),
 }
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 wanted = sys.argv[2:] or list(prompts)

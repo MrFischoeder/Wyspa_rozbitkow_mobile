@@ -36,7 +36,9 @@ export const SEA_REACH = 50;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 /** Kto ma własną głośność w menu: kroki, postać i jej praca, przyroda. */
 export type Bus = "steps" | "body" | "nature";
-const natural: ReadonlySet<SoundId> = new Set<SoundId>([...loops, "gull", "songbird", "whistler", "parrots", "toucan", "monkeys", "howler", "frog", "rustle", "woodpecker", "thunder", "boar", "snake", "jaguar", "predator", "crocodile", "zombie"]);
+/** Głosy delfinów (`pod.ts`). */
+export const dolphinVoices = ["dolphinWhistle", "dolphinClicks", "dolphinBlow"] as const satisfies readonly SoundId[];
+const natural: ReadonlySet<SoundId> = new Set<SoundId>([...loops, "gull", ...dolphinVoices, "songbird", "whistler", "parrots", "toucan", "monkeys", "howler", "frog", "rustle", "woodpecker", "thunder", "boar", "snake", "jaguar", "predator", "crocodile", "zombie"]);
 export const busOf = (id: SoundId): Bus => (id.startsWith("step") ? "steps" : natural.has(id) ? "nature" : "body");
 type Span = readonly [least: number, most: number];
 /** Głos dżungli nad szumem liści. Liczby `lush` i `open` mówią, jak często wypada w dżungli i poza nią, względem pozostałych. */

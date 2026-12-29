@@ -2,6 +2,7 @@ import type { CreatureId } from "../game/data/creatures";
 import type { WeatherId } from "../game/data/weather";
 import { windAt } from "../world/wind";
 import { ambience, CICADAS, GAPS, jobCue, nextVoice, voiceOf, type Scene, type ShotId, type Surface } from "./mix";
+import { createPod, POD } from "./pod";
 import type { Sound } from "./sound";
 
 interface Point { x: number; z: number }
@@ -34,7 +35,7 @@ export function createScape(sound: Sound) {
   let gone = 0, look = 0, strokes = 0, task = 0, flashed = false, lush = false, dark = false, wild = false, singing = false, song = 5, buzz = 0, wet: boolean | null = null, under = false, /** Ile sekund temu postać była w powietrzu. */ landed = 9, levels: ReturnType<typeof ambience> | null = null, here: Moment | null = null;
   let hush = 6 + Math.random() * 8, spoke: ShotId | null = null;
   const within = ([least, most]: readonly [number, number]) => least + Math.random() * (most - least);
-  const moods = new WeakMap<object, boolean>();
+  const moods = new WeakMap<object, boolean>(), pod = createPod();
   const from = (at: Point, reach = EARSHOT) => {
     if (!here) return { gain: 1, pan: 0 };
     const x = at.x - here.player.x, z = at.z - here.player.z, away = Math.hypot(x, z);
@@ -88,6 +89,10 @@ export function createScape(sound: Sound) {
       // Najpierw błysk, a grzmot dochodzi chwilę później.
       if (now.flash > 0.5 && !flashed) sound.play({ id: "thunder", gain: 0.9, after: 0.7 + Math.random() * 1.6 });
       flashed = now.flash > 0;
+    },
+    /** Delfiny, które płyną przy powierzchni: gwiżdżą, parskają i pluskają. */
+    dolphins(list: Parameters<typeof pod>[0]) {
+      if (here) for (const { one, cue } of pod(list, here.dt, here.diving)) sound.play(cue, from(one, POD.reach));
     },
     /** Zwierzę warczy raz, gdy zauważy gracza. */
     beasts(list: readonly (Point & { spawn: { kind: CreatureId }; mood: string })[]) {

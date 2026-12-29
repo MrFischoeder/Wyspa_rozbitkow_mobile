@@ -1298,6 +1298,7 @@ function play(first: ToPhone & { t: "room" }): void {
       scene: () => ({ place, shore, height: cellar ? 0 : foot, weather: state.weather, dark: isNight(state), lush: biomes[biome].lush, indoors: roofed, fire: state.buildings.reduce((best, one) => (burns(one) ? Math.min(best, Math.hypot(one.x - player.x, one.z - player.z)) : best), Infinity) }),
     });
     scape.beasts(beasts.near());
+    scape.dolphins(beasts.near());
     music.wish(songOf({ place, over: state.status === "playing" ? null : "lost", fight: chased || brawl !== null && voiceOf(brawl.spawn.kind) !== null, weather: state.weather, sailing: state.sailing !== null, dark: isNight(state) }));
     compass.update(state, view.yaw(), under ? under.at : player);
     nameStars(view.gazing());

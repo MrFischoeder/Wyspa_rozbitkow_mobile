@@ -23,6 +23,10 @@ sounds = {
     **{name: ([f"eleven/{sample}-{v}" for v in versions], [], 1, 7) for name, sample, versions in (
         ("songbird", "ptak-spiew", "abc"), ("whistler", "ptak-gwizd", "abc"), ("parrots", "papugi", "abc"), ("toucan", "tukan", "ab"), ("monkeys", "malpy", "abc"),
         ("howler", "wyjec", "ab"), ("frog", "zaba", "ab"), ("rustle", "krzaki", "ab"), ("woodpecker", "dzieciol", "ab"))},
+    # Delfiny: z dłuższej próbki idą same dobre kawałki, `@początek+sekundy`.
+    "dolphinWhistle": (["eleven/delfin-swist-c", "eleven/delfin-gwizd-b@0+1.9", "eleven/delfin-gwizd-b@2+2", "eleven/delfin-swist-a"], [], 1, 7),
+    "dolphinClicks": (["eleven/delfin-klik-b@0+1.5", "eleven/delfin-klik-c@0+1.5"], [], 1, 7),
+    "dolphinBlow": ("eleven/delfin-skok-b", [(.95, 1.6, .5)], 1, 7),
     "thunder": ("runda2/grzmot-b", [(.6, 6.8)], 1, 5), "gull": ("runda1/mewa", [(.03, 4.2)], 1, 5),
     "axe": ("runda1/siekiera", [(.03 + k * .75, .74) for k in range(4)], 1, 5), "pick": ("runda1/kilof", [(.03 + k * .78, .77) for k in range(4)], 1, 5),
     "swing": ("runda1/zamach", [(.02, .6), (.72, .6)], 1, 5), "blade": ("runda1/ostrze", [(.04, .9)], 1, 5), "shield": ("runda1/tarcza", [(.01, 1.2)], 1, 5),
@@ -47,7 +51,11 @@ def load(name):
 
 def trimmed(name):
     """Sam głos, bez ciszy przed nim i po nim, zawsze tak samo głośny."""
+    name, _, part = name.partition("@")
     x, step = load(name), SR // 50
+    if part:
+        start, secs = map(float, part.split("+"))
+        x = x[int(start * SR):int((start + secs) * SR)]
     loud = np.sqrt((x[:len(x) // step * step].reshape(-1, step) ** 2).mean(1))
     on = np.nonzero(loud > loud.max() * .03)[0]
     x = x[max(0, on[0] * step - 1000):(on[-1] + 1) * step + 3000]
