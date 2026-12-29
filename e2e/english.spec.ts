@@ -34,7 +34,7 @@ test("gra jest po angielsku, a menu przełącza ją na polski i z powrotem", asy
   expect(await polish(page)).toEqual([]);
   await language.click();
   await expect(page.locator("#menu-title")).toHaveText("Wyspa Rozbitków", { timeout: 60_000 });
-  await expect(page).toHaveTitle("Wyspa Rozbitków");
+  await expect(page).toHaveTitle("Wyspa Rozbitków: Kasia Edition");
   await expect(page.locator("#bag-open")).toContainText("Plecak");
   if (await skip.isVisible()) await skip.click();
   await expect(language).toContainText("English");

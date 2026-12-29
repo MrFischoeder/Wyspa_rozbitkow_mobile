@@ -2361,10 +2361,9 @@
  "stopy": "feet",
  "zatrucie": "poisoning",
  "jad": "venom",
- "Wyspa Rozbitków: gra o przetrwaniu na bezludnej wyspie.": "Castaway Island: a game about surviving on a deserted island.",
+ "Wyspa Rozbitków: Kasia Edition. Gra o przetrwaniu na bezludnej wyspie.": "Castaway Island: Kasia Edition. A game about surviving on a deserted island.",
  "Wyspa Rozbitków razem: próba gry dla dwóch osób.": "Castaway Island together: a trial for two players.",
- "Wyspa Rozbitków razem": "Castaway Island together",
- "Poradnik rozbitka": "Castaway's Guide",
+ "Wyspa Rozbitków razem: Kasia Edition": "Castaway Island together: Kasia Edition",
  "Widok wyspy": "View of the island",
  "Głód": "Hunger",
  "Pragnienie": "Thirst",
@@ -2404,7 +2403,7 @@
  "Kod wyspy": "Island code",
  "KOD": "CODE",
  "Dołącz": "Join",
- "<header><div class=\"title\"><h1>Poradnik rozbitka</h1><p>Receptury, mapa i droga do domu w grze Wyspa Rozbitków. Dotknij terenu na mapie, żeby zobaczyć, co na nim znajdziesz.</p><p><a class=\"play\" href=\"../\">Zagraj</a> <button id=\"language\" type=\"button\">🌐 {0}</button></p></div>{1}<div id=\"picked\" aria-live=\"polite\">{2}</div></header>\n<nav aria-label=\"Rozdziały\"><div class=\"scroll\">{3}</div></nav><main>\n{4}\n{5}\n{6}\n{7}\n{8}\n{9}\n{10}\n{11}\n{12}\n{13}\n{14}\n{15}\n{16}\n{17}\n{18}\n{19}\n{20}\n{21}\n</main><footer><p>Poradnik powstaje z danych gry przy każdej publikacji. Wersja {22}.</p><p>Ikony i drewno okien: Recraft. Muzyka powstała w Suno.</p><p><a href=\"../\">Wróć do gry</a></p></footer>": "<header><div class=\"title\"><h1>Castaway's Guide</h1><p>Recipes, the map and the way home in the game Castaway Island. Tap an area on the map to see what you'll find there.</p><p><a class=\"play\" href=\"../\">Play</a> <button id=\"language\" type=\"button\">🌐 {0}</button></p></div>{1}<div id=\"picked\" aria-live=\"polite\">{2}</div></header>\n<nav aria-label=\"Chapters\"><div class=\"scroll\">{3}</div></nav><main>\n{4}\n{5}\n{6}\n{7}\n{8}\n{9}\n{10}\n{11}\n{12}\n{13}\n{14}\n{15}\n{16}\n{17}\n{18}\n{19}\n{20}\n{21}\n</main><footer><p>This guide is made from the game's data with every release. Version {22}.</p><p>Icons and window wood: Recraft. Music made with Suno.</p><p><a href=\"../\">Back to the game</a></p></footer>",
+ "<header><div class=\"title\"><h1>Poradnik rozbitka</h1><p class=\"edition\">Kasia Edition</p><p>Receptury, mapa i droga do domu w grze Wyspa Rozbitków. Dotknij terenu na mapie, żeby zobaczyć, co na nim znajdziesz.</p><p><a class=\"play\" href=\"../\">Zagraj</a> <button id=\"language\" type=\"button\">🌐 {0}</button></p></div>{1}<div id=\"picked\" aria-live=\"polite\">{2}</div></header>\n<nav aria-label=\"Rozdziały\"><div class=\"scroll\">{3}</div></nav><main>\n{4}\n{5}\n{6}\n{7}\n{8}\n{9}\n{10}\n{11}\n{12}\n{13}\n{14}\n{15}\n{16}\n{17}\n{18}\n{19}\n{20}\n{21}\n</main><footer><p>Poradnik powstaje z danych gry przy każdej publikacji. Wersja {22}.</p><p>Ikony i drewno okien: Recraft. Muzyka powstała w Suno.</p><p><a href=\"../\">Wróć do gry</a></p></footer>": "<header><div class=\"title\"><h1>Castaway's Guide</h1><p class=\"edition\">Kasia Edition</p><p>Recipes, the map and the way home in the game Castaway Island. Tap an area on the map to see what you'll find there.</p><p><a class=\"play\" href=\"../\">Play</a> <button id=\"language\" type=\"button\">🌐 {0}</button></p></div>{1}<div id=\"picked\" aria-live=\"polite\">{2}</div></header>\n<nav aria-label=\"Chapters\"><div class=\"scroll\">{3}</div></nav><main>\n{4}\n{5}\n{6}\n{7}\n{8}\n{9}\n{10}\n{11}\n{12}\n{13}\n{14}\n{15}\n{16}\n{17}\n{18}\n{19}\n{20}\n{21}\n</main><footer><p>This guide is made from the game's data with every release. Version {22}.</p><p>Icons and window wood: Recraft. Music made with Suno.</p><p><a href=\"../\">Back to the game</a></p></footer>",
  "<div id=\"map\"><svg viewBox=\"{0}\" role=\"group\" aria-label=\"Mapa archipelagu. Wybierz teren, żeby zobaczyć, co na nim jest.\">\n{1}\n{2}\n{3}\n</svg><div id=\"layers\" role=\"group\" aria-label=\"Co pokazać na mapie\">{4}</div></div>": "<div id=\"map\"><svg viewBox=\"{0}\" role=\"group\" aria-label=\"Map of the archipelago. Choose an area to see what is there.\">\n{1}\n{2}\n{3}\n</svg><div id=\"layers\" role=\"group\" aria-label=\"What to show on the map\">{4}</div></div>",
  "odcinek": "section",
  "odcinki": "sections",
@@ -2954,5 +2953,8 @@
  "Małże same otwierają się w cieple.": "Mussels open by themselves in the heat.",
  "Z jednego tuńczyka są dwa duże steki.": "One tuna makes two large steaks.",
  "Płaska skała": "Flat rock",
- "Skała na cyplu": "Headland rock"
+ "Skała na cyplu": "Headland rock",
+ "Wyspa Rozbitków: Kasia Edition": "Castaway Island: Kasia Edition",
+ "Poradnik rozbitka: Kasia Edition": "Castaway's Guide: Kasia Edition",
+ "Kasia Edition": "Kasia Edition"
 }

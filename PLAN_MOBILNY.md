@@ -1,4 +1,4 @@
-# Lekka gra na telefon: zakres i etapy
+# Wyspa Rozbitków: Kasia Edition. Zakres i etapy
 
 Ustalenia właściciela z 28.12.2026. Pracujemy tylko nad tą grą. Duża wersja na komputer czeka na później.
 

@@ -457,7 +457,10 @@ body.choosing :is(#aim, #haul, #fold, #raze, #boat-open, #lift, #kindle, #split,
 #menu[hidden] { display: none; }
 #menu > div { width: 100%; max-width: 380px; }
 #menu h2 { margin: 0 0 16px; font-size: 2.3rem; line-height: 1; }
-#menu.first h2 { font-size: 3rem; }
+#menu.first h2 { margin-bottom: 0; font-size: 3rem; }
+/* Podtytuł gry. */
+#edition, #lobby .edition { margin: 0 0 16px; font-family: var(--brush); font-size: 1.6rem; line-height: 1.1; color: #ffd77e; text-shadow: var(--hang); }
+#lobby .edition { margin-bottom: 4px; }
 #menu-body { display: grid; gap: 10px; }
 #menu .entry { display: grid; grid-template-columns: 44px 1fr; align-items: center; column-gap: 10px; width: 100%; min-height: 64px; padding: 8px 18px 10px; box-sizing: border-box; background: var(--plank) center / 100% 100%; color: var(--cream); font-family: var(--brush); text-align: left; text-decoration: none; text-shadow: var(--hang); line-height: 1.15; }
 #menu .entry i { grid-row: span 2; font-style: normal; font-size: 1.9rem; text-align: center; }

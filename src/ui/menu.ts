@@ -38,7 +38,7 @@ const written = (at: number) => (at ? new Date(at).toLocaleString(locale(), { da
 
 /** Menu startowe i menu w czasie gry: dalej, nowa gra, zapisz, wczytaj, wspólna wyspa i poradnik. */
 export function createMenu({ store, current, onContinue, onNew, onLoad, onQuit, extra }: Options): Menu {
-  const root = document.getElementById("menu")!, title = document.getElementById("menu-title")!, body = document.getElementById("menu-body")!;
+  const root = document.getElementById("menu")!, title = document.getElementById("menu-title")!, edition = document.getElementById("edition")!, body = document.getElementById("menu-body")!;
   const film = createFilm(() => go("main"));
   let screen: Screen = "main", opening = false, /** Co czeka na drugie dotknięcie. */ sure = "", note = "";
   const make = <K extends keyof HTMLElementTagNameMap>(tag: K, name = "", ...inside: (Node | string)[]) => { const one = document.createElement(tag); one.className = name; one.append(...inside); return one; };
@@ -56,12 +56,13 @@ export function createMenu({ store, current, onContinue, onNew, onLoad, onQuit, 
     sure = "";
     run();
   };
-  const go = (to: Screen) => { screen = to; sure = note = ""; draw(); };
+  const go = (to: Screen) => { screen = to; edition.hidden = true; sure = note = ""; draw(); };
   const back = () => button("back", "🚪", "Wróć", "", () => go("main"));
 
   const drawMain = () => {
     const state = current(), kept = readSlots(store).filter(Boolean).length;
     title.textContent = opening ? "Wyspa Rozbitków" : "Menu gry";
+    edition.hidden = !opening;
     const fresh = button("new", "🌊", sure === "new" ? "Na pewno zacząć od nowa?" : "Nowa gra", sure === "new" ? "Trwająca gra przepadnie, jeśli jej nie zapiszesz." : "Obudź się na plaży nieznanej wyspy", careful("new", state !== null, onNew));
     if (sure === "new") fresh.classList.add("sure");
     body.replaceChildren(

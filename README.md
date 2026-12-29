@@ -1,6 +1,6 @@
-# Wyspa Rozbitków: lekka gra na telefon
+# Wyspa Rozbitków: Kasia Edition
 
-Osobny projekt, który zaczął jako kopia [dużej wersji](https://github.com/MrFischoeder/Wyspa_rozbitkow) (v0.187.0). Tutaj gra ma być prostsza i krótsza, zrobiona pod telefon.
+Osobny projekt, który zaczął jako kopia [dużej wersji](https://github.com/MrFischoeder/Wyspa_rozbitkow) (v0.187.0). Zrobiona pod telefon.
 
 Gra o przetrwaniu na bezludnej wyspie, w przeglądarce, w 3D low-poly. Wszystkie modele powstają z kodu.
 

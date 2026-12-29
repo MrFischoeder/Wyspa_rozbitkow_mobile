@@ -314,7 +314,7 @@ const chapterList = [["poczatek", "Początek"], ["razem", "We dwoje"], ["powrot"
 
 export function renderGuide(atlas: Atlas, version: string): string {
   const day = CLOCK.dusk / 60 - CLOCK.dawn / 60, minutes = Math.round((24 * 60) / CLOCK.perSecond / 60);
-  return `<header><div class="title"><h1>Poradnik rozbitka</h1><p>Receptury, mapa i droga do domu w grze Wyspa Rozbitków. Dotknij terenu na mapie, żeby zobaczyć, co na nim znajdziesz.</p><p><a class="play" href="../">Zagraj</a> <button id="language" type="button">🌐 ${otherLanguage()}</button></p></div>${map(atlas)}<div id="picked" aria-live="polite">${zoneCard(0, atlas).replace('id="teren-0"', "")}</div></header>
+  return `<header><div class="title"><h1>Poradnik rozbitka</h1><p class="edition">Kasia Edition</p><p>Receptury, mapa i droga do domu w grze Wyspa Rozbitków. Dotknij terenu na mapie, żeby zobaczyć, co na nim znajdziesz.</p><p><a class="play" href="../">Zagraj</a> <button id="language" type="button">🌐 ${otherLanguage()}</button></p></div>${map(atlas)}<div id="picked" aria-live="polite">${zoneCard(0, atlas).replace('id="teren-0"', "")}</div></header>
 <nav aria-label="Rozdziały"><div class="scroll">${each(chapterList, ([id, name]) => `<a href="#${id}">${name}</a>`)}</div></nav><main>
 ${section("poczatek", "Początek gry", "Na początku wybierasz tryb gry i jedną z czterech postaci.", beginning())}
 ${section("razem", "Wspólna wyspa", "Dwie osoby na jednej wyspie, każda na swoim telefonie.", together())}
