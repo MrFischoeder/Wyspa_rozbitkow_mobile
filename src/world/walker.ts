@@ -59,6 +59,8 @@ export interface Walker {
   insideRock(x: number, y: number, z: number, except?: Ruin | null): boolean;
   /** Wrak na lądzie, na którym albo w którym jest postać. */
   aboard(p: Position): Ruin | null;
+  /** Czy pojemnik stanie na pokładzie wraku: płasko, bez ściany w środku i z dala od rzeczy na tym samym poziomie. */
+  deckFits(from: Position, to: Position, radius: number): boolean;
   /** Drabina we wraku w zasięgu ręki i miejsce na jej drugim końcu. */
   rungsBy(p: Position): { to: Position; up: boolean; at: Point & { radius: number } } | null;
   /** Drzwi we wraku. */
@@ -233,6 +235,20 @@ export function createWalker(field: Ground, items: readonly FieldItem[]): Walker
     }
     return null;
   };
+  const deckFits = (from: Position, to: Position, radius: number): boolean => {
+    const hold = aboard(from), p: Position = { x: to.x, z: to.z, ...(from.level && { level: from.level }) };
+    if (!hold || aboard(p) !== hold) return false;
+    const stood = groundAt(from), flat = (q: Position) => aboard(q) === hold && Math.abs(groundAt(q) - stood) < 0.3;
+    if (!flat(p) || !Array.from({ length: 8 }, (_, i) => ({ ...p, x: p.x + Math.cos((i * Math.PI) / 4) * radius * 0.7, z: p.z + Math.sin((i * Math.PI) / 4) * radius * 0.7 })).every(flat)) return false;
+    const pushed = hold.push(p, radius * 0.6, stood);
+    if (Math.hypot(pushed.x - p.x, pushed.z - p.z) > 0.05) return false;
+    // Przez gródź i burtę też się nie przełoży.
+    for (let t = 0.1; t < 1; t += 0.1) if (hold.wall(from.x + (p.x - from.x) * t, stood + 1.2, from.z + (p.z - from.z) * t)) return false;
+    // Zostaje wolne to, na czym stoi gracz, oraz dojście do drabiny.
+    if (holdPlans[hold.kind as Beached].rungs.some(({ foot, head }) => { const end = p.level ? head : foot, at = hold.toWorld(end.x, end.z); return Math.hypot(at.x - p.x, at.z - p.z) < radius + 0.5; })) return false;
+    const touches = (o: Point & { radius: number }) => Math.hypot(o.x - p.x, o.z - p.z) < o.radius + radius;
+    return !around(p).some((o) => isObstacle(o) && !isAttached(o.kind) && Math.abs(o.y - stood) < 1.2 && touches(o)) && !blocks.some((o) => (o.level ?? 0) === (p.level ?? 0) && touches(o));
+  };
   return {
     step(from, direction, dt, stranger = false, lift = 0) {
       // Po podeście wieży chodzi się tylko do barierki. Gdy wieża runie, gracz ląduje na ziemi.
@@ -341,6 +357,7 @@ export function createWalker(field: Ground, items: readonly FieldItem[]): Walker
     storeProblem,
     storeSpot(from, direction, radius) {
       const home = homes.find((one) => one.floorAt(from) !== null);
+      if (!home && aboard(from)) { const spot = spiral(from, Math.atan2(direction.x, direction.z), radius + BODY + 0.1, 5, 0.3, (p) => deckFits(from, p, radius)); return spot && { ...spot, ...(from.level && { level: from.level }) }; }
       if (!home) return clearSpot(from, direction, radius, 0.9);
       const level = home.levelAt(from), found = spiral(from, Math.atan2(direction.x, direction.z), radius + BODY + 0.1, 3, 0.25, (p) => storeProblem(from, p, radius) === null);
       return found && { ...found, ...(level && { level }) };
@@ -371,6 +388,7 @@ export function createWalker(field: Ground, items: readonly FieldItem[]): Walker
     restore: (ids) => { for (const id of ids) removed.delete(id); },
     homes: () => homes,
     aboard,
+    deckFits,
     rungsBy(p) {
       const hold = aboard(p);
       if (!hold) return null;

@@ -49,7 +49,7 @@ import { planCraft } from "./game/crafting";
 import { buildings, recipes, type BuildingId, isCrossing, onRiver, type RecipeId } from "./game/data/recipes";
 import { SIZE } from "./game/data/sizes";
 import { createBedside } from "./ui/bed";
-import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, filterOffer, rainOffer, slingerOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
+import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, pileOffer, filterOffer, rainOffer, slingerOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
 import { loadGame, saveGame, startNewGame, type SaveStore } from "./game/save";
 import { boatNearby, dismantleRaft, embark, hitRock, land, packFood, repairBoat, sail, sailHome } from "./game/sailing";
 import { bigRaft, fullRaft, boatName, isCanoe, cellUnderDeck, DECK, deckCenter, deckSpots, helmCell, builtPlan, builtTraits, finished, seaworthy } from "./game/raftPlan";
@@ -106,7 +106,7 @@ import { createSeaLife, visitorsOf } from "./world/seaLife";
 import { GULLS } from "./world/seabirds";
 import { waterTime, waveAt } from "./world/water";
 import type { AnimalId } from "./game/data/animals";
-import { weathers, type WeatherId } from "./game/data/weather";
+import { isWet, weathers, type WeatherId } from "./game/data/weather";
 import { findsOn, keepsOff, hangingOn, type HangingNut } from "./world/finds";
 import { landingsOf, type Landing as Fallen } from "./world/felling";
 import { track, tumbles, type Tumbler } from "./world/tumble";
@@ -152,7 +152,7 @@ import { createInterior, furnish, barsOf, treasuresOf, type Interior, type Shaft
 import { atSurface, SHALLOW, wreckMiddle, DIVE_LOOK, swimWay, createDiver, type Diver, type Point3, DUCK, SHOAL } from "./world/underwater";
 import { createOcean, galeAt, DIVE_RANGE, DOCK, islandCenters, launchPoint, nearestShore, besideBoat, seaward, steer, type Voyage } from "./world/ocean";
 import { scatterAll } from "./world/scatter";
-import { beachRaft, boxFits, isAfloat, raftFits } from "./world/hauling";
+import { beachRaft, boxFits, isAfloat, layBox, raftFits } from "./world/hauling";
 import { bakeProblem, isStuck, lightStove, rawOf, roast, roastFire, roastLook, roastProblem, roastSeconds, stoveOn, toRoast, verdict, type Stove, type Stuck } from "./game/cooking";
 import { tendPot, type PotJob } from "./game/kettle";
 import { createSeabed, isSeabedId, seabedId, seabedThing } from "./world/seabed";
@@ -352,6 +352,11 @@ function start(): void {
     // &ogniska=tripod stawia jedno palenisko, tuż przed graczem.
     const hearths = only ? [{ id: only, zone: state.zone, x, z: z - 1.7, turn: 0, fuel: 120 }] : all.map((id, i) => ({ id, zone: state.zone, x: x + (i - 1) * 2.6, z: z - 3.5, turn: 0, ...(i > 2 && { pot: { inside: [] } }) }));
     state = { ...state, buildings: [...state.buildings, ...hearths], inventory: [...state.inventory, { id: "stick", quantity: 8 }, { id: "charcoal", quantity: 3 }, { id: "sharpStick", quantity: 1 }, { id: "fish", quantity: 2 }, { id: "corn", quantity: 2 }, { id: "bottle", quantity: 1 }, { id: "water", quantity: 2 }, { id: "pot", quantity: 1 }, { id: "knife", quantity: 1 }] };
+  }
+  // &mielerz stawia trzy mielerze: ułożony, tlący się i gotowy.
+  if (testing && params.has("mielerz")) {
+    const center = zoneCenter(state.zone), x = center.x + number("x", 0), z = center.z + number("z", 0);
+    state = { ...state, buildings: [...state.buildings, ...[undefined, 300, 0].map((smoulders, i) => ({ id: "charcoalPile" as const, zone: state.zone, x: x + (i - 1) * 3, z: z - 3.6, turn: i, ...(smoulders !== undefined && { smoulders }) }))] };
   }
   if (testing && params.has("lozka")) {
     // &lozka=cot, bunk albo shelter stawia jedno legowisko tuż przed graczem.
@@ -1227,12 +1232,12 @@ function start(): void {
     state = setStore(state, hauled.index, { ...spot, turn: Math.atan2(player.x - spot.x, player.z - spot.z), zone: zoneUnder(spot) });
     return true;
   }
-  /** Dokładnie to miejsce, które pokazuje cień: na wprost kamery, przodem do gracza. */
+  /** Dokładnie to miejsce, które pokazuje cień: na wprost kamery, a gdy tam ciasno, tuż obok. Przodem do gracza. */
   function shadePlace(): { place: Position & { turn: number }; ok: boolean } | null {
     const store = hauled && inArms ? state.stores[hauled.index] : null;
     if (!store) return null;
-    const way = inFront(), { size } = stores[store.kind], away = size + ARMS.gap, spot: Position = { x: player.x + way.x * away, z: player.z + way.z * away, ...(player.level && { level: player.level }) };
-    return { place: { ...spot, turn: Math.atan2(-way.x, -way.z) }, ok: boxFits(isles, mainland.walker, player, spot, size) };
+    const { size } = stores[store.kind], { spot, ok } = layBox(isles, mainland.walker, player, inFront(), size);
+    return { place: { ...spot, turn: Math.atan2(player.x - spot.x, player.z - spot.z) }, ok };
   }
   /** W walce to, co gracz niósł w obu rękach, od razu spada na ziemię, razem z zawartością. */
   function letFall(): void {
@@ -1566,11 +1571,24 @@ function start(): void {
     state = { ...state, position: player };
     refresh();
   };
+  /** Drabina we wraku, także ze skrzynią w rękach: wtedy tylko, gdy gracz patrzy na nią, bo inaczej odkłada skrzynię. */
+  const shipLadder = (): { verb: string; detail: string; run: () => void } | null => {
+    const rungs = world.walker.rungsBy(player), box = rungs && !inArms && facedStore();
+    if (!rungs || (inArms && !facesLadder(rungs.at)) || (box && box.look < gaze(player, inFront(), rungs.at))) return null;
+    // Skrzynia, na którą patrzy gracz, wygrywa z drabiną obok.
+    return { verb: rungs.up ? "Wejdź" : "Zejdź", detail: "Drabina", run: () => {
+      player = rungs.to;
+      state = { ...state, position: player };
+      if (inArms) { inArms.at = { x: player.x, z: player.z }; settleBox(); }
+      sound.play({ id: "stepWood", gain: 0.6 });
+      refresh();
+    } };
+  };
+  const facesLadder = (at: Point) => { const way = inFront(), dx = at.x - player.x, dz = at.z - player.z; return dx * way.x + dz * way.z > Math.hypot(dx, dz) * 0.35; };
   /** Drabina wieży: na podest i z powrotem. */
   const towerJob = (): { verb: string; detail: string; run: () => void } | null => {
-    const rungs = world.walker.rungsBy(player), box = rungs && facedStore();
-    // Skrzynia, na którą patrzy gracz, wygrywa z drabiną obok.
-    if (rungs && !(box && box.look < gaze(player, inFront(), rungs.at))) return { verb: rungs.up ? "Wejdź" : "Zejdź", detail: "Drabina", run: () => { player = rungs.to; state = { ...state, position: player }; sound.play({ id: "stepWood", gain: 0.6 }); refresh(); } };
+    const rungs = shipLadder();
+    if (rungs) return rungs;
     const towers = towersOf(state.buildings), up = towerBeside(towers, player), on = towerUnder(towers, player);
     const move = (to: Position) => { player = to; state = { ...state, position: player }; refresh(); };
     if (on) return { verb: "Zejdź", detail: "Na ziemię", run: () => move(mainland.walker.arrival(ladderFoot(on))) };
@@ -2355,7 +2373,7 @@ function start(): void {
       if (one.hurt > was + 0.3) blood.burst(it);
     }
     const land = world.field.place === "land";
-    blood.update(dt, list, (at) => { const y = world.walker.footing(at); return land && y < 0.03 ? null : y; }, land && (state.weather === "rain" || state.weather === "storm"));
+    blood.update(dt, list, (at) => { const y = world.walker.footing(at); return land && y < 0.03 ? null : y; }, land && isWet(state.weather));
     view.setBlood(blood, ill);
     document.body.dataset.blood = String(blood.stains.length);
   }
@@ -2493,7 +2511,7 @@ function start(): void {
     if (busy || resting() || state.status !== "playing") return;
     // Przycisk zmienił znaczenie między dotknięciem a puszczeniem.
     if (meant !== null && meant !== purpose() && !foe && (meant === "fight" || (target && isTree(target.kind)))) return;
-    if (inArms && !rival()) return setDown();
+    if (inArms && !rival()) return (shipLadder()?.run ?? setDown)();
     if (hauled && !inArms) return grab(null);
     if (placing) return void settleProject();
     if (foe) return fight(foe);
@@ -2823,7 +2841,7 @@ function start(): void {
     if (byLadder) return byLadder;
     const berth = berthOf(state);
     if (berth) return { verb: isNight(state) || state.minute >= SLEEP.evening ? "Śpij" : "Połóż się", detail: berth.kind === "shelter" ? "W szałasie" : berth.mine ? "Twoje łóżko" : BERTHS[berth.kind].title, run: askSleep };
-    const chore = offered(farmOffer(here()) ?? millOffer(here()) ?? gardenOffer(here()) ?? rackOffer(here()) ?? trapOffer(here()) ?? slingerOffer(here()));
+    const chore = offered(farmOffer(here()) ?? millOffer(here()) ?? gardenOffer(here()) ?? rackOffer(here()) ?? trapOffer(here()) ?? pileOffer(here()) ?? slingerOffer(here()));
     if (chore) return chore;
     const fencing = fenceJob();
     if (fencing) return fencing;
@@ -2844,6 +2862,8 @@ function start(): void {
   const lacking = (): string | null => {
     const bed = state.buildings.find((o) => o.id === "bed" && distanceTo(o) < SIZE.bed + OPENING);
     if (bed) return bed.crop ? `🌱 ${crops[bed.crop.kind].name}: ${isRipe(bed.crop) ? "można zbierać" : `${bed.crop.watered ? "podlane" : "sucho"}${tells(state) ? `, zbiory za ${daysLeft(bed.crop)} dni` : ""}`}.` : plantable(state).length ? null : "🌱 Pusta grządka. Nasiona i sadzonki wypadają przy zbieraniu dzikich warzyw i starych ogródków.";
+    const heap = state.buildings.find((one) => one.id === "charcoalPile" && one.smoulders && distanceTo(one) < SIZE.charcoalPile + OPENING);
+    if (heap) return `💨 Mielerz się tli, jeszcze ${hoursOf(heap.smoulders!)}.`;
     const mill = state.buildings.find((one) => isMill(one.id) && distanceTo(one) < SIZE[one.id as MillId] + OPENING);
     if (mill) return millNews(state, mill);
     return houseLack(state);
@@ -2983,6 +3003,8 @@ function start(): void {
       target = null;
       view.setTarget(null);
       foe = null;
+      const rungs = inArms && shipLadder();
+      if (rungs) { const { verb, detail } = rungs; hud.setAction({ verb, detail }); return hud.setNotice(""); }
       if (inArms) { hud.setAction({ verb: "Połóż", detail: name }); return hud.setNotice("Cień pokazuje, gdzie stanie. Obracaj się, żeby wybrać miejsce."); }
       hud.setAction({ verb: "Puść", detail: name });
       return hud.setNotice(shoreward ? "Idź przed siebie, aż cała tratwa będzie na wodzie." : "Idź przodem, żeby pchać, albo tyłem, żeby ciągnąć.");
@@ -3453,6 +3475,7 @@ function start(): void {
     element("stroll").hidden = !free || busy || state.dive !== null || !aboard || !walkable(aboard);
     element("fish").hidden = !free || busy || fishery() === null;
     document.body.dataset.pos = `${player.x.toFixed(1)},${player.z.toFixed(1)}`;
+    document.body.dataset.yaw = view.yaw().toFixed(2);
     document.body.dataset.indoors = String(houseCover(state) !== null);
     document.body.dataset.beasts = inSight(now / 1000).map(({ spawn, mood, x, y, z }) => `${spawn.kind}:${mood}:${x.toFixed(1)}:${z.toFixed(1)}:${y?.toFixed(1) ?? ""}`).join(" ");
     document.body.dataset.bag = state.inventory.map(({ id, quantity }) => `${id}:${quantity}`).join(" ");

@@ -6,11 +6,13 @@ import type { WeatherId } from "../game/data/weather";
 export const looks: Record<WeatherId, { grey: number; rain: number; wind: number; sea: number }> = {
   sunny: { grey: 0, rain: 0, wind: 0, sea: 0 },
   cloudy: { grey: 0.35, rain: 0, wind: 0.2, sea: 0.12 },
-  rain: { grey: 0.6, rain: 0.5, wind: 0.3, sea: 0.25 },
+  rain: { grey: 0.5, rain: 0.26, wind: 0.25, sea: 0.2 },
+  downpour: { grey: 0.88, rain: 1, wind: 0.5, sea: 0.45 },
+  windy: { grey: 0.18, rain: 0, wind: 0.9, sea: 0.65 },
   storm: { grey: 1, rain: 1, wind: 1, sea: 1 },
 };
 
-const DROPS = 620, WIDE = 26, HIGH = 16, FALL = 21;
+const DROPS = 1500, WIDE = 26, HIGH = 16, FALL = 21;
 /** Krople deszczu wokół kamery. To jedna siatka kresek. */
 export function createRain() {
   const points = new Float32Array(DROPS * 6), geometry = new BufferGeometry(), position = new BufferAttribute(points, 3), material = new LineBasicMaterial({ color: 0xc9dbe6, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
@@ -31,7 +33,7 @@ export function createRain() {
       drift.z += sz * dt;
       object.visible = power > 0.03;
       if (!object.visible) return;
-      const count = Math.floor(DROPS * power), long = 0.028;
+      const count = Math.floor(DROPS * power), long = 0.024 + power * 0.022;
       for (let i = 0; i < count; i++) {
         const o = drops[i]!, x = wrap(o.x + drift.x, eye.x, WIDE), y = wrap(o.y - now * FALL, eye.y + 2, HIGH), z = wrap(o.z + drift.z, eye.z, WIDE);
         points.set([x, y, z, x - sx * long, y + FALL * long, z - sz * long], i * 6);

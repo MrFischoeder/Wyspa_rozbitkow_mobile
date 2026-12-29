@@ -2,11 +2,11 @@ import { growAgave } from "./agave";
 import { isStormProof } from "./armour";
 import { clogGutters } from "./gutters";
 import { ageHides, dryHides, rotCarcasses } from "./rot";
-import { CELLAR, CLOCK, COLLECTOR, SEA } from "./data/balance";
+import { CELLAR, CLOCK, COLLECTOR } from "./data/balance";
 import { animals, nightAnimals, PROTECTION, type AnimalId } from "./data/animals";
 import { items, type ItemId } from "./data/items";
 import { insideKey } from "./data/sites";
-import { weathers } from "./data/weather";
+import { isWet, weathers } from "./data/weather";
 import { zoneAt } from "./data/zones";
 import { isStuck } from "./cooking";
 import { shieldOf } from "./hands";
@@ -19,14 +19,12 @@ import { stirRaid } from "./raid";
 import { springTraps } from "./trapping";
 import { washAway } from "./crates";
 import { buryRocks, dropFinds, fillIsle, FINDS, isBrewing, planStorm, SPROUTS } from "./tides";
-import { nextWeather } from "./weather";
+import { nextChange, plannedAt, sinceDawn, skyPlan } from "./weather";
 
 // To, co przychodzi z porą doby: zwierzęta w nocy i nowy dzień o świcie.
 
 const DAY = 24 * 60;
 const NIGHT_LENGTH = DAY - CLOCK.dusk + CLOCK.dawn;
-/** Ile minut minęło od ostatniego świtu. */
-const sinceDawn = (minute: number) => (minute - CLOCK.dawn + DAY) % DAY;
 /** Ile z podanych minut wypada w nocy. */
 export function nightMinutes(state: GameState, minutes: number): number {
   const from = sinceDawn(state.minute), to = from + minutes, dusk = DAY - NIGHT_LENGTH;
@@ -155,12 +153,6 @@ function regrow(turn: TurnResult): void {
 /** Świt: koniec burzy minionej nocy, nowa pogoda, zepsute i odrośnięte jedzenie. */
 function dawn(turn: TurnResult): void {
   const next = turn.state;
-  // Pod skałą i w ruinach burza nie grozi, a pod wodą jej nie czuć.
-  if (next.site === null && !next.dive && !isSheltered(next) && countItem(next, "coat") === 0 && !isStormProof(next)) damage(turn, weathers[next.weather].nightDamageWithoutShelter, "storm");
-  // Kotwica trzyma, więc nocna burza uszkadza łódź, ale jej nie zatapia.
-  const boat = next.sailing === null ? undefined : next.boats[next.sailing];
-  if (boat && next.weather === "storm") boat.hull = Math.max(1, boat.hull - SEA.stormNight);
-  if (next.status !== "playing") return;
   next.day++;
   next.bitten = false;
   spoilFood(turn);
@@ -176,15 +168,15 @@ function dawn(turn: TurnResult): void {
     if (left.length) next.hunted[Number(key)] = left;
     else delete next.hunted[Number(key)];
   }
-  const stormy = next.weather === "storm", roll = nextWeather({ ...next, day: next.day - 1 });
-  next.rng = roll.rng;
-  next.weather = roll.weather;
+  // Plan mógł mieć burzę wczoraj, a ze starego zapisu może ona trwać do rana.
+  const stormy = next.stormDay < next.day || next.weather === "storm";
+  if (stormy) planStorm(turn);
+  next.weather = plannedAt(next, 0);
   dropFinds(turn, stormy);
   washAway(turn);
   buryRocks(turn);
-  planStorm(turn);
-  const rainy = roll.weather === "rain" || roll.weather === "storm";
-  for (const one of next.buildings) if (one.id === "collector") one.water = Math.min(COLLECTOR.holds, (one.water ?? 0) + (rainy ? COLLECTOR.rain : COLLECTOR.dew));
+  const rainy = isWet(next.weather);
+  for (const one of next.buildings) if (one.id === "collector") one.water = Math.min(COLLECTOR.holds, (one.water ?? 0) + COLLECTOR.dew);
   growGarden(next.buildings, rainy);
   if (stormy) clogGutters(turn);
   farmMorning(turn);
@@ -192,13 +184,38 @@ function dawn(turn: TurnResult): void {
   // Butle napełniają się przez noc same, bez sprężarki.
   for (const one of [...next.inventory, ...next.stores.flatMap(({ items: inside }) => inside), next.worn?.back, next.worn?.spare]) if (one?.id === "airTank") delete one.wear;
   springTraps(turn, stormy);
-  const thirst = changeStat(turn, "thirst", weathers[roll.weather].thirstBonus);
-  turn.events.push({ type: "dayStarted", day: next.day, weather: roll.weather, thirst });
+  const thirst = changeStat(turn, "thirst", weathers[next.weather].thirstBonus);
+  turn.events.push({ type: "dayStarted", day: next.day, weather: next.weather, thirst });
   if (isBrewing(next)) turn.events.push({ type: "stormBrewing" });
 }
 
+/** Koniec jednej pogody: deszcz zostawia wodę w zbieraczach, a burza daje się we znaki temu, kto nie miał się gdzie schować. */
+function passSpell(turn: TurnResult): void {
+  const { state } = turn, { wet, soaks } = weathers[state.weather];
+  if (wet) for (const one of state.buildings) if (one.id === "collector") one.water = Math.min(COLLECTOR.holds, (one.water ?? 0) + COLLECTOR.rain * wet);
+  // Pod skałą i w ruinach burza nie grozi, a pod wodą jej nie czuć.
+  if (soaks && state.site === null && !state.dive && !isSheltered(state) && countItem(state, "coat") === 0 && !isStormProof(state)) damage(turn, soaks, "storm");
+}
+/** Pogoda zmienia się według planu dnia, także w środku czynności. Śpiącemu nikt o tym nie mówi. */
+function turnSky(turn: TurnResult, minutes: number, asleep: boolean): void {
+  const { state } = turn;
+  for (let left = minutes, ahead = nextChange(state), since = sinceDawn(state.minute); left >= ahead - 1e-6;) {
+    passSpell(turn);
+    since += ahead;
+    left -= ahead;
+    // Ostatnia pogoda dnia kończy się o świcie, a nową wybiera już nowy dzień.
+    if (since >= DAY - 1e-6 || state.status !== "playing") return;
+    const last = state.weather;
+    state.weather = plannedAt(state, since + 1e-3);
+    if (!asleep && last !== state.weather && state.site === null && !state.dive) turn.events.push({ type: "skyChanged", weather: state.weather, after: last });
+    ahead = skyPlan(state).find(({ to }) => since + 1e-3 < to)!.to - since;
+  }
+}
+
 /** Przesuwa zegar. Zmrok i świt przychodzą same, także w środku czynności. */
-export function moveClock(turn: TurnResult, minutes: number): void {
+export function moveClock(turn: TurnResult, minutes: number, asleep = false): void {
+  turnSky(turn, minutes, asleep);
+  if (turn.state.status !== "playing") return;
   const { state } = turn, dark = isNight(state), left = untilDawn(state);
   // Ułamki minut się zaokrąglają, więc po świcie liczymy od równej godziny. Inaczej ten sam świt mógłby przyjść dwa razy.
   const morning = minutes >= left - 1e-6;

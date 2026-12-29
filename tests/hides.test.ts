@@ -14,7 +14,7 @@ import { eventsOf, game, memoryStore, rejection } from "./helpers";
 const at = { x: 0, z: 0 }, slot = (id: ItemId, quantity = 1) => ({ id, quantity }), knife = slot("knife");
 const dawn = (state: GameState, weather: GameState["weather"] = "sunny") => {
   // Pogodę losuje świt, więc próbuje się kolejnych ziaren, aż wypadnie ta potrzebna.
-  for (let rng = 1; ; rng++) { const next = wait({ ...state, rng, stormDay: 99, minute: 355, health: 100, hunger: 100, thirst: 100, stamina: 100, buildings: [...state.buildings] }, 10).state; if (next.weather === weather) return { ...next, stormDay: 99 }; }
+  for (let seed = 1; ; seed++) { const next = wait({ ...state, seed, stormDay: 99, minute: 355, health: 100, hunger: 100, thirst: 100, stamina: 100, buildings: [...state.buildings] }, 10).state; if (next.weather === weather) return { ...next, seed: state.seed, stormDay: 99 }; }
 };
 const lying = (itemId: ItemId): GameState => game({ position: at, inventory: [knife], dropped: [{ itemId, site: null, x: 1, y: 0, z: 0, quantity: 1 }] });
 const rack = (count = 0, dried = 0) => ({ id: "rack" as const, zone: 0, x: 1, z: 0, turn: 0, ...(count && { hides: { count, dried } }) });

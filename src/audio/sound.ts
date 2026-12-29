@@ -1,5 +1,5 @@
 import { VOLUMES, readVolume, writeVolume } from "./volume";
-import { busOf, dolphinVoices, layers, loops, type Bus, type Cue, type LoopId, type SoundId } from "./mix";
+import { busOf, CRICKETS, dolphinVoices, layers, loops, type Bus, type Cue, type LoopId, type SoundId } from "./mix";
 import { KNOCK, knockWave } from "./knock";
 import pack from "./pack.json";
 
@@ -114,7 +114,13 @@ export function createSound(): Sound {
         source.loopEnd = at[0]! + len[0]!;
         gain.gain.value = 0;
         gain.gain.setTargetAtTime(level, context.currentTime, 1.2);
-        source.connect(gain).connect(gates.get("nature")!);
+        if (id === "night") {
+          const soft = context.createBiquadFilter();
+          soft.type = "highshelf"; soft.frequency.value = 3200; soft.gain.value = CRICKETS.soften;
+          source.playbackRate.value = CRICKETS.rate;
+          source.connect(soft).connect(gain);
+        } else source.connect(gain);
+        gain.connect(gates.get("nature")!);
         source.start(0, at[0]! + Math.random() * len[0]!);
         running.set(id, { source, gain, level });
       }

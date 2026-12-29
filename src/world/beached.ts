@@ -132,7 +132,8 @@ function cutter(): Hold {
       { x0: -5.4, x1: 3.3, z0: -2.85, z1: -2.65, top }, { x0: -5.4, x1: 3.3, z0: 2.65, z1: 2.85, top }, { x0: -9, x1: -5.4, z0: -2.5, z1: -2.1, top: fore }, { x0: -9, x1: -5.4, z0: 2.1, z1: 2.5, top: fore }, { x0: -9.2, x1: -8.7, z0: -2.1, z1: 2.1, top: fore },
       { x0: 3.1, x1: 3.3, z0: -2.7, z1: -1.7, top }, { x0: 3.1, x1: 3.3, z0: 1.7, z1: 2.7, top }, { x0: 0.2, x1: hatch.a1 + 0.1, z0: hatch.b1, z1: hatch.b1 + 0.1, top }, { x0: hatch.a1, x1: hatch.a1 + 0.1, z0: -2.7, z1: hatch.b1, top }, { x0: hatch.a1, x1: 3.2, z0: hatch.b1, z1: hatch.b1 + 0.1, top },
     ],
-    flights: [{ x0: 2.9, x1: -0.55, z0: -2.5, z1: -1.4, from: FLOOR, to: top }],
+    // Schody zachodzą na pokład. Przy szparze wolny krok ze skrzynią w rękach zatrzymywał się na jej brzegu.
+    flights: [{ x0: 2.9, x1: -0.61, z0: -2.5, z1: -1.4, from: FLOOR, to: top }],
     rungs: [{ x: -7.8, z: 0, turn: Math.PI / 2, from: FLOOR, to: fore, foot: { x: -7.2, z: 0 }, head: { x: -7.3, z: 1.3 } }],
     hatches: [{ x: -3.4, z: 0.6, floor: FLOOR, level: 0 }, { x: 3.4, z: 1.1, floor: FLOOR, level: 0 }, { x: 3.3, z: 0, floor: top, level: 1 }],
     fixtures: [
@@ -170,7 +171,7 @@ function freighter(): Hold {
       { x0: left.a0 - 0.1, x1: -3.9, z0: left.b1, z1: left.b1 + 0.1, top }, { x0: left.a0 - 0.1, x1: left.a0, z0: -2.8, z1: left.b1, top }, { x0: right.a0 - 0.1, x1: 7.2, z0: right.b1, z1: right.b1 + 0.1, top }, { x0: right.a0 - 0.1, x1: right.a0, z0: -2.8, z1: right.b1, top },
       { x0: 11.9, x1: 12, z0: 0.6, z1: 1.6, top }, { x0: 12, x1: 12.9, z0: 0.6, z1: 0.7, top },
     ],
-    flights: [{ x0: -7.3, x1: -3.15, z0: -2.6, z1: -1.4, from: FLOOR, to: top }, { x0: 3.8, x1: 7.95, z0: -2.6, z1: -1.4, from: FLOOR, to: top }],
+    flights: [{ x0: -7.3, x1: -3.09, z0: -2.6, z1: -1.4, from: FLOOR, to: top }, { x0: 3.8, x1: 8.01, z0: -2.6, z1: -1.4, from: FLOOR, to: top }],
     rungs: [{ x: 12.75, z: 1.1, turn: -Math.PI / 2, from: FLOOR, to: top, foot: { x: 12.1, z: 1.1 }, head: { x: 11.4, z: 1 } }],
     hatches: [{ x: -8.5, z: 0.9, floor: FLOOR, level: 0 }, { x: 8.9, z: 0.9, floor: FLOOR, level: 0 }, { x: 9.3, z: 0, floor: top, level: 1 }],
     fixtures: [

@@ -32,10 +32,13 @@ export const HEARTH = {
   /** Jak szybko się wypala. Kamienie trzymają żar, więc drewna idzie mniej. */
   spends: { campfire: 1, fireRing: 0.6, spit: 0.6, tripod: 0.6, kitchen: 0.5 },
   /** Na ile starcza jeden kawałek. */
-  logs: { stick: 60, branch: 150, wood: 400, charcoal: 100 },
+  logs: { stick: 60, branch: 150, wood: 400, charcoal: 500 },
   /** O tych godzinach dokłada pomocnik, także w nocy. */
   keeps: [4, 8, 12, 16, 20, 24],
 } as const;
+
+/** Mielerz: ile godzin się tli, ile daje węgla i wysiłek podpalenia oraz rozgarnięcia. */
+export const CHARCOAL = { hours: 6, gives: 5, light: 6, rake: 12 } as const;
 
 /** Pieczenie na patyku: po ilu prawdziwych sekundach wychodzi najlepiej nad każdym ogniem i jak blisko trzeba kucnąć. */
 export const ROAST = { seconds: { campfire: 30, fireRing: 21, spit: 14, tripod: 14, kitchen: 10 }, near: 2.6 } as const;
@@ -109,8 +112,8 @@ export const LIGHT = {
 };
 /** Marsz po ciemku: szansa w procentach na każdą minutę i obrażenia. */
 
-/** Zbieracz deszczówki: ile porcji mieści i ile przybywa o świcie w deszczowy i w suchy dzień (z rosy). */
-export const COLLECTOR = { holds: 6, rain: 4, dew: 1 };
+/** Zbieracz: ile mieści, ile daje jeden deszcz (ulewa i burza dwa razy tyle) i ile rosa o świcie. */
+export const COLLECTOR = { holds: 6, rain: 3, dew: 1 };
 export const DRINK_THIRST = 40;
 
 /** Z tylu metrów działa schronienie i ognisko oraz da się budować tratwę. */
@@ -150,9 +153,8 @@ export const SEA = {
   maxHit: 28,
   /** Uderzenie przy tej prędkości jest najmocniejsze. */
   hitSpeed: 13,
-  /** Burza na morzu niszczy kadłub: tyle na minutę żeglugi i tyle w nocy. */
+  /** Burza na morzu niszczy kadłub: tyle na minutę żeglugi. */
   stormPerMinute: 0.5,
-  stormNight: 20,
   /** Obrażenia rozbitka, któremu zatonęła łódź. */
   wreckDamage: 25,
   /** Tyle kadłuba naprawia jedna kłoda. */

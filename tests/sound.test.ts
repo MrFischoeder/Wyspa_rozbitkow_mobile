@@ -35,6 +35,10 @@ describe("tło", () => {
   it("w dzień cicho grają cykady, a w nocy grają świerszcze", () => {
     const jungle = { ...beach, shore: 120, lush: true }, day = ambience(jungle), night = ambience({ ...jungle, dark: true });
     expect([day.cicadas > 0, day.night > 0, night.cicadas > 0, night.night > 0]).toEqual([true, false, false, true]);
+    // Właściciel prosił o spokojniejszą noc: świerszcze są ledwo słyszalne i przychodzą falami.
+    const loud = ambience({ ...jungle, dark: true, buzz: 1 }).night, faint = ambience({ ...jungle, dark: true, buzz: 0 }).night;
+    expect(loud).toBeLessThan(0.12);
+    expect(faint).toBeLessThan(loud / 4);
   });
   it("w liściach szumi zawsze, mocniej przy podmuchu, a cykady są cichsze od liści", () => {
     const jungle = { ...beach, shore: 120, lush: true }, calm = ambience({ ...jungle, gust: 0 }), gusty = ambience({ ...jungle, gust: 1 });

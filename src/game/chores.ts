@@ -1,5 +1,5 @@
 import { drawWater, filterWater } from "./actions";
-import { COLLECTOR, WORK } from "./data/balance";
+import { CHARCOAL, COLLECTOR, WORK } from "./data/balance";
 import { crops, GUTTER, WELL, WELLS } from "./data/crops";
 import { items, type ItemId } from "./data/items";
 import { HIDES } from "./data/carcasses";
@@ -25,11 +25,12 @@ import { SLINGER } from "./data/raid";
 import { loadSlinger, roomForStones } from "./defence";
 import { emptyMill, loadMill, mendMill, roomForLoad, setSails, unjam } from "./milling";
 import { flowOf, isRisky } from "./mills";
+import { lightPile, pileStage, rakePile } from "./charcoal";
 import { hoursToDrink, isWell, portionsIn } from "./wells";
 
 // Codzienne prace przy budowlach obozu: co proponuje duży przycisk i co z tego wynika. To samo w zwykłej grze i na wspólnej wyspie.
 
-export const choreIds = ["sow", "water", "harvest", "well", "rain", "filter", "hang", "unhang", "haul", "mendTrap", "bait", "gutter", "unclog", "feed", "collect", "sails", "unjam", "mendMill", "load", "unload", "arm"] as const;
+export const choreIds = ["sow", "water", "harvest", "well", "rain", "filter", "hang", "unhang", "haul", "mendTrap", "bait", "gutter", "unclog", "feed", "collect", "sails", "unjam", "mendMill", "load", "unload", "arm", "char", "rake"] as const;
 export interface Chore { what: (typeof choreIds)[number]; index: number; /** Co posadzić. */ kind?: ItemId }
 /** `dig` to kopanie studni, czyli zwykła receptura. Bez niczego gracz wybiera nasiona w plecaku. */
 export interface Offer { verb: string; detail: string; chore?: Chore; dig?: "waterHole" | "dugWell" | "well" }
@@ -123,6 +124,12 @@ export function millOffer(state: GameState): Offer | null {
   return count > 0 && takes ? { verb: "Włóż", detail: `${items[takes].icon} ${items[takes].name} × ${count}`, chore: { what: "load", index } } : sails;
 }
 
+/** Mielerz: podpalenie, a po kilku godzinach rozgarnięcie węgla. Gdy się tli, nie ma przy nim nic do roboty. */
+export function pileOffer(state: GameState): Offer | null {
+  const near = nearest(state, (one) => one.id === "charcoalPile" && pileStage(one) !== "smoulders");
+  return near && (pileStage(near.one) === "laid" ? { verb: "Podpal", detail: buildings.charcoalPile.name, chore: { what: "char", index: near.index } } : { verb: "Rozgarnij", detail: `${items.charcoal.icon} ${items.charcoal.name} × ${CHARCOAL.gives}`, chore: { what: "rake", index: near.index } });
+}
+
 /** Miotacz, do którego da się dołożyć kamieni. */
 export function slingerOffer(state: GameState): Offer | null {
   const near = nearest(state, ({ id }) => id === "slinger"), count = near ? roomForStones(state, near.one) : 0;
@@ -163,6 +170,8 @@ export function choreWork(state: GameState, { what, index }: Chore): { text: str
     case "mendMill": return { text: "Naprawiasz skrzydła", work: MILL.mend };
     case "load": return { text: "Wkładasz do wiatraka", work: MILL.load };
     case "unload": return { text: "Zbierasz", work: MILL.load };
+    case "char": return { text: "Podpalasz mielerz", work: CHARCOAL.light };
+    case "rake": return { text: "Rozgarniasz węgiel", work: CHARCOAL.rake };
     case "arm": return { text: "Ładujesz miotacz", work: SLINGER.work };
   }
 }
@@ -188,6 +197,8 @@ export function doChore(state: GameState, { what, index, kind }: Chore, feet?: F
     case "mendMill": return mendMill(state, index);
     case "load": return loadMill(state, index);
     case "unload": return emptyMill(state, index);
+    case "char": return lightPile(state, index);
+    case "rake": return rakePile(state, index, feet);
     case "arm": return loadSlinger(state, index);
   }
 }

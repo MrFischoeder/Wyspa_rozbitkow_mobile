@@ -55,6 +55,7 @@ import { createScape } from "../audio/scape";
 import { cueOf, surfaceOf, voiceOf } from "../audio/mix";
 import { createVolumeRows } from "../ui/volumeRow";
 import { jobTime, type Job } from "../models/moves";
+import { isWet } from "../game/data/weather";
 import { lightning } from "../world/weatherView";
 import { isYoung } from "../game/tides";
 import { createHud, describe, describeSleep, duration, hoursOf, sapling, timed, tideNotice } from "../ui/hud";
@@ -101,7 +102,7 @@ import { keyOf } from "./key";
 import { SIZE } from "../game/data/sizes";
 import { isTribal } from "../game/data/tribe";
 import { WELL } from "../game/data/crops";
-import { digOffer, gardenOffer, millOffer, rackOffer, filterOffer, rainOffer, trapOffer, wellOffer, type Offer } from "../game/chores";
+import { digOffer, gardenOffer, millOffer, rackOffer, pileOffer, filterOffer, rainOffer, trapOffer, wellOffer, type Offer } from "../game/chores";
 import { berthOf, BERTHS } from "../game/night";
 import { createBedside } from "../ui/bed";
 import { createDepths } from "./depths";
@@ -879,7 +880,7 @@ function play(first: ToPhone & { t: "room" }): void {
       if (one.hurt > was + 0.3) blood.burst(it);
     }
     if (wounds.size > 200) wounds.clear();
-    blood.update(dt, list, (at) => { const y = walker.footing(at); return y < 0.03 ? null : y; }, state.weather === "rain" || state.weather === "storm");
+    blood.update(dt, list, (at) => { const y = walker.footing(at); return y < 0.03 ? null : y; }, isWet(state.weather));
     view.setBlood(blood, Boolean(state.ailments?.bleeding));
   };
 
@@ -1103,7 +1104,7 @@ function play(first: ToPhone & { t: "room" }): void {
     if (ladder) { view.setTarget(null); return offer(ladder.verb, ladder.detail, { t: "climb" }); }
     const berth = berthOf(here);
     if (berth) { view.setTarget(null); hud.setAction({ verb: isNight(state) || state.minute >= SLEEP.evening ? "Śpij" : "Połóż się", detail: berth.kind === "shelter" ? "W szałasie" : BERTHS[berth.kind].title }); errand = () => bedside.ask(here); return; }
-    const chore = millOffer(here) ?? gardenOffer(here) ?? rackOffer(here) ?? trapOffer(here) ?? filterOffer(here) ?? rainOffer(here) ?? wellOffer(here);
+    const chore = millOffer(here) ?? gardenOffer(here) ?? rackOffer(here) ?? pileOffer(here) ?? trapOffer(here) ?? filterOffer(here) ?? rainOffer(here) ?? wellOffer(here);
     if (chore) return propose(chore);
     if (bench?.pot?.dish && !bench.pot.left && !nearer(bench)) { view.setTarget(null); return offer("Zabierz", items[bench.pot.dish.id].name, { t: "pot", index: state.buildings.indexOf(bench), job: { do: "serve" } }); }
     if (bench && !nearer(bench)) { view.setTarget(null); hud.setAction({ verb: "Użyj", detail: `${buildings[bench.id].name}${hasSlots(bench.id) ? (bench.pot?.left ? ` · jeszcze ${hoursOf(bench.pot.left)}` : "") : isCold(bench) ? " · trzeba rozpalić" : takesWood(bench.id) ? ` · pali się ${hoursOf(burnsFor(bench))}` : ""}` }); errand = () => bag.atWork(); return; }

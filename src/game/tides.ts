@@ -100,7 +100,7 @@ export const firstStorm = (seed: number) => STORM.first + (seed % 3);
 /** Po burzy wiadomo już, kiedy przyjdzie następna. */
 export function planStorm(turn: TurnResult): void {
   const { state } = turn;
-  if (state.weather === "storm") state.stormDay = state.day + randomInt(turn, STORM.every[0], STORM.every[1]);
+  state.stormDay = state.day - 1 + randomInt(turn, STORM.every[0], STORM.every[1]);
 }
 /** Jutro burza: wiatr i chmury widać już dziś. */
 export const isBrewing = ({ stormDay, day, weather }: GameState) => stormDay === day + 1 && weather !== "storm";

@@ -1,3 +1,4 @@
+import { pileStage } from "../game/charcoal";
 import { COLLECTOR } from "../game/data/balance";
 import { WELLS } from "../game/data/crops";
 import { isHome } from "../game/data/farm";
@@ -24,5 +25,6 @@ export const millStage = (one: Building): number => (!isMill(one.id) ? 0 : one.i
 /** Wszystko, od czego zależy, jak wygląda woda w obozie. Zmiana napisu to znak, żeby narysować obóz od nowa. */
 export const waterLook = ({ buildings, stores: boxes }: GameState): string => [
   ...buildings.filter(({ id, gutter }) => isWell(id) || id === "collector" || gutter || isHome(id) || isMill(id) || id === "aqueduct").map((one) => (isMill(one.id) ? `m${millStage(one)}${one.sails ?? ""}${one.jammed ? 1 : 0}` : one.id === "aqueduct" ? `a${one.clogged ? 1 : 0}` : isHome(one.id) ? `h${one.herd ?? 0}${farmStage(one.goods)}` : one.gutter ? `g${one.clogged ? 1 : 0}` : waterLevel(one))),
+  ...buildings.filter(({ id }) => id === "charcoalPile").map((one) => `c${pileStage(one)}`),
   ...boxes.filter(({ kind }) => stores[kind].holds).map((one) => { const { level, dirty } = barrelLevel(one); return `${level}${dirty}`; }),
 ].join(",");

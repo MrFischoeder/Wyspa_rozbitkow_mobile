@@ -213,11 +213,11 @@ describe("żegluga", () => {
     expect(eventsOf(result, "boatSunk")).toHaveLength(1);
     expect(hitRock({ ...state, health: 10 }, 13, 8).state.status).toBe("lost");
   });
-  it("burza niszczy płynącą łódź, a na kotwicy jej nie zatapia", () => {
+  it("burza niszczy płynącą łódź, a na kotwicy nic jej nie robi", () => {
     expect(sail(atSea("small"), 60, 0).state.boats[0]!.hull).toBe(60);
     expect(sail(atSea("small", { weather: "storm" }), 60, 0).state.boats[0]!.hull).toBeCloseTo(60 - 60 * SEA.stormPerMinute);
     expect(sail(atSea("small", { weather: "storm" }, 5), 60, 3).state).toMatchObject({ zone: 3, sailing: null, boats: [] });
-    expect(sleep(atSea("small", { weather: "storm", minute: 1200 }, 5)).state.boats[0]!.hull).toBe(1);
+    expect(sleep(atSea("small", { weather: "storm", minute: 1200 }, 5)).state.boats[0]!.hull).toBe(5);
   });
   it("na morzu nie ma nocnych ataków, a schronienie na brzegu nie działa", () => {
     const state = atSea("small", { position: { x: 0, z: 0 }, buildings: [nearby("shelter")] });

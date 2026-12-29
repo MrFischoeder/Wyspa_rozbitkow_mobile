@@ -4,6 +4,7 @@ import { WELLS } from "./data/crops";
 import { hasSails, isMill, MILL, mills, windChance, winds, type MillId, WHEEL, type WindLevel } from "./data/mills";
 import { chance, type TurnResult } from "./effects";
 import { nextRandom } from "./rng";
+import { weatherAhead } from "./weather";
 import type { Building, GameState } from "./state";
 
 // Wiatr w ciągu dnia i praca wiatraków. Bez akcji gracza, bo woła je upływ czasu (akcje są w `milling.ts`).
@@ -11,19 +12,19 @@ import type { Building, GameState } from "./state";
 
 type Sky = Pick<GameState, "seed" | "day" | "minute" | "weather" | "stormDay">;
 const DAY = 24 * 60, BLOCKS = DAY / MILL.block, /** Od tego bloku po świcie jest noc. */ NIGHT = 5;
-const blockOf = (minute: number) => Math.floor(((minute - CLOCK.dawn + DAY) % DAY) / MILL.block);
 
 /** Siła wiatru teraz albo za `ahead` minut. */
-export function windAhead({ seed, day, minute, weather, stormDay }: Sky, ahead = 0): WindLevel {
+export function windAhead(state: Sky, ahead = 0): WindLevel {
+  const { seed, day, minute } = state;
   const since = ((minute - CLOCK.dawn + DAY) % DAY) + ahead, later = Math.floor(since / DAY), block = Math.floor((since % DAY) / MILL.block);
-  const chances = windChance[later === 0 ? weather : day + later >= stormDay ? "storm" : weather === "storm" ? "cloudy" : weather];
+  const sky = weatherAhead(state, ahead), chances = windChance[sky];
   let left = nextRandom((seed ^ Math.imul((day + later) * BLOCKS + block + 1, 0x9e3779b1)) >>> 0).value * 100, level: WindLevel = 0;
   for (const one of [0, 1, 2, 3] as const) if ((left -= chances[one]) < 0) { level = one; break; }
-  // Nocą wiatr słabnie, chyba że trwa burza.
-  return chances !== windChance.storm && block >= NIGHT ? (Math.max(0, level - 1) as WindLevel) : level;
+  // Nocą wiatr słabnie, chyba że trwa burza albo wieje cały czas.
+  return sky !== "storm" && sky !== "windy" && block >= NIGHT ? (Math.max(0, level - 1) as WindLevel) : level;
 }
-/** Czy skrzydła są w niebezpieczeństwie: wichura już jest, zaraz przyjdzie albo o świcie zacznie się burza. */
-export const isRisky = (state: Sky): boolean => state.weather === "storm" || windAhead(state) === 3 || windAhead(state, 60) === 3 || (state.day + 1 >= state.stormDay && blockOf(state.minute) >= BLOCKS - MILL.warn);
+/** Czy skrzydła są w niebezpieczeństwie: wichura już jest, albo zaraz przyjdzie. */
+export const isRisky = (state: Sky): boolean => state.weather === "storm" || windAhead(state) === 3 || windAhead(state, 60) === 3;
 
 /** Czy maszyna ma co robić: pompa miejsce na wodę, a reszta surowiec w środku. */
 export const hasWork = ({ id, water = 0, load = 0 }: Building): boolean => isMill(id) && (id === "windPump" ? water < WELLS.windPump.holds : load > 0);

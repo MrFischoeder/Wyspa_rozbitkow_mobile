@@ -1,6 +1,7 @@
 import { burnsFor, fuelIn, lay, mostLogs, stoke, type Log } from "./hearth";
 import { addItem, atStation, countOwned, hasLight, isNear, houseCover, isNight, isSheltered, removeItem, spend, takesWood, takeTurn, useTool, isFurnace, type Rejection, type TurnResult } from "./turn";
 import { HEARTH, LIGHT } from "./data/balance";
+import { weathers } from "./data/weather";
 import type { Building, GameState } from "./state";
 
 // Skąd wziąć ogień: z ogniska obok, z palącej się pochodni, z zapalniczki, z krzesiwa i hubki albo wiórów, z zapałek albo z dwóch patyków.
@@ -9,8 +10,8 @@ export type FireSource = "hearth" | "torch" | "lighter" | "fireSteel" | "matches
 /** Wysiłek przy każdym sposobie. Pocieranie patyków trwa najdłużej i zabiera najwięcej sił. */
 export const KINDLE = { work: { hearth: 3, torch: 3, lighter: 3, matches: 4, fireSteel: 10, sticks: 30 } satisfies Record<FireSource, number>, sticks: 2 } as const;
 
-/** W burzy pod gołym niebem dwa patyki są za mokre. */
-export const tooWet = (state: GameState) => state.weather === "storm" && state.site === null && houseCover(state) === null && !isSheltered(state);
+/** W burzy i ulewie pod gołym niebem dwa patyki są za mokre. */
+export const tooWet = (state: GameState) => weathers[state.weather].wet === 2 && state.site === null && houseCover(state) === null && !isSheltered(state);
 const ready: Record<FireSource, (state: GameState) => boolean> = {
   hearth: (state) => state.site === null && atStation(state, "campfire"),
   torch: (state) => state.light > 0,
@@ -22,7 +23,7 @@ const ready: Record<FireSource, (state: GameState) => boolean> = {
 /** Najwygodniejsze źródło ognia, jakie gracz ma teraz pod ręką. */
 export const fireSource = (state: GameState): FireSource | null => (["hearth", "torch", "lighter", "fireSteel", "matches", "sticks"] as const).find((one) => ready[one](state)) ?? null;
 
-function useUp(turn: TurnResult, source: FireSource): void {
+export function useUp(turn: TurnResult, source: FireSource): void {
   if (source === "lighter") useTool(turn, "lighter", 5);
   if (source === "matches") spend(turn, "matches", 1);
   if (source === "sticks") spend(turn, "stick", KINDLE.sticks);

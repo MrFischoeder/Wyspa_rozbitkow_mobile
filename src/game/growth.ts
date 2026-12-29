@@ -1,4 +1,5 @@
 import { crops, GROWTH, isCrop } from "./data/crops";
+import { isWet } from "./data/weather";
 import type { Building, Crop, GameState } from "./state";
 
 // Wzrost roślin, bez akcji gracza: korzystają z tego świt, zapis i grafika.
@@ -10,7 +11,7 @@ export const stageOf = (crop: Crop): number => (isRipe(crop) ? 2 : crop.grown >=
 export const daysLeft = ({ kind, grown, compost }: Crop): number => Math.max(0, Math.ceil((crops[kind].days - grown) / (GROWTH.wet + (compost ? GROWTH.compost : 0)) - 1e-9));
 
 /** W deszcz i w burzę grządki podlewa niebo. */
-export const isRainy = ({ weather }: Pick<GameState, "weather">): boolean => weather === "rain" || weather === "storm";
+export const isRainy = ({ weather }: Pick<GameState, "weather">): boolean => isWet(weather);
 
 /** Świt w ogrodzie: rośliny rosną, a deszcz sam podlewa. */
 export function growGarden(buildings: Building[], rainy: boolean): void {

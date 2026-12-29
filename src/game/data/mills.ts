@@ -13,7 +13,7 @@ export const winds: Record<WindLevel, { name: string; pace: number; push: number
 };
 /** Jak często wieje cisza, lekki, dobry i wichura, w procentach. */
 export const windChance = {
-  sunny: [20, 38, 39, 3], cloudy: [12, 35, 48, 5], rain: [10, 32, 50, 8], storm: [0, 0, 25, 75],
+  sunny: [20, 38, 41, 1], cloudy: [12, 35, 51, 2], rain: [14, 44, 41, 1], downpour: [0, 14, 60, 26], windy: [0, 0, 12, 88], storm: [0, 0, 20, 80],
 } as const;
 
 export type MillId = "windPump" | "windQuern" | "windSaw" | "waterMill";
@@ -46,8 +46,6 @@ export const MILL = {
   block: 180,
   /** Szansa w procentach na godzinę: że wichura połamie rozwinięte skrzydła i że pracująca maszyna się zatnie. */
   snap: 14, jam: 2,
-  /** Od tylu bloków przed świtem burzy przycisk radzi zwinąć skrzydła. */
-  warn: 4,
   /** Wysiłek: skrzydła, odblokowanie, naprawa, wkładanie i wyjmowanie. */
   sails: 10, unjam: 12, mend: 30, load: 8,
   /** Na nowe skrzydła. */

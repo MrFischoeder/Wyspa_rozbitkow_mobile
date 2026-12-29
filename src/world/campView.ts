@@ -1,14 +1,15 @@
 import type { WindLevel } from "../game/data/mills";
 import { holdsPot } from "../game/kettle";
 import { createKettle } from "../models/stations";
-import { BoxGeometry, type BufferGeometry, Color, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PointLight, Vector3 } from "three";
+import { BoxGeometry, type BufferGeometry, Color, Group, IcosahedronGeometry, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PointLight, Vector3 } from "three";
 import type { BuildingId } from "../game/data/recipes";
 import type { GameState, Place, Position, Store } from "../game/state";
 import { createRaft } from "../models/boats";
 import { stageOf } from "../game/growth";
 import { createGate, createPalisade, defenceModels, fenceMarks } from "../models/defences";
 import { createCropRows, createGutter } from "../models/garden";
-import { createRack, quenched, stationModels, waterModels } from "../models/stations";
+import { createCharcoalPile, createRack, quenched, stationModels, waterModels } from "../models/stations";
+import { pileStage } from "../game/charcoal";
 import { runsOf } from "../game/gutters";
 import { farmStage, barrelLevel, millStage, waterLevel } from "./levels";
 import { hasSails, isMill } from "../game/data/mills";
@@ -100,6 +101,12 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   wheels.count = 0;
   wheels.visible = false;
   object.add(wheels);
+  /** Dym z mielerzy: kłęby unoszą się, rosną i nikną. Jedna siatka, tylko gdy coś się tli. */
+  const PUFFS = 8, HEAPS = 4, smoke = new InstancedMesh(new IcosahedronGeometry(0.3, 1), new MeshLambertMaterial({ color: 0xc9ccd0, transparent: true, opacity: 0.4, depthWrite: false, flatShading: true }), PUFFS * HEAPS);
+  let heaps: { x: number; y: number; z: number }[] = [];
+  smoke.frustumCulled = false;
+  smoke.visible = false;
+  object.add(smoke);
   let fires: Object3D[] = [], outdoors = true;
   /** Ogniska, które palą się zawsze, na przykład w osadzie. Rysuje je mapa, a stąd biorą tylko światło. */
   const steady = hearths.map(({ x, y, z }) => { const spot = new Object3D(); spot.position.set(x, y, z); return spot; });
@@ -163,7 +170,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   };
   return {
     object,
-    reveal(on) { standing.visible = buoys.visible = on; for (const { mesh } of sails) mesh.visible = on && mesh.count > 0; wheels.visible = on && wheels.count > 0; },
+    reveal(on) { standing.visible = buoys.visible = on; for (const { mesh } of sails) mesh.visible = on && mesh.count > 0; wheels.visible = on && wheels.count > 0; smoke.visible = on && heaps.length > 0; },
     breeze(level) { wind = level; },
     light,
     upstairs(visible) {
@@ -197,6 +204,9 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
       }) : [];
       wheels.count = mills.length;
       wheels.visible = standing.visible && mills.length > 0;
+      heaps = outdoors ? state.buildings.filter((one) => one.id === "charcoalPile" && pileStage(one) === "smoulders").slice(0, HEAPS).map(({ x, z }) => ({ x, y: Math.max(0, field.heightAt(x, z)) + 1.4, z })) : [];
+      smoke.count = heaps.length * PUFFS;
+      smoke.visible = standing.visible && heaps.length > 0;
       if (!outdoors) return;
       // Przed zaporą woda stoi wyżej, a za nią spada.
       for (const one of state.buildings) if (one.id === "dam" && land.rivers) {
@@ -225,7 +235,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
             if (building.pot && id !== "tripod") fire.userData.flat = 0.55;
             fires.push(fire);
           }
-          const look = isSet(building) ? lookOf(building.trap) : null, parts = [placed(id === "gate" ? (rows[`gate-${!!building.hurt}`] ??= createGate(!!building.hurt, false)) : building.hurt && id === "palisade" ? (rows["palisade-broken"] ??= createPalisade(true)) : look && isTrap(id) ? (rows[`${id}-${look}`] ??= createTrap(id, look)) : id === "rack" && building.hides ? (rows[`rack-${building.hides.count}-${isDry(building)}`] ??= createRack(building.hides.count, isDry(building))) : id in waterModels ? (rows[`${id}-${waterLevel(building)}`] ??= waterModels[id as "well"](waterLevel(building))) : isMill(id) ? (rows[`${id}-${millStage(building)}-${building.sails === "broken"}`] ??= millModels[id](millStage(building), building.sails === "broken")) : isHome(id) ? (rows[`${id}-${farmStage(building.goods)}`] ??= farmModels[id](farmStage(building.goods))) : building.cold && isFurnace(id) ? (rows[`${id}-cold`] ??= quenched(buildingModels[id]())) : id === "bridge" ? (rows[`bridge-${building.span}`] ??= createBridge(building.span!)) : id === "dam" ? (rows[`dam-${building.span}`] ??= createDam(building.span!)) : (shapes[id] ??= buildingModels[id]()), building, overWater(building) ? deckOf(building) : id === "cage" && look !== "broken" ? -SUNK : undefined)];
+          const look = isSet(building) ? lookOf(building.trap) : null, parts = [placed(id === "gate" ? (rows[`gate-${!!building.hurt}`] ??= createGate(!!building.hurt, false)) : building.hurt && id === "palisade" ? (rows["palisade-broken"] ??= createPalisade(true)) : look && isTrap(id) ? (rows[`${id}-${look}`] ??= createTrap(id, look)) : id === "rack" && building.hides ? (rows[`rack-${building.hides.count}-${isDry(building)}`] ??= createRack(building.hides.count, isDry(building))) : id in waterModels ? (rows[`${id}-${waterLevel(building)}`] ??= waterModels[id as "well"](waterLevel(building))) : isMill(id) ? (rows[`${id}-${millStage(building)}-${building.sails === "broken"}`] ??= millModels[id](millStage(building), building.sails === "broken")) : isHome(id) ? (rows[`${id}-${farmStage(building.goods)}`] ??= farmModels[id](farmStage(building.goods))) : id === "charcoalPile" ? (rows[`${id}-${pileStage(building)}`] ??= createCharcoalPile(pileStage(building))) : building.cold && isFurnace(id) ? (rows[`${id}-cold`] ??= quenched(buildingModels[id]())) : id === "bridge" ? (rows[`bridge-${building.span}`] ??= createBridge(building.span!)) : id === "dam" ? (rows[`dam-${building.span}`] ??= createDam(building.span!)) : (shapes[id] ??= buildingModels[id]()), building, overWater(building) ? deckOf(building) : id === "cage" && look !== "broken" ? -SUNK : undefined)];
           if (building.pot && holdsPot(id)) { const full = Boolean(building.pot.dish || building.pot.inside.length); parts.push(placed(rows[`kettle-${id}-${full}`] ??= createKettle(id as "tripod", full), building)); }
           if (crop) parts.push(placed(rows[`${crop.kind}${stageOf(crop)}`] ??= createCropRows(crop.kind, stageOf(crop)), building));
           return parts;
@@ -268,6 +278,18 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
       if (!still) turned += past;
       for (const [i, { x, y, z, turn, speed }] of mills.entries()) { hub.position.set(x, y, z); hub.rotation.set(0, turn, turned * speed); hub.updateMatrix(); wheels.setMatrixAt(i, hub.matrix); }
       if (mills.length) wheels.instanceMatrix.needsUpdate = true;
+      if (smoke.visible) {
+        for (const [h, { x, y, z }] of heaps.entries()) for (let i = 0; i < PUFFS; i++) {
+          const t = ((still ? 0 : now * 0.11) + i / PUFFS + h * 0.37) % 1, sway = 0.5 + wind * 0.75;
+          hub.position.set(x + t * t * sway + Math.sin(i * 2.4 + t * 4) * 0.14, y + t * 3.4, z + t * t * sway * 0.5 + Math.cos(i * 1.7 + t * 3) * 0.14);
+          hub.rotation.set(t * 2, i, 0);
+          hub.scale.setScalar(Math.sin(Math.min(1, t * 1.05) * Math.PI) * (0.7 + t * 1.3));
+          hub.updateMatrix();
+          smoke.setMatrixAt(h * PUFFS + i, hub.matrix);
+        }
+        hub.scale.setScalar(1);
+        smoke.instanceMatrix.needsUpdate = true;
+      }
       const nearest = [...fires, ...(outdoors ? steady : [])].reduce<Object3D | null>((best, fire) => (!best || distance(fire) < distance(best) ? fire : best), null);
       const flicker = still ? 0 : Math.sin(now * 11) * 0.08 + Math.sin(now * 7.3) * 0.06;
       for (const fire of fires) fire.scale.set(1 - flicker * 0.5, (1 + flicker) * ((fire.userData.flat as number | undefined) ?? 1), 1 - flicker * 0.5).multiplyScalar((fire.userData.low as number | undefined) ?? 1);

@@ -1,6 +1,6 @@
 import type { BiomeId } from "../game/data/zones";
 import type { CreatureId } from "../game/data/creatures";
-import type { WeatherId } from "../game/data/weather";
+import { isWet, type WeatherId } from "../game/data/weather";
 import type { GameEvent } from "../game/effects";
 import { isMedicine, items } from "../game/data/items";
 import pack from "./pack.json";
@@ -68,21 +68,23 @@ export function nextVoice({ lush, dark }: { lush: boolean; dark: boolean }, last
 }
 /** Cykady grają falami: tyle sekund granie, a tyle cisza. */
 export const CICADAS = { sings: [8, 18], rests: [25, 70], fade: 4 } as const;
+/** Nocne świerszcze: bardzo cicho i też falami, bo gwiżdżą wysoko i szybko męczą. Pętla gra wolniej, więc niżej, a `soften` ścisza najwyższe tony, w decybelach (życzenie właściciela). */
+export const CRICKETS = { least: 0.015, most: 0.11, rate: 0.82, soften: -12 } as const;
 /** Głośność każdej pętli, od 0 do 1. */
 export function ambience(scene: Scene): Record<LoopId, number> {
   const { place, shore, height, weather, dark, lush, indoors, gust = 0.5, buzz = 0.5 } = scene, fire = clamp(1 - scene.fire / 14) ** 2 * 0.8;
   const quiet = { waves: 0, storm: 0, wind: 0, rain: 0, night: 0, cave: 0, fire: 0, underwater: 0, leaves: 0, cicadas: 0 };
   if (place === "dive") return { ...quiet, underwater: 0.9 };
   if (place === "site") return { ...quiet, cave: 0.75, fire };
-  const wall = indoors ? 0.45 : 1, near = shore < 0 ? 1 : clamp(1 - shore / SEA_REACH) ** 2, bad = weather === "rain" || weather === "storm", gale = weather === "storm";
+  const wall = indoors ? 0.45 : 1, near = shore < 0 ? 1 : clamp(1 - shore / SEA_REACH) ** 2, bad = isWet(weather), gale = weather === "storm", blows = gale || weather === "windy";
   return {
     ...quiet,
     waves: near * (gale ? 0.4 : 0.7) * wall,
     storm: gale ? clamp(1 - Math.max(0, shore) / 60) * 0.85 * wall : 0,
-    wind: Math.min(0.9, (gale ? 0.75 : weather === "sunny" ? 0.05 : 0.16) + clamp((height - 8) / 26) * 0.45) * wall,
-    rain: bad ? (gale ? 0.85 : 0.65) * (indoors ? 0.6 : 1) : 0,
-    night: dark && !bad ? (0.3 + 0.16 * buzz) * (1 - near * 0.5) * wall : 0,
-    leaves: shore > 0 ? (lush ? 0.22 : 0.11) * (weather === "sunny" ? 1 : weather === "storm" ? 1.7 : 1.3) * (0.45 + 0.9 * gust) * (1 - near * 0.5) * wall : 0,
+    wind: Math.min(0.9, (gale ? 0.75 : blows ? 0.62 : weather === "sunny" ? 0.05 : weather === "downpour" ? 0.3 : 0.16) + clamp((height - 8) / 26) * 0.45) * wall,
+    rain: bad ? (gale ? 0.85 : weather === "downpour" ? 0.95 : 0.42) * (indoors ? 0.6 : 1) : 0,
+    night: dark && !bad ? (CRICKETS.least + (CRICKETS.most - CRICKETS.least) * buzz) * (1 - near * 0.5) * wall : 0,
+    leaves: shore > 0 ? (lush ? 0.22 : 0.11) * (weather === "sunny" ? 1 : blows ? 1.7 : 1.3) * (0.45 + 0.9 * gust) * (1 - near * 0.5) * wall : 0,
     cicadas: !dark && !bad && shore > 0 ? (lush ? 0.12 : 0.05) * buzz * (1 - near * 0.7) * wall : 0,
     fire,
   };

@@ -1,5 +1,6 @@
 import { deckSpots } from "../game/raftPlan";
-import type { Raft } from "../game/state";
+import { ARMS } from "../game/data/balance";
+import type { Position, Raft } from "../game/state";
 import type { Land } from "./field";
 import type { Point } from "./hex";
 import { lie } from "./shore";
@@ -27,12 +28,24 @@ export function raftFits(land: Land, walker: Walker, raft: Raft, index: number, 
 
 /** Skrzynia i kosz omijają wszystko, a przez drzwi domu przechodzą. `blocks` nie zawiera pchanej rzeczy. */
 export function boxFits(land: Land, walker: Walker, from: Point, to: Point, radius: number): boolean {
+  // We wraku liczy się pokład, a nie plaża pod nim ani rzeczy z innego poziomu.
+  if (walker.aboard(from)) return walker.deckFits(from, to, radius);
   const dry = land.heightAt(to.x, to.z) > -0.3, near = walker.obstacles(to).filter((o) => o.radius > 0 && !o.building);
   if (!dry || Math.abs(walker.footing(to) - walker.footing(from)) > 0.45) return false;
   if (walker.homes().some((home) => { const pushed = home.push(to, radius - 0.15); return Math.hypot(pushed.x - to.x, pushed.z - to.z) > 0.02; })) return false;
   const closer = (o: Point) => Math.hypot(o.x - to.x, o.z - to.z) <= Math.hypot(o.x - from.x, o.z - from.z);
   if (near.some((o) => Math.hypot(o.x - to.x, o.z - to.z) < o.radius + radius && closer(o))) return false;
   return !walker.insideRock(to.x, land.heightAt(to.x, to.z) + 0.4, to.z) && !walker.blockAt(to, radius, closer);
+}
+
+/** Gdzie stanie niesiony pojemnik: prosto przed graczem, a gdy tam jest za ciasno, w najbliższym wolnym miejscu obok. Bez niego przycisk nie miałby co zrobić, a gracz utknąłby ze skrzynią w rękach. */
+export function layBox(land: Land, walker: Walker, from: Position, way: Point, radius: number): { spot: Position; ok: boolean } {
+  const facing = Math.atan2(way.x, way.z), at = (turn: number, away: number): Position => ({ x: from.x + Math.sin(facing + turn) * away, z: from.z + Math.cos(facing + turn) * away, ...(from.level && { level: from.level }) });
+  for (let i = 0; i < 16; i++) for (const more of [0, 0.35]) {
+    const spot = at((i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8), radius + ARMS.gap + more);
+    if (boxFits(land, walker, from, spot, radius)) return { spot, ok: true };
+  }
+  return { spot: at(0, radius + ARMS.gap), ok: false };
 }
 
 /** Cały pokład ma stać na czymś, co jest najwyżej tak głęboko: tratwa jest wtedy wciągnięta na brzeg, ale blisko wody. */

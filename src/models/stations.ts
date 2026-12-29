@@ -102,6 +102,19 @@ function createWaterFilter(): BufferGeometry {
   ]);
 }
 
+/** Mielerz: polana oparte o siebie w kopiec, pod czapą z liści i ziemi. Po wypaleniu zostaje niski kopczyk węgla. */
+export function createCharcoalPile(stage: "laid" | "smoulders" | "done"): BufferGeometry {
+  const ring = <T>(count: number, make: (angle: number, i: number) => T) => Array.from({ length: count }, (_, i) => make((i * Math.PI * 2) / count, i));
+  const ash = ring(9, (a, i) => part(roughen(new IcosahedronGeometry(0.2 + (i % 3) * 0.03, 0), 0.05, 300 + i), i % 2 ? c.soilDark : c.soil, { at: [Math.sin(a) * 1.05, 0.03, Math.cos(a) * 1.05], scale: [1.3, 0.45, 1.3] }));
+  if (stage === "done") return merge([...ash, part(roughen(new ConeGeometry(0.85, 0.4, 9), 0.06, 310), c.tar, { at: [0, 0.18, 0] }),
+    ...ring(14, (a, i) => pole(0.075, 0.38, i % 3 ? c.tar : c.tarShine, [Math.sin(a * 2.4) * (0.2 + (i % 4) * 0.17), 0.36 - (i % 4) * 0.075, Math.cos(a * 2.4) * (0.2 + (i % 4) * 0.17)], [1.2 + (i % 3) * 0.25, a, 0.4])) ]);
+  const lean = 0.52, logs = ring(16, (a, i) => part(new CylinderGeometry(0.095, 0.115, 1.5, 6), i % 2 ? c.trunk : c.trunkDark, { at: [0, 0, 0] }).translate(0, 0.72, 0).rotateX(-lean).translate(0, 0, 0.88 - (i % 2) * 0.06).rotateY(a));
+  // Czapa zasłania górę, a dołem widać drewno.
+  const cap = ring(12, (a, i) => part(new BoxGeometry(0.5, 0.05, 0.82), [c.palmLeaf, c.bigLeaf, c.jungleLeaf][i % 3]!, { at: [0, 0, 0] }).rotateX(0.98).translate(0, 0.98 + (i % 2) * 0.05, 0.46).rotateY(a + 0.13));
+  const earth = part(roughen(new ConeGeometry(0.36, 0.3, 9), 0.04, 320), c.soil, { at: [0, 1.36, 0] });
+  return merge([...ash, ...logs, ...cap, earth, ...(stage === "smoulders" ? ring(6, (a) => part(new IcosahedronGeometry(0.07, 0), c.flame, { at: [Math.sin(a + 0.2) * 0.8, 0.1, Math.cos(a + 0.2) * 0.8] })) : [])]);
+}
+
 function createKitchen(): BufferGeometry {
   return merge([
     box(1.9, 0.75, 0.85, c.rock, [0, 0.375, 0]), ...[-0.7, -0.1, 0.62].map((x, i) => part(roughen(new IcosahedronGeometry(0.24, 0), 0.06, 80 + i), c.rockDark, { at: [x, 0.16, 0.4], scale: [1.2, 0.8, 0.5] })),
@@ -230,7 +243,7 @@ function createForge(): BufferGeometry {
 
 
 
-export const stationModels: Record<StationId, () => BufferGeometry> = { workshop: createWorkshop, loom: createLoom, decorticator: createDecorticator, tailor: createTailorTable, kiln: createKiln, collector: () => createCollector(), waterFilter: createWaterFilter, kitchen: createKitchen, dryer: createDryer, rack: () => createRack(), tripod: createTripod, oven: createOven, bed: createBed, waterHole: () => createHole(false), dugWell: () => createHole(true), well: () => createWell(), composter: createComposter, ...farmModels, windPump: () => millModels.windPump(), windQuern: () => millModels.windQuern(), windSaw: () => millModels.windSaw(), waterMill: () => createWaterMill(0, true), aqueduct: createAqueduct, basin: () => createBasin(), forge: createForge, };
+export const stationModels: Record<StationId, () => BufferGeometry> = { workshop: createWorkshop, loom: createLoom, decorticator: createDecorticator, tailor: createTailorTable, kiln: createKiln, collector: () => createCollector(), waterFilter: createWaterFilter, charcoalPile: () => createCharcoalPile("laid"), kitchen: createKitchen, dryer: createDryer, rack: () => createRack(), tripod: createTripod, oven: createOven, bed: createBed, waterHole: () => createHole(false), dugWell: () => createHole(true), well: () => createWell(), composter: createComposter, ...farmModels, windPump: () => millModels.windPump(), windQuern: () => millModels.windQuern(), windSaw: () => millModels.windSaw(), waterMill: () => createWaterMill(0, true), aqueduct: createAqueduct, basin: () => createBasin(), forge: createForge, };
 
 /** Studnie i zbieracz z widocznym poziomem wody, od 0 do 1. */
 export const waterModels = { waterHole: (level: number) => createHole(false, level), dugWell: (level: number) => createHole(true, level), well: createWell, collector: createCollector, basin: createBasin } as const;

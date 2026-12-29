@@ -37,14 +37,14 @@ describe("ognisko, do którego się dokłada", () => {
   });
   it("pamięta, co w nim leży, i przyjmuje kilka kawałków naraz", () => {
     const start = game({ inventory: [slot("stick", 20), slot("charcoal", 2)], buildings: [lit("campfire", { fuel: 0, cold: true })] });
-    const three = feedHearth(start, 0, "stick", 3).state, mixed = feedHearth(three, 0, "charcoal", 2).state, one = mixed.buildings[0]!;
+    const three = feedHearth(start, 0, "stick", 3).state, mixed = feedHearth(three, 0, "charcoal").state, one = mixed.buildings[0]!;
     expect([pileIn(three.buildings[0]!), countIn(three.inventory, "stick")]).toEqual([{ stick: 3 }, 17]);
-    expect(pileIn(one)).toEqual({ stick: 3, charcoal: 2 });
-    expect(fuelIn(one)).toBe(3 * HEARTH.logs.stick + 2 * HEARTH.logs.charcoal);
+    expect(pileIn(one)).toEqual({ stick: 2, charcoal: 1 });
+    expect(fuelIn(one)).toBe(HEARTH.holds);
     for (const count of [0, -1, 1.5, 500]) expect(rejection(feedHearth(mixed, 0, "stick", count))).toBe("fireFull");
     expect(rejection(feedHearth(mixed, 0, "wood", 1))).toBe(mostLogs(one, "wood") ? "missingMaterials" : "fireFull");
     // Drobne patyki spalają się pierwsze, a ognisko ze starego zapisu liczy się w patykach.
-    expect(pileIn({ ...one, fuel: 2 * HEARTH.logs.charcoal })).toEqual({ charcoal: 2 });
+    expect(pileIn({ ...one, fuel: HEARTH.logs.charcoal })).toEqual({ charcoal: 1 });
     expect(pileIn(lit("campfire", { fuel: 2.5 * HEARTH.logs.stick }))).toEqual({ stick: 3 });
   });
   it("kamienie i ruszt dokłada się do stojącego ogniska i ogień pali się dalej", () => {

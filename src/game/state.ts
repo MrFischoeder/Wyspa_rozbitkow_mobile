@@ -20,7 +20,7 @@ import type { Log } from "./hearth";
 import type { EdgeKind } from "./plan";
 import type { TopKind } from "./raftPlan";
 import { firstStorm, type Roamer } from "./tides";
-import { rollWeather } from "./weather";
+import { nextRandom } from "./rng";
 
 export type Bin = "body" | "belt" | "sheath";
 export interface InventorySlot {
@@ -121,6 +121,8 @@ export interface Building extends Place {
   fuel?: number;
   /** Co leży w ogniu, w kawałkach (`pileIn` w `hearth.ts`). */
   pile?: Partial<Record<Log, number>>;
+  /** Mielerz (`charcoal.ts`): ile minut jeszcze będzie się tlił. Zero to gotowy węgiel, a brak: jeszcze niepodpalony. */
+  smoulders?: number;
   /** Garnek stojący na ogniu albo wiszący na trójnogu. */
   pot?: Kettle;
   /** Skóry na stojaku i po ilu suchych dniach. */
@@ -371,7 +373,7 @@ const AT_SEA = 1000;
 export const placeKey = ({ zone, site, sailing, dive }: Pick<GameState, "zone" | "site" | "sailing" | "dive">) => (dive ? wreckKey(dive.wreck) : sailing !== null ? AT_SEA : site === null ? zone : insideKey(site));
 
 export function newGame(seed: number): GameState {
-  const { weather, rng } = rollWeather(seed >>> 0);
+  const rng = nextRandom(seed >>> 0).state;
   return {
     seed: seed >>> 0,
     scattered: true,
@@ -403,7 +405,7 @@ export function newGame(seed: number): GameState {
     thirst: MAX_STAT,
     stamina: MAX_STAT,
     inventory: START.items.map((slot) => ({ ...slot })),
-    weather,
+    weather: "sunny",
     stormDay: firstStorm(seed >>> 0),
     storms: 0,
     milestones: [],

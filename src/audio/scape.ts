@@ -1,5 +1,5 @@
 import type { CreatureId } from "../game/data/creatures";
-import type { WeatherId } from "../game/data/weather";
+import { isWet, type WeatherId } from "../game/data/weather";
 import { windAt } from "../world/wind";
 import { ambience, CICADAS, GAPS, jobCue, nextVoice, voiceOf, type Scene, type ShotId, type Surface } from "./mix";
 import { createPod, POD } from "./pod";
@@ -53,7 +53,7 @@ export function createScape(sound: Sound) {
         const clock = performance.now() / 1000, scene = { ...now.scene(), gust: windAt(clock, 0).gust, buzz };
         ({ lush, dark } = scene);
         // Dżunglę słychać tylko na lądzie i przy znośnej pogodzie.
-        wild = scene.place === "land" && scene.shore > 0 && !scene.indoors && scene.weather !== "rain" && scene.weather !== "storm";
+        wild = scene.place === "land" && scene.shore > 0 && !scene.indoors && !isWet(scene.weather);
         levels = ambience(scene);
         sound.ambient(levels);
       }

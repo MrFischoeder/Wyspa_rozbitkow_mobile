@@ -393,6 +393,8 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
   marker.visible = false;
   scene.add(marker);
   const haloMaterial = new MeshBasicMaterial({ color: palette.marker, side: BackSide });
+  // Obrys leży odrobinę dalej od kamery niż sama skrzynia, więc widać go tylko dookoła, a nie między deskami i okuciami.
+  haloMaterial.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\ngl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 + 0.22 / length(mvPosition.xyz)), 1.0);"); };
   const glowMaterial = new MeshBasicMaterial({ color: palette.marker, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   /** Złożenie zabiera całą rzecz, więc świeci ona mocniej, na złoto, żeby nie zlewała się z jasnym drewnem. */
   const foldMaterial = glowMaterial.clone();
@@ -1128,7 +1130,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       if (wings.object.visible) {
         flock ??= createSeabirds({ shoreAt: (x, z) => field.shoreAt(x, z), floorAt: (x, z) => field.heightAt(x, z), waveAt: (x, z) => waveAt(x, z, waterTime.value) }, field.seed);
         const angle = windAngle(now);
-        for (const cry of flock.update(Math.min(dt, 0.1), { player: { ...player, y }, fair: light.dark < 0.5 && weather !== "storm", wind: { x: Math.sin(angle), z: Math.cos(angle) } })) if (!filming) cried?.(cry, cry.loud);
+        for (const cry of flock.update(Math.min(dt, 0.1), { player: { ...player, y }, fair: light.dark < 0.5 && weather !== "storm" && weather !== "downpour", wind: { x: Math.sin(angle), z: Math.cos(angle) } })) if (!filming) cried?.(cry, cry.loud);
         wings.set(flock.birds());
       }
 

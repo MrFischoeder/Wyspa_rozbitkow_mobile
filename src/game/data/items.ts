@@ -163,7 +163,7 @@ export const items: Record<ItemId, Item> = {
   clay: { name: "Glina", icon: "🟠", category: "material", stack: 12, purpose: "Na piec, cegły i naczynia. Kopie się ją łopatą na Wyspie Żółwia." },
   brick: { name: "Cegła", icon: "🧱", category: "material", stack: 20, purpose: "Na murowany dom, w którym najlepiej się śpi." },
   canvas: { name: "Płótno", icon: "⬜", category: "material", stack: 10, purpose: "Prosto z krosna. Na żagiel, płaszcz i apteczkę." },
-  charcoal: { name: "Węgiel drzewny", icon: "⚫", category: "material", stack: 20, purpose: "Na długi ogień i mapę." },
+  charcoal: { name: "Węgiel drzewny", icon: "⚫", category: "material", stack: 20, purpose: "Najlepszy opał: jeden kawałek pali się dłużej niż cała kłoda. Przyda się też na filtr do wody. Zrobisz go w mielerzu." },
   compost: { name: "Kompost", icon: "🌑", category: "material", stack: 10, purpose: "Trafia do grządki przy sadzeniu, a rośliny rosną o połowę szybciej." },
   sweetPotato: { name: "Batat", icon: "🍠", category: "material", stack: 12, purpose: "Upiecz go. Nie psuje się." },
   potatoSlip: { name: "Sadzonki batata", icon: "🥬", category: "material", stack: 20, purpose: "Do posadzenia w grządce. Wypada przy zbieraniu tej rośliny." },

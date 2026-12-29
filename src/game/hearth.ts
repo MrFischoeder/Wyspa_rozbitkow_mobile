@@ -54,9 +54,14 @@ function simmer(turn: TurnResult, one: Building, minutes: number, near: boolean)
   pot.left = Math.max(0, pot.left - minutes);
   if (pot.left === 0) turn.events.push({ type: "potReady", itemId: pot.dish.id, near });
 }
-/** Wypala drewno we wszystkich ogniskach. */
+/** Wypala drewno we wszystkich ogniskach i mielerzach. */
 export function burnHearths(turn: TurnResult, minutes: number): void {
   for (const one of turn.state.buildings) {
+    if (one.smoulders) {
+      one.smoulders = Math.max(0, one.smoulders - minutes);
+      if (one.smoulders === 0) turn.events.push({ type: "potReady", itemId: "charcoal", near: isNear(turn.state, one) });
+      continue;
+    }
     // Suszarni wystarczy wiatr.
     if (hasSlots(one.id) && !isFurnace(one.id)) { simmer(turn, one, minutes, isNear(turn.state, one)); continue; }
     if (!isHot(one)) continue;

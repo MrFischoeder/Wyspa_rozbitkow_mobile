@@ -1,7 +1,7 @@
 import { airIn, nextTank, tankAir, tanksOn, useAir } from "./air";
 import { wears } from "./armour";
 import { DIVE, JOB, LIGHT, PER_HOUR, STAMINA, STARVING, type Effort } from "./data/balance";
-import { weathers } from "./data/weather";
+import { isWet, weathers } from "./data/weather";
 import { ail } from "./ailments";
 import { burnHearths } from "./hearth";
 import { attackAwake, moveClock } from "./day";
@@ -98,12 +98,13 @@ export function passTime(turn: TurnResult, minutes: number, effort: Effort = "li
   if (state.status !== "playing") return;
   ail(turn, minutes);
   burnHearths(turn, minutes);
-  seep(state.buildings, minutes, state.weather === "rain" || state.weather === "storm");
+  seep(state.buildings, minutes, isWet(state.weather));
+  if (isWet(state.weather)) for (const { crop } of state.buildings) if (crop) crop.watered = true;
   turnMills(turn, minutes);
   irrigate(state.buildings);
   if (state.dropped.some(({ burns }) => burns)) state.dropped = state.dropped.flatMap((one) => (!one.burns ? [one] : one.burns > minutes ? [{ ...one, burns: one.burns - minutes }] : []));
   if (effort !== "sleep" && effort !== "sleepInShelter") attackAwake(turn, before, minutes);
-  if (turn.state.status === "playing") moveClock(turn, minutes);
+  if (turn.state.status === "playing") moveClock(turn, minutes, effort === "sleep" || effort === "sleepInShelter");
 }
 
 /** Głowa nad wodą, dokładnie tam, gdzie był nurek. */

@@ -20,7 +20,7 @@ import { milestones, TECH_TREE } from "../game/data/milestones";
 import { buildings, recipes, type RecipeId } from "../game/data/recipes";
 import { stores } from "../game/data/stores";
 import { siteAt } from "../game/data/sites";
-import { weathers } from "../game/data/weather";
+import { isWet, weathers } from "../game/data/weather";
 import { islands, zoneAt } from "../game/data/zones";
 import type { NightRisk } from "../game/night";
 import type { GameState } from "../game/state";
@@ -165,11 +165,12 @@ export function describe(event: GameEvent, told = true): string | null {
     case "tankOpened": return `🧯 Oddychasz z butli${told ? `: ${event.seconds} s powietrza` : ""}. ${event.left > 0 ? `Butle z powietrzem na później: ${event.left}` : "To ostatnia!"}`;
     case "airLow": return told ? `🫧 Powietrza na ${event.seconds} s. Wypływaj!` : "🫧 Powietrze się kończy. Wypływaj!";
     case "torchLit": return !event.source ? `🔥 Pochodnia się wypaliła. Zapalasz od niej następną. ${event.left > 0 ? `W zapasie zostało: ${event.left}` : "To ostatnia!"}` : `🔥 Zapalasz pochodnię${event.source && event.source !== "hearth" ? ` ${litBy[event.source]}` : event.source ? " od ognia" : ""}. ${event.left > 0 ? `Zostało ich: ${event.left}` : "To ostatnia!"}`;
+    case "pileLit": return "💨 Mielerz się tli. Nie trzeba go pilnować ani dokładać drewna.";
     case "fireOut": return event.near ? "🔥 Ogień zgasł, bo drewno się wypaliło. Dołóż opału." : null;
     case "fireLow": return event.near ? "🔥 Ogień dogasa. Dołóż drewna." : null;
     case "fireFed": return `${items[event.itemId].icon} Dokładasz do ognia.${told ? ` Starczy na ${hoursOf(event.minutes)}.` : ""}`;
     case "fireTended": return null;
-    case "potReady": return event.near ? `🍲 Gotowe: ${items[event.itemId].icon} ${items[event.itemId].name.toLowerCase()}. Możesz zabrać.` : null;
+    case "potReady": return event.near && event.itemId === "charcoal" ? "⚫ Mielerz się wypalił. Możesz rozgarnąć węgiel." : event.near ? `🍲 Gotowe: ${items[event.itemId].icon} ${items[event.itemId].name.toLowerCase()}. Możesz zabrać.` : null;
     case "fireLit": return event.source === "hearth" ? null : `🔥 Rozpalasz ogień ${litBy[event.source]}.`;
     case "torchCold": return "🌑 Pochodnia się nie pali. Zapal ją przyciskiem obok.";
     case "torchSoaked": return "💦 Woda zgasiła pochodnię.";
@@ -179,6 +180,13 @@ export function describe(event: GameEvent, told = true): string | null {
     case "itemFound": return `${items[event.itemId].icon} ${items[event.itemId].name} +${event.quantity}${waters.includes(event.itemId) ? " · w naczyniach" : ""}${!told ? "" : event.roams ? event.regrowDays === 7 ? " · nowy krzak urośnie za tydzień w innym miejscu" : " · nowa wyrośnie za kilka dni w innym miejscu" : event.regrowDays ? ` · odrośnie za ${event.regrowDays} dni` : ""}`;
     case "sproutBroken": return "🌱 Młody krzak: nic na nim jeszcze nie było.";
     case "foodSpoiled": return `${event.stored ? "W pojemnikach zepsuło się" : "Zepsuło się w nocy"}: ${items[event.itemId].icon} ${items[event.itemId].name} × ${event.quantity}`;
+    case "skyChanged": switch (event.weather) {
+      case "storm": return "⛈️ Burza! Schowaj się pod dachem.";
+      case "downpour": return "🌦️ Tropikalna ulewa! Leje jak z cebra, ale to szybko minie.";
+      case "rain": return "🌧️ Zaczyna padać.";
+      case "windy": return "💨 Zrywa się silny wiatr.";
+      default: return isWet(event.after) ? "🌤️ Przestało padać." : null;
+    }
     case "nightFell": return "🌙 Zapadła noc.";
     case "tremor": return event.minutes > 60 ? "🌋 Ziemia drży, a nad wulkanem rośnie czarny dym." + (told ? " Za kilka godzin będzie erupcja." : "") : "🌋 Ziemia drży coraz mocniej! Poszukaj dachu nad głową.";
     case "eruptionStarted": return "🌋 Erupcja! Z nieba lecą kamienie. Uciekaj z czerwonych kręgów albo schowaj się pod dachem.";
@@ -211,7 +219,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "millMended": return "🪁 Skrzydła jak nowe.";
     case "sailsSet": return event.open ? "🪁 Skrzydła rozwinięte." : "🪁 Skrzydła zwinięte. Wichura nic im nie zrobi.";
     case "millLoaded": return (event.water ? `${items[event.itemId].icon} W środku: ${items[event.itemId].name.toLowerCase()} × ${event.quantity}. Resztę zrobi rzeka.` : `${items[event.itemId].icon} W wiatraku: ${items[event.itemId].name.toLowerCase()} × ${event.quantity}. Resztę zrobi wiatr.`);
-    case "galeComing": return "💨 Zrywa się wichura! Masz godzinę, żeby zwinąć skrzydła wiatraka.";
+    case "galeComing": return "💨 Nadciąga wichura! Za chwilę trzeba będzie zwinąć skrzydła wiatraka.";
     case "galeBlows": return "💨 Wichura! Zwiń skrzydła wiatraka, zanim się połamią.";
     case "guttersClogged": return "🍂 Burza naniosła liści do rynienek. Oczyść je przy grządce.";
     case "drank": return event.thirst >= 1 ? `💧 Napojenie +${Math.round(event.thirst)}` : "Nie chce ci się pić.";

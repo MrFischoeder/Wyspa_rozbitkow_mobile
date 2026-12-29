@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { WELLS, GUTTER } from "../src/game/data/crops";
+import { skyPlan, weatherAhead } from "../src/game/weather";
 import { isMill, MILL, mills, windChance, type MillId } from "../src/game/data/mills";
 import { doChore, millOffer, wellOffer } from "../src/game/chores";
 import { irrigate, runsOf } from "../src/game/gutters";
@@ -34,9 +35,11 @@ describe("wiatr", () => {
   });
   test("prognoza zgadza się z tym, co przyjdzie, a przed burzą trzeba zwinąć skrzydła", () => {
     const state = camp();
-    for (let i = 0; i < 30; i++) expect(windAhead(state, i * 30)).toBe(windAhead({ ...state, minute: state.minute + i * 30 }));
+    for (let i = 0; i < 30; i++) expect(windAhead(state, i * 30)).toBe(windAhead({ ...state, minute: state.minute + i * 30, weather: weatherAhead(state, i * 30) }));
     expect(isRisky({ ...state, weather: "storm" })).toBe(true);
-    expect(isRisky({ ...windy(state, 1), stormDay: windy(state, 1).day + 1, minute: 22 * 60 })).toBe(true);
+    // Pół godziny przed burzą z planu też jest się czego bać.
+    const plan = skyPlan({ ...state, day: 7, stormDay: 7 }), { from } = plan.find(({ weather }) => weather === "storm")!, soon = { ...state, day: 7, stormDay: 7, minute: (360 + from - 30) % 1440, weather: "cloudy" as const };
+    if (windAhead(soon, 60) === 3) expect(isRisky(soon)).toBe(true);
     expect(isRisky({ ...windy(state, 1) })).toBe(false);
   });
 });

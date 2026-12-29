@@ -19,20 +19,16 @@ const dawnOf = (state: GameState) => wait({ ...state, minute: 355, health: 100, 
 const isles = createLand(7), fixed = [0, 1, 23].map((zone) => ({ zone, items: scatterField(isles, zone) }));
 
 describe("burze", () => {
-  it("przychodzą co kilka dni, a dzień wcześniej się chmurzy", () => {
+  it("przychodzą co kilka dni, a dzień wcześniej gra je zapowiada", () => {
     for (const seed of seeds(12)) {
       let state = newGame(seed);
       const storms: number[] = [];
       for (let i = 0; i < 40; i++) {
         const before = state, result = dawnOf(state);
         state = result.state;
-        if (state.weather === "storm") {
-          storms.push(state.day);
-          expect(before.weather).toBe("cloudy");
-          expect(before.stormDay).toBe(state.day);
-        }
+        if (state.stormDay === state.day) storms.push(state.day);
         expect(eventsOf(result, "stormBrewing").length).toBe(state.stormDay === state.day + 1 ? 1 : 0);
-        expect(eventsOf(result, "stormPassed").length).toBe(before.weather === "storm" ? 1 : 0);
+        expect(eventsOf(result, "stormPassed").length).toBe(before.stormDay === before.day ? 1 : 0);
       }
       expect(storms[0]).toBeGreaterThanOrEqual(STORM.first);
       storms.slice(1).forEach((day, i) => { expect(day - storms[i]!).toBeGreaterThanOrEqual(STORM.every[0]); expect(day - storms[i]!).toBeLessThanOrEqual(STORM.every[1]); });

@@ -71,6 +71,7 @@ export type GameEvent =
   | { type: "torchSoaked" }
   /** Drewno się wypaliło albo dogasa. `near`: gracz jest obok. */
   | { type: "fireOut" | "fireLow"; near: boolean }
+  | { type: "pileLit" }
   | { type: "fireFed"; itemId: ItemId; minutes: number }
   /** Pomocnik dołożył drewna albo rozpalił ogień. */
   | { type: "fireTended" }
@@ -175,6 +176,7 @@ export type GameEvent =
   /** Wskaźnik właśnie spadł do zera. */
   | { type: "exhausted"; stat: "hunger" | "thirst" | "stamina" }
   | { type: "dayStarted"; day: number; weather: WeatherId; thirst: number }
+  | { type: "skyChanged"; weather: WeatherId; after: WeatherId }
   | { type: "nightFell" }
   /** Ziemia drży, a za tyle minut wybuchnie wulkan. */
   | { type: "tremor"; minutes: number }

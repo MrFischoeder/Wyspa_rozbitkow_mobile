@@ -7,21 +7,16 @@ import { biomes, zones } from "../src/game/data/zones";
 import { loadGame, SAVE_KEY, SAVE_VERSION } from "../src/game/save";
 import { countItem } from "../src/game/turn";
 import { worldOf } from "./world";
-import { game, memoryStore, nearby, rejection, seeds, tools } from "./helpers";
+import { game, memoryStore, nearby, rejection, tools } from "./helpers";
 
 const slot = (id: ItemId, quantity = 1) => ({ id, quantity });
 const at = (id: BuildingId) => [nearby(id)];
 
 describe("woda", () => {
-  it("zbieracz napełnia się o świcie, najszybciej w deszczu, i nigdy ponad miarę", () => {
-    const got = new Set<string>();
-    for (const rng of seeds(60)) {
-      const { state } = wait(game({ rng, minute: 355, buildings: [{ ...nearby("collector"), water: 1 }] }), 10), wet = state.weather === "rain" || state.weather === "storm";
-      expect(state.buildings[0]!.water).toBe(1 + (wet ? COLLECTOR.rain : COLLECTOR.dew));
-      got.add(wet ? "deszcz" : "rosa");
-      expect(wait(game({ rng, minute: 355, buildings: [{ ...nearby("collector"), water: COLLECTOR.holds }] }), 10).state.buildings[0]!.water).toBe(COLLECTOR.holds);
-    }
-    expect(got.size).toBe(2);
+  it("zbieracz napełnia rosa i deszcz, a ulewa od razu do pełna, i nigdy ponad miarę", () => {
+    const morning = (weather: "sunny" | "rain" | "downpour", water: number) => wait(game({ minute: 355, weather, buildings: [{ ...nearby("collector"), water }] }), 10).state.buildings[0]!.water;
+    // Deszcz trwał do rana, więc zostawia wodę, a rosa zbiera się zawsze.
+    expect([morning("sunny", 1), morning("rain", 1), morning("downpour", 0), morning("sunny", 6)]).toEqual([1 + COLLECTOR.dew, 1 + COLLECTOR.rain + COLLECTOR.dew, COLLECTOR.holds, COLLECTOR.holds]);
   });
   it("wodę nabiera się tylko z bliska i tyle, ile się zmieści", () => {
     const barrel = { ...nearby("collector"), water: 3 }, { state } = drawWater(game({ inventory: [slot("bucket")], buildings: [barrel] }), 0);

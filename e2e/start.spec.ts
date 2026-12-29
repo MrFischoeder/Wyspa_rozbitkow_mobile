@@ -259,7 +259,7 @@ test("noc jest grywalna: zmrok, pochodnia, chodzenie i sen", async ({ page }, in
   await page.keyboard.up("KeyW");
   await page.locator("#sleep").click();
   await expect(page.locator("#bed-text")).toContainText(/Zdrowie \d+ → \d+/);
-  for (const box of await page.locator("#bed button:not([hidden])").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
+  for (const box of await page.locator("#bed button:not([hidden])").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(box).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: `test-results/noc-${info.project.name}.png` });
   await page.locator("#bed-sleep").click();
   await page.waitForTimeout(3000);
@@ -340,10 +340,10 @@ async function resume(page: Page, changes: Partial<GameState>) {
 test("narzędzia, obóz i powrót do zapisanej gry", async ({ page }, info) => {
   const errors = collectErrors(page);
   const shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  await resume(page, { inventory: [{ id: "stick", quantity: 16 }, { id: "stone", quantity: 8 }, { id: "leaf", quantity: 10 }, { id: "rope", quantity: 3 }, { id: "knife", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "fish", quantity: 1 }, { id: "sharpStick", quantity: 1 }, { id: "shell", quantity: 4 }], health: 94 });
+  await resume(page, { inventory: [{ id: "hidePack", quantity: 1 }, { id: "stick", quantity: 16 }, { id: "stone", quantity: 8 }, { id: "leaf", quantity: 10 }, { id: "rope", quantity: 3 }, { id: "knife", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "fish", quantity: 1 }, { id: "sharpStick", quantity: 1 }, { id: "shell", quantity: 4 }], health: 94 });
   await book(page);
   await expect(page.getByRole("button", { name: "Zrób: Siekiera" })).toBeEnabled();
-  for (const box of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
+  for (const box of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(box).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await shot("tworzenie");
   await page.getByRole("button", { name: "Jedzenie" }).click();
@@ -447,7 +447,7 @@ test("tratwa z wiosłem: wybór, miejsce i gotowa łódź", async ({ page }, inf
   await book(page);
   await page.getByRole("button", { name: "Obóz" }).click();
   await expect(panel).toContainText("Tylko nią wrócisz do domu");
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.locator('[data-key="raft"]').scrollIntoViewIfNeeded();
   await shot("tratwa-panel");
@@ -476,7 +476,7 @@ test("do tratwy dokłada się części jednym dotknięciem", async ({ page }, in
   await expect(panel).toContainText("Dołóż do tratwy");
   // Ster zajmie miejsce wiosła, więc najpierw musi być żagiel.
   await expect(page.locator('[data-key="module-rudder"]')).toBeDisabled();
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.locator('[data-key="module-sail"]').scrollIntoViewIfNeeded();
   await shot("tratwa-czesci");
@@ -527,7 +527,7 @@ test("plecak, skrzynia i przekładanie rzeczy", async ({ page }, info) => {
   await expect(room).toContainText("3/24");
   await page.getByRole("button", { name: "Wyjmij: Kokos, sztuk: 2" }).click();
   await expect(panel).toContainText("Plecak 4/24");
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await shot("skrzynia-otwarta");
   // Materiały ze skrzyni obok liczą się przy wytwarzaniu.
@@ -1678,7 +1678,7 @@ test("w plecaku wybiera się broń albo pochodnię do użycia", async ({ page },
   // Używana rzecz zostaje w plecaku, ze znakiem na kafelku.
   await expect(page.locator('[data-key="pick-spear"]')).toHaveCount(1);
   await expect(page.locator("body")).toHaveAttribute("data-hand", "spear");
-  for (const box of await page.locator(".picks button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
+  for (const box of await page.locator(".picks button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(box).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.locator('[data-key="pick-spear"]').click();
   await page.locator('[data-key="stow-spear"]').click();
@@ -1818,7 +1818,7 @@ test("pierwsze narzędzie powstaje z tego, co leży na ziemi", async ({ page }, 
   await resume(page, { position: { x: tree.x, z: tree.z + 1.9 }, hand: "axe", inventory: [{ id: "wood", quantity: 6 }, { id: "fiber", quantity: 7 }, { id: "axe", quantity: 1, wear: 55 }] });
   await book(page);
   await page.getByRole("button", { name: "Materiały" }).click();
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.screenshot({ path: `test-results/materialy-${info.project.name}.png` });
   // Sześć razy po 8 punktów zużywa siekierę do końca, ale deski i tak powstają.
@@ -1905,7 +1905,7 @@ test("przy krośnie i stole krawieckim powstaje płótno żaglowe", async ({ pag
   await page.waitForTimeout(800);
   await page.screenshot({ path: `test-results/krosno-${info.project.name}.png` });
   await open("Materiały");
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   // Stół i krosno stoją obok, więc żagiel szyje się prosto z księgi.
   await page.locator('#panel [data-key="sailcloth"]').click();
@@ -2057,7 +2057,7 @@ test("piec i kuźnia: jedno dotknięcie wkłada opał i materiał, a gotowe się
   await expect(key("pack-stick")).toContainText("8");
   await shot("piec-praca");
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   await key("pot-serve").click({ timeout: 60_000 });
   await carries(page, "brick");
   await expect(key("brick")).toHaveText("Wypal");
@@ -2387,7 +2387,7 @@ test("jeden przycisk: nóż powstaje z kamieni, patyka i włókien, a strona Ter
   await expect(row("knife")).toContainText("Włókno 3");
   await expect(panel).toContainText("Niewiele brakuje");
   await page.screenshot({ path: `test-results/teraz-${info.project.name}.png` });
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   // Dotknięcie nazwy pokazuje opis.
   await row("knife").locator(".about").click();
@@ -2407,7 +2407,7 @@ test("wszystkie receptury zna się od początku, a krok milowy to już tylko cel
   await expect(panel).toContainText("Młot kamieniarski");
   await expect(panel).not.toContainText("Nieodkryte");
   await expect(page.locator('#panel [data-key="group-steps"]')).toHaveCount(0);
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: `test-results/kroki-${info.project.name}.png` });
   await page.locator('#panel [data-key="knife"]').click();
   await expect(page.locator("#log")).toContainText("Krok milowy! 🔪 Zrób nóż: zrobione.", { timeout: 45_000 });
@@ -2692,7 +2692,7 @@ test("plan podziemi rysuje się w drodze, prowadzi do wyjścia i otwiera się z 
   await page.screenshot({ path: `test-results/plan-${info.project.name}.png` });
   await key("cave-zoom").click();
   expect(await plan.getAttribute("viewBox")).not.toBe(whole);
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   // Wejście na mapie wyspy leży tuż przy graczu, a dotknięcie otwiera plan z powrotem.
   await key("cave-back").click();
   await expect(plan).toHaveCount(0);
@@ -2853,7 +2853,7 @@ test("rozdzielanie stosów: osobne okienka, zniszczony nóż do ręki i powrót 
   await key("grip-knife").click();
   await expect(page.locator("body")).toHaveAttribute("data-hand", "knife");
   await expect(knives).toHaveCount(3);
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   expect(errors).toEqual([]);
 });
 
@@ -2868,7 +2868,7 @@ test("mapa: przycisk pokazuje odkryty teren wzdłuż drogi i miejsce gracza", as
   const near = await map.getAttribute("viewBox");
   await page.locator('#panel [data-key="map-out"]').click();
   expect(await map.getAttribute("viewBox")).not.toBe(near);
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: `test-results/mapa-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });
@@ -2889,7 +2889,7 @@ test("własny znak na mapie: dotknięcie wybiera miejsce, a krzyżyk ma podpis i
   await page.locator('#panel [data-key="pin-save"]').click();
   await expect(panel).toContainText("Twoje znaki: 1");
   await expect(map.locator(".pins")).toContainText("dwa mango");
-  for (const height of await page.locator("#panel button, #panel input").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button, #panel input").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.screenshot({ path: `test-results/znaki-${info.project.name}.png` });
   // Pole podpisu przewinęło okno, więc krzyżyk jest już gdzie indziej.
@@ -2977,7 +2977,7 @@ test("wyrzucanie: ze stosu wybiera się, ile sztuk zostawić na ziemi", async ({
   await key("toss-less").click();
   await expect(page.locator(".toss")).toContainText("5 z 12");
   await page.screenshot({ path: `test-results/wyrzucanie-${info.project.name}.png` });
-  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   await key("toss-go").click();
   await carries(page, "scrap", 7);
   expect(errors).toEqual([]);
@@ -3023,7 +3023,7 @@ test("rzeczy przenosi się po wybranej liczbie, także ze skrzyni prosto do kosz
   await page.locator("[data-key=in-wood-0]").click();
   await expect(page.locator("[data-key=out-wood-0]")).toContainText("4");
   await expect(page.locator("[data-key=in-wood-0]")).toContainText("4");
-  for (const height of await page.locator(".portions button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await page.locator(".portions button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   await page.screenshot({ path: `test-results/przenoszenie-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });
@@ -3530,4 +3530,39 @@ test("napis przy wczytywaniu od pierwszej chwili ma pismo gry", async ({ page },
   const fonts = await page.evaluate(() => [...document.fonts].filter(({ status }) => status === "loaded").map(({ family }) => family.replaceAll('"', "")));
   expect(fonts).toContain("Start");
   await page.screenshot({ path: `test-results/wczytywanie-${info.project.name}.png` });
+});
+
+test("na pokładzie wraku skrzynię da się podnieść, położyć i zejść z nią po schodach", async ({ page }, info) => {
+  const errors = collectErrors(page), land = createLand(7), things = scatterField(land, 8), wreck = things.find((o) => o.kind === "freighter")!, near = createWalker(land, things);
+  const on = (x: number, z: number) => ({ ...fromHulk(wreck, { x, z }), level: 1 as const }), action = page.locator("#action"), body = page.locator("body"), deck = near.footing(on(9, 1.9));
+  // Po wczytaniu kamera patrzy pod kątem 200 stopni, więc skrzynia stoi dokładnie tam, a nogami steruje się względem niej.
+  const way = (200 * Math.PI) / 180 + Math.PI, ahead = (p: { x: number; z: number }) => ({ x: p.x + Math.sin(way) * 1.3, z: p.z + Math.cos(way) * 1.3, level: 1 as const });
+  const spots = Array.from({ length: 300 }, (_, i) => on(8.2 + (i % 20) * 0.25, -2.4 + Math.floor(i / 20) * 0.32)), start = spots.find((p) => [p, ahead(p)].every((q) => Math.abs(near.footing(q) - deck) < 0.05 && near.arrival(q).x === q.x) && near.deckFits(p, ahead(p), 0.55))!;
+  await resume(page, { zone: 8, position: start, minute: 11 * 60, stores: [{ kind: "strongChest", items: [], zone: 8, turn: 0, ...ahead(start) }] });
+  const lift = async () => { await expect(action).toContainText("Otwórz", { timeout: 20_000 }); await action.click(); await page.locator("#box-carry").click(); await expect(body).toHaveAttribute("data-arms", "0", { timeout: 20_000 }); };
+  await lift();
+  await expect(action).toContainText("Połóż");
+  await page.screenshot({ path: `test-results/skrzynia-poklad-${info.project.name}.png` });
+  await action.click();
+  await expect(body).toHaveAttribute("data-arms", "", { timeout: 20_000 });
+  // Skrzynia stoi na pokładzie, więc dalej da się ją wziąć. Teraz w dół schodami.
+  await lift();
+  const go = async (goal: { x: number; z: number }) => {
+    for (let i = 0; i < 60; i++) {
+      const [x, z] = await position(page), dx = goal.x - x, dz = goal.z - z;
+      if (Math.hypot(dx, dz) < 0.45) return;
+      const yaw = Number(await body.getAttribute("data-yaw")), front = -dx * Math.sin(yaw) - dz * Math.cos(yaw), side = dx * Math.cos(yaw) - dz * Math.sin(yaw), far = Math.hypot(dx, dz);
+      const keys = [...(front > far * 0.38 ? ["KeyW"] : front < -far * 0.38 ? ["KeyS"] : []), ...(side > far * 0.38 ? ["KeyD"] : side < -far * 0.38 ? ["KeyA"] : [])];
+      for (const key of keys) await page.keyboard.down(key);
+      await page.waitForTimeout(250);
+      for (const key of keys) await page.keyboard.up(key);
+    }
+    throw new Error(`nie dochodzi do celu, stoi w ${await position(page)}`);
+  };
+  await go(on(8.7, -1.9));
+  await go(on(5.5, -1.9));
+  await go(on(3.1, -1.9));
+  await expect(body).toHaveAttribute("data-arms", "0");
+  await page.screenshot({ path: `test-results/skrzynia-schody-${info.project.name}.png` });
+  expect(errors).toEqual([]);
 });
