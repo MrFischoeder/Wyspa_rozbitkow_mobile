@@ -22,6 +22,8 @@ export type ItemKind = "fish" | NodeKind | HazardKind | SiteKind | HulkKind | "s
   | "tiki" | "moai"
   // Rośliny na wodzie bagien: tylko ozdoba.
   | "bulrush" | "lilyPads"
+  // Wodorosty w rzece, wygięte z prądem: tylko ozdoba.
+  | "riverWeed"
   // Kontener ze sztormu i jego ściany, przez które nie da się przejść.
   | "seaCrate" | "crateWall"
   // Tylko we wnętrzach.
@@ -396,6 +398,10 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
         if (stream && (Math.abs(off) < a.half ? stream.off < stream.half : stream.off > stream.half - 0.2)) add(kind, p, scale, radius, below(p));
       };
       if (wet() < RIVERBANK.rocks) put("rock", (wet() * 2 - 1) * a.half * 0.8, 0.35 + wet() * wet() * 0.9, 0.7, 1.1);
+      // Kłoda, którą przyniósł nurt, utknęła przy brzegu.
+      if (wet() < RIVERBANK.logs) put("fallenLog", (wet() < 0.5 ? -1 : 1) * a.half * (0.6 + wet() * 0.3), 0.9 + wet() * 0.4, 0.5, 1.2);
+      // Kępy wodorostów między kamykami, położone z prądem.
+      for (let i = 0; i < 2; i++) if (wet() < RIVERBANK.weeds) { put("riverWeed", (wet() < 0.5 ? -1 : 1) * a.half * (0.15 + wet() * 0.75), 0.75 + wet() * 0.6, 0, 0.7); const last = items.at(-1)!; if (last.kind === "riverWeed") last.turn = Math.atan2(b.x - a.x, b.z - a.z) + (wet() - 0.5) * 0.5; }
       if (wet() < RIVERBANK.stones) put("stone", (wet() < 0.5 ? -1 : 1) * a.half * (0.6 + wet() * 0.35), 0.9 + wet() * 0.3, 0, 0.6);
       for (const side of [-1, 1]) {
         if (wet() < RIVERBANK.bushes) put("bush", side * (a.half + 1.7 + wet() * 3), 0.8 + wet() * 1.1, 0, 1.6);
@@ -541,7 +547,7 @@ const FORAGE: Partial<Record<BiomeId, readonly (readonly ["redBerryBush" | "wolf
 };
 
 /** Jak często, co kilka metrów rzeki, trafia się kamień w nurcie i roślina na każdym z brzegów. */
-const RIVERBANK = { rocks: 0.4, stones: 0.1, bushes: 0.42, rushes: 0.3, flowers: 0.2 };
+const RIVERBANK = { rocks: 0.5, logs: 0.09, weeds: 0.55, stones: 0.1, bushes: 0.42, rushes: 0.3, flowers: 0.2 };
 /** Tyle kokosów leży na początku gry pod palmami przy statku. */
 const WINDFALL = 10;
 /** Ile kęp aloesu i guako jest na heksie. */
@@ -584,7 +590,7 @@ const kinds: readonly ItemKind[] = [
   "coconut", "fish", "leafPlant", "berryBush", "vine", "snake", "urn", "barrel", "crate",
   "plane", "ship", "freighter", "container", "hull", "suitcase", "shipBox", "sailRoll", "stickPile", "fallenFrond", "fiberPlant", "bambooClump", "reedBed", "fallenLog", "resinStump", "clayPit", "boulder", "bananaPlant", "mangoTree", "pineapplePlant", "wildPotato", "wildCorn", "toolbox", "scrapPile", "plating", "tiki", "moai", "helenaCase", "fieldNotes", "station", "seismograph", "stationLog", "village", "villageFire", "treeSnake", "fallenObsidian", "agavePlant", "aloePlant", "guacoPlant", "firstAidBox", "oldSack", "vestCase", "armourStand", "washedPlank", "rubberTree",
   "redBerryBush", "wolfBerryBush", "mintPatch", "plantainPatch", "boleteRing", "amanitaRing", "bulrush", "lilyPads", "sewingBox",
-  "tornPlate", "cratePlate", "crateDoor", "seaCrate", "crateWall", "gourdVine", "treeFungus", "mooncapRing", "wildGarden",
+  "tornPlate", "cratePlate", "crateDoor", "seaCrate", "crateWall", "gourdVine", "treeFungus", "mooncapRing", "wildGarden", "riverWeed",
 ];
 /** Tyle liczb opisuje jedną rzecz po spakowaniu. */
 const SIZE = 10;

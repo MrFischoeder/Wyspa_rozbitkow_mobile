@@ -3,7 +3,7 @@ import { TRAPPING } from "../src/game/data/traps";
 import { VILLAGE_ZONE } from "../src/game/data/tribe";
 import { milestoneIds } from "../src/game/data/milestones";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { placeIslands, zoneCenter, zones } from "../src/game/data/zones";
+import { placeIslands, zoneCenter, zoneUnder, zones } from "../src/game/data/zones";
 import { wrecks } from "../src/game/data/wrecks";
 import { insideKey, OLD_SITES, sites } from "../src/game/data/sites";
 import { recipes, type RecipeId } from "../src/game/data/recipes";
@@ -22,7 +22,7 @@ import { APOTHEM } from "../src/world/hex";
 import { createWalker } from "../src/world/walker";
 import { castSpot } from "../src/world/angling";
 import { createOcean, launchPoint, seaward } from "../src/world/ocean";
-import { PIER, mooring, pierEnds, pierSpot } from "../src/world/pier";
+import { PIER, bridgeSpot, mooring, pierEnds, pierSpot } from "../src/world/pier";
 import { createSeabed } from "../src/world/seabed";
 import { spawnInside } from "../src/world/creatures";
 import { doorwaysOf, interiorBelow } from "../src/world/doors";
@@ -3467,6 +3467,34 @@ test("brudna woda: nabieranie na bagnie i mieszanie w beczce", async ({ page }, 
   expect(errors).toEqual([]);
 });
 
+/** Brzeg rzeki na pierwszej wyspie, z którego kamera po wczytaniu (200 stopni) patrzy na wodę i da się postawić most. */
+const bridgehead = (() => {
+  const yaw = (200 * Math.PI) / 180, way = { x: -Math.sin(yaw), z: -Math.cos(yaw) }, walker = createWalker(field, items);
+  for (const p of field.rivers[0]!.bends) for (const back of [7, 9, 11, 13]) {
+    const from = { x: p.x - way.x * back, z: p.z - way.z * back };
+    if (zoneUnder(from) !== 0 || field.inRiver(from.x, from.z) || walker.arrival(from).x !== from.x || walker.nearest(from)) continue;
+    const spot = bridgeSpot(field, from, way, [...walker.obstacles(from), ...walker.obstacles({ x: from.x + way.x * 12, z: from.z + way.z * 12 })]);
+    if (spot) return { from, spot };
+  }
+  return null;
+});
+test("most: jedno dotknięcie w księdze i przejście na drugi brzeg", async ({ page }, info) => {
+  const errors = collectErrors(page), found = bridgehead()!;
+  await resume(page, { position: found.from, inventory: [{ id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "wood", quantity: 3 }, { id: "plank", quantity: 4 }, { id: "rope", quantity: 2 }] });
+  await book(page);
+  await page.getByRole("button", { name: "Obóz" }).click();
+  await page.getByRole("button", { name: "Zbuduj: Most", exact: true }).click();
+  const saved = () => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).buildings.find(({ id }) => id === "bridge") ?? null, SAVE_KEY);
+  await expect.poll(saved, { timeout: 60_000 }).toMatchObject({ id: "bridge", span: found.spot.span });
+  await page.screenshot({ path: `test-results/most-${info.project.name}.png` });
+  // Prosto przed siebie: przez środek mostu i dalej, bez wchodzenia do wody.
+  const { x, z, turn, span } = found.spot, over = async () => { const [a, b] = await position(page); return Math.abs((a - x) * Math.sin(turn) + (b - z) * Math.cos(turn)); };
+  await page.keyboard.down("KeyW");
+  await expect.poll(over, { timeout: 60_000, intervals: [100] }).toBeLessThan(1.5);
+  await expect.poll(over, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(span / 2);
+  await page.keyboard.up("KeyW");
+  expect(errors).toEqual([]);
+});
 test("rzeka: nabieranie wody, łowienie z brzegu i filtr", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action"), bank = "?seed=7&heks=29&x=-86&z=126&kat=137&spokoj&godzina=11";
   await page.goto(`${bank}&mam=bucket`);

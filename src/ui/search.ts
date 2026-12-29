@@ -21,6 +21,7 @@ export const topics: readonly { words: string; recipes: readonly RecipeId[] }[] 
   { words: "woda picie pragnienie deszcz deszczówka", recipes: ["collector", "waterFilter", "waterHole", "dugWell", "well", "pot", "bucket", "woodBarrel", "metalBarrel"] },
   { words: "jedzenie głód gotowanie pieczenie smażenie obiad kuchnia", recipes: ["stickSpear", "campfire", "spit", "tripod", "kitchen", "pot", "cookedFish", "roastMeat", "skewers", "soup", "stew", "bakedPotato", "roastedCorn"] },
   { words: "zapasy konserwowanie wędzenie suszenie przetwory", recipes: ["dryer", "oven", "salt", "jar", "driedFruit", "smokedFish", "smokedMeat", "saltedFish", "saltedMeat", "jam", "pickles", "pottedMeal", "cellar"] },
+  { words: "rzeka przeprawa kładka mostek brzeg", recipes: ["bridge"] },
   { words: "łowienie wędkarstwo ryby połów", recipes: ["fishingRod", "castNet", "stickSpear", "bambooSpear", "harpoon", "cage", "net", "pier"] },
   { words: "broń walka polowanie", recipes: ["stickSpear", "bambooSpear", "spear", "bow", "arrow", "crossbow", "bolt", "obsidianClub", "obsidianArrow", "metalSpear", "harpoon", "speargun", "knife", "woodShield"] },
   { words: "strzelanie amunicja pociski", recipes: ["bow", "arrow", "obsidianArrow", "crossbow", "bolt", "speargun"] },

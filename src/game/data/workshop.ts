@@ -9,7 +9,7 @@ import { houseMaterials, materialIds, type HouseMaterial } from "../plan";
 // Wersja deweloperska (`?warsztat`): wszystko, co da się postawić przed graczem. Listy powstają z danych gry, więc nowe rzeczy trafiają tu same.
 
 /** Rośliny i skały, których się nie zbiera. */
-const scenery = { grass: ["🌿", "Kępa trawy"], flowers: ["🌺", "Kwiaty"], rock: ["🪨", "Skała"], spire: ["🪨", "Wysoka skała"], bulrush: ["🌿", "Pałki wodne"], lilyPads: ["🌿", "Lilie wodne"], tiki: ["🗿", "Posąg tiki"], moai: ["🗿", "Posąg moai"] } as const;
+const scenery = { grass: ["🌿", "Kępa trawy"], flowers: ["🌺", "Kwiaty"], rock: ["🪨", "Skała"], spire: ["🪨", "Wysoka skała"], bulrush: ["🌿", "Pałki wodne"], lilyPads: ["🌿", "Lilie wodne"], riverWeed: ["🌿", "Wodorosty z rzeki"], tiki: ["🗿", "Posąg tiki"], moai: ["🗿", "Posąg moai"] } as const;
 export type Scenery = keyof typeof scenery;
 export type Thing = NodeKind | HazardKind | Scenery;
 export type Ware =

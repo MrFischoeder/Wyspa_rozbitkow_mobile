@@ -24,6 +24,8 @@ export const waterColor = (color: Color, depth: number) => color.copy(shallow).l
 const murk = new Color(palette.murk), murkDark = new Color(palette.murkDark), weed = new Color(palette.duckweed);
 /** Do głębokości mętnej wody dodajemy tyle, żeby shader ją poznał: jest nieprzejrzysta i nie ma piany. */
 export const MURKY = 100;
+/** Tyle dodane do głębokości znaczy, że w tym miejscu płynie rzeka: morze znika tam płynnie, a zostaje sama wstęga rzeki. */
+export const FRESH = 1000;
 /** Bagno: brunatna woda, na której miejscami leży rzęsa (`cover` od 0 do 1). */
 export const murkColor = (color: Color, depth: number, cover: number) => color.copy(murk).lerp(murkDark, Math.min(1, Math.max(0, depth * 1.6))).lerp(weed, cover);
 
@@ -39,15 +41,17 @@ export function createWaterMaterial(transparent: boolean): MeshLambertMaterial {
     shader.uniforms.uTime = waterTime;
     shader.uniforms.uRough = waterRough;
     shader.uniforms.uEye = waterEye;
-    shader.vertexShader = `uniform float uTime; uniform float uRough; attribute float depth; varying float vDepth; varying float vMurk;\n${transparent ? "uniform vec2 uEye; attribute float swell;\n" : ""}${shader.vertexShader}`.replace(
+    shader.vertexShader = `uniform float uTime; uniform float uRough; attribute float depth; varying float vDepth; varying float vMurk; varying float vFresh;\n${transparent ? "uniform vec2 uEye; attribute float swell;\n" : ""}${shader.vertexShader}`.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
-      vMurk = smoothstep(40.0, 60.0, depth);
-      float real = depth > 50.0 ? depth - 100.0 : depth;
+      vFresh = step(500.0, depth);
+      float salt = depth - vFresh * 1000.0;
+      vMurk = smoothstep(40.0, 60.0, salt);
+      float real = salt > 50.0 ? salt - 100.0 : salt;
       vDepth = real;
       ${transparent ? `transformed.y += (sin(position.x * 0.16 + uTime * 0.9) + sin(position.z * 0.2 + position.x * 0.06 - uTime * 0.7)) * mix(${SWELL.shore} + ${SWELL.stormShore} * uRough, ${SWELL.open} + ${SWELL.storm} * uRough, swell) * (1.0 - smoothstep(${CALM.from}.0, ${CALM.to}.0, distance(position.xz, uEye)));` : ""}`,
     );
-    shader.fragmentShader = `uniform float uTime; varying float vDepth; varying float vMurk;\n${shader.fragmentShader}`.replace(
+    shader.fragmentShader = `uniform float uTime; varying float vDepth; varying float vMurk; varying float vFresh;\n${shader.fragmentShader}`.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
       float edge = 0.17 + 0.09 * sin(uTime * 1.1);
@@ -59,7 +63,7 @@ export function createWaterMaterial(transparent: boolean): MeshLambertMaterial {
       float clear = mix(${CLEAR.shallow}, ${CLEAR.deep}, smoothstep(0.1, 13.0, vDepth));
       clear = mix(max(clear, 0.9), clear, smoothstep(0.04, 0.34, look));
       clear = mix(clear, 1.0, smoothstep(50.0, 88.0, length(vViewPosition)));
-      diffuseColor.a = mix(max(clear, foam * 0.9), 0.93, vMurk);` : ""}`,
+      diffuseColor.a = mix(max(clear, foam * 0.9), 0.93, vMurk) * (1.0 - smoothstep(0.0, 0.9, vFresh));` : ""}`,
     );
   };
   return material;
@@ -76,22 +80,25 @@ export function createLava({ x, z, radius, level }: { x: number; z: number; radi
 export function createRiverRun(bends: readonly Bend[]): Mesh {
   const middle = bends[bends.length >> 1]!, positions: number[] = [], along: number[] = [], index: number[] = [], rapid: number[] = [], row = 4;
   bends.forEach((at, n) => {
-    const a = bends[Math.max(0, n - 1)]!, b = bends[Math.min(bends.length - 1, n + 1)]!, long = Math.hypot(b.x - a.x, b.z - a.z) || 1, wide = at.half + 1.7, fall = Math.max(0, (a.level - b.level) / long);
+    const a = bends[Math.max(0, n - 1)]!, b = bends[Math.min(bends.length - 1, n + 1)]!, long = Math.hypot(b.x - a.x, b.z - a.z) || 1, wide = at.half * 1.43 + 1.7, fall = Math.max(0, (a.level - b.level) / long);
     for (let i = 0; i <= row; i++) {
       const side = (i / row) * 2 - 1;
       positions.push(at.x - ((b.z - a.z) / long) * side * wide - middle.x, Math.max(at.level, 0.03) - middle.level, at.z + ((b.x - a.x) / long) * side * wide - middle.z);
       along.push(side * wide, at.along);
-      rapid.push(smoothstep(0.22, 0.7, fall));
+      // Przy samym morzu rzeka jaśnieje i znika, bo dalej jest już tylko morze.
+      rapid.push(smoothstep(0.22, 0.7, fall), Math.max(smoothstep(0, 0.2, at.lift), smoothstep(0.05, 0.3, at.level)));
     }
     if (n > 0) for (let i = 0; i < row; i++) { const p = (n - 1) * (row + 1) + i, q = p + row + 1; index.push(p, p + 1, q, p + 1, q + 1, q); }
   });
   const shape = new BufferGeometry();
   shape.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
   shape.setAttribute("stream", new BufferAttribute(new Float32Array(along), 2));
-  shape.setAttribute("rapid", new BufferAttribute(new Float32Array(rapid), 1));
+  shape.setAttribute("rapid", new BufferAttribute(new Float32Array(rapid), 2));
   shape.setIndex(index);
   shape.computeVertexNormals();
   const run = new Mesh(shape, riverMaterial());
+  // Rzeka rysuje się przed morzem, bo inaczej fale zasłaniałyby ją przy ujściu prostą krawędzią.
+  run.renderOrder = -1;
   run.position.set(middle.x, middle.level, middle.z);
   return run;
 }
@@ -99,17 +106,17 @@ let flowing: MeshLambertMaterial | null = null;
 /** Woda w rzece: przejrzysta, z jasnymi smugami, które płyną z nurtem, a na stromiznach pieni się. */
 function riverMaterial(): MeshLambertMaterial {
   if (flowing) return flowing;
-  const material = new MeshLambertMaterial({ color: palette.river, transparent: true, opacity: 0.62, side: DoubleSide, depthWrite: false });
+  const material = new MeshLambertMaterial({ color: palette.river, transparent: true, opacity: 0.46, side: DoubleSide, depthWrite: false });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = waterTime;
-    shader.vertexShader = `attribute vec2 stream; attribute float rapid; varying vec2 vStream; varying float vRapid;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nvStream = stream; vRapid = rapid;");
-    shader.fragmentShader = `uniform float uTime; varying vec2 vStream; varying float vRapid;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `#include <color_fragment>
+    shader.vertexShader = `attribute vec2 stream; attribute vec2 rapid; varying vec2 vStream; varying float vRapid; varying float vLasts;\n${shader.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nvStream = stream; vRapid = rapid.x; vLasts = rapid.y;");
+    shader.fragmentShader = `uniform float uTime; varying vec2 vStream; varying float vRapid; varying float vLasts;\n${shader.fragmentShader}`.replace("#include <color_fragment>", `#include <color_fragment>
       float down = vStream.y - uTime * (1.3 + vRapid * 1.6);
       float bent = vStream.x + sin(down * 0.55) * 0.35;
       float streak = sin(bent * 3.1 + sin(down * 0.4) * 1.4) * sin(down * 0.9 + bent * 1.7);
       float foam = smoothstep(0.72 - vRapid * 0.6, 0.86 - vRapid * 0.45, streak);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), foam * (0.3 + vRapid * 0.55));
-      diffuseColor.a = mix(diffuseColor.a, 0.92, foam * 0.6 + vRapid * 0.25);`);
+      diffuseColor.a = mix(diffuseColor.a, 0.92, foam * 0.6 + vRapid * 0.25) * vLasts;`);
   };
   return (flowing = material);
 }

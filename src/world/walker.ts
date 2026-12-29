@@ -11,7 +11,7 @@ import type { Point } from "./hex";
 import { HATCH_WIDE, MAST, holds as holdPlans, isBeached, type Beached } from "./beached";
 import { climbable, isRuin, createRuin, type Ruin } from "./ruins";
 import { aligned } from "../game/joining";
-import { crossesPier, PIER, pierUnder } from "./pier";
+import { crossesPier, deckOf, pierUnder } from "./pier";
 import { createHomes, siteProblem, THRESHOLD, type Home, type Leaf, type SiteProblem } from "./home";
 
 /** Metry na sekundę przy pełnym wychyleniu. Jeden heks to około 2,5 minuty marszu. */
@@ -97,7 +97,7 @@ export interface Walker {
   /** Czy nad miejscem jest dach statku na brzegu. */
   roofed(p: Position): boolean;
   /** Odcinki pomostów. Chodzi się po nich nad wodą. */
-  setPiers(piers: readonly Omit<Place, "zone">[]): void;
+  setPiers(piers: readonly (Omit<Place, "zone"> & { span?: number; deck?: number })[]): void;
   /** Wieże strażnicze, na których podest da się wejść. */
   setTowers(towers: readonly Omit<Place, "zone">[]): void;
   /** Wysokość, na której stoi postać: grunt, podłoga albo schody. */
@@ -139,7 +139,7 @@ export const isNode = (item: FieldItem): item is FieldItem & { kind: NodeKind } 
 export function createWalker(field: Ground, items: readonly FieldItem[]): Walker {
   const buckets = new Map<number, FieldItem[]>(), removed = new Set<number>();
   const keyOf = (i: number, j: number) => (i + 20_000) * 40_000 + j + 20_000;
-  let blocks: readonly Block[] = [], homes: readonly Home[] = [], piers: readonly Omit<Place, "zone">[] = [], towers: readonly Omit<Place, "zone">[] = [], covered: ReadonlySet<number> = new Set();
+  let blocks: readonly Block[] = [], homes: readonly Home[] = [], piers: readonly (Omit<Place, "zone"> & { span?: number; deck?: number })[] = [], towers: readonly Omit<Place, "zone">[] = [], covered: ReadonlySet<number> = new Set();
   /** Większe niż kratka, np. jezioro lawy: sprawdzane zawsze. */
   const wide: FieldItem[] = [];
   /** Statki na brzegu, do których się wchodzi: mają ściany i podłogi jak ruiny. */
@@ -165,7 +165,8 @@ export function createWalker(field: Ground, items: readonly FieldItem[]): Walker
   const ruinsAt = (p: Point, pad = 2) => [...walls, ...holds].filter((ruin) => ruin.within(p, pad));
   /** Góra ruiny, na której stoi postać. */
   const ruinTop = (p: Position) => { for (const ruin of ruinsAt(p, 0)) { const y = ruin.topAt(p); if (y !== null) return isBeached(ruin.kind) && !p.level ? Math.max(y, field.heightAt(p.x, p.z)) : y; } return null; };
-  const groundAt = (p: Position) => (piers.length && pierUnder(piers, p) ? PIER.deck : null) ?? ruinTop(p) ?? field.heightAt(p.x, p.z);
+  const deckUnder = (p: Point) => { const under = piers.length ? pierUnder(piers, p) : null; return under && deckOf(under); };
+  const groundAt = (p: Position) => deckUnder(p) ?? ruinTop(p) ?? field.heightAt(p.x, p.z);
   /** Czy przeszkoda jest na tej samej wysokości. Mury są wysokie, więc beczka pod nimi nie zatrzymuje kogoś na górze. */
   const level = (item: FieldItem, y: number) => ruinsAt(item).length === 0 || Math.abs(item.y - y) < 2;
   /** Bryła ruin i skały jaskini zatrzymują same, więc wejście do nich nie ma własnego koła. */

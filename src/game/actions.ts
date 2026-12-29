@@ -405,6 +405,8 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
     if (result.kind === "building" && state.buildings.filter((one) => one.id === result.id && isNear(state, one)).length >= (buildings[result.id].many ?? 1)) return "alreadyBuilt";
     const base = upgrades ? state.buildings.findIndex((one) => one.id === upgrades && isNear(state, one)) : -1;
     if (upgrades && base < 0) return awayFrom[upgrades] ?? "notHere";
+    // Długość i wysokość mostu zna tylko świat, a bez nich most nie łączyłby brzegów.
+    if (result.kind === "building" && result.id === "bridge" && !(spot && "span" in spot && "deck" in spot)) return "notHere";
     if (station && !atStation(state, station)) return isFurnace(station) && state.buildings.some((one) => one.id === station && one.cold && isNear(state, one)) ? "furnaceCold" : awayFrom[station] ?? "needsWorkshop";
     if (!Number.isInteger(times) || times < 1 || times > (inBulk(recipeId) ? AT_ONCE : 1)) return "missingMaterials";
     if (plan.tools.length > 0) return "missingTools";

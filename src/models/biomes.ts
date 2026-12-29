@@ -20,6 +20,14 @@ export function createBulrush({ seed }: { seed: number }): BufferGeometry {
     ...Array.from({ length: 3 }, (_, i) => { const angle = i * 2.1 + rng(), high = 1.35 + rng() * 0.45, x = Math.sin(angle) * 0.2, z = Math.cos(angle) * 0.2; return [part(new CylinderGeometry(0.012, 0.018, high, 3, 1, true), palette.bogReed, { at: [x, high / 2, z] }), part(new CylinderGeometry(0.045, 0.045, 0.24, 4), palette.cattail, { at: [x, high, z] })]; }).flat(),
   ]);
 }
+/** Kamyki na dnie rzeki i długie wodorosty między nimi, położone przez prąd w stronę +z. */
+export function createRiverWeed({ seed }: { seed: number }): BufferGeometry {
+  const rng = createRng(seed);
+  return merge([
+    ...Array.from({ length: 7 }, (_, i) => { const long = 0.7 + rng() * 0.6, lean = 1.25 + rng() * 0.2; return part(new ConeGeometry(0.05 + rng() * 0.03, long, 3, 1, true), [palette.weed, palette.weedDark, palette.weedLight][i % 3]!, { at: [(rng() - 0.5) * 0.45, 0.08 + Math.cos(lean) * long * 0.5, (rng() - 0.5) * 0.3 + Math.sin(lean) * long * 0.5], rotate: [lean, (rng() - 0.5) * 0.6, 0] }); }),
+    ...Array.from({ length: 4 }, (_, i) => { const angle = i * 1.7 + rng(), size = 0.12 + rng() * 0.16; return part(new IcosahedronGeometry(size, 0), [palette.pebble, palette.pebbleDark][i % 2]!, { at: [Math.sin(angle) * (0.35 + rng() * 0.4), size * 0.25, Math.cos(angle) * (0.35 + rng() * 0.4) - 0.2], scale: [1.2, 0.7, 1], rotate: [rng(), rng() * 3, 0] }); }),
+  ]);
+}
 /** Płaskie liście na wodzie, każdy z wycięciem, a czasem z bladym kwiatem. */
 export function createLilyPads({ seed, bloom }: { seed: number; bloom: boolean }): BufferGeometry {
   const rng = createRng(seed);

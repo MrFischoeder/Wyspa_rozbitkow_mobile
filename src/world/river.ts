@@ -10,7 +10,7 @@ export const RIVER = { spring: 2.9, mouth: 7.5, depth: 0.62, bank: 0.45, step: 1
 export interface Bend extends Point { level: number; half: number; slope: number; lift: number; /** Droga od źródła. */ along: number }
 export interface River { island: number; bends: readonly Bend[] }
 /** Miejsce przy rzece: odległość od środka nurtu i cechy koryta w tym miejscu. */
-export interface Stream { off: number; level: number; half: number; slope: number; lift: number; along: number; /** Kierunek nurtu. */ way: Point }
+export interface Stream { off: number; /** Głębokość w tym miejscu: raz głęboczek, raz bystrze. */ deep: number; level: number; half: number; slope: number; lift: number; along: number; /** Kierunek nurtu. */ way: Point }
 export interface Keep extends Point { r: number }
 
 interface Ask { island: number; box: { x0: number; x1: number; z0: number; z1: number }; heightAt(x: number, z: number): number; shoreAt(x: number, z: number): number; /** Miejsca, które rzeka omija. */ keeps: readonly Keep[]; /** Plaża, na której zaczyna się gra. */ home?: Point | null; noise: Noise2D }
@@ -75,12 +75,18 @@ export function createRiver({ island, box, heightAt, shoreAt, keeps, home, noise
   return { island, bends };
 }
 
+/** Każdy brzeg ma własne zatoczki i przewężenia, więc koryto nie jest równe jak rynna. `side` to -1 albo 1. */
+export const ragged = (along: number, side: number) => 1 + 0.24 * Math.sin(along / 10.3 + side * 2.1) + 0.13 * Math.sin(along / 4.4 + side * 5.3) + 0.06 * Math.sin(along / 2.6 - side * 1.7);
+/** Najszersze miejsce koryta względem średniego. */
+const WIDEST = 1.43;
+const depthAt = (along: number) => RIVER.depth * (0.88 + 0.26 * Math.sin(along / 13.7 + 1.1) + 0.02 * Math.sin(along / 5));
+
 const GRID = 32;
 /** Szybkie pytanie, czy w tym miejscu jest rzeka albo jej brzeg. */
 export function streamFinder(rivers: readonly River[]): (x: number, z: number) => Stream | null {
   const cells = new Map<number, [Bend, Bend][]>(), key = (i: number, j: number) => (i + 5000) * 10000 + j + 5000;
   for (const { bends } of rivers) for (let n = 1; n < bends.length; n++) {
-    const a = bends[n - 1]!, b = bends[n]!, r = Math.max(a.half + a.slope, b.half + b.slope) + 2;
+    const a = bends[n - 1]!, b = bends[n]!, r = Math.max(a.half * WIDEST + a.slope, b.half * WIDEST + b.slope) + 2;
     for (let i = Math.floor((Math.min(a.x, b.x) - r) / GRID); i <= Math.floor((Math.max(a.x, b.x) + r) / GRID); i++) for (let j = Math.floor((Math.min(a.z, b.z) - r) / GRID); j <= Math.floor((Math.max(a.z, b.z) + r) / GRID); j++) { const k = key(i, j), list = cells.get(k); if (list) list.push([a, b]); else cells.set(k, [[a, b]]); }
   }
   return (x, z) => {
@@ -91,16 +97,16 @@ export function streamFinder(rivers: readonly River[]): (x: number, z: number) =
       const dx = b.x - a.x, dz = b.z - a.z, t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(a.x + dx * t - x, a.z + dz * t - z);
       if (d < best) { best = d; from = a; to = b; share = t; }
     }
-    const a = from!, b = to!, mix = (pick: "level" | "half" | "slope" | "lift" | "along") => lerp(a[pick], b[pick], share), half = mix("half"), slope = mix("slope");
+    const a = from!, b = to!, mix = (pick: "level" | "half" | "slope" | "lift" | "along") => lerp(a[pick], b[pick], share), along = mix("along"), side = (b.x - a.x) * (z - a.z) - (b.z - a.z) * (x - a.x) < 0 ? -1 : 1, half = mix("half") * ragged(along, side), slope = mix("slope");
     if (best > half + 2 + slope) return null;
     const long = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-    return { off: best, level: mix("level"), half, slope, lift: mix("lift"), along: mix("along"), way: { x: (b.x - a.x) / long, z: (b.z - a.z) / long } };
+    return { off: best, deep: depthAt(along), level: mix("level"), half, slope, lift: mix("lift"), along, way: { x: (b.x - a.x) / long, z: (b.z - a.z) / long } };
   };
 }
 
 /** Teren z wyżłobionym korytem: płaskie dno, niski brzeg i skarpa, która przechodzi w dawny grunt. */
-export function carved(ground: number, { off, level, half, slope, lift }: Stream): number {
-  const bed = Math.min(ground, level - RIVER.depth), bank = lerp(Math.min(ground, level + RIVER.bank), level + RIVER.bank, lift);
+export function carved(ground: number, { off, deep, level, half, slope, lift }: Stream): number {
+  const bed = Math.min(ground, level - deep), bank = lerp(Math.min(ground, level + RIVER.bank), level + RIVER.bank, lift);
   return off < half + 1.6 ? lerp(bed, bank, smoothstep(half * 0.62, half + 1.6, off)) : lerp(bank, ground, smoothstep(half + 1.6, half + 2 + slope, off));
 }
 /** Czy w tym miejscu płynie woda, a nie jest sucho. */

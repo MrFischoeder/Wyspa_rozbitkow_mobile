@@ -51,7 +51,7 @@ test.each(Object.keys(recipes) as RecipeId[])("zestaw wystarcza do zrobienia: %s
   for (const store of state.stores) expect(store.items.length).toBeLessThanOrEqual(stores[store.kind].slots);
   for (const { station } of [kitOf(id)]) if (station) expect(state.buildings.some((one) => one.id === station)).toBe(true);
   // Naczynia na płyny gracz bierze osobno: woda potrzebuje miejsca w plecaku.
-  const { events } = craft({ ...state, inventory: [{ id: "bucket", quantity: 1 }], ...(result.kind === "building" && { buildings: state.buildings.filter((one) => one.id !== result.id) }) }, id, { x: 3, z: -4, turn: 0 });
+  const { events } = craft({ ...state, inventory: [{ id: "bucket", quantity: 1 }], ...(result.kind === "building" && { buildings: state.buildings.filter((one) => one.id !== result.id) }) }, id, { x: 3, z: -4, turn: 0, ...(id === "bridge" && { span: 9, deck: 2 }) });
   expect(events.filter((e) => e.type === "actionRejected")).toEqual([]);
 });
 

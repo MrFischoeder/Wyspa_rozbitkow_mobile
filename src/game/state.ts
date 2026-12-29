@@ -99,6 +99,9 @@ export interface Crop {
 
 export interface Building extends Place {
   id: BuildingId;
+  /** Most: długość i wysokość pokładu w metrach. */
+  span?: number;
+  deck?: number;
   /** Porcje wody w zbieraczu albo studni. */
   water?: number;
   /** Co rośnie w grządce. */

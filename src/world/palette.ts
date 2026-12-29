@@ -1,5 +1,6 @@
 /** Wszystkie kolory świata w jednym miejscu. */
 export const palette = {
+  weed: 0x4f8a3a, weedDark: 0x2f6236, weedLight: 0x86ad45, pebble: 0x9a8f7c, pebbleDark: 0x6d665c, troutBack: 0x4c5226, troutSide: 0xb08f3c, troutPink: 0xe0604f, troutBelly: 0xe6dcb8, troutSpot: 0x2a2a1e,
   skyTop: 0x4fa9d8, skyHorizon: 0xf7e3bf, sun: 0xfff0d0, skyLight: 0xdff1ff, groundLight: 0x8a7a55,
   seaDeep: 0x1b6f9c, seaMid: 0x2aa3b8, seaShallow: 0x7fdccb, foam: 0xffffff,
   sand: 0xf3d99b, wetSand: 0xd8b87a, seabed: 0xc9b27a, rock: 0x948a83, rockDark: 0x6d6663, cloud: 0xf7fafa,

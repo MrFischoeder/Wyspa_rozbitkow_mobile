@@ -24,7 +24,7 @@ import { createBuoy, createTrap, SUNK, trapModels, type TrapLook } from "../mode
 import type { StoreKind } from "../game/data/stores";
 import { barrelModels, openModels, storeModels } from "../models/stores";
 import { merge, part } from "../models/mesh";
-import { createPier } from "../models/pier";
+import { createBridge, createPier } from "../models/pier";
 import { HEARTH } from "../game/data/balance";
 import { burns, isFurnace } from "../game/effects";
 import { burnsFor } from "../game/hearth";
@@ -33,7 +33,7 @@ import { createFlames, flameMaterial } from "../models/flames";
 import type { Ground } from "./field";
 import type { Point } from "./hex";
 import { palette } from "./palette";
-import { PIER } from "./pier";
+import { deckOf } from "./pier";
 import { waterTime, waveAt } from "./water";
 import { lie } from "./shore";
 
@@ -55,7 +55,7 @@ export interface CampView {
 
 export const lookOf = ({ prey, left, bait }: TrapState): TrapLook => prey ?? (left <= 0 ? "broken" : bait ? "baited" : "set");
 /** Kształt każdej budowli. Tym samym rysuje się jej cień, zanim stanie. */
-export const buildingModels: Record<BuildingId, () => BufferGeometry> = { shelter: createShelter, campfire: () => createCampfire(0), fireRing: () => createCampfire(1), spit: () => createCampfire(2), pier: createPier, ...stationModels, ...trapModels, ...defenceModels };
+export const buildingModels: Record<BuildingId, () => BufferGeometry> = { shelter: createShelter, campfire: () => createCampfire(0), fireRing: () => createCampfire(1), spit: () => createCampfire(2), pier: createPier, bridge: () => createBridge(9), ...stationModels, ...trapModels, ...defenceModels };
 
 /** Tyle najbliższych pojemników rysuje się dokładnie. */
 const CLOSE = 90;
@@ -194,7 +194,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
             if (building.pot && id !== "tripod") fire.userData.flat = 0.55;
             fires.push(fire);
           }
-          const look = isSet(building) ? lookOf(building.trap) : null, parts = [placed(id === "gate" ? (rows[`gate-${!!building.hurt}`] ??= createGate(!!building.hurt, false)) : building.hurt && id === "palisade" ? (rows["palisade-broken"] ??= createPalisade(true)) : look && isTrap(id) ? (rows[`${id}-${look}`] ??= createTrap(id, look)) : id === "rack" && building.hides ? (rows[`rack-${building.hides.count}-${isDry(building)}`] ??= createRack(building.hides.count, isDry(building))) : id in waterModels ? (rows[`${id}-${waterLevel(building)}`] ??= waterModels[id as "well"](waterLevel(building))) : isMill(id) ? (rows[`${id}-${millStage(building)}-${building.sails === "broken"}`] ??= millModels[id](millStage(building), building.sails === "broken")) : isHome(id) ? (rows[`${id}-${farmStage(building.goods)}`] ??= farmModels[id](farmStage(building.goods))) : building.cold && isFurnace(id) ? (rows[`${id}-cold`] ??= quenched(buildingModels[id]())) : (shapes[id] ??= buildingModels[id]()), building, id === "pier" ? PIER.deck : id === "cage" && look !== "broken" ? -SUNK : undefined)];
+          const look = isSet(building) ? lookOf(building.trap) : null, parts = [placed(id === "gate" ? (rows[`gate-${!!building.hurt}`] ??= createGate(!!building.hurt, false)) : building.hurt && id === "palisade" ? (rows["palisade-broken"] ??= createPalisade(true)) : look && isTrap(id) ? (rows[`${id}-${look}`] ??= createTrap(id, look)) : id === "rack" && building.hides ? (rows[`rack-${building.hides.count}-${isDry(building)}`] ??= createRack(building.hides.count, isDry(building))) : id in waterModels ? (rows[`${id}-${waterLevel(building)}`] ??= waterModels[id as "well"](waterLevel(building))) : isMill(id) ? (rows[`${id}-${millStage(building)}-${building.sails === "broken"}`] ??= millModels[id](millStage(building), building.sails === "broken")) : isHome(id) ? (rows[`${id}-${farmStage(building.goods)}`] ??= farmModels[id](farmStage(building.goods))) : building.cold && isFurnace(id) ? (rows[`${id}-cold`] ??= quenched(buildingModels[id]())) : id === "bridge" ? (rows[`bridge-${building.span}`] ??= createBridge(building.span!)) : (shapes[id] ??= buildingModels[id]()), building, id === "pier" || id === "bridge" ? deckOf(building) : id === "cage" && look !== "broken" ? -SUNK : undefined)];
           if (building.pot && holdsPot(id)) { const full = Boolean(building.pot.dish || building.pot.inside.length); parts.push(placed(rows[`kettle-${id}-${full}`] ??= createKettle(id as "tripod", full), building)); }
           if (crop) parts.push(placed(rows[`${crop.kind}${stageOf(crop)}`] ??= createCropRows(crop.kind, stageOf(crop)), building));
           return parts;

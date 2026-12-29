@@ -128,6 +128,23 @@ export const createReefFish = (color: number): BufferGeometry => merge([
   ...[-1, 1].map((side) => part(new ConeGeometry(0.12, 0.24, 3), palette.mango, { at: [0, side * 0.24, -0.07], rotate: [side > 0 ? -1 : -2.1, 0, 0], scale: [0.2, 1, 1] })),
 ]);
 
+/** Pstrąg: oliwkowy, nakrapiany grzbiet, różowy pas na boku i jasny brzuch. Pyskiem w stronę +z. */
+export const createTrout = (): BufferGeometry => merge([
+  ...([[0.285, 0.09, 0.022, 0.058], [0.17, 0.14, 0.058, 0.08], [0.02, 0.16, 0.08, 0.07], [-0.135, 0.15, 0.07, 0.028]] as const).flatMap(([z, length, front, back]) => [
+    part(new CylinderGeometry(front, back, length, 6, 1, true), palette.troutBack, { rotate: [Math.PI / 2, 0, 0], at: [0, 0.008, z], scale: [0.78, 1, 1] }),
+    part(new CylinderGeometry(front * 0.97, back * 0.97, length, 6, 1, true), palette.troutBelly, { rotate: [Math.PI / 2, 0, 0], at: [0, -0.016, z], scale: [0.74, 1, 1] }),
+  ]),
+  ...[-1, 1].flatMap((side) => [
+    part(new BoxGeometry(0.012, 0.026, 0.34), palette.troutPink, { at: [side * 0.058, 0, 0.03] }),
+    part(new IcosahedronGeometry(0.011, 0), palette.troutSpot, { at: [side * 0.036, 0.022, 0.275] }),
+    part(new ConeGeometry(0.035, 0.1, 3), palette.troutSide, { at: [side * 0.075, -0.035, 0.15], rotate: [-1.9, 0, side * 0.9], scale: [1, 1, 0.3] }),
+  ]),
+  // Kropki na grzbiecie.
+  ...([[0.02, 0.2], [-0.025, 0.14], [0.03, 0.08], [-0.01, 0.03], [-0.032, -0.03], [0.024, -0.07], [-0.012, -0.13]] as const).map(([x, z]) => part(new IcosahedronGeometry(0.012, 0), palette.troutSpot, { at: [x, 0.066 - Math.max(0, -z) * 0.18, z] })),
+  part(new ConeGeometry(0.05, 0.1, 3), palette.troutSide, { at: [0, 0.098, 0.02], rotate: [-0.7, 0, 0], scale: [0.16, 1, 1] }),
+  part(new ConeGeometry(0.085, 0.13, 3), palette.troutSide, { at: [0, 0, -0.25], rotate: [Math.PI / 2, 0, 0], scale: [0.14, 1, 1] }),
+]);
+
 /** Złamany maszt z resztką żagla, widoczny z daleka na morzu. */
 export const createMast = (): BufferGeometry => merge([
   part(new CylinderGeometry(0.24, 0.38, 9.6, 6), palette.wreckWoodDark, { at: [0, 3.8, 0] }),

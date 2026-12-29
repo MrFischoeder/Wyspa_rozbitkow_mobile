@@ -19,7 +19,7 @@ import { archipelago } from "../game/data/zones";
 import { seaCenter } from "./ocean";
 import { smoothstep } from "./noise";
 import { palette } from "./palette";
-import { createLava, createPond, createRiverRun, createWaterMaterial, MURKY, murkColor, swellOf, waterColor } from "./water";
+import { createLava, createPond, createRiverRun, createWaterMaterial, MURKY, FRESH, murkColor, swellOf, waterColor } from "./water";
 
 // Cały archipelag naraz. Blisko gracza są dokładne kawałki terenu i pełne rośliny, a dalej uproszczone, sklejone w duże płyty.
 
@@ -143,17 +143,19 @@ export function createLandView(land: Land): LandView {
   /** Kwadrat wody. Z daleka piany i dna nie widać, więc głębokość ma dolną granicę. */
   const waterOf = (x0: number, z0: number, size: number, count: number, heightAt: (x: number, z: number) => number, shallowest: number, positions: number[], colors: number[], depths: number[], swells?: number[]) => {
     const step = size / count, row = count + 1, grid = Array.from({ length: row * row }, (_, n) => -heightAt(x0 + (n % row) * step, z0 + Math.floor(n / row) * step));
+    // Tam, gdzie płynie rzeka, morza nie widać.
+    const river = grid.map((_, n) => { const x = x0 + (n % row) * step, z = z0 + Math.floor(n / row) * step; return land.rivers.length > 0 && land.streamAt(x, z) !== null && land.shoreAt(x, z) > 9 && !land.bogAt(x, z); });
     const put = (i: number, j: number) => {
       const depth = grid[j * row + i]!;
       positions.push(x0 + i * step, 0, z0 + j * step);
       const [x, z] = [x0 + i * step, z0 + j * step], bog = land.bogAt(x, z);
       if (bog) murkColor(color, depth, smoothstep(0.24, 0.42, scum(x / 9, z / 9)) * 0.7); else waterColor(color, depth);
       colors.push(color.r, color.g, color.b);
-      depths.push(Math.max(shallowest, depth) + (bog ? MURKY : 0));
+      depths.push(Math.max(shallowest, depth) + (bog ? MURKY : 0) + (river[j * row + i] ? FRESH : 0));
       // Siła fal zależy tylko od miejsca na mapie, a nie od kawałka, więc sąsiednie kawałki mają na wspólnym brzegu tę samą wysokość.
       swells?.push(swellOf(-land.shapeAt(x, z)));
     };
-    for (let j = 0; j < count; j++) for (let i = 0; i < count; i++) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]] as const) put(i + a, j + b);
+    for (let j = 0; j < count; j++) for (let i = 0; i < count; i++) if (![0, 1, row, row + 1].every((n) => river[j * row + i + n])) for (const [a, b] of [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]] as const) put(i + a, j + b);
   };
 
   // Uproszczony świat: płyty po kilkadziesiąt kawałków, a woda w jednej siatce, bo ma mało trójkątów.

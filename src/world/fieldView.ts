@@ -25,7 +25,8 @@ import { deckHeight, createRaft, helmOf, wholeRaft } from "../models/boats";
 import { builtTraits } from "../game/raftPlan";
 import { lie } from "./shore";
 import { stores, type StoreKind } from "../game/data/stores";
-import { PIER } from "./pier";
+import { deckOf, PIER } from "./pier";
+import { createTroutView } from "./troutView";
 import { openModels, storeModels } from "../models/stores";
 import type { BuildingId } from "../game/data/recipes";
 import { buildingModels, createCampView } from "./campView";
@@ -400,6 +401,8 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
   const wings = createSeabirdView();
   let flock: ReturnType<typeof createSeabirds> | null = null, cried: ((at: Point, loud: number) => void) | null = null;
   scene.add(wings.object);
+  const trout = createTroutView();
+  scene.add(trout.object);
   let bog = 0;
   const fire = createVolcanoView(), haze = new Color(), volcano: { phase: VolcanoPhase; rocks: readonly Rock[]; gloom: number } = { phase: "calm", rocks: [], gloom: 0 };
   scene.add(fire.object);
@@ -1120,6 +1123,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
         wings.set(flock.birds());
       }
 
+      trout.update(field.place === "land" && !cave && !under ? isles : null, player, Math.min(dt, 0.1));
       const roof = cave?.ceilingAt(player.x, player.z) ?? 99;
       const center = ship && (aboard || aiming) ? castaway.group.position : player;
       look.set(center.x, Math.min(roof - 0.6, y + (dry && under ? 0.7 : asleep ? 0.5 : EYE + (0.35 - EYE) * dip)), center.z);
@@ -1344,7 +1348,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       if (halo) { scene.remove(halo); halo.geometry.dispose(); halo = null; }
       if (!building) return;
       halo = new Mesh(buildingModels[building.id](), foldMaterial);
-      halo.position.set(building.x, building.id === "pier" ? PIER.deck : building.id === "cage" ? -SUNK : Math.max(0, field.heightAt(building.x, building.z)), building.z);
+      halo.position.set(building.x, building.id === "pier" || building.id === "bridge" ? deckOf(building) : building.id === "cage" ? -SUNK : Math.max(0, field.heightAt(building.x, building.z)), building.z);
       halo.rotation.y = building.turn;
       scene.add(halo);
     },

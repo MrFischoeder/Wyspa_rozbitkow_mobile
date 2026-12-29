@@ -8,10 +8,13 @@ import type { Block } from "./walker";
 
 // Pomost: proste odcinki od plaży w głąb morza. Pokład jest równy z plażą i wszędzie na tej samej wysokości. Bez Three.js.
 
-type Spot = Omit<Place, "zone">;
+type Spot = Omit<Place, "zone"> & Pick<Building, "span" | "deck">;
 /** Długość odcinka, szerokość i wysokość pokładu nad wodą, w metrach. */
 export const PIER = { span: 3, wide: 2, deck: 0.5 } as const;
 const HALF = PIER.span / 2;
+const halfOf = ({ span }: Spot) => (span ?? PIER.span) / 2;
+/** Wysokość pokładu: pomost ma ją zawsze taką samą, a most nad rzeką własną. */
+export const deckOf = ({ deck }: Pick<Spot, "deck">) => deck ?? PIER.deck;
 /** Tyle schodka pokonuje się bez skoku. */
 const STEP = 0.55;
 /** Tak daleko od brzegu (jak w `shoreAt`) kończą się pale. */
@@ -20,18 +23,20 @@ const FARTHEST = -26;
 const FENDER = 0.6;
 
 export const isPier = (one: Pick<Building, "id">) => one.id === "pier";
+/** Pomosty i mosty: wszystko, po czym chodzi się nad wodą. */
+export const decksOf = (buildings: readonly Building[]) => buildings.filter((one) => isPier(one) || one.id === "bridge");
 export const piersOf = (buildings: readonly Building[]) => buildings.filter(isPier);
 const local = (one: Spot, p: Point) => { const dx = p.x - one.x, dz = p.z - one.z, sin = Math.sin(one.turn), cos = Math.cos(one.turn); return { along: dx * sin + dz * cos, aside: dx * cos - dz * sin }; };
 const at = (one: Spot, along: number, aside = 0): Point => ({ x: one.x + Math.sin(one.turn) * along + Math.cos(one.turn) * aside, z: one.z + Math.cos(one.turn) * along - Math.sin(one.turn) * aside });
 /** Odcinek, na którym leży punkt. `pad` poszerza go albo zwęża. */
-export const pierUnder = <T extends Spot>(piers: readonly T[], p: Point, pad = 0): T | null => piers.find((one) => { const { along, aside } = local(one, p); return Math.abs(along) <= HALF + Math.max(0, pad) && Math.abs(aside) <= PIER.wide / 2 + pad; }) ?? null;
+export const pierUnder = <T extends Spot>(piers: readonly T[], p: Point, pad = 0): T | null => piers.find((one) => { const { along, aside } = local(one, p); return Math.abs(along) <= halfOf(one) + Math.max(0, pad) && Math.abs(aside) <= PIER.wide / 2 + pad; }) ?? null;
 /** Czy z jednego punktu da się przejść do drugiego. Z pokładu nie da się spaść przypadkiem, ale można zeskoczyć, a wysokim skokiem na niego wejść. */
 export function crossesPier(piers: readonly Spot[], from: Point, to: Point, heightAt: (p: Point) => number, lift: number): boolean | null {
   const a = pierUnder(piers, from), b = pierUnder(piers, to);
   if (!a && !b) return null;
   if (a && b) return true;
-  const high = heightAt(a ? to : from);
-  return Math.abs(PIER.deck - high) < STEP || (a ? lift > 0.15 : Math.max(0, high) + lift > PIER.deck);
+  const high = heightAt(a ? to : from), deck = deckOf((a ?? b)!);
+  return Math.abs(deck - high) < STEP || (a ? lift > 0.15 : Math.max(0, high) + lift > deck);
 }
 /** Najbliższe miejsce na pokładzie. */
 export function ontoPier(piers: readonly Spot[], p: Point, reach: number): Point | null {
@@ -109,3 +114,29 @@ export function mooring(land: Pick<Land, "heightAt">, buildings: readonly Buildi
   }
   return best;
 }
+
+/** Most: szerokość jak pomost, a długość taka, jak szeroka jest rzeka. `clear` to prześwit nad brzegiem, a `longest` najdłuższy most. */
+export const BRIDGE = { clear: 0.62, rest: 0.9, longest: 27, reach: 9 } as const;
+/** Miejsce na most w poprzek rzeki, na którą patrzy gracz: od brzegu do brzegu, tam, gdzie nic nie stoi na drodze. */
+export function bridgeSpot(land: Pick<Land, "streamAt" | "inRiver" | "heightAt">, from: Point, way: Point, obstacles: readonly Block[]): (Omit<Place, "zone"> & { span: number; deck: number }) | null {
+  let seen: Point | null = null;
+  for (let d = 0; d <= BRIDGE.reach && !seen; d += 0.5) { const p = { x: from.x + way.x * d, z: from.z + way.z * d }; if (land.inRiver(p.x, p.z)) seen = p; }
+  const stream = seen && land.streamAt(seen.x, seen.z);
+  if (!seen || !stream) return null;
+  const across = { x: -stream.way.z, z: stream.way.x }, turn = Math.atan2(across.x, across.z);
+  for (const slide of [0, 1, -1, 2, -2, 3, -3, 4.5, -4.5, 6, -6]) {
+    const p = { x: seen.x + stream.way.x * slide, z: seen.z + stream.way.z * slide }, mid = land.streamAt(p.x, p.z);
+    if (!mid || !land.inRiver(p.x, p.z)) continue;
+    // Od środka nurtu w obie strony, aż pod nogami jest suchy, wysoki brzeg.
+    const bank = (side: number) => { for (let d = 0.5; d < BRIDGE.longest; d += 0.25) { const x = p.x + across.x * side * d, z = p.z + across.z * side * d; if (land.heightAt(x, z) > mid.level + BRIDGE.clear - 0.36) return d + BRIDGE.rest; } return null; };
+    const left = bank(-1), right = bank(1);
+    if (left === null || right === null || left + right > BRIDGE.longest) continue;
+    const shift = (right - left) / 2, span = left + right, deck = mid.level + BRIDGE.clear, spot = { x: p.x + across.x * shift, z: p.z + across.z * shift, turn, span, deck };
+    if ([-1, 1].some((end) => { const tip = at(spot, end * (span / 2 + 0.3)), high = land.heightAt(tip.x, tip.z); return Math.abs(high - deck) > STEP - 0.05; })) continue;
+    if (obstacles.some((o) => { const { along, aside } = local(spot, o); return o.radius > 0 && Math.hypot(Math.max(0, Math.abs(along) - span / 2 - 0.4), Math.max(0, Math.abs(aside) - PIER.wide / 2)) < o.radius + 0.1; })) continue;
+    return spot;
+  }
+  return null;
+}
+/** Dokąd prowadzi most: koła, w których nic innego już nie stanie. */
+export const bridgeBlocks = (one: Spot): Block[] => Array.from({ length: Math.ceil(halfOf(one) * 2 / 1.5) }, (_, i) => ({ ...at(one, -halfOf(one) + 0.75 + i * 1.5), radius: PIER.wide / 2 }));

@@ -329,3 +329,4 @@
 🛁 water-tank stone
 🪁 windmill bone
 ⏳ funnel water
+🌉 rope-bridge wood

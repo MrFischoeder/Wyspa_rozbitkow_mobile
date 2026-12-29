@@ -699,6 +699,8 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
           if (box && goal) return Math.hypot(goal.x - here().x, goal.z - here().z) < radius + PLACING.reach && isle.isRoom(here(), goal, radius) ? { ...goal, turn, ...floor() } : null;
           if (goal && isFence(result.id)) return Math.hypot(goal.x - here().x, goal.z - here().z) < radius + PLACING.reach && isle.fitsFence(now(), { ...goal, turn }) ? { ...goal, turn } : null;
           if (goal) return free(goal, radius) ? { ...goal, turn } : null;
+          // Na wspólnej wyspie nie ma rzek.
+          if (result.id === "bridge") return null;
           if (result.id === "pier") return pierSpot(isle.land, common().buildings, here(), isle.walker.obstacles(here()), true, way);
           const spot = box ? isle.walker.storeSpot(here(), way, radius) : isle.walker.clearSpot(here(), way, radius);
           return spot && { ...spot, turn: Math.atan2(here().x - spot.x, here().z - spot.z) };
