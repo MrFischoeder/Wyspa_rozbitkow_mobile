@@ -190,13 +190,32 @@ export function createStump(): BufferGeometry {
   ]);
 }
 
-export function createBerryBush({ seed }: { seed: number }): BufferGeometry {
-  const rng = createRng(seed);
-  const berries = Array.from({ length: 11 }, () => {
-    const angle = rng() * Math.PI * 2, y = 0.25 + rng() * 0.45;
-    return part(new OctahedronGeometry(0.075), palette.berry, { at: [Math.cos(angle) * 0.5, y, Math.sin(angle) * 0.44] });
-  });
-  return merge([part(roughen(new IcosahedronGeometry(0.5, 0), 0.12, seed), palette.bush, { at: [0, 0.38, 0], scale: [1.05, 0.95, 0.95] }), ...berries]);
+/** Przemalowuje te trójkąty modelu, których kolor wskazuje `which`. */
+function dyed(shape: BufferGeometry, which: (r: number, g: number, b: number) => boolean, color: number): BufferGeometry {
+  const paint = shape.getAttribute("color"), to = new Color(color);
+  for (let i = 0; i < paint.count; i++) if (which(paint.getX(i), paint.getY(i), paint.getZ(i))) paint.setXYZ(i, to.r, to.g, to.b);
+  return shape;
+}
+/** Przyciemnia wskazane trójkąty. */
+function shaded(shape: BufferGeometry, which: (r: number, g: number, b: number) => boolean, much: number): BufferGeometry {
+  const paint = shape.getAttribute("color");
+  for (let i = 0; i < paint.count; i++) if (which(paint.getX(i), paint.getY(i), paint.getZ(i))) paint.setXYZ(i, paint.getX(i) * much, paint.getY(i) * much, paint.getZ(i) * much);
+  return shape;
+}
+const FRECKLES = [[0.08, 0.95, 0.07], [-0.07, 0.94, -0.11], [0.31, 0.87, -0.04], [-0.15, 0.84, 0.13], [0.09, 0.83, -0.32], [0.17, 0.78, 0.23], [-0.15, 0.78, -0.3], [-0.3, 0.65, 0.13], [-0.04, 0.58, 0.26], [-0.45, 0.43, 0.19], [0.28, 0.35, 0.23]] as const;
+/** Białe kropki na kapeluszach muchomorów: giną przy upraszczaniu modelu, więc dokłada je kod. */
+function freckles(size: number): BufferGeometry[] {
+  return FRECKLES.map(([x, y, z]) => part(new OctahedronGeometry(0.055 * size), palette.foam, { at: [x * size, y * size, z * size] }));
+}
+/** Trzon największego borowika: w modelu kończy się przed kapeluszem. */
+const stalk = (size: number) => part(new CylinderGeometry(0.09 * size, 0.12 * size, 0.5 * size, 6, 1, true), 0xe8b184, { at: [-0.15 * size, 0.55 * size, -0.05 * size] });
+
+/** Krzak jagodowy z Meshy, z jagodami w wybranym kolorze. */
+export function createBerryBush({ berry = palette.berry }: { berry?: number } = {}): BufferGeometry {
+  // Spód modelu to ziemia, więc krzak siedzi trochę w gruncie.
+  const leaves = dyed(meshy("berryBush", { at: [0, -0.16, 0], scale: [1.15, 1.6, 1.25] }), (r, g, b) => b > r && b > g, berry);
+  // Ciemny środek zasłania prześwity między liśćmi.
+  return merge([leaves, part(new IcosahedronGeometry(0.44, 0), 0x3f6a1c, { at: [0, 0.27, 0], scale: [1, 0.95, 1] })]);
 }
 
 /** Roślina o dużych liściach, jasna, żeby odcinała się od krzaków. */
@@ -207,26 +226,14 @@ export function createLeafPlant({ seed }: { seed: number }): BufferGeometry {
 }
 
 /** Wysoka, sucha kępa z jasnymi kitami, żeby odróżnić ją od zwykłej trawy. */
-export function createFiberPlant({ seed }: { seed: number }): BufferGeometry {
-  const rng = createRng(seed);
-  return merge(Array.from({ length: 9 }, (_, i) => {
-    const angle = (i / 9) * Math.PI * 2 + rng(), lean = 0.12 + rng() * 0.3, height = 0.9 + rng() * 0.45, out = Math.sin(lean) * height;
-    const at = (part: number) => [Math.sin(angle) * (0.08 + out * part), Math.cos(lean) * height * part, Math.cos(angle) * (0.08 + out * part)] as [number, number, number];
-    return [
-      part(new ConeGeometry(0.05, height, 3), palette.straw, { at: at(0.5), rotate: [Math.cos(angle) * lean, 0, -Math.sin(angle) * lean] }),
-      ...(i % 3 === 0 ? [part(new OctahedronGeometry(0.1), palette.strawTip, { at: at(1), scale: [0.8, 2, 0.8] })] : []),
-    ];
-  }).flat());
+export function createFiberPlant(): BufferGeometry {
+  return merge([meshy("fiberTuft", { at: [0, -0.03, 0], scale: [1, 1.35, 1] })]);
 }
 
 /** Aloes: niska rozeta mięsistych, jasnozielonych liści i pęd z pomarańczowymi kwiatami. */
-export function createAloe({ seed }: { seed: number }): BufferGeometry {
-  const rng = createRng(seed), leaves = Array.from({ length: 12 }, (_, i) => {
-    const long = 0.42 + rng() * 0.14;
-    return merge([part(new ConeGeometry(0.075, long, 4), i % 3 ? palette.jungleLeafLight : palette.agaveLight, { at: [0, long / 2, 0], scale: [1, 1, 0.5] })]).rotateX(0.2 + (i / 12) * 0.95).rotateY(i * 2.4 + rng() * 0.3);
-  });
+export function createAloe(): BufferGeometry {
   const bells = Array.from({ length: 6 }, (_, i) => { const angle = i * 2.4; return part(new ConeGeometry(0.035, 0.11, 4), palette.flame, { at: [Math.sin(angle) * 0.045, 0.62 + i * 0.045, Math.cos(angle) * 0.045], rotate: [Math.PI, 0, 0] }); });
-  return merge([...leaves, part(new CylinderGeometry(0.012, 0.018, 0.9, 4), palette.trunk, { at: [0, 0.45, 0] }), ...bells]);
+  return merge([meshy("aloePlant", { at: [0, -0.03, 0], scale: 0.95 }), part(new CylinderGeometry(0.012, 0.018, 0.9, 4), palette.trunk, { at: [0, 0.45, 0] }), ...bells]);
 }
 
 /** Guako: pnącze na niskim krzaku, z sercowatymi liśćmi i kępkami białych kwiatów. */
@@ -240,36 +247,18 @@ export function createGuaco({ seed }: { seed: number }): BufferGeometry {
 }
 
 /** Agawa: rozeta grubych, szarozielonych liści, a na końcu każdego ciemny kolec. */
-export function createAgave({ seed }: { seed: number }): BufferGeometry {
-  const rng = createRng(seed);
-  return merge(Array.from({ length: 17 }, (_, i) => {
-    const angle = i * 2.4 + rng() * 0.25, lean = 0.1 + (i / 17) * 1.1, long = 0.85 + (i / 17) * 0.35 + rng() * 0.15, color = i % 3 ? palette.agave : palette.agaveLight;
-    // Liść stoi najpierw prosto, spłaszczony i najszerszy w połowie, a potem cały pochyla się na bok.
-    const piece = (from: number, to: number, base: number, tip: number, paint: number) => part(new CylinderGeometry(tip, base, to - from, 4), paint, { at: [0, (from + to) / 2, 0], scale: [1, 1, 0.32] });
-    return merge([piece(0, long * 0.45, 0.08, 0.15, color), piece(long * 0.45, long, 0.15, 0.02, color), piece(long, long + 0.13, 0.024, 0.001, palette.trunkDark)]).rotateX(lean).rotateY(angle).translate(0, 0.03, 0);
-  }));
+export function createAgave(): BufferGeometry {
+  return merge([meshy("agavePlant", { at: [0, -0.04, 0], scale: 1.95 })]);
 }
 
 /** Kępa wysokiego bambusa z kolankami i pękami liści. */
-export function createBamboo({ seed }: { seed: number }): BufferGeometry {
-  const rng = createRng(seed), parts: BufferGeometry[] = [];
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2 + rng() * 0.6, out = i ? 0.22 + rng() * 0.3 : 0, height = 3 + rng() * 1.5, lean = 0.05 + rng() * 0.1;
-    const at = (t: number) => [Math.sin(angle) * (out + Math.sin(lean) * height * t), Math.cos(lean) * height * t, Math.cos(angle) * (out + Math.sin(lean) * height * t)] as [number, number, number];
-    const rotate = [Math.cos(angle) * lean, 0, -Math.sin(angle) * lean] as [number, number, number];
-    for (let k = 0; k < 3; k++) parts.push(part(new CylinderGeometry(0.05 - k * 0.008, 0.058 - k * 0.008, height / 3 - 0.03, 5, 1, true), (i + k) % 2 ? palette.bamboo : palette.bambooDark, { at: at((k + 0.5) / 3), rotate }));
-    for (const t of [0.72, 1]) parts.push(part(new ConeGeometry(0.3, 0.75, 4), t === 1 ? palette.jungleLeafLight : palette.palmLeaf, { at: at(t), rotate: [0.9 * Math.cos(angle + t), rng() * 3, -0.9 * Math.sin(angle + t)], scale: [1, 1, 0.35] }));
-  }
-  return merge(parts);
+export function createBamboo(): BufferGeometry {
+  return merge([meshy("bambooClump", { at: [0, -0.3, 0], scale: [2.5, 4.4, 2.5] })]);
 }
 
 /** Trzciny z brązowymi pałkami. */
-export function createReeds({ seed }: { seed: number }): BufferGeometry {
-  const rng = createRng(seed);
-  return merge(Array.from({ length: 14 }, (_, i) => {
-    const angle = rng() * Math.PI * 2, out = Math.sqrt(rng()) * 0.6, height = 1.2 + rng() * 0.6, x = Math.sin(angle) * out, z = Math.cos(angle) * out, rotate = [(rng() - 0.5) * 0.2, 0, (rng() - 0.5) * 0.2] as [number, number, number];
-    return [part(new ConeGeometry(0.045, height, 3), i % 2 ? palette.reed : palette.bambooDark, { at: [x, height / 2, z], rotate }), ...(i % 2 ? [part(new CylinderGeometry(0.05, 0.05, 0.26, 5), palette.reedTip, { at: [x, height * 0.93, z] })] : [])];
-  }).flat());
+export function createReeds(): BufferGeometry {
+  return merge([meshy("reedTuft", { at: [0, -0.32, 0], scale: [1.35, 2, 1.35] })]);
 }
 
 /** Kauczukowiec: jasny, gładki pień z ukośnym nacięciem i wysoka, rozłożysta korona. */
@@ -344,7 +333,7 @@ export function createBananaPlant({ seed }: { seed: number }): BufferGeometry {
     part(new CylinderGeometry(0.11, 0.17, height, 6, 1, true), palette.bambooDark, { at: [0, height / 2, 0] }), part(new CylinderGeometry(0.125, 0.15, 0.5, 6, 1, true), palette.straw, { at: [0, 0.8, 0] }),
     ...Array.from({ length: 7 }, (_, i) => part(frond(1.5 + rng() * 0.4, 0.35 + rng() * 0.4), i % 2 ? palette.bigLeaf : palette.jungleLeafLight, { at: [0, height, 0], rotate: [0, (i / 7) * Math.PI * 2 + rng() * 0.3, 0], scale: [1, 1, 2.1] })),
     part(new CylinderGeometry(0.03, 0.03, 0.6, 4), palette.bambooDark, { at: [0.2, height - 0.25, 0.1], rotate: [0, 0, 0.7] }),
-    ...Array.from({ length: 12 }, (_, i) => { const angle = (i % 6) * (Math.PI / 3) + (i > 5 ? 0.5 : 0); return part(new CylinderGeometry(0.035, 0.03, 0.24, 4), palette.banana, { at: [0.36 + Math.cos(angle) * 0.09, height - 0.5 - (i > 5 ? 0.2 : 0), 0.1 + Math.sin(angle) * 0.09], rotate: [Math.sin(angle) * 0.5, 0, -Math.cos(angle) * 0.5] }); }),
+    ...[[0.86, 0.5, 0.3], [1.2, 0.5, 3.4]].map(([down, size, turn]) => meshy("bananas", { at: [0.38, height - down!, 0.1], rotate: [0, turn!, 0], scale: size! })),
   ]);
 }
 
@@ -354,14 +343,13 @@ export function createMangoTree({ seed }: { seed: number }): BufferGeometry {
   return merge([
     part(new CylinderGeometry(0.1, 0.17, 1.5, 5, 1, true), palette.trunk, { at: [0, 0.75, 0] }),
     ...[[0, 2.1, 0, 0.95], [0.55, 1.75, 0.25, 0.6], [-0.5, 1.8, -0.2, 0.62]].map(([x, y, z, size], i) => part(roughen(new IcosahedronGeometry(size!, 0), 0.14, seed + i), i ? palette.jungleLeafLight : palette.jungleLeaf, { at: [x!, y!, z!], scale: [1, 0.8, 1] })),
-    ...Array.from({ length: 9 }, (_, i) => { const angle = (i / 9) * Math.PI * 2 + rng() * 0.3, out = 0.7 + rng() * 0.25; return part(new IcosahedronGeometry(0.12, 0), i % 3 ? palette.mango : palette.berry, { at: [Math.cos(angle) * out, 1.35 + rng() * 0.45, Math.sin(angle) * out], scale: [0.85, 1.2, 0.85] }); }),
+    ...Array.from({ length: 6 }, (_, i) => { const angle = (i / 6) * Math.PI * 2 + rng() * 0.3, out = 0.72 + rng() * 0.25; return meshy("mango", { at: [Math.cos(angle) * out, 1.18 + rng() * 0.45, Math.sin(angle) * out], rotate: [0, i * 1.7, 0], scale: 0.3 }); }),
   ]);
 }
 
 /** Ananas w rozecie sztywnych liści. */
-export function createPineapple({ seed }: { seed: number }): BufferGeometry {
-  const rng = createRng(seed), blade = (count: number, y: number, length: number, spread: number, color: number) => Array.from({ length: count }, (_, i) => { const angle = (i / count) * Math.PI * 2 + rng() * 0.3; return part(new ConeGeometry(0.05, length, 3), color, { at: [Math.sin(angle) * Math.sin(spread) * length * 0.5, y + Math.cos(spread) * length * 0.5, Math.cos(angle) * Math.sin(spread) * length * 0.5], rotate: [Math.cos(angle) * spread, 0, -Math.sin(angle) * spread] }); });
-  return merge([...blade(9, 0, 0.75, 1, palette.palmLeaf), part(new CylinderGeometry(0.14, 0.16, 0.36, 7, 2), palette.pineapple, { at: [0, 0.42, 0] }), ...blade(6, 0.58, 0.34, 0.4, palette.jungleLeafLight)]);
+export function createPineapple(): BufferGeometry {
+  return merge([meshy("pineapplePlant", { at: [0, -0.03, 0], scale: 1.2 })]);
 }
 
 /** Płożący krzaczek batatów z fioletowymi kwiatami i bulwą wystającą z ziemi. */
@@ -370,7 +358,7 @@ export function createPotatoPlant({ seed }: { seed: number }): BufferGeometry {
   return merge([
     ...Array.from({ length: 9 }, (_, i) => { const angle = (i / 9) * Math.PI * 2 + rng() * 0.4, out = 0.16 + (i % 3) * 0.12; return part(new IcosahedronGeometry(0.17, 0), i % 2 ? palette.jungleLeafLight : palette.palmLeaf, { at: [Math.cos(angle) * out, 0.16 + rng() * 0.1, Math.sin(angle) * out], scale: [1.2, 0.45, 1.2], rotate: [rng() * 0.6, 0, rng() * 0.6] }); }),
     ...[[0.2, 0.1], [-0.18, 0.2], [0, -0.24]].map(([x, z]) => part(new ConeGeometry(0.06, 0.1, 5), palette.petals[3], { at: [x!, 0.33, z!], rotate: [Math.PI, 0, 0] })),
-    part(new IcosahedronGeometry(0.11, 0), palette.berry, { at: [0.4, 0.04, 0.12], scale: [1.6, 0.8, 0.9] }),
+    meshy("sweetPotato", { at: [0.4, -0.03, 0.12], rotate: [0, 0.5, 0.15], scale: 0.4 }),
   ]);
 }
 
@@ -382,32 +370,20 @@ export function createCornPlant({ seed }: { seed: number }): BufferGeometry {
     return [
       part(new CylinderGeometry(0.025, 0.04, height, 4, 1, true), palette.bambooDark, { at: [x, height / 2, z] }), part(new ConeGeometry(0.05, 0.28, 4), palette.straw, { at: [x, height + 0.1, z] }),
       ...[0.35, 0.55, 0.75].map((t, k) => part(new ConeGeometry(0.07, 0.6, 3), k % 2 ? palette.jungleLeafLight : palette.palmLeaf, { at: [x + Math.cos(turn + k * 2.4) * 0.2, height * t + 0.12, z - Math.sin(turn + k * 2.4) * 0.2], rotate: [0, turn + k * 2.4, -1], scale: [1, 1, 0.4] })),
-      part(new CylinderGeometry(0.035, 0.055, 0.24, 6), palette.banana, { at: [x + 0.07, height * 0.58, z + 0.03], rotate: [0, 0, -0.35] }),
+      ...(i < 3 ? [meshy("cornCob", { at: [x + 0.04, height * 0.5, z + 0.03], rotate: [0, turn, -0.3], scale: [0.42, 0.5, 0.42] })] : []),
     ];
   }).flat());
 }
 
 /** Krzaczek z gronami jagód. Czerwone rosną na jasnym, a wilcze na ciemnym, żeby trucizna odcinała się z daleka. */
-export function createForageBush({ seed, berry }: { seed: number; berry: number }): BufferGeometry {
-  const rng = createRng(seed), leaf = berry === palette.wolfBerry ? palette.wolfLeaf : palette.jungleLeafLight;
-  const lumps = [[0, 0.32, 0, 0.42], [0.3, 0.22, 0.12, 0.28], [-0.26, 0.24, -0.14, 0.3]] as const;
-  const berries = Array.from({ length: 16 }, () => {
-    const angle = rng() * Math.PI * 2, up = 0.18 + rng() * 0.42, out = 0.5 - up * 0.32;
-    return part(new OctahedronGeometry(0.055), berry, { at: [Math.cos(angle) * out, up, Math.sin(angle) * out * 0.92] });
-  });
-  return merge([...lumps.map(([x, y, z, size], i) => part(roughen(new IcosahedronGeometry(size, 0), 0.1, seed + i), leaf, { at: [x, y, z], scale: [1, 0.85, 1] })), ...berries]);
+export function createForageBush({ berry }: { berry: number }): BufferGeometry {
+  const bush = createBerryBush({ berry }).scale(0.85, 0.85, 0.85);
+  return berry === palette.wolfBerry ? shaded(bush, (r, g, b) => g > r * 0.9 && g > b, 0.55) : bush;
 }
 
 /** Mięta: kępka pędów z drobnymi listkami i fioletowymi kwiatami. */
-export function createMint({ seed }: { seed: number }): BufferGeometry {
-  const rng = createRng(seed);
-  return merge(Array.from({ length: 9 }, (_, i) => {
-    const turn = i * 2.4, out = 0.06 + rng() * 0.24, tall = 0.28 + rng() * 0.18, x = Math.sin(turn) * out, z = Math.cos(turn) * out;
-    return [
-      ...[0.35, 0.68, 1].map((k, n) => part(new ConeGeometry(0.1 - n * 0.02, 0.16, 4), palette.mintLeaf, { at: [x, tall * k, z], rotate: [0, n * 0.8 + i, 0], scale: [1.25, 1, 1.25] })),
-      ...(i % 3 === 0 ? [part(new ConeGeometry(0.035, 0.14, 4), palette.mintTip, { at: [x, tall + 0.13, z] })] : []),
-    ];
-  }).flat());
+export function createMint(): BufferGeometry {
+  return merge([[0, 0, 0.44, 0], [0.2, 0.14, 0.34, 1.9], [-0.18, 0.16, 0.36, 4]].map(([x, z, size, turn]) => meshy("mintSprig", { at: [x!, -0.02, z!], rotate: [0, turn!, 0], scale: [size!, size! * 1.35, size!] })));
 }
 
 /** Babka: płaska rozeta szerokich liści i kilka cienkich kłosków. */
@@ -427,25 +403,13 @@ export function createGourdVine({ seed }: { seed: number }): BufferGeometry {
 }
 /** Tykwa leżąca na boku: duży brzusiec, szyjka i ogonek. */
 export function gourdAt(x: number, y: number, z: number, turn: number, size: number): BufferGeometry[] {
-  const along = (d: number) => [x + Math.sin(turn) * d * size, y, z + Math.cos(turn) * d * size] as const;
-  return [
-    part(new IcosahedronGeometry(0.17 * size, 1), palette.thatch, { at: [...along(0)], scale: [1, 0.95, 1] }),
-    part(new IcosahedronGeometry(0.1 * size, 1), palette.hat, { at: [...along(0.2)], scale: [1, 1, 1] }),
-    part(new CylinderGeometry(0.015 * size, 0.035 * size, 0.12 * size, 5), palette.jungleLeaf, { at: [...along(0.32)], rotate: [Math.PI / 2, 0, -turn] }),
-  ];
+  return [meshy("gourd", { at: [x - Math.sin(turn) * 0.17 * size, y, z - Math.cos(turn) * 0.17 * size], rotate: [Math.PI / 2, 0, -turn], scale: 0.56 * size })];
 }
 
 /** Kępka grzybów: brązowe jadalne albo czerwone w białe kropki. */
-export function createMushrooms({ seed, toad = false }: { seed: number; toad?: boolean }): BufferGeometry {
-  const rng = createRng(seed);
-  return merge(Array.from({ length: 5 }, (_, i) => {
-    const turn = i * 1.35, out = i ? 0.2 + rng() * 0.14 : 0, size = i ? 0.55 + rng() * 0.3 : 1, tall = 0.24 * size, x = Math.sin(turn) * out, z = Math.cos(turn) * out, wide = 0.17 * size;
-    return [
-      part(new CylinderGeometry(0.04 * size, 0.065 * size, tall, 6), palette.boleteStem, { at: [x, tall / 2, z] }),
-      part(new SphereGeometry(wide, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), toad ? palette.toadRed : palette.boleteCap, { at: [x, tall, z], scale: [1, 0.75, 1] }),
-      ...(toad ? [0, 1, 2, 3].map((n) => { const a = n * 1.7 + i, r = n ? wide * 0.62 : 0; return part(new OctahedronGeometry(0.024 * size), palette.foam, { at: [x + Math.sin(a) * r, tall + wide * 0.75 * Math.sqrt(1 - (r / wide) ** 2), z + Math.cos(a) * r] }); }) : []),
-    ];
-  }).flat());
+export function createMushrooms({ toad = false }: { toad?: boolean } = {}): BufferGeometry {
+  const kind = toad ? "toadstools" as const : "boletes" as const;
+  return merge([[0, 0, 0.42, 0.4], [0.3, 0.16, 0.26, 2.6]].map(([x, z, size, turn]) => merge([meshy(kind, { scale: size! }), ...(toad ? freckles(size!) : [stalk(size!)])]).rotateY(turn!).translate(x!, -0.015, z!)));
 }
 
 /** Lakownica: trzy lśniące półki wyrastające z pnia. Przód modelu to +z, a pień stoi za nim. */

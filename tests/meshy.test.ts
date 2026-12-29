@@ -6,6 +6,9 @@ import { creatureModels } from "../src/models/creatures";
 import { createMoray, createReefFish } from "../src/models/sea";
 import { meshy, trianglesOf, type MeshyId } from "../src/models/meshy";
 import { meshyData } from "../src/models/meshyData";
+import { crops, type CropId } from "../src/game/data/crops";
+import { createCropRows } from "../src/models/garden";
+import { createAgave, createAloe, createBamboo, createBananaPlant, createBerryBush, createCornPlant, createFiberPlant, createForageBush, createMangoTree, createMint, createMushrooms, createPineapple, createReeds } from "../src/models/plants";
 import { createFallenPalm, createFarPalm, createGrass, createSprig, createPalm, createBough, createJungleTree, createMahogany, createPalmLeaf, createVine } from "../src/models/plants";
 import { createBoulder, createFarRock, createFarSpire, createLump, createRock, createShell, createSpire, createStone } from "../src/models/objects";
 import { createCrawlingSnake, createHangingSnake, createSnake, SNAKE_HANGS } from "../src/models/snakes";
@@ -34,6 +37,12 @@ it.each(ids)("%s: model z Meshy jest mały, pokolorowany i bez błędnych liczb"
   const longest = Math.max(size.x, size.y, size.z);
   expect(longest).toBeGreaterThan(0.95);
   expect(longest).toBeLessThan(large ? 9.1 : id.endsWith("Body") || id === "longSpear" || id === "raftRudder" ? 4.3 : 1.2);
+});
+it("rośliny i owoce z Meshy są lekkie, bo grządka powtarza je dwanaście razy", () => {
+  const triangles = (one: ReturnType<typeof createPalm>) => one.getAttribute("position").count / 3;
+  for (const plant of [createBerryBush(), createFiberPlant(), createAloe(), createAgave(), createBamboo(), createReeds(), createPineapple(), createForageBush({ berry: 0xff0000 })]) expect(triangles(plant)).toBeLessThanOrEqual(280);
+  for (const plant of [createMint(), createMushrooms(), createMushrooms({ toad: true }), createBananaPlant({ seed: 31 }), createMangoTree({ seed: 32 }), createCornPlant({ seed: 35 })]) expect(triangles(plant)).toBeLessThanOrEqual(700);
+  for (const crop of Object.keys(crops) as CropId[]) expect(triangles(createCropRows(crop, 2)), crop).toBeLessThanOrEqual(7000);
 });
 it("palmy mieszczą się w budżecie, a pień kończy się tam, gdzie wiszą kokosy", () => {
   const triangles = (one: ReturnType<typeof createPalm>) => one.getAttribute("position").count / 3;

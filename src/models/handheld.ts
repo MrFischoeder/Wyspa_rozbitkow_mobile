@@ -3,7 +3,7 @@ import { BoxGeometry, type BufferGeometry, ConeGeometry, CylinderGeometry, Icosa
 import type { ItemId } from "../game/data/items";
 import { palette as c } from "../world/palette";
 import { merge, part } from "./mesh";
-import { gourdAt } from "./plants";
+import { createMushrooms, gourdAt } from "./plants";
 import { meshy } from "./meshy";
 import { inFist } from "./packs";
 
@@ -31,18 +31,18 @@ const parcel = (color: number) => [block([0.17, 0.11, 0.2], color), block([0.176
 const skin = (color: number) => [ball(0.13, color, [0.75, 1.15, 1], [0, Y - 0.02, 0.1]), part(new CylinderGeometry(0.028, 0.055, 0.1, 6), color, { at: [0, Y + 0.16, 0.1] }), part(new CylinderGeometry(0.036, 0.036, 0.02, 6), c.thatch, { at: [0, Y + 0.17, 0.1] }), part(new TorusGeometry(0.14, 0.01, 4, 10), c.trunkDark, { at: [0, Y + 0.06, 0.1], rotate: [0, Math.PI / 2, 0] })];
 
 const shapes: Partial<Record<ItemId, () => Parts>> = {
-  gourd: () => gourdAt(0, Y, 0.02, 0, 0.62), gourdFlask: () => [...gourdAt(0, Y, 0.02, 0, 0.62).slice(0, 2), part(new CylinderGeometry(0.022, 0.022, 0.05, 6), c.trunkDark, { at: [0, Y, 0.22], rotate: [Math.PI / 2, 0, 0] })],
+  gourd: () => gourdAt(0, Y, 0.02, 0, 0.62), gourdFlask: () => [...gourdAt(0, Y, 0.02, 0, 0.62), part(new CylinderGeometry(0.026, 0.026, 0.07, 6), c.trunkDark, { at: [0, Y, 0.23], rotate: [Math.PI / 2, 0, 0] })],
   sack: () => inFist("sack"), diveBag: () => inFist("diveBag"),
   waterskin: () => skin(c.hide), sealedSkin: () => skin(c.hideDark),
   coconut: () => [meshy("nut", { at: [0, Y, 0.1], scale: 0.32 })], coconutCup: () => [part(new CylinderGeometry(0.11, 0.06, 0.1, 8), c.trunk, { at: [0, Y, 0.1] })],
-  banana: () => [-1, 0, 1].map((i) => part(new CylinderGeometry(0.022, 0.028, 0.22, 5), c.banana, { at: [i * 0.04, Y, 0.1], rotate: [Math.PI / 2 + 0.25, i * 0.25, 0] })),
-  mango: () => [ball(0.08, c.mango, [0.9, 0.9, 1.25])], sweetPotato: () => [ball(0.065, c.rust, [0.8, 0.8, 1.7], [0, Y, 0.08])], bakedPotato: () => [ball(0.065, c.trunkDark, [0.8, 0.8, 1.7], [0, Y, 0.08])],
+  banana: () => [meshy("bananas", { at: [0, Y - 0.26, 0.05], scale: 0.32 })],
+  mango: () => [meshy("mango", { at: [0, Y - 0.07, 0.08], scale: 0.2 })], sweetPotato: () => [meshy("sweetPotato", { at: [0, Y - 0.05, 0.08], rotate: [0, Math.PI / 2, 0], scale: 0.25 })], bakedPotato: () => [ball(0.065, c.trunkDark, [0.8, 0.8, 1.7], [0, Y, 0.08])],
   pineapple: () => [ball(0.095, c.mango, [0.85, 0.85, 1.25], [0, Y, 0.1]), part(new ConeGeometry(0.06, 0.16, 5), c.nutGreen, { at: [0, Y, 0.29], rotate: FLAT })],
   flour: () => [part(new CylinderGeometry(0.075, 0.1, 0.2, 7), c.sail, {}), part(new CylinderGeometry(0.03, 0.055, 0.07, 7), c.sail, { at: [0, 0.13, 0] }), part(new CylinderGeometry(0.058, 0.058, 0.02, 7), c.vine, { at: [0, 0.1, 0] })],
-  corn: () => [rod(0.24, 0.032, c.banana), rod(0.12, 0.04, c.nutGreen, 0, 0, 0)], roastedCorn: () => [rod(0.24, 0.032, c.rust), rod(0.12, 0.012, c.trunk, 0, 0, -0.04)],
-  strawberry: () => dots(c.flag, 0.045), tomato: () => [ball(0.085, c.flag, [1, 0.9, 1]), ball(0.03, c.nutGreen, [1.4, 0.5, 1.4], [0, Y + 0.08, 0.1])], pumpkin: () => pumpkinAt(0, Y, 0.1, 0.55), watermelon: () => melonAt(0, Y, 0.12, 0.6), sunflower: () => [rod(0.2, 0.014, c.nutGreen, 0, 0, 0), ...sunflowerAt(0, Y, 0.2, 0.55)],
+  corn: () => [meshy("cornCob", { at: [0, Y, -0.04], rotate: FLAT, scale: 0.34 })], roastedCorn: () => [rod(0.24, 0.032, c.rust), rod(0.12, 0.012, c.trunk, 0, 0, -0.04)],
+  strawberry: () => [[0, 0, 0.11], [0.05, -0.02, 0.03], [-0.05, -0.02, 0.04]].map(([x, y, z], i) => meshy("strawberry", { at: [x!, Y + y! - 0.04, z!], rotate: [0.3, i * 2, 0], scale: 0.11 })), tomato: () => [meshy("tomato", { at: [0, Y - 0.06, 0.09], scale: 0.19 })], pumpkin: () => pumpkinAt(0, Y, 0.1, 0.55), watermelon: () => melonAt(0, Y, 0.12, 0.6), sunflower: () => [rod(0.2, 0.014, c.nutGreen, 0, 0, 0), ...sunflowerAt(0, Y, 0.2, 0.55)],
   berries: () => dots(c.berry), redBerries: () => dots(c.flag), darkBerries: () => dots(c.obsidian), driedFruit: () => dots(c.rust), pearl: () => [ball(0.035, c.sail)], salt: () => dots(c.sail, 0.03), gold: () => dots(c.tank, 0.028), nails: () => strips(c.iron),
-  ...Object.fromEntries((["bolete", "amanita"] as const).map((id) => [id, () => [rod(0.12, 0.025, c.bone, 0, 0, 0.04), part(new ConeGeometry(0.08, 0.07, 8), id === "amanita" ? c.flag : c.trunkDark, { at: [0, Y, 0.13], rotate: FLAT })]])),
+  ...Object.fromEntries((["bolete", "amanita"] as const).map((id) => [id, () => [createMushrooms({ toad: id === "amanita" }).scale(0.55, 0.55, 0.55).translate(-0.05, Y - 0.05, 0.08)]])),
   reishi: () => [part(new CylinderGeometry(0.1, 0.07, 0.04, 9), c.rust, { at: [0, Y, 0.1] }), part(new CylinderGeometry(0.105, 0.1, 0.014, 9), c.bone, { at: [0, Y - 0.012, 0.1] })],
   mooncap: () => [rod(0.13, 0.02, c.bone, 0, 0, 0.04), part(new ConeGeometry(0.075, 0.09, 8), c.tank, { at: [0, Y, 0.14], rotate: FLAT })],
   fish: () => fish(c.barracuda), cookedFish: () => fish(c.rust), smokedFish: () => fish(c.trunkDark), saltedFish: () => fish(c.boneDark),
@@ -59,7 +59,7 @@ const shapes: Partial<Record<ItemId, () => Parts>> = {
   bottle: () => [part(new CylinderGeometry(0.05, 0.05, 0.2, 8), c.waterNear, { at: [0, Y + 0.03, 0.05] }), part(new CylinderGeometry(0.02, 0.045, 0.08, 8), c.waterNear, { at: [0, Y + 0.17, 0.05] })],
   pot: () => bowl(c.clay), bucket: () => [part(new CylinderGeometry(0.15, 0.11, 0.24, 9), c.iron, { at: [0, Y - 0.2, 0.02] }), part(new TorusGeometry(0.14, 0.008, 4, 10, Math.PI), c.iron, { at: [0, Y - 0.09, 0.02] })],
   
-  mint: () => greens(c.nutGreen), plantain: () => greens(c.meadow), aloe: () => greens(c.agave), guaco: () => greens(c.groveFloor), agave: () => greens(c.agave), leaf: () => greens(c.nutGreen),
+  mint: () => [meshy("mintSprig", { at: [0, Y, 0.02], rotate: FLAT, scale: 0.24 })], plantain: () => greens(c.meadow), aloe: () => greens(c.agave), guaco: () => greens(c.groveFloor), agave: () => greens(c.agave), leaf: () => greens(c.nutGreen),
   vine: () => coil(c.nutGreen), rope: () => coil(c.hat), twine: () => coil(c.straw), thread: () => coil(c.sail), sinew: () => coil(c.bone),
   fiber: () => strips(c.straw), shavings: () => strips(c.plankLight), branch: () => [rod(1, 0.03, c.trunkDark)], bamboo: () => [rod(1.1, 0.04, c.bamboo)], reed: () => strips(c.straw),
   arrow: () => [rod(0.75, 0.01, c.straw), rod(0.09, 0.022, c.rockDark, 0, 0, 0.5)], obsidianArrow: () => [rod(0.75, 0.01, c.straw), rod(0.09, 0.022, c.obsidianLight, 0, 0, 0.5)], bolt: () => [rod(0.42, 0.012, c.trunkDark), rod(0.08, 0.022, c.iron, 0, 0, 0.32)],

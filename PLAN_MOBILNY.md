@@ -28,7 +28,7 @@ Ustalenia właściciela z 28.12.2026. Pracujemy tylko nad tą grą. Duża wersja
 11. **Tratwa z modułów (0.10).** Zrobione. Pokład z wiosłem na początek, a żagiel, ster, kabina i cztery duże skrzynie dokładane po jednym dotknięciu. Opis niżej.
 12. **Młyny wodne i zapory (0.11).** Zrobione. Młyn wodny miele bez wiatru, jego koło napędza wiatraki w pobliżu, a zapora podwaja tempo. Z czasem wiatraki i koła mają napędzać kolejne urządzenia, nie tylko młynek, pompę i tartak.
 13. **Wyspa tubylców (0.12).** Zrobione. Wulkan z Meshy, po którym da się chodzić, a wokół normalna, zielona kraina ze zwykłą plażą, bez fioletowej ziemi i grzybów.
-14. **Owoce i rośliny z Meshy.** Dwadzieścia modeli najprostszych rzeczy do jedzenia i użycia.
+14. **Owoce i rośliny z Meshy (0.13).** Zrobione. Dwadzieścia modeli najprostszych rzeczy do jedzenia i użycia.
 15. **Proste receptury.** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.
 16. **Tubylcy.** Reszta prostych sposobów obrony.
 17. **Szlif na telefon.** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.

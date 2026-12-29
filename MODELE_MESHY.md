@@ -73,6 +73,7 @@ Postać rozbitka to jedyny model na szkielecie i z teksturą. Jego limity są w 
 - Projekt pokazuje zwierzę z boku, z rozstawionymi nogami, a potwora jak człowieka, z rozłożonymi rękami i bez broni.
 - W grze przód jest po stronie +z, więc w `modele.json` ustaw `turn`. Nogi, skrzydła i płetwy rusza kod (`src/models/beasts.ts`): każdy róg dostaje własną siłę ruchu, bez szkieletu.
 - Oczy, cętki i inne drobiazgi giną przy upraszczaniu. Dokłada je kod w miejscu znalezionym na powierzchni (`sideAt` i `frontAt` w `src/models/surface.ts`).
+- Drobne wzory giną przy upraszczaniu, więc dokłada je kod: kropki muchomora (`freckles`), pasy arbuza (`striped`), kolor jagód (`dyed`).
 - Jeden model może służyć dwóm gatunkom: pantera to jaguar w czerni, a żółw lądowy to pomniejszony morski.
 
 ## 5. Limity
@@ -103,6 +104,9 @@ Postać rozbitka to jedyny model na szkielecie i z teksturą. Jego limity są w 
 | Wrak statku ze startu | 1400 |
 | Kabina na tratwie | 900 |
 | Żagiel, ster, kawałek pokładu | 600 |
+| Roślina jadalna albo użytkowa (kępa, krzak, rozeta) | 280 |
+| Owoc, warzywo | 40-170 |
+| Cała grządka (12 roślin) | 7000 |
 | Drzewo widziane z daleka | 20, a na horyzoncie 12 |
 
 - Cała scena: do 150 tys. trójkątów i 100 draw calls na każdym heksie. Mierz po każdej zmianie, bo rzeczy na horyzoncie są tysiące i nawet kilka trójkątów więcej robi dużą różnicę.

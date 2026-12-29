@@ -1,8 +1,9 @@
-import { BoxGeometry, type BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
+import { BoxGeometry, type BufferGeometry, Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
 import type { CropId } from "../game/data/crops";
 import { createRng } from "../game/rng";
 import { palette as c } from "../world/palette";
 import { merge, part } from "./mesh";
+import { meshy } from "./meshy";
 import { createAgave, createAloe, createCornPlant, createGourdVine, createPineapple, createPotatoPlant } from "./plants";
 
 // Rośliny z grządek i ze starych ogródków oraz bambusowe rynienki.
@@ -16,25 +17,33 @@ const leaves = (count: number, out: number, size: number, y: number, seed: numbe
 };
 const bloom = (x: number, y: number, z: number, color: number, r = 0.05) => part(new ConeGeometry(r, r * 1.2, 5), color, { at: [x, y, z], rotate: [Math.PI, 0, 0] });
 
-const strawberries = (): Parts => [...leaves(8, 0.18, 0.11, 0.1, 71), ...[0, 1, 2, 3, 4].map((i) => { const a = i * 1.26 + 0.4; return part(new ConeGeometry(0.055, 0.12, 6), c.flag, { at: [Math.sin(a) * 0.27, 0.1, Math.cos(a) * 0.27], rotate: [Math.PI, 0, 0] }); }), bloom(0.05, 0.24, 0.04, c.sail), bloom(-0.1, 0.22, -0.08, c.sail)];
+const strawberries = (): Parts => [...leaves(8, 0.18, 0.11, 0.1, 71), ...[0, 1, 2].map((i) => { const a = i * 2.1 + 0.4; return meshy("strawberry", { at: [Math.sin(a) * 0.3, 0.19, Math.cos(a) * 0.3], rotate: [Math.PI / 2 + 0.5, 0, -a], scale: 0.19 }); }), bloom(0.05, 0.24, 0.04, c.sail), bloom(-0.1, 0.22, -0.08, c.sail)];
 /** Krzak przywiązany do kijka. */
-const tomatoes = (): Parts => [part(new CylinderGeometry(0.02, 0.025, 1, 4), c.trunk, { at: [0, 0.5, 0] }), ...[0.2, 0.42, 0.64, 0.84].map((y, i) => ball(0.2 - i * 0.025, i % 2 ? c.jungleLeafLight : c.palmLeaf, [i % 2 ? 0.06 : -0.06, y, 0.03 * i], [1.1, 0.75, 1])), ...[0, 1, 2, 3, 4, 5].map((i) => { const a = i * 2.2; return ball(0.07, i === 4 ? c.mango : c.flag, [Math.sin(a) * 0.19, 0.22 + i * 0.1, Math.cos(a) * 0.19]); })];
+const tomatoes = (): Parts => [part(new CylinderGeometry(0.02, 0.025, 1, 4), c.trunk, { at: [0, 0.5, 0] }), ...[0.2, 0.42, 0.64, 0.84].map((y, i) => ball(0.2 - i * 0.025, i % 2 ? c.jungleLeafLight : c.palmLeaf, [i % 2 ? 0.06 : -0.06, y, 0.03 * i], [1.1, 0.75, 1])), ...[0, 1, 2, 3].map((i) => { const a = i * 2.2; return meshy("tomato", { at: [Math.sin(a) * 0.2, 0.16 + i * 0.17, Math.cos(a) * 0.2], rotate: [0, a, 0], scale: 0.19 }); })];
 const vineWith = (seed: number, fruit: () => Parts): Parts => [...leaves(7, 0.32, 0.15, 0.14, seed), ...fruit(), bloom(-0.2, 0.24, 0.12, c.banana, 0.07)];
-/** Dynia z żeber: pięć spłaszczonych kul wokół ogonka. */
-export const pumpkinAt = (x: number, y: number, z: number, size: number): Parts => [...[0, 1, 2, 3, 4].map((i) => { const a = (i / 5) * Math.PI * 2; return ball(0.14 * size, i % 2 ? c.mango : c.rust, [x + Math.sin(a) * 0.09 * size, y, z + Math.cos(a) * 0.09 * size], [1, 0.95, 1]); }), part(new CylinderGeometry(0.02 * size, 0.035 * size, 0.1 * size, 5), c.palmLeaf, { at: [x, y + 0.16 * size, z] })];
-/** Arbuz: ciemne i jasne pasy. */
-export const melonAt = (x: number, y: number, z: number, size: number): Parts => [ball(0.19 * size, c.jungleLeaf, [x, y, z], [1, 0.95, 1.3], 1), ...[-1, 0, 1].map((i) => part(new CylinderGeometry(0.195 * size, 0.195 * size, 0.035 * size, 9), c.jungleLeafLight, { at: [x, y, z + i * 0.1 * size], rotate: [Math.PI / 2, 0, 0], scale: [i ? 0.88 : 1.01, i ? 0.84 : 0.96, 1] }))];
+/** Dynia. */
+export const pumpkinAt = (x: number, y: number, z: number, size: number): Parts => [meshy("pumpkin", { at: [x, y - 0.17 * size, z], scale: 0.5 * size })];
+/** Pasy arbuza biegną od ogonka w dół. Przy upraszczaniu modelu giną, więc maluje je kod: co drugi klin jest jasny. */
+function striped(melon: BufferGeometry): BufferGeometry {
+  const paint = melon.getAttribute("color"), at = melon.getAttribute("position"), dark = new Color(c.jungleLeaf), light = new Color(c.jungleLeafLight);
+  for (let i = 0; i < paint.count; i += 3) {
+    const x = (at.getX(i) + at.getX(i + 1) + at.getX(i + 2)) / 3, z = (at.getZ(i) + at.getZ(i + 1) + at.getZ(i + 2)) / 3;
+    if (paint.getX(i) > paint.getY(i)) continue; // ogonek
+    const to = Math.sin(Math.atan2(x, z) * 6) > 0.35 ? light : dark;
+    for (let k = i; k < i + 3; k++) paint.setXYZ(k, to.r, to.g, to.b);
+  }
+  return melon;
+}
+/** Arbuz leżący na boku. */
+export const melonAt = (x: number, y: number, z: number, size: number): Parts => [striped(meshy("melon", { scale: 0.52 * size })).rotateX(Math.PI / 2).translate(x, y, z - 0.24 * size)];
 /** Kwiat zwrócony w stronę +z. */
-export const sunflowerAt = (x: number, y: number, z: number, size: number): Parts => [...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return part(new ConeGeometry(0.05 * size, 0.16 * size, 3), i % 2 ? c.banana : c.mango, { at: [x + Math.sin(a) * 0.17 * size, y + Math.cos(a) * 0.17 * size, z], rotate: [0, 0, -a], scale: [1, 1, 0.4] }); }), part(new CylinderGeometry(0.12 * size, 0.12 * size, 0.05 * size, 9), c.trunkDark, { at: [x, y, z + 0.01], rotate: [Math.PI / 2, 0, 0] })];
+export const sunflowerAt = (x: number, y: number, z: number, size: number): Parts => [meshy("sunflowerHead", { at: [x, y, z - 0.24 * size], rotate: [Math.PI / 2 - 0.25, 0, 0], scale: 0.5 * size })];
 const sunflower = (): Parts => [part(new CylinderGeometry(0.025, 0.04, 1.3, 5), c.palmLeaf, { at: [0, 0.65, 0] }), ...[0.35, 0.6, 0.85].map((y, i) => part(new ConeGeometry(0.1, 0.32, 4), i % 2 ? c.bigLeaf : c.palmLeaf, { at: [i % 2 ? 0.14 : -0.14, y, 0.02], rotate: [0, 0, i % 2 ? -1.1 : 1.1], scale: [1, 1, 0.3] })), ...sunflowerAt(0, 1.32, 0.05, 1.15)];
 
-/** Trzy cienkie pędy z kolankami i pióropuszem liści. */
-const bambooStalks = (): Parts => [[0, 0, 1.5], [0.13, 0.07, 1.15], [-0.11, 0.1, 0.9]].flatMap(([x, z, high], i) => [part(new CylinderGeometry(0.028, 0.036, high!, 5), i ? c.bambooDark : c.bamboo, { at: [x!, high! / 2, z!] }), ...[0.55, 0.78, 1].map((up, j) => part(new ConeGeometry(0.05, 0.36, 4), j % 2 ? c.palmLeaf : c.jungleLeafLight, { at: [x! + Math.sin(i * 2 + j * 2.4) * 0.12, high! * up, z! + Math.cos(i * 2 + j * 2.4) * 0.12], rotate: [Math.cos(i * 2 + j * 2.4) * 1.1, 0, -Math.sin(i * 2 + j * 2.4) * 1.1], scale: [1, 1, 0.35] }))]);
-
 const grown: Record<CropId, () => BufferGeometry> = {
-  sweetPotato: () => createPotatoPlant({ seed: 40 }), corn: () => createCornPlant({ seed: 40 }), pineapple: () => createPineapple({ seed: 40 }), agave: () => createAgave({ seed: 40 }),
-  aloe: () => createAloe({ seed: 40 }).scale(0.8, 0.8, 0.8), gourd: () => createGourdVine({ seed: 40 }).scale(0.5, 0.75, 0.4),
-  bamboo: () => merge(bambooStalks()), strawberry: () => merge(strawberries()), tomato: () => merge(tomatoes()), sunflower: () => merge(sunflower()),
+  sweetPotato: () => createPotatoPlant({ seed: 40 }), corn: () => createCornPlant({ seed: 40 }), pineapple: () => createPineapple().scale(0.75, 0.9, 0.75), agave: () => createAgave().scale(0.5, 0.75, 0.5),
+  aloe: () => createAloe().scale(0.8, 0.8, 0.8), gourd: () => createGourdVine({ seed: 40 }).scale(0.5, 0.75, 0.4),
+  bamboo: () => meshy("bambooClump", { at: [0, -0.08, 0], scale: [0.62, 1.7, 0.62] }), strawberry: () => merge(strawberries()), tomato: () => merge(tomatoes()), sunflower: () => merge(sunflower()),
   pumpkin: () => merge(vineWith(72, () => pumpkinAt(0.05, 0.13, 0.1, 1))), watermelon: () => merge(vineWith(73, () => melonAt(0.05, 0.16, 0.08, 1))),
 };
 /** Roślina w grządce na każdym etapie: rządki sadzonek, podrośnięte i dojrzałe. */
