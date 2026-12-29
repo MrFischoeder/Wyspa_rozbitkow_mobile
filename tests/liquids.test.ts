@@ -24,9 +24,9 @@ describe("naczynia", () => {
     expect(waterRoom(game({ inventory: [slot("water", 9)] }))).toBe(0);
   });
   it("po kokosie zostaje kubek, ale tylko kilka", () => {
-    let state = game({ hunger: 10, inventory: [slot("coconut", CUPS + 2)] });
+    let state = game({ hunger: 10, inventory: [slot("coconut", CUPS + 2), slot("stone")] });
     for (let i = 0; i < CUPS + 2; i++) state = consume(state, "coconut").state;
-    expect(state.inventory).toEqual([slot("coconutCup", CUPS)]);
+    expect(state.inventory).toEqual([slot("stone"), slot("coconutCup", CUPS)]);
   });
   it("bez naczynia z deszczówki da się tylko napić", () => {
     const tried = drawWater(game({ thirst: 20, inventory: [], buildings: [{ ...nearby("collector"), water: 3 }] }), 0);

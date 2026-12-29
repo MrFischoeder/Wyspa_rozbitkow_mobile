@@ -83,6 +83,16 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
   const useButton = (s: GameState, id: ItemId, inUse: boolean, key = "", which: { apart?: number | undefined; index?: number } = {}) => !usable(id) || !canHold(s, id) ? [] : [inUse
     ? button(`stow-${id}`, "Schowaj", () => { taken = null; actions.hold(null, sideOf(id)); })
     : button(`grip-${id}${key}`, "✋ Użyj", () => { taken = null; actions.hold(id, sideOf(id), which.apart, which.index); })];
+  /** Zdrowie, głód, pragnienie i stamina na górze okna, a przy wybranym jedzeniu także to, ile go przybędzie. */
+  const vitals = (s: GameState): HTMLElement => {
+    const kinds = taken ? (vessels[taken] ? kindsIn(piles(s.inventory).find(({ id, wet }) => id === taken && wet === takenWet)?.inside ?? {}) : [taken]) : [], gives = kinds.map((id) => items[id].restores).find(Boolean);
+    return make("div", "vitals", ...([["health", "❤️", "Zdrowie"], ["hunger", "🍖", "Głód"], ["thirst", "💧", "Pragnienie"], ["stamina", "⚡", "Stamina"]] as const).map(([stat, icon, title]) => {
+      const now = Math.ceil(s[stat]), more = stat === "stamina" ? 0 : Math.max(-now, Math.min(100 - now, gives?.[stat] ?? 0)), one = make("span", now < 25 ? "low" : "", `${icon} ${now}`);
+      one.title = title;
+      if (more !== 0 && tells(s)) one.append(make("b", more > 0 ? "" : "less", more > 0 ? `+${more}` : `−${-more}`));
+      return one;
+    }));
+  };
   /** Wybrana rzecz: opis i wszystko, co da się z nią zrobić. Karta trzyma się dołu okna, więc nie trzeba jej szukać pod listą. */
   const card = (s: GameState): HTMLElement | null => {
     const id = taken, lit = id === "torch" && s.light > 0;
@@ -174,5 +184,5 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
     }
     return found;
   };
-  return { shelves, card, clear() { taken = null; } };
+  return { shelves, card, vitals, clear() { taken = null; } };
 }

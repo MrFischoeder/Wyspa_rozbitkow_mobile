@@ -348,7 +348,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
   /** Rzeczy z plecaka są na samej górze: najpierw to, co bierze się do ręki, potem reszta. Wszystko inne jest pod nimi. */
   const drawBag = (s: GameState) => {
     const shelf = chest.draw(s);
-    body.append(...shelf.nodes);
+    body.append(pack.vitals(s), ...shelf.nodes);
     if (shelf.busy) return;
     // Osobne okienko jest tylko dla tego, co niesie się w obu rękach.
     const arms = actions.inArms(), both = arms ? stores[arms.kind] : s.carrying ? items[s.carrying] : null, beside = both ? null : actions.boxNear(), grip = make("div", "grip");

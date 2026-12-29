@@ -33,6 +33,8 @@ export interface Pose {
   /** W wodzie: prawa i lewa noga, czyli kąt uda (ujemny do przodu), zgięcie kolana i odwiedzenie na bok, oraz głowa: zadarta i odwrócona w lewo. */
   legs?: readonly [V3, V3];
   head?: readonly [number, number];
+  /** Światło, tarcza albo jedzenie w lewej ręce. Miejsca liczone od klatki piersiowej. */
+  left?: { grip: V3; shaft: V3; face: V3; sway: number };
 }
 export interface Move extends Pose {
   /** Ręka, która trzyma: 0 to prawa, 1 to lewa. */
@@ -43,9 +45,9 @@ export interface Move extends Pose {
   sway: number;
   /** Światło w tej samej dłoni co łuk. */
   beside?: { shaft: V3; face: V3 };
-  /** Światło albo tarcza w lewej ręce. Miejsca liczone od klatki piersiowej. */
-  left?: { grip: V3; shaft: V3; face: V3; sway: number };
 }
+
+import { mealSeconds, type MealMove } from "../game/data/meals";
 
 const mixed = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const eased = (t: number) => t * t * (3 - 2 * t);
@@ -60,6 +62,13 @@ export function between(a: Pose, b: Pose, t: number): Pose {
   if (next.second) delete next.free;
   const feet = place(a.feet, b.feet, (p, q) => [mixed(p[0], q[0], t), mixed(p[1], q[1], t)] as const);
   if (feet) next.feet = feet;
+  const head = place(a.head, b.head, (p, q) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t] as const);
+  if (head) next.head = head;
+  // Rzecz z lewej ręki znika od razu, a nie w połowie drogi.
+  const left = a.left && b.left ? a.left : t < 0.5 ? a.left : b.left;
+  if (left) next.left = left;
+  const curled = a.fist && b.fist;
+  if (curled) next.fist = true;
   return next;
 }
 /** Klatki z czasem od 0 do 1. `fast` to odcinek, który przyspiesza, tak jak uderzenie. */
@@ -295,6 +304,8 @@ export function tinkering(time: number): Move {
     feet: [[-0.2, 0.2, -0.48], [0.22, 0.16, 0.3]], drop: 0.5, hand: 0, firm: true, sway: 0,
   };
 }
+/** W tej części ruchu kokos pęka. */
+export const NUT_OPEN = 0.47;
 const felling: Track = [
   // Siekiera siedzi w pniu, postać ją wyrywa, bierze zamach z boku i uderza.
   [0, { grip: [-0.06, 1.16, 0.5], shaft: [0.25, -0.08, 0.95], face: [0.95, -0.2, -0.25], choke: 0.34, second: [-0.26, 0], twist: 0.35, lean: 0.24, feet: WIDE, drop: 0.12 }],
@@ -358,10 +369,60 @@ const jobs = {
   axe: { track: felling, seconds: 0.95 }, split: { track: overhead(1.02, 0.12, 0.14, 0.16), seconds: 1.25 }, hammer: { track: hammering, seconds: 0.62 }, crowbar: { track: overhead(0.7, 0.3, 0.16, 0.06), seconds: 0.95 }, saw: { track: sawing, seconds: 0.85 },
   pickaxe: { track: overhead(0.92, 0.5, 0.2, 0.06), seconds: 1.1 }, sledge: { track: overhead(0.95, 0.4, 0.2, 0.14), seconds: 1.25 }, shovel: { track: digging, seconds: 1.7 }, haul: { track: roping, seconds: 1.3 }, crank: { track: cranking, seconds: 1.1 }, drill: { track: drilling, seconds: 0.4 },
 };
-export type Job = keyof typeof jobs;
-export const isJob = (id: string): id is Job => Object.hasOwn(jobs, id);
-export const jobTime = (job: Job): number => jobs[job].seconds;
-export const working = (job: Job, progress: number): Move => ({ ...along(jobs[job].track, progress), hand: 0, firm: true, sway: 0, ...((job === "haul" || job === "crank") && { fist: true as const }) });
+// Jedzenie. Usta są na wysokości 1,56 m, a rzecz wystaje z dłoni wzdłuż `shaft`.
+const STAND: Feet = [[-0.13, 0.12, 0.02], [0.13, 0.12, -0.02]];
+/** Owoc albo chleb w jednej ręce: do ust, kęs, szarpnięcie i żucie przy piersi. */
+const biting: Track = [
+  [0, { grip: [-0.2, 1.24, 0.34], shaft: [0.25, 0.35, 0.9], face: [0, -0.9, 0.35], free: [0.27, 0.92, 0.1], feet: STAND, head: [0, 0] }],
+  [0.3, { grip: [-0.14, 1.47, 0.32], shaft: [0.45, 0.35, -0.75], face: [0.1, -0.9, -0.35], free: [0.27, 0.92, 0.1], lean: 0.08, feet: STAND, head: [-0.12, 0] }],
+  [0.48, { grip: [-0.12, 1.49, 0.29], shaft: [0.45, 0.35, -0.75], face: [0.1, -0.9, -0.35], free: [0.27, 0.92, 0.1], lean: 0.1, feet: STAND, head: [-0.16, 0] }],
+  [0.6, { grip: [-0.17, 1.42, 0.38], shaft: [0.4, 0.3, -0.7], face: [0.1, -0.9, -0.3], free: [0.27, 0.92, 0.1], feet: STAND, head: [0.1, 0.06] }, "fast"],
+  [1, { grip: [-0.2, 1.24, 0.34], shaft: [0.25, 0.35, 0.9], face: [0, -0.9, 0.35], free: [0.27, 0.92, 0.1], feet: STAND, head: [0, 0] }],
+];
+/** Jagody i grzyby: prawa dłoń bierze po trochu z garści w lewej i wrzuca do ust, z głową do tyłu. */
+const PALMFUL: Pose["left"] = { grip: [0.14, 1.16, 0.32], shaft: [-0.5, 0, 0.85], face: [0, -1, 0], sway: 0 };
+const munching: Track = [
+  [0, { grip: [0.05, 1.27, 0.35], left: PALMFUL, lean: 0.06, feet: STAND, head: [-0.2, 0.08], fist: true }],
+  [0.4, { grip: [-0.07, 1.52, 0.26], left: PALMFUL, lean: -0.02, feet: STAND, head: [0.06, 0], fist: true }],
+  [0.55, { grip: [-0.07, 1.55, 0.24], left: PALMFUL, lean: -0.08, feet: STAND, head: [0.3, 0], fist: true }],
+  [1, { grip: [0.05, 1.27, 0.35], left: PALMFUL, lean: 0.06, feet: STAND, head: [-0.2, 0.08], fist: true }],
+];
+/** Miska w lewej ręce, łyżka w prawej. */
+const BOWL: Pose["left"] = { grip: [0.13, 1.2, 0.26], shaft: [-0.35, 0, 0.94], face: [0, -1, 0], sway: 0 };
+const spooning: Track = [
+  [0, { grip: [-0.12, 1.36, 0.36], shaft: [0.6, -0.6, 0.3], face: [0, -0.5, -0.8], left: BOWL, lean: 0.12, feet: STAND, head: [-0.28, 0.05] }],
+  [0.2, { grip: [-0.1, 1.33, 0.42], shaft: [0.7, -0.55, 0.1], face: [0, -0.6, -0.8], left: BOWL, lean: 0.12, feet: STAND, head: [-0.28, 0.05] }],
+  [0.5, { grip: [-0.24, 1.51, 0.34], shaft: [0.85, 0.12, -0.45], face: [0, -1, 0], left: BOWL, lean: 0.06, feet: STAND, head: [-0.06, 0] }],
+  [0.65, { grip: [-0.22, 1.53, 0.32], shaft: [0.85, 0.12, -0.45], face: [0, -1, 0], left: BOWL, lean: 0.06, feet: STAND, head: [0.02, 0] }],
+  [1, { grip: [-0.12, 1.36, 0.36], shaft: [0.6, -0.6, 0.3], face: [0, -0.5, -0.8], left: BOWL, lean: 0.12, feet: STAND, head: [-0.28, 0.05] }],
+];
+/** Picie: naczynie idzie do ust i przechyla się razem z głową. */
+const upright: Pose = { grip: [-0.16, 1.24, 0.36], shaft: [0.2, 0, 0.98], face: [0, -1, 0], free: [0.27, 0.92, 0.1], feet: STAND, head: [0, 0] };
+const tipped: Pose = { grip: [-0.09, 1.55, 0.36], shaft: [0.3, -0.5, -0.8], face: [0, -0.75, 0.55], free: [0.27, 0.92, 0.1], lean: -0.1, feet: STAND, head: [0.36, 0] };
+const sipping: Track = [[0, upright], [0.22, { ...tipped, grip: [-0.09, 1.49, 0.36], shaft: [0.3, 0, -0.95], face: [0, -1, 0], lean: 0, head: [0, 0] }], [0.4, tipped], [0.6, { ...tipped, head: [0.42, 0] }], [0.8, { ...tipped, head: [0.38, 0] }], [1, upright]];
+/** Ryba, udko, kukurydza albo kawał arbuza: oburącz przy ustach, obgryzane na boki. */
+const gnawing: Track = [0, 0.25, 0.5, 0.75, 1].map((at, i) => {
+  const side = [0, 1, 0, -1, 0][i]!, off = i % 2 ? 0 : 0.05;
+  return [at, { grip: [-0.13 + side * 0.05, 1.47 - off * 0.4, 0.3 + off], shaft: [1, 0.02, -0.1], face: [0, -1, 0.1], free: [0.17 + side * 0.05, 1.47 - off * 0.4, 0.3 + off], lean: 0.12, feet: STAND, head: [-0.1, side * -0.16] }] as const;
+});
+/** Kokos w lewej dłoni, a prawa trzy razy uderza w skorupę. Potem z połówki się pije. */
+const NUT: Pose["left"] = { grip: [0.12, 1.06, 0.34], shaft: [-0.45, 0, 0.9], face: [0, -1, 0], sway: 0 };
+const knock: Pose = { grip: [-0.04, 1.27, 0.42], shaft: [0.35, -0.35, 0.8], face: [0.2, -0.9, -0.35], left: NUT, lean: 0.26, feet: READY, drop: 0.08, head: [-0.2, 0] }, raise: Pose = { grip: [-0.24, 1.58, 0.28], shaft: [0.1, 0.75, 0.5], face: [0, -0.5, 0.8], left: NUT, twist: -0.12, lean: 0.12, feet: READY, drop: 0.05, head: [-0.2, 0] };
+const cracking: Track = [[0, { ...knock, grip: [-0.2, 1.3, 0.36] }], [0.09, raise], [0.15, knock, "fast"], [0.24, raise], [0.3, knock, "fast"], [0.4, raise], [NUT_OPEN, knock, "fast"], [0.58, upright], [0.7, { ...tipped, grip: [-0.09, 1.52, 0.36], head: [0.2, 0] }], [0.78, tipped], [0.92, { ...tipped, head: [0.42, 0] }], [1, upright]];
+/** Opatrunek albo maść: prawa dłoń chodzi wzdłuż wyciągniętego lewego przedramienia. */
+const dressing: Track = [0, 0.5, 1].map((at) => {
+  const far = at === 0.5 ? 1 : 0;
+  return [at, { grip: [0.1 - far * 0.07, 1.17 + far * 0.02, 0.3 + far * 0.14], shaft: [0.8, 0, 0.5], face: [0, -1, 0], free: [0.05, 1.12, 0.5], elbow: [0.6, -0.4, 0], twist: -0.1, lean: 0.16, feet: STAND, head: [-0.3, 0.1] }] as const;
+});
+const meals = {
+  bite: { track: biting, seconds: 1.2 }, munch: { track: munching, seconds: 0.73 }, spoon: { track: spooning, seconds: 1.4 }, sip: { track: sipping, seconds: mealSeconds.sip }, gnaw: { track: gnawing, seconds: 0.87 },
+  crackNut: { track: cracking, seconds: mealSeconds.crackNut }, dress: { track: dressing, seconds: 0.73 },
+} satisfies Record<MealMove, { track: Track; seconds: number }>;
+export const isMeal = (id: string): id is MealMove => Object.hasOwn(meals, id);
+export type Job = keyof typeof jobs | MealMove;
+export const isJob = (id: string): id is keyof typeof jobs => Object.hasOwn(jobs, id);
+export const jobTime = (job: Job): number => (isMeal(job) ? meals[job] : jobs[job]).seconds;
+export const working = (job: Job, progress: number): Move => isMeal(job) ? { ...along(meals[job].track, progress), hand: 0, firm: true, sway: 0 } : ({ ...along(jobs[job].track, progress), hand: 0, firm: true, sway: 0, ...((job === "haul" || job === "crank") && { fist: true as const }) });
 
 /** Wędka czeka w obu rękach. */
 const WATCH: Pose = { grip: [-0.13, 1.12, 0.36], shaft: [0.02, 0.5, 0.88], face: [0, -0.88, 0.5], second: [-0.24, 0], lean: 0.05, feet: READY, drop: 0.05 };

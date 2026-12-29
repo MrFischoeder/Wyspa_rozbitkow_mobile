@@ -23,7 +23,7 @@ it("każdą rzecz do ręki niesie się w swój sposób", () => {
   expect(withLeft(null, "coconut", 0, 0)!.left!.grip[0]).toBeCloseTo(-carrying("coconut", 0, 0)!.grip![0]);
 });
 it("ciosy i praca nie mają przeskoków i nie wyciągają rąk za daleko", () => {
-  const tracks = [...[null, "axe", "knife", "spear", "sledge", "stick", "obsidianClub"].map((id) => (t: number) => striking(id, t)), ...(["axe", "split", "hammer", "saw", "pickaxe", "sledge", "shovel"] as const).map((job) => (t: number) => working(job, t)), (t: number) => tinkering(t), (t: number) => aimingWith("bow", t, 0.2, true), (t: number) => aimingWith("spear", t, 0, false)];
+  const tracks = [...[null, "axe", "knife", "spear", "sledge", "stick", "obsidianClub"].map((id) => (t: number) => striking(id, t)), ...(["axe", "split", "hammer", "saw", "pickaxe", "sledge", "shovel", "bite", "munch", "spoon", "sip", "gnaw", "crackNut", "dress"] as const).map((job) => (t: number) => working(job, t)), (t: number) => tinkering(t), (t: number) => aimingWith("bow", t, 0.2, true), (t: number) => aimingWith("spear", t, 0, false)];
   for (const track of tracks) for (let i = 0; i < 100; i++) {
     const a = track(i / 100), b = track((i + 1) / 100);
     expect(reachable(a)).toBe(true);

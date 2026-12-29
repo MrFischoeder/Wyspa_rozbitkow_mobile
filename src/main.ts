@@ -20,7 +20,7 @@ import "./ui/style.css";
 import { crops, sown, WELL, WELLS } from "./game/data/crops";
 import { emptyBed, plantable } from "./game/garden";
 import { daysLeft, isRipe } from "./game/growth";
-import { consume, craft, drink, drop, enterSite, enterZone, enterWater, gather, hold, jump, leaveSite, scoopBog, paddle, stepOn, wait, walk } from "./game/actions";
+import { consume, openerOf, craft, drink, drop, enterSite, enterZone, enterWater, gather, hold, jump, leaveSite, scoopBog, paddle, stepOn, wait, walk } from "./game/actions";
 import { ARMS, BERTH, HANDS, CAMP_RANGE, CLOCK, COLLECTOR, COOKING, DIVE, ERUPTION, JUMP, LIGHT, PLACING, RUN, SLEEP, TIRED_SPEED, WORK } from "./game/data/balance";
 import { treeKinds, gatherNodes, type NodeKind } from "./game/data/nodes";
 import { isPack, stores, type StoreKind } from "./game/data/stores";
@@ -38,6 +38,8 @@ import { gaugeOf, GIFT_STONE } from "./world/ruins";
 import { HEART_WORK, isAtRest, returnHeart, truth } from "./game/journal";
 import { hasHint, hasKey, isUnlocked, unlock, UNLOCK_WORK } from "./game/locks";
 import { locks, type LockId } from "./game/data/locks";
+import { isDrink, mealMove, mealName, mealSeconds } from "./game/data/meals";
+import type { Meal } from "./game/data/meals";
 import { isJob, jobTime, type Job } from "./models/moves";
 import { lightning } from "./world/weatherView";
 import { climbAboard, dive, emerge, holdBreath, swim } from "./game/diving";
@@ -68,7 +70,7 @@ import { shooterFor, shooters, type Shooter, spears } from "./game/data/ranged";
 import { holdable, razer, razing } from "./game/effects";
 import { canHold } from "./game/turn";
 import { atBog, atSpring, heldWater, pileName } from "./ui/piles";
-import { emptyHands, ignores, inHand, sideOf, weaponOf } from "./game/hands";
+import { drawWeapon, emptyHands, ignores, inHand, sideOf, weaponOf } from "./game/hands";
 import { handful, harpoonHazard, knockNut, laidNear, landShot, lyingNear, onRaft, pickUp, pullOf, putDown, readyShooter, shoot, throwerOf, waterWeapon } from "./game/shooting";
 import { aimedAt, bodyOf, fly, launch, lineOfSight, WATER_DRAG, type Flight, type Mark } from "./world/projectiles";
 import { endFishing, fishingTool, fishOn, isFishingTool, isPole, startAngling, strikeFish, tiredness, waterOf, type Angling } from "./game/fishing";
@@ -892,7 +894,7 @@ function start(): void {
   /** Co słychać przy pracy: narzędzie, woda albo null, gdy to same ręce. */
   let chore: string | null = null, /** Metal w kuźni kuje się na kowadle. */ forging = false;
   /** Postać pracuje przez kilka sekund, a wynik przychodzi na końcu. Null oznacza, że nic z tego nie wyszło. */
-  async function toil(text: string, effort: number, run: () => TurnResult, at: Point, tool: Job | null = null, cage?: { look: TrapLook; turn: number }, seconds = jobSeconds(effort)): Promise<TurnResult | null> {
+  async function toil(text: string, effort: number, run: () => TurnResult, at: Point, tool: Job | null = null, cage?: { look: TrapLook; turn: number }, seconds = jobSeconds(effort), food?: Meal): Promise<TurnResult | null> {
     if (rival()) { hud.say(BRAWL); return null; }
     const first = run();
     if (problemOf(first)) { apply(first); return null; }
@@ -900,7 +902,7 @@ function start(): void {
     panel.close();
     busy = action.disabled = true;
     chore = tool ?? ("kind" in at && at.kind === "water" ? "water" : null);
-    view.setWork({ at, job: tool, cage: cage && { ...cage, seconds } }, player);
+    view.setWork({ at, job: tool, ...(food && { food }), cage: cage && { ...cage, seconds } }, player);
     hud.setWork(text);
     if (!(await new Promise<boolean>((done) => { job = { text, time: 0, seconds, done }; }))) {
       hud.say("Praca przerwana.");
@@ -912,6 +914,16 @@ function start(): void {
     if (!problemOf(result)) return result;
     apply(result);
     return null;
+  }
+
+  /** Zamyka plecak i pokazuje, jak postać je. Z ładunkiem w rękach i przy sterze je się od razu, bez scenki. */
+  async function eat(id: ItemId, apart?: number): Promise<void> {
+    if (busy) return;
+    const now = () => consume(state, id, apart);
+    if (hauled || state.carrying || state.sailing !== null || state.swimming || state.dive) { const done = apply(now()); if (done) panel.close(); return; }
+    const move = mealMove(id), opener = openerOf(state);
+    const result = await toil(`${move === "dress" ? "Opatrujesz się" : isDrink(id) ? "Pijesz" : "Jesz"}: ${mealName(id)}`, 0, now, { ...player }, move, undefined, mealSeconds[move], { id, ...(opener && { opener }) });
+    if (result) apply(result);
   }
 
   /** Czy most da się w ogóle zrobić, sprawdza się na próbnej długości: prawdziwą zna dopiero brzeg rzeki. */
@@ -1707,7 +1719,7 @@ function start(): void {
     packFood: (id) => { if (!busy) apply(packFood(state, id)); },
     homeProblem: () => problemOf(sailHome(state)),
     sailHome: () => void leaveForHome(),
-    eat: (id, apart) => { if (!busy) apply(consume(state, id, apart)); },
+    eat: (id, apart) => void eat(id, apart),
     split: (id, quantity, how) => { if (!busy) apply(splitPile(state, id, quantity, how)); },
     join: (id, apart) => { if (!busy) apply(joinPile(state, id, apart)); },
     putAway: (ref, id, quantity, wet, apart) => { if (!busy) apply(putAway(state, ref, id, quantity, wet, apart)); },
@@ -2039,7 +2051,7 @@ function start(): void {
     hud.say(`${creatures[kind].icon} Z ciemności wychodzi ${creatures[kind].name.toLowerCase()}! Broń się, odskocz albo uciekaj do ognia.`);
   }
   /** Zamach, gdy przeciwnik jest jeszcze za daleko na cios. */
-  const swipe = (at: Point) => { letFall(); const now = performance.now() / 1000; if (now - struck < swingOf(weaponOf(state))) return; struck = now; scape.play({ id: "swing" }); view.strike(player, at); };
+  const swipe = (at: Point) => { letFall(); if (!state.carrying) { const armed = structuredClone(state); drawWeapon(armed); state = armed; } const now = performance.now() / 1000; if (now - struck < swingOf(weaponOf(state))) return; struck = now; scape.play({ id: "swing" }); view.strike(player, at); };
   /** Skradanie: wolniejszy, cichy chód. Nie da się skradać w wodzie ani na tratwie. */
   let moving = false, sneaking = false, pressed = Infinity, evade: { left: number; way: Point } | null = null, safeUntil = 0;
   const canSneak = () => state.sailing === null && !state.swimming && !state.dive;
@@ -2081,6 +2093,9 @@ function start(): void {
   // Wybór widoku zostaje w przeglądarce, a nie w zapisie gry, bo to ustawienie, a nie część rozgrywki.
   let ownEyes = false;
   try { ownEyes = localStorage.getItem(VIEW_KEY) === "oczy"; } catch { /* Bez pamięci przeglądarki gra zaczyna zza pleców. */ }
+  // &jem=coconut: postać patrzy w kamerę i je w kółko, do oglądania ruchów.
+  const tasted = params.get("jem") ?? "";
+  if (testing && Object.hasOwn(items, tasted)) window.setTimeout(() => { const yaw = view.yaw(); view.setWork({ at: { x: player.x + Math.sin(yaw) * 2, z: player.z + Math.cos(yaw) * 2 }, job: mealMove(tasted as ItemId), food: { id: tasted as ItemId } }, player); }, 1500);
   if (params.has("oczy")) ownEyes = true;
   const chooseView = (on: boolean) => {
     ownEyes = on;

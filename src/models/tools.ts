@@ -88,3 +88,8 @@ export const createCrowbar = (): BufferGeometry => merge([
   ...[-1, 1].map((side) => part(new BoxGeometry(0.016, 0.1, 0.03), palette.rockDark, { at: [side * 0.014, -0.765, 0.69], rotate: [-0.15, 0, side * 0.1] })),
   part(new BoxGeometry(0.05, 0.014, 0.1), palette.iron, { at: [0, -0.64, -0.17] }),
 ]);
+/** Drewniana łyżka: trzonek w dłoni, a czerpak z przodu. */
+export const createSpoon = (): BufferGeometry => merge([
+  part(new CylinderGeometry(0.011, 0.014, 0.2, 5), palette.trunk, { at: [0, -0.64, 0.07], rotate: [Math.PI / 2, 0, 0] }),
+  part(new IcosahedronGeometry(0.04, 0), palette.trunk, { at: [0, -0.64, 0.19], scale: [0.85, 0.4, 1.2] }),
+]);

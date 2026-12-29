@@ -47,7 +47,7 @@ describe("miejsce w ekwipunku", () => {
   it("kto ma za dużo po starym zapisie, nie traci nic, ale może tylko ubywać", () => {
     const heavy = game({ inventory: [slot("wood", 205), slot("coconut", 3)] });
     expect([bagRoom(heavy, "wood"), bagRoom(heavy, "coconut"), bagRoom(heavy, "stone")]).toEqual([5, 5, 0]);
-    expect(countItem(consume(heavy, "coconut").state, "coconut")).toBe(2);
+    expect(countItem(consume({ ...heavy, inventory: [...heavy.inventory, slot("stone", 1)] }, "coconut").state, "coconut")).toBe(2);
   });
   it("plecak daje miejsca, sam ich nie zajmuje i mieści się nawet do pełnych kieszeni", () => {
     const state = game({ inventory: [...kinds(SLOTS.pockets - 3).filter(({ id }) => id !== "leaf" && id !== "rope" && id !== "knife"), slot("knife", 1), slot("leaf", 30), slot("rope", 13)] });

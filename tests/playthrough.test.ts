@@ -5,7 +5,7 @@ import { boatBills, moduleBills, raiseBoat, raiseHut } from "../src/game/raising
 import { fuelIn } from "../src/game/hearth";
 import { feedHearth, canKindle, fireSource, isCold, kindlingOf, lightHearth, lightTorch } from "../src/game/fire";
 import { describe, expect, it } from "vitest";
-import { consume, craft, drink, drop, enterSite, enterWater, enterZone, gather, hold, leaveSite, paddle, stepOn, wait, walk } from "../src/game/actions";
+import { consume, openerOf, craft, drink, drop, enterSite, enterWater, enterZone, gather, hold, leaveSite, paddle, stepOn, wait, walk } from "../src/game/actions";
 import { CLOCK, PER_HOUR, WORK, SLOTS, STAMINA } from "../src/game/data/balance";
 import { items, type ItemId } from "../src/game/data/items";
 import { hazards, type HazardKind } from "../src/game/data/hazards";
@@ -132,7 +132,7 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
     return arrived.state.status === "playing" ? enterZone(arrived.state, next) : arrived;
   };
   if (state.hunger < 45) {
-    const food = (["berries", "fish", "coconut", "cannedFood", "cookedFish"] as const).find((id) => has(id) > 0);
+    const food = (["berries", "fish", "coconut", "cannedFood", "cookedFish"] as const).find((id) => has(id) > 0 && (id !== "coconut" || openerOf(state)));
     if (food) return consume(state, food);
   }
   if (state.health < 60 && has("medkit")) return consume(state, "medkit");

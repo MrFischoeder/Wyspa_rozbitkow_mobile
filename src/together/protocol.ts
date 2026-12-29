@@ -23,6 +23,7 @@ import type { Bin, GameState, Store } from "../game/state";
 import { stores, type StoreKind } from "../game/data/stores";
 import type { GameEvent } from "../game/turn";
 import type { Job } from "../models/moves";
+import type { Meal } from "../game/data/meals";
 
 // Rozmowa telefonu z serwerem. Telefon mówi tylko, co gracz chce zrobić, a wynik zawsze liczy serwer.
 
@@ -160,7 +161,7 @@ export const ISLES = { kept: 6, gone: 40 };
 /** Gdzie ktoś śpi. */
 export interface Lie { kind: Berth["kind"] | "ground"; x: number; z: number; turn: number; /** Piętro domu. */ level?: Level }
 /** Drugi rozbitek widziany z daleka: to samo, co rysuje `mateView.ts`. */
-export interface Mate { /** Podziemia, w których jest. */ site?: number; /** Jedzie windą albo schodzi po drabinie: na tej wysokości, a `up` to 1 na górze i 0 na dole. */ ride?: { lift: boolean; y: number; up: number }; /** Płynie łodzią. */ ship?: true; /** Piętro domu. */ level?: Level; /** Płynie wpław. */ swims?: true; /** Nurkuje na tej wysokości, a z `dry` stoi w pokoju z powietrzem. */ y?: number; dry?: true; /** Skrada się. */ low?: true; /** Celuje w tę stronę. */ aim?: number; /** Ile ciosów już zadał i w którą stronę ostatni, żeby było widać zamach. */ blow?: { n: number; x: number; z: number }; /** Krwawi. */ sore?: true; id: number; look: LookId; x: number; z: number; hand: ItemId | null; offhand: ItemId | null; /** Ubranie i plecak. */ worn?: WornIds; pack?: ItemId; lit: boolean; /** Co niesie w obu rękach: pień, tuszę albo pojemnik. */ load?: ItemId; box?: StoreKind; /** Skrzynia, do której właśnie zagląda. */ peek?: { x: number; z: number }; /** Praca, którą właśnie wykonuje, i w którą stronę patrzy. */ work?: { job: Job | null; x: number; z: number; /** Co trzyma nad ogniem. */ roast?: ItemId; high?: boolean; /** Czym łowi i co się dzieje z rybą. */ fish?: { tool: FishingTool; phase: Angling["phase"] } }; /** Leży i śpi, na posłaniu albo na ziemi. */ lies?: Lie; /** Stracił połączenie i śpi. */ away?: true }
+export interface Mate { /** Podziemia, w których jest. */ site?: number; /** Jedzie windą albo schodzi po drabinie: na tej wysokości, a `up` to 1 na górze i 0 na dole. */ ride?: { lift: boolean; y: number; up: number }; /** Płynie łodzią. */ ship?: true; /** Piętro domu. */ level?: Level; /** Płynie wpław. */ swims?: true; /** Nurkuje na tej wysokości, a z `dry` stoi w pokoju z powietrzem. */ y?: number; dry?: true; /** Skrada się. */ low?: true; /** Celuje w tę stronę. */ aim?: number; /** Ile ciosów już zadał i w którą stronę ostatni, żeby było widać zamach. */ blow?: { n: number; x: number; z: number }; /** Krwawi. */ sore?: true; id: number; look: LookId; x: number; z: number; hand: ItemId | null; offhand: ItemId | null; /** Ubranie i plecak. */ worn?: WornIds; pack?: ItemId; lit: boolean; /** Co niesie w obu rękach: pień, tuszę albo pojemnik. */ load?: ItemId; box?: StoreKind; /** Skrzynia, do której właśnie zagląda. */ peek?: { x: number; z: number }; /** Praca, którą właśnie wykonuje, i w którą stronę patrzy. */ work?: { job: Job | null; /** Co je. */ food?: Meal; x: number; z: number; /** Co trzyma nad ogniem. */ roast?: ItemId; high?: boolean; /** Czym łowi i co się dzieje z rybą. */ fish?: { tool: FishingTool; phase: Angling["phase"] } }; /** Leży i śpi, na posłaniu albo na ziemi. */ lies?: Lie; /** Stracił połączenie i śpi. */ away?: true }
 /** `older`: serwer nie ma tej wyspy albo ma jej starszą wersję i prosi telefon o zapis. */
 export type Refusal = "older" | "badSave" | "noRoom" | "full" | "lookTaken" | "crowded" | "removed" | "notFounder" | "vault";
 /** Co serwer wie o wyspie, na której gracz ma swoje miejsce. */
@@ -178,7 +179,7 @@ export type ToPhone =
   /** Zmienione części stanu. Klucze z `gone` zniknęły. */
   | { t: "state"; patch: Partial<GameState>; gone?: string[] }
   | { t: "events"; list: GameEvent[] }
-  | { t: "work"; text: string; /** To samo po angielsku. */ en: string; seconds: number; job: Job | null; x: number; z: number }
+  | { t: "work"; text: string; /** To samo po angielsku. */ en: string; seconds: number; job: Job | null; food?: Meal; x: number; z: number }
   /** Pieczenie: co leży nad ogniem, jak bardzo jest upieczone i jak szybko się piecze. */
   | { t: "roast"; item: ItemId; x: number; z: number; high: boolean; done: number; pace: number }
   /** Łowienie: branie losuje serwer, a telefon rysuje tylko chwile między wiadomościami. */

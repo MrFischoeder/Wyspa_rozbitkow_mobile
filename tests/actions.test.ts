@@ -1,11 +1,12 @@
 import { endFishing } from "../src/game/fishing";
 import { describe, expect, it } from "vitest";
 import { pickUp } from "../src/game/shooting";
-import { consume, craft, drink, drop, enterZone, gather, stepOn, wait, walk } from "../src/game/actions";
+import { consume, openerOf, craft, drink, drop, enterZone, gather, stepOn, wait, walk } from "../src/game/actions";
 import { isAdjacent, neighborOf, sides, zoneCenter, zones, zoneUnder } from "../src/game/data/zones";
 import { newGame } from "../src/game/state";
 import { HEARTH, SLOTS } from "../src/game/data/balance";
 import { gatherNodes } from "../src/game/data/nodes";
+import type { ItemId } from "../src/game/data/items";
 import { recipes } from "../src/game/data/recipes";
 import { countItem, jobSeconds } from "../src/game/turn";
 import { eventsOf, game, nearby, rejection, seeds, tools } from "./helpers";
@@ -113,8 +114,21 @@ describe("zegar, głód i stamina", () => {
 });
 
 describe("jedzenie", () => {
+  it("kokosa otwiera kamień, nóż, ostrze z muszli albo młotek, i nic się przy tym nie zużywa", () => {
+    const only = (...ids: ItemId[]) => game({ hunger: 40, inventory: [{ id: "coconut", quantity: 2 }, ...ids.map((id) => ({ id, quantity: 1 }))] });
+    expect(rejection(consume(only(), "coconut"))).toBe("needsOpener");
+    expect(rejection(consume(only("stick", "axe"), "coconut"))).toBe("needsOpener");
+    for (const id of ["stone", "knife", "shellBlade", "hammer"] as const) {
+      const result = consume(only(id), "coconut");
+      expect(rejection(result), id).toBeUndefined();
+      expect(openerOf(only(id)), id).toBe(id);
+      expect(result.state.inventory.find((slot) => slot.id === id)?.wear ?? 0, id).toBe(0);
+    }
+    // Banan nie potrzebuje niczego.
+    expect(rejection(consume(game({ hunger: 40, inventory: [{ id: "banana", quantity: 1 }] }), "banana"))).toBeUndefined();
+  });
   it("jedzenie zużywa sztukę i nie przekracza 100", () => {
-    const result = consume(game({ hunger: 90, thirst: 50 }), "coconut");
+    const result = consume(game({ hunger: 90, thirst: 50, inventory: [{ id: "coconut", quantity: 2 }, { id: "stone", quantity: 1 }] }), "coconut");
     expect(result.state).toMatchObject({ hunger: 100, thirst: 60, minute: 360, stats: { foodEaten: 1 } });
     expect(countItem(result.state, "coconut")).toBe(1);
   });

@@ -43,7 +43,7 @@ describe("rzeczy w użyciu", () => {
     expect(twins).toMatchObject({ hand: "coconut", offhand: "coconut" });
     expect(countIn(packed(twins), "coconut")).toBe(2);
     expect(load(twins)).toMatchObject({ hand: "coconut", offhand: "coconut" });
-    expect(consume(twins, "coconut").state).toMatchObject({ hand: "coconut", offhand: null });
+    expect(consume({ ...twins, inventory: [...twins.inventory, { id: "stone", quantity: 1 }] }, "coconut").state).toMatchObject({ hand: "coconut", offhand: null });
     for (const id of ["water", "hidePack"] as const) expect(rejection(hold(state, id))).toBe("cantHold");
     for (const id of Object.keys(items) as ItemId[]) if (holdable(id)) {
       expect(fits(id, sideOf(id)), id).toBe(true);

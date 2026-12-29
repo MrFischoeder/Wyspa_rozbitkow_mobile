@@ -103,7 +103,7 @@ test("rąbanie, jedzenie i sen", async ({ page }, info) => {
   // Palma, przy której nic innego nie leży bliżej.
   const walker = createWalker(field, lying);
   const palm = items.find((o) => o.kind === "palm" && field.shoreAt(o.x, o.z) < 60 && walker.nearest({ x: o.x, z: o.z + 1.6 })?.id === o.id)!;
-  await resume(page, { health: 97, position: { x: palm.x, z: palm.z + 1.6 }, hand: "axe", inventory: [{ id: "coconut", quantity: 2 }, { id: "wood", quantity: 3 }, { id: "axe", quantity: 1 }] });
+  await resume(page, { health: 97, position: { x: palm.x, z: palm.z + 1.6 }, hand: "axe", inventory: [{ id: "coconut", quantity: 2 }, { id: "wood", quantity: 3 }, { id: "axe", quantity: 1 }, { id: "stone", quantity: 1 }] });
   await carries(page, "wood", 3);
   await expect(page.locator("#action")).toContainText("Rąb");
   // Praca trwa kilka sekund i nie przesuwa zegara. Płynie on swoim tempem, trochę ponad minutę na sekundę.
@@ -126,9 +126,11 @@ test("rąbanie, jedzenie i sen", async ({ page }, info) => {
   await expect(page.locator("#top")).not.toContainText("🥥");
   await page.locator("#bag-open").click();
   await page.locator('#panel [data-key="pick-coconut"]').click();
+  // Nad rzeczami widać głód i pragnienie, a po dotknięciu jedzenia plecak się zamyka i postać je.
+  await expect(page.locator("#panel .vitals")).toContainText("+");
   await page.locator('#panel [data-key="eat-coconut"]').click();
+  await expect(page.locator("#panel")).toBeHidden();
   await carries(page, "coconut", 1);
-  await page.locator("#panel-close").click();
   // Okno snu zatrzymuje zegar.
   await page.locator("#sleep").click();
   await expect(page.locator("#bed")).toBeVisible();
@@ -845,6 +847,10 @@ test("woda jest w butelce: jedna rzecz w plecaku, w ręce i na ziemi", async ({ 
   await expect(panel).toContainText("W środku: woda 2 z 2");
   await page.screenshot({ path: `test-results/butelka-${info.project.name}.png` });
   await page.locator("[data-key=eat-water]").click();
+  await expect(panel).toBeHidden();
+  await expect(page.locator("#log")).toContainText(/woda/i, { timeout: 20_000 });
+  await page.locator("#bag-open").click();
+  await page.locator("[data-key=pick-bottle-wet]").click();
   await expect(panel).toContainText("W środku: woda 1 z 2");
   const toss = page.locator("[data-key=drop-bottle]");
   await toss.click();
@@ -1448,11 +1454,11 @@ test("rany: opatrunek zatrzymuje krwawienie, a odtrutka jad", async ({ page }, i
   await page.locator("#bag-open").click();
   await page.locator("[data-key=pick-bandage]").click();
   await page.locator("[data-key=eat-bandage]").click();
-  await expect(ailments).not.toContainText("Krwawisz");
+  await expect(ailments).not.toContainText("Krwawisz", { timeout: 20_000 });
+  await page.locator("#bag-open").click();
   await page.locator("[data-key=pick-antidote]").click();
   await page.locator("[data-key=eat-antidote]").click();
-  await expect(ailments).toBeHidden();
-  await page.locator("#panel-close").click();
+  await expect(ailments).toBeHidden({ timeout: 20_000 });
   await page.locator("#action").click();
   await carries(page, "aloe", undefined, 20_000);
   expect(errors).toEqual([]);
@@ -3103,6 +3109,8 @@ test("tykwa z dżungli: zjedzona zostawia naczynie na wodę", async ({ page }, i
   await page.locator("#bag-open").click();
   await page.locator("[data-key=pick-gourd]").click();
   await page.locator("[data-key=eat-gourd]").click();
+  await carries(page, "gourdFlask", 1, 20_000);
+  await page.locator("#bag-open").click();
   await expect(panel).toContainText("Naczynie z tykwy");
   expect(errors).toEqual([]);
 });
@@ -3131,7 +3139,7 @@ test("rzeczy bierze się prosto z plecaka: jeden przycisk, bez rąk i pleców", 
 
 test("niesiona skrzynia spada na ziemię, gdy atakuje dzik i gracz chwyta broń", async ({ page }, info) => {
   const errors = collectErrors(page), body = page.locator("body"), action = page.locator("#action");
-  await page.goto("?heks=1&x=95&z=128&kat=0&godzina=11&skrzynie=1&stwor=wildBoar&dalej=9&obok=60&spokoj&mam=spear");
+  await page.goto("?heks=1&x=95&z=128&kat=0&godzina=11&skrzynie=1&stwor=wildBoar&dalej=5&obok=40&spokoj&mam=spear");
   await page.locator("#bag-open").click();
   await page.locator('[data-key="lift"]').click();
   await expect(body).toHaveAttribute("data-arms", "0");

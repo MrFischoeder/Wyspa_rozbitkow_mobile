@@ -1,4 +1,5 @@
-import { countIn, takeFrom } from "./effects";
+import { countIn, hasTool, standIn, takeFrom } from "./effects";
+import { needsOpening, openers } from "./data/meals";
 import { makeOf } from "./data/upkeep";
 import { sortTanks, tanksIn } from "./air";
 import { tideOf } from "./crates";
@@ -334,10 +335,13 @@ export function stepOn(state: GameState, hazard: Thing<HazardKind>): TurnResult 
 }
 
 /** Zjada lub wypija jedną sztukę. */
+/** Czym gracz rozbije kokosa: tym, co ma w plecaku albo w skrzyni obok. */
+export const openerOf = (state: GameState): ItemId | null => { const id = openers.find((one) => hasTool(state, one)); return id ? standIn(state, id) : null; };
 export function consume(state: GameState, itemId: ItemId, apart?: number): TurnResult {
   return takeTurn(state, {}, (turn) => {
     const { restores } = items[itemId];
     if (!restores) return "notFood";
+    if (needsOpening(itemId) && countItem(turn.state, itemId) > 0 && !openerOf(turn.state)) return "needsOpener";
     if (!removeItem(turn, itemId, 1, apartIn(turn.state.inventory, itemId, apart))) return "missingItem";
     changeStat(turn, "hunger", restores.hunger ?? 0);
     changeStat(turn, "thirst", restores.thirst ?? 0);

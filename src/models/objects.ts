@@ -3,6 +3,7 @@ import { belts, caps, gloves, shoes, trousers, vests } from "./armour";
 import { packs } from "./packs";
 import type { WornIds } from "../game/armour";
 import { items, type ItemId } from "../game/data/items";
+import type { Meal, MealMove } from "../game/data/meals";
 import { createHandheld } from "./handheld";
 import { isCarcass } from "../game/data/carcasses";
 import { createLoad } from "./carcass";
@@ -10,8 +11,8 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { lidded } from "./lid";
 import { storeModels } from "./stores";
 import type { StoreKind } from "../game/data/stores";
-import { BOW, oaring, aimingWith, carrying, roasting, fishingWith, withLeft, RELEASE, LUGGING, hauling, type Haft, sleeping, SORE, STROKE, striking, swimming, tinkering, working, type Job, type Move, type V3 } from "./moves";
-import { createPaddle, createCrowbar, createHatchet, createMallet, createNetBundle, createPick, createRod, ROD, rodBend, createSaw, createSpade } from "./tools";
+import { BOW, oaring, aimingWith, carrying, roasting, fishingWith, withLeft, RELEASE, LUGGING, hauling, type Haft, sleeping, SORE, STROKE, striking, swimming, tinkering, working, isMeal, NUT_OPEN, type Job, type Move, type V3 } from "./moves";
+import { createPaddle, createCrowbar, createHatchet, createMallet, createNetBundle, createPick, createRod, ROD, rodBend, createSaw, createSpade, createSpoon } from "./tools";
 import { meshy } from "./meshy";
 import type { LookId } from "../game/data/looks";
 import { skinOf } from "./looks";
@@ -233,7 +234,7 @@ function createString(mesh: (geometry: BufferGeometry) => Mesh) {
 export const thrown = new Set<string>(["spear", "stickSpear", "bambooSpear", "harpoon", "stone", "stick", "torch"]);
 type Weapon = keyof typeof weapons;
 /** Co postać trzyma tylko na czas pracy. */
-type Prop = Job | "paddle" | "fishingRod" | "castNet" | "roast";
+type Prop = Exclude<Job, MealMove> | "paddle" | "fishingRod" | "castNet" | "roast";
 const isWeapon = (id: string): id is Weapon => Object.hasOwn(weapons, id);
 /** Każda rzecz ma w dłoni swój kształt: broń i narzędzia powyżej, a reszta w `handheld.ts`. */
 const inPalm = (id: ItemId) => (isWeapon(id) ? weapons[id]() : createHandheld(id, items[id].category === "food"));
@@ -274,7 +275,7 @@ export interface Castaway {
   /** Skok: podkurczone nogi i ręce w górze. Wołane po `pose`, `rise` to prędkość w górę od 1 do -1. */
   vault(rise: number): void;
   /** Praca narzędziem: jeden zamach albo ruch piły, od 0 do 1. */
-  swing(progress: number, job: Job): void;
+  swing(progress: number, job: Job, food?: Meal): void;
   /** Pieczenie nad ogniem: jedzenie wisi `reach` metrów od dłoni. */
   roast(item: ItemId, reach: number, high: boolean, time: number): void;
   /** Wielkość płomienia pochodni w ręce. */
@@ -386,8 +387,21 @@ export function createCastaway(): Castaway {
   wear({});
   // Narzędzie do pracy powstaje dopiero wtedy, gdy jest potrzebne.
   const makers = { paddle: createPaddle, axe: createHatchet, split: createHatchet, hammer: createMallet, saw: createSaw, pickaxe: createPick, crowbar: createCrowbar, sledge: () => createMallet(1.05), shovel: createSpade, drill: () => part(new CylinderGeometry(0.014, 0.024, 0.72, 5), palette.trunk, { at: [0, -0.64, 0.2], rotate: [Math.PI / 2, 0, 0] }), haul: () => part(new CylinderGeometry(0.02, 0.02, 0.2, 4), palette.hat, { at: [0, -0.64, 0], rotate: [Math.PI / 2, 0, 0] }), crank: () => part(new CylinderGeometry(0.022, 0.022, 0.18, 5), palette.trunk, { at: [0, -0.64, 0], rotate: [Math.PI / 2, 0, 0] }), fishingRod: createRod, castNet: createNetBundle, roast: () => part(new CylinderGeometry(0.018, 0.026, 1, 5), palette.trunk, { at: [0, 0, 0.42], rotate: [Math.PI / 2, 0, 0] }) } satisfies Record<Prop, () => BufferGeometry>, tools: Partial<Record<Prop, Mesh>> = {};
-  let busyWith: Prop | null = null;
-  const take = (job: Prop | null) => { busyWith = job; if (job && !tools[job]) { tools[job] = mesh(makers[job]()); inHand.add(tools[job]); } for (const [id, tool] of Object.entries(tools)) tool.visible = id === job; if (morsel) morsel.spin.visible = job === "roast"; };
+  let busyWith: Prop | MealMove | null = null;
+  /** Jedzenie w dłoniach: siatki prawej i lewej ręki, pokazywane zależnie od chwili. */
+  let meal: { key: string; job: MealMove; right: Mesh[]; left: Mesh[] } | null = null;
+  const clearMeal = () => { for (const one of [...(meal?.right ?? []), ...(meal?.left ?? [])]) { one.removeFromParent(); one.geometry.dispose(); } meal = null; };
+  const serve = (job: MealMove, { id, opener = "stone" }: Meal) => {
+    const key = `${job} ${id} ${opener}`;
+    if (meal?.key === key) return;
+    take(null);
+    const food = () => mesh(createHandheld(id === "water" || id === "dirtyWater" ? "bottle" : id, items[id].category === "food" && id !== "water" && id !== "dirtyWater")), nut = job === "crackNut";
+    meal = { key, job, right: nut ? [mesh(inPalm(opener)), mesh(createHandheld("coconutCup", false))] : job === "spoon" ? [mesh(createSpoon())] : job === "munch" ? [] : [food()], left: nut || job === "spoon" || job === "munch" ? [food()] : [] };
+    for (const one of meal.right) inHand.add(one);
+    for (const one of meal.left) inLight.add(one);
+    busyWith = job;
+  };
+  const take = (job: Prop | null) => { clearMeal(); busyWith = job; if (job && !tools[job]) { tools[job] = mesh(makers[job]()); inHand.add(tools[job]); } for (const [id, tool] of Object.entries(tools)) tool.visible = id === job; if (morsel) morsel.spin.visible = job === "roast"; };
   /** Ugięcie wędki w metrach na szczytówce. */
   let bent = 0, straight: Float32Array | null = null;
   const bendRod = (bend: number) => {
@@ -627,9 +641,22 @@ export function createCastaway(): Castaway {
       body.rotation.x = 0.22 * (1 - lift);
       if (progress >= 1) body.rotation.x = 0;
     },
-    swing(progress, job) {
-      if (busyWith !== job) take(job);
+    swing(progress, job, food) {
       stride = null;
+      if (isMeal(job)) {
+        serve(job, food ?? { id: "mango" });
+        act = () => working(job, progress);
+        showHands();
+        // Po ostatnim uderzeniu z kokosa zostaje połówka w prawej dłoni.
+        const [tool, cup] = meal!.right, open = progress >= NUT_OPEN;
+        if (job === "crackNut") { tool!.visible = !open; cup!.visible = open; meal!.left[0]!.visible = !open; }
+        const near = job === "crackNut" && !open ? 0.3 : 0.5 - Math.cos(progress * Math.PI * 2) * 0.5;
+        arms[1]!.rotation.set(-1.1 - near * 0.75, 0, -near * 0.35);
+        arms[0]!.rotation.set(meal!.left.length || job === "gnaw" ? -1.1 : -0.1, 0, meal!.left.length || job === "gnaw" ? 0.35 : 0);
+        body.rotation.x = 0;
+        return;
+      }
+      if (busyWith !== job) take(job);
       act = () => working(job, progress);
       showHands();
       // Wolny zamach w górę i szybkie uderzenie w dół.

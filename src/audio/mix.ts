@@ -96,6 +96,7 @@ export function surfaceOf({ place, deck, above, deep, shore, biome }: { place: S
 /** Dźwięk jednego ruchu przy pracy. Praca samymi rękami szeleści. */
 const jobCues: Record<string, Cue> = {
   axe: { id: "axe" }, split: { id: "axe", rate: 0.92 }, hammer: { id: "hammer", gain: 0.8 }, pickaxe: { id: "pick" }, sledge: { id: "pick", rate: 0.85 }, crowbar: { id: "pick", rate: 1.2, gain: 0.5 },
+  bite: { id: "eat", gain: 0.45 }, gnaw: { id: "eat", gain: 0.45, rate: 0.9 }, munch: { id: "eat", gain: 0.35, rate: 1.2 }, spoon: { id: "eat", gain: 0.3, rate: 1.1 }, sip: { id: "stepWater", gain: 0.3, rate: 1.3 }, crackNut: { id: "hammer", gain: 0.6, rate: 1.2 },
   shovel: { id: "shovel", gain: 0.8 }, saw: { id: "saw", gain: 0.6 }, anvil: { id: "anvil", gain: 0.6 }, water: { id: "stepWater", gain: 0.7 },
 };
 export const jobCue = (job: string | null): Cue => (job && jobCues[job]) || { id: "stepGrass", rate: 0.9, gain: 0.4 };

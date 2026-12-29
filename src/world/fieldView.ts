@@ -5,6 +5,7 @@ import { AmbientLight, BackSide, BufferGeometry, CircleGeometry, Color, Directio
 import type { LookId } from "../game/data/looks";
 import { loadBody } from "./bodies";
 import { createMateView, type MateLook, type OnDeck } from "./mateView";
+import type { Meal } from "../game/data/meals";
 import { BOW, jobTime, PUSH_GAP, RELEASE, type Job } from "../models/moves";
 import { type Bench, createBenchView } from "./benchView";
 import { createCastaway, thrown, type DivingGear, type LightSource } from "../models/objects";
@@ -224,7 +225,7 @@ export interface FieldView {
   setDive(diver: { solid(x: number, y: number, z: number): boolean } | null): void;
   /** Postać pracuje zwrócona do miejsca: rąbie albo robi coś rękami. Null kończy pracę. */
   /** Z `cage` postać wyciąga na linie klatkę z wody, przez `seconds` sekund. */
-  setWork(work: { at: Point; job: Job | null; cage?: { look: TrapLook; turn: number; seconds: number } | null } | null, player?: Point): void;
+  setWork(work: { at: Point; job: Job | null; food?: Meal; cage?: { look: TrapLook; turn: number; seconds: number } | null } | null, player?: Point): void;
   /** Przewraca ścięte drzewo i spełnia obietnicę, gdy upadnie. */
   fell(item: FieldItem, player: Point): Promise<void>;
   /** Cios w stronę punktu. */
@@ -440,7 +441,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
   const sight = new Vector3();
   let veil = 0, gazing: ConstellationId | null = null;
   let yaw = 0, pitch = 0.24, eyeLine = 1.62, crouched = false, stride = 0, reach = DISTANCE;
-  let work: { job: Job | null; time: number } | null = null, asleep = false, berth: { x: number; z: number; turn: number; level?: Position["level"]; high: number; along: boolean } | null = null;
+  let work: { job: Job | null; time: number; food?: Meal } | null = null, asleep = false, berth: { x: number; z: number; turn: number; level?: Position["level"]; high: number; along: boolean } | null = null;
   let falling: { item: FieldItem; time: number; tree: Mesh; axis: Vector3; done: () => void } | null = null;
   let hung: GameState["taps"];
   const drawn = { x: Infinity, z: 0, yaw: 0 }, shaded = { x: Infinity, z: 0, minute: 0 };
@@ -541,7 +542,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
   const stepWork = (dt: number) => {
     if (work) {
       work.time += dt;
-      if (work.job) castaway.swing((work.time / jobTime(work.job)) % 1, work.job);
+      if (work.job) castaway.swing((work.time / jobTime(work.job)) % 1, work.job, work.food);
       else castaway.tinker(work.time);
     }
     if (!falling) return;
@@ -1375,7 +1376,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
     },
     setWork(next, player) {
       if (work) castaway.relax();
-      work = next && { job: next.job, time: 0 };
+      work = next && { job: next.job, time: 0, ...(next.food && { food: next.food }) };
       if (hoist) { scene.remove(hoist.mesh); hoist.mesh.geometry.dispose(); hoist = null; }
       if (next?.cage) {
         hoist = { mesh: new Mesh(createTrap("cage", next.cage.look), hullMaterial), at: next.at, seconds: next.cage.seconds };

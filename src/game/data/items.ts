@@ -67,7 +67,7 @@ export interface Item {
 
 export const items: Record<ItemId, Item> = {
   gourd: { name: "Tykwa", icon: "🧃", category: "food", stack: 6, restores: { hunger: 14, thirst: 4 }, purpose: "Długo się nie psuje, a po zjedzeniu zostaje z niej naczynie na wodę." },
-  coconut: { name: "Kokos", icon: "🥥", category: "food", stack: 8, restores: { hunger: 25, thirst: 10 } },
+  coconut: { name: "Kokos", icon: "🥥", category: "food", stack: 8, restores: { hunger: 25, thirst: 10 }, purpose: "Otworzysz go kamieniem, nożem albo młotkiem." },
   fish: { name: "Ryba", icon: "🐟", category: "food", stack: 6, restores: { hunger: 35 }, spoils: true },
   lobster: { name: "Homar", icon: "🦞", category: "food", stack: 4, restores: { hunger: 20 }, spoils: true, purpose: "Upiecz go na ognisku." },
   berries: { name: "Jagody", icon: "🫐", category: "food", stack: 12, restores: { hunger: 15 }, spoils: true },

@@ -3,6 +3,7 @@ import type { WornIds } from "../game/armour";
 import { CanvasTexture, Group, Sprite, SpriteMaterial } from "three";
 import { looks, type LookId } from "../game/data/looks";
 import type { ItemId } from "../game/data/items";
+import type { Meal } from "../game/data/meals";
 import type { StoreKind } from "../game/data/stores";
 import type { Job } from "../models/moves";
 import { jobTime } from "../models/moves";
@@ -12,7 +13,7 @@ import type { Position } from "../game/state";
 import { BERTHS } from "../game/night";
 
 /** Drugi gracz: gdzie jest i co robi, według ostatniej wiadomości z serwera. */
-export interface MateLook { /** Jedzie windą albo schodzi po drabinie na tej wysokości. */ ride?: { y: number }; /** Piętro domu. */ level?: Position["level"]; /** Płynie wpław. */ swims?: true; /** Nurkuje na tej wysokości, a z `dry` stoi w pokoju z powietrzem. */ y?: number; dry?: true; low?: true; aim?: number; blow?: { n: number; x: number; z: number }; id: number; look: LookId; x: number; z: number; hand: ItemId | null; offhand: ItemId | null; load?: ItemId; box?: StoreKind; peek?: { x: number; z: number }; worn?: WornIds; pack?: ItemId; lit: boolean; work?: { job: Job | null; x: number; z: number; roast?: ItemId; high?: boolean; fish?: { tool: FishingTool; phase: string } }; lies?: { kind: keyof typeof BERTHS | "ground"; x: number; z: number; turn: number; level?: Position["level"] }; away?: true }
+export interface MateLook { /** Jedzie windą albo schodzi po drabinie na tej wysokości. */ ride?: { y: number }; /** Piętro domu. */ level?: Position["level"]; /** Płynie wpław. */ swims?: true; /** Nurkuje na tej wysokości, a z `dry` stoi w pokoju z powietrzem. */ y?: number; dry?: true; low?: true; aim?: number; blow?: { n: number; x: number; z: number }; id: number; look: LookId; x: number; z: number; hand: ItemId | null; offhand: ItemId | null; load?: ItemId; box?: StoreKind; peek?: { x: number; z: number }; worn?: WornIds; pack?: ItemId; lit: boolean; work?: { job: Job | null; food?: Meal; x: number; z: number; roast?: ItemId; high?: boolean; fish?: { tool: FishingTool; phase: string } }; lies?: { kind: keyof typeof BERTHS | "ground"; x: number; z: number; turn: number; level?: Position["level"] }; away?: true }
 export interface MateView {
   object: Group;
   set(list: readonly MateLook[]): void;
@@ -128,7 +129,7 @@ export function createMateView(): MateView {
           const fish = want.work.fish;
           if (fish && !isPole(fish.tool)) body.fish(fish.tool as "fishingRod" | "castNet", fish.phase, one.since, Math.min(1, one.since / 1.2), 0.6, 0);
           else if (want.work.roast) body.roast(want.work.roast, Math.max(0.5, Math.min(1.7, Math.hypot(want.work.x - one.at.x, want.work.z - one.at.z) - 0.5)), want.work.high === true, one.since);
-          else if (want.work.job) body.swing((one.since / jobTime(want.work.job)) % 1, want.work.job); else body.tinker(one.since);
+          else if (want.work.job) body.swing((one.since / jobTime(want.work.job)) % 1, want.work.job, want.work.food); else body.tinker(one.since);
         } else if (moved > 0.004) body.pose((one.stride += moved * 2.6));
         else body.pose(null);
         if (one.low !== (want.low === true)) { one.low = want.low === true; body.crouch(one.low); }

@@ -84,7 +84,7 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
   });
   const drawBag = (s: GameState) => {
     const open = shelf.draw(s), held = box.held();
-    body.append(...open.nodes);
+    body.append(pack.vitals(s), ...open.nodes);
     if (open.busy) return;
     const grip = make("div", "grip", make("h3", "", "✋ W obu rękach"));
     if (held) grip.append(row(stores[held.kind].icon, stores[held.kind].name, [make("p", "", "Obie ręce są zajęte. Póki to niesiesz, nikt nie sięgnie do środka.")], [button("set-down", "Połóż", () => { close(); box.setDown(); })]));

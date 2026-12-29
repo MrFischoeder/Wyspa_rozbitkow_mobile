@@ -8,6 +8,8 @@ import { armsPace, canLift, lug, setStore, weightOf } from "../game/hauling";
 import { isPack, stores } from "../game/data/stores";
 import { boxFits } from "../world/hauling";
 import type { ItemId } from "../game/data/items";
+import { isDrink, mealMove, mealName, mealSeconds } from "../game/data/meals";
+import type { Meal } from "../game/data/meals";
 import { boatBills, boatPlans, hutBills, hutPlan, moduleBills, raiseBoat, raiseHut } from "../game/raising";
 import { addModule, raftNearby } from "../game/modules";
 import { buildHouse, demolishHouse, houseCost, nextPieces } from "../game/house";
@@ -20,7 +22,7 @@ import { razer, razing } from "../game/effects";
 import { putOn, takeOff as undress } from "../game/dressing";
 import { wears, wornIds } from "../game/armour";
 import { countItem, wornPack } from "../game/effects";
-import { consume, craft, drink, drop, enterSite, enterWater, enterZone, leaveSite, paddle, gather, hold, scoopBog, stepOn, wait, walk } from "../game/actions";
+import { consume, openerOf, craft, drink, drop, enterSite, enterWater, enterZone, leaveSite, paddle, gather, hold, scoopBog, stepOn, wait, walk } from "../game/actions";
 import { nextCastaway } from "../game/castaway";
 import { ARMS, BERTH, CLOCK, DIVE, PLACING, RUN, SLEEP, TIRED_SPEED, WORK } from "../game/data/balance";
 import { gatherNodes, treeKinds } from "../game/data/nodes";
@@ -92,7 +94,7 @@ const said = (key: string, ...names: string[]): Said => {
   const fill = (form: string, list: string[]) => form.replace(/\{(\d)\}/g, (_, i: string) => list[Number(i)]!);
   return { text: fill(key, names), en: fill(words[key] ?? key, names.map((name) => words[name] ?? name)) };
 };
-interface Task { text: Said; job: Job | null; at: { x: number; z: number }; left: number; run: () => TurnResult; roast?: { raw: ItemId; done: ItemId; high: boolean; now: Stove; rng: () => number; told: number }; /** Sen, a przy drzemce tyle minut do końca. */ sleep?: { lie: Lie; nap?: number }; angling?: { now: Angling; rng: () => number; pulling: boolean; told: number; sent: string } }
+interface Task { text: Said; job: Job | null; /** Co je. */ food?: Meal; at: { x: number; z: number }; left: number; run: () => TurnResult; roast?: { raw: ItemId; done: ItemId; high: boolean; now: Stove; rng: () => number; told: number }; /** Sen, a przy drzemce tyle minut do końca. */ sleep?: { lie: Lie; nap?: number }; angling?: { now: Angling; rng: () => number; pulling: boolean; told: number; sent: string } }
 /** Walka jednego gracza: od kiedy może znów uderzyć i odskoczyć, do kiedy nic go nie rani, czy się skrada, jak szybko idzie i co telefon wie o zwierzętach. */
 interface Duel { ready: number; again: number; safe: number; low: boolean; step: number; pace: number; blow: { n: number; x: number; z: number } | null; told: Map<number, string>; fresh: boolean; /** Od kiedy może znów strzelić i w którą stronę celuje. */ loaded: number; aim: number | null }
 const calm = (): Duel => ({ ready: 0, again: 0, safe: 0, low: false, step: 0, pace: 0, blow: null, told: new Map(), fresh: true, loaded: 0, aim: null });
@@ -298,13 +300,12 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
   const reject = (result: TurnResult): GameEvent | undefined => result.events.find((e) => e.type === "actionRejected");
   /** Miejsce pod nogami, na które spada to, czego nie zmieści plecak. */
   const underfoot = (one: Player) => { const { x, z } = one.own.position!; return { x, y: isle.walker.footing(one.own.position!), z }; };
-  const begin = (one: Player, text: Said, work: number, job: Job | null, at: { x: number; z: number }, run: () => TurnResult): void => {
+  const begin = (one: Player, text: Said, work: number, job: Job | null, at: { x: number; z: number }, run: () => TurnResult, seconds = jobSeconds(work), food?: Meal): void => {
     // Czego nie da się zrobić, to widać od razu, a nie dopiero po pracy.
     const first = run(), problem = reject(first);
     if (problem) return void one.send?.({ t: "events", list: [problem] });
-    const seconds = jobSeconds(work);
-    one.work = { text, job, at: { x: at.x, z: at.z }, left: seconds, run };
-    one.send?.({ t: "work", ...text, seconds, job, x: at.x, z: at.z });
+    one.work = { text, job, at: { x: at.x, z: at.z }, left: seconds, run, ...(food && { food }) };
+    one.send?.({ t: "work", ...text, seconds, job, ...(food && { food }), x: at.x, z: at.z });
   };
   const instant = (one: Player, result: TurnResult): void => accept(one, result);
 
@@ -793,7 +794,12 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
       case "feed": return instant(one, feedHearth(now(), wish.index, wish.log, wish.count));
       case "pot": { const { x, z } = here(); return instant(one, tendPot(now(), wish.index, wish.job, { x, y: isle.walker.footing(here()), z })); }
       case "roast": return startRoast(one, wish.item);
-      case "eat": return instant(one, consume(now(), wish.item, wish.apart));
+      case "eat": {
+        const { item, apart } = wish, eat = () => consume(now(), item, apart), move = mealMove(item), opener = openerOf(now());
+        // Z ładunkiem w rękach i na łodzi je się od razu, bez scenki.
+        if (one.arms || now().carrying || now().sailing !== null || now().swimming || now().dive) return instant(one, eat());
+        return begin(one, move === "dress" ? said("Opatrujesz się: {0}", mealName(item)) : isDrink(item) ? said("Pijesz: {0}", mealName(item)) : said("Jesz: {0}", mealName(item)), 0, move, now().position!, eat, mealSeconds[move], { id: item, ...(opener && { opener }) });
+      }
       case "hold": { const side = wish.side ?? sideOf(wish.item), was = side === "left" ? one.own.offhand : one.own.hand; return instant(one, hold(now(), was === wish.item && wish.apart === undefined && wish.index === undefined ? null : wish.item, side, wish.apart, wish.index)); }
       case "wear": return instant(one, putOn(now(), wish.index, { ...here(), turn: 0 }));
       case "unwear": return instant(one, undress(now(), wish.slot));
@@ -827,7 +833,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
   const mateOf = (one: Player): Mate => {
     const { position, hand = null, offhand = null, light = 0 } = one.own, { x, z } = position!, clothes = wornIds(one.own), pack = wornPack(view(one));
     const { low, blow, aim } = one.duel, ride = one.ride && rideNow(one.ride);
-    return { ...(one.own.site != null && { site: one.own.site }), ...(ride && { ride: { lift: one.ride!.lift, y: Math.round(ride.y * 100) / 100, up: Math.round(ride.up * 1000) / 1000 } }), ...(position!.level && { level: position!.level }), ...(one.own.sailing != null && { ship: true as const }), ...(one.own.swimming && { swims: true as const }), ...(one.own.dive && { y: Math.round(one.own.dive.y * 100) / 100, ...(one.own.dive.air && depths.at(one.id, position!).airAt(placeOf(one))?.floor != null && { dry: true as const }) }), ...(low && { low: true as const }), ...(aim !== null && !one.work && !one.arms && { aim: Math.round(aim * 100) / 100 }), ...(blow && { blow }), ...(one.own.ailments?.bleeding && { sore: true as const }), id: one.id, look: one.look, x: Math.round((ride?.x ?? x) * 100) / 100, z: Math.round((ride?.z ?? z) * 100) / 100, hand, offhand, ...(Object.keys(clothes).length && { worn: clothes }), ...(pack && { pack }), ...(one.own.carrying && { load: one.own.carrying }), ...(one.arms && { box: one.arms.kind }), ...(one.peek && { peek: one.peek }), lit: offhand === "torch" && light > 0, ...(one.work?.sleep ? { lies: one.work.sleep.lie } : one.work && { work: { job: one.work.job, ...one.work.at, ...(one.work.roast && { roast: roastLook(one.work.roast.now, one.work.roast.raw), high: one.work.roast.high }), ...(one.work.angling && { fish: { tool: one.work.angling.now.tool, phase: one.work.angling.now.phase } }) } }), ...(!one.send && { away: true as const }) };
+    return { ...(one.own.site != null && { site: one.own.site }), ...(ride && { ride: { lift: one.ride!.lift, y: Math.round(ride.y * 100) / 100, up: Math.round(ride.up * 1000) / 1000 } }), ...(position!.level && { level: position!.level }), ...(one.own.sailing != null && { ship: true as const }), ...(one.own.swimming && { swims: true as const }), ...(one.own.dive && { y: Math.round(one.own.dive.y * 100) / 100, ...(one.own.dive.air && depths.at(one.id, position!).airAt(placeOf(one))?.floor != null && { dry: true as const }) }), ...(low && { low: true as const }), ...(aim !== null && !one.work && !one.arms && { aim: Math.round(aim * 100) / 100 }), ...(blow && { blow }), ...(one.own.ailments?.bleeding && { sore: true as const }), id: one.id, look: one.look, x: Math.round((ride?.x ?? x) * 100) / 100, z: Math.round((ride?.z ?? z) * 100) / 100, hand, offhand, ...(Object.keys(clothes).length && { worn: clothes }), ...(pack && { pack }), ...(one.own.carrying && { load: one.own.carrying }), ...(one.arms && { box: one.arms.kind }), ...(one.peek && { peek: one.peek }), lit: offhand === "torch" && light > 0, ...(one.work?.sleep ? { lies: one.work.sleep.lie } : one.work && { work: { job: one.work.job, ...(one.work.food && { food: one.work.food }), ...one.work.at, ...(one.work.roast && { roast: roastLook(one.work.roast.now, one.work.roast.raw), high: one.work.roast.high }), ...(one.work.angling && { fish: { tool: one.work.angling.now.tool, phase: one.work.angling.now.phase } }) } }), ...(!one.send && { away: true as const }) };
   };
   /** Wysyła każdemu tylko to, co się zmieniło: wspólne wszystkim, a własne tylko właścicielowi. Swoje miejsce telefon zna sam, a gdy się pomyli, dostaje `pull`. */
   const welcome = (one: Player): void => {

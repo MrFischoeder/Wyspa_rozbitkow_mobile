@@ -81,6 +81,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   soldOut: "Na dziś to już wszystko. Przyjdź jutro.",
   emptyPurse: "Osada nie ma już dziś monet.",
   needsVesselInBox: "Woda rozlałaby się w środku. Włóż tam najpierw naczynie, a woda z niego przejdzie razem z nim.",
+  needsOpener: "Do otwarcia kokosa potrzebny jest kamień, nóż albo młotek.",
   needsEmptyVessel: "Potrzebne puste naczynie. Brudna woda zepsułaby tę, którą już niesiesz.",
   dirtyWater: "To brudna woda. Do picia nadaje się dopiero z filtra, ale możesz nią podlać grządki.",
   needsDirtyWater: "Nie masz wody do przefiltrowania. Nabierz jej z rzeki albo z bagna.",
