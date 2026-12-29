@@ -1,5 +1,5 @@
 import { spears } from "../game/data/ranged";
-import { createBambooSpear, createStickSpear } from "../models/objects";
+import { createBambooSpear, createStickSpear, createCutlass } from "../models/objects";
 import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, Line, LineBasicMaterial, Mesh, MeshLambertMaterial, Vector3 } from "three";
 import { items, type ItemId } from "../game/data/items";
 import { createHandheld } from "../models/handheld";
@@ -61,6 +61,7 @@ const laid: Partial<Record<ItemId, (quantity: number) => BufferGeometry[]>> = {
   rawHide: () => pelt(palette.rawHide), oldHide: () => pelt(palette.boneDark), scrapedHide: () => pelt(palette.rawHide), hide: () => pelt(palette.hide), agave: () => rods(3, 0.8, 0.07, palette.agave),
   leaf: (n) => Array.from({ length: Math.min(n, 4) }, (_, i) => createPalmLeaf([-0.5 + i * 0.07, 0.08 + i * 0.05, (i - 1.5) * 0.12], (i - 1.5) * 0.45)),
   axe: () => [meshy("axe", { at: [0, 0.09, -0.4], rotate: [Math.PI / 2, 0, 0], scale: 0.86 })], hammer: () => [meshy("hammer", { at: [0, 0.14, 0], scale: 0.62 })], sledge: () => [meshy("hammer", { at: [0, 0.2, 0], scale: 1.05 })],
+  cutlass: () => [createCutlass().rotateZ(Math.PI / 2).translate(0, 0.05, -0.3)],
   obsidianClub: () => [part(new BoxGeometry(0.13, 0.05, 1.1), palette.trunk, { at: [0, 0.06, 0] }), ...[0, 1, 2, 3].map((i) => part(new BoxGeometry(0.26, 0.025, 0.14), i % 2 ? palette.obsidianLight : palette.obsidian, { at: [0, 0.06, -0.1 + i * 0.18] }))],
   obsidianBlade: () => lumps(palette.obsidianLight, 0.09),
   knife: () => [meshy("knife", { at: [0, 0.06, 0], rotate: [Math.PI / 2, 0, 0], scale: 0.56 })], spear: () => [meshy("spear", { at: [0, 0.08, -1.2], rotate: [Math.PI / 2, 0, 0], scale: [2, 2.45, 2] })], torch: () => [meshy("torch", { at: [0, 0.08, -0.42], rotate: [Math.PI / 2, 0, 0], scale: 0.85 })],

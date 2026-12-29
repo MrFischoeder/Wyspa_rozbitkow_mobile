@@ -12,7 +12,7 @@ export type NodeKind = "wildGarden" | "treeFungus" | "mooncapRing" | "gourdVine"
   // Przy wrakach na lądzie.
   | "suitcase" | "shipBox"
   // Leżą i rosną na ziemi.
-  | "washedPlank" | "rubberTree" | "stickPile" | "bush" | "fallenFrond" | "fiberPlant" | "bambooClump" | "agavePlant" | "aloePlant" | "guacoPlant" | "redBerryBush" | "wolfBerryBush" | "mintPatch" | "plantainPatch" | "boleteRing" | "amanitaRing" | "firstAidBox" | "sewingBox" | "vestCase" | "armourStand" | "oldSack" | "reedBed" | "fallenLog" | "resinStump" | "clayPit" | "boulder" | "bananaPlant" | "mangoTree" | "pineapplePlant" | "wildPotato" | "wildCorn" | "toolbox" | "scrapPile" | "plating"
+  | "washedPlank" | "driftLog" | "rubberTree" | "stickPile" | "bush" | "fallenFrond" | "fiberPlant" | "bambooClump" | "agavePlant" | "aloePlant" | "guacoPlant" | "redBerryBush" | "wolfBerryBush" | "mintPatch" | "plantainPatch" | "boleteRing" | "amanitaRing" | "firstAidBox" | "sewingBox" | "vestCase" | "armourStand" | "oldSack" | "reedBed" | "fallenLog" | "resinStump" | "clayPit" | "boulder" | "bananaPlant" | "mangoTree" | "pineapplePlant" | "wildPotato" | "wildCorn" | "toolbox" | "scrapPile" | "plating"
   // Przyczepione do wraków i kontenerów.
   | "tornPlate" | "cratePlate" | "crateDoor"
   // Tylko na dnie morza.
@@ -86,6 +86,7 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   berryBush: { name: "Jagody", action: "Zbierz", work: 15, effort: "light", gives: ["berries"], min: 2, max: 3, regrowDays: 7, roams: true },
   leafPlant: { name: "Duże liście", action: "Zbierz", work: 15, effort: "light", gives: ["leaf"], min: 3, max: 5, regrowDays: 4 },
   vine: { name: "Liana", action: "Zerwij", work: 25, effort: "hard", gives: ["vine"], min: 3, max: 4, regrowDays: 6, roams: true },
+  driftLog: { name: "Pień z morza", action: "Porąb", work: 18, effort: "light", gives: ["wood"], min: 2, max: 3, needs: "axe" },
   washedPlank: { name: "Deski z morza", action: "Podnieś", work: 4, effort: "light", gives: ["plank"], min: 1, max: 2 },
   stickPile: { name: "Patyki", action: "Zbierz", work: 8, effort: "light", gives: ["stick"], min: 2, max: 4 },
   /** Krzaków jest pełno, więc gałązek na ognisko nigdy nie zabraknie. */

@@ -354,6 +354,8 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     const arms = actions.inArms(), both = arms ? stores[arms.kind] : s.carrying ? items[s.carrying] : null, beside = both ? null : actions.boxNear(), grip = make("div", "grip");
     if (both) grip.append(make("h3", "", "✋ W obu rękach"), row(both.icon, both.name, arms ? "Do środka możesz sięgać jak zwykle. W walce od razu spadnie na ziemię." : "W walce od razu spadnie na ziemię.", [], [button("set-down", "Połóż", () => actions.setDown()), ...(arms && isPack(arms.kind) ? [button("pack-on", wornPack(s) ? "Zamień z noszonym" : "Załóż", () => actions.packOn(actions.armsIndex())), ...(arms.items.length === 0 ? [button("pack-tuck", "Do plecaka", () => actions.packTuck(actions.armsIndex()))] : [])] : [])]));
     if (beside) { const go = button("lift", `${stores[beside.kind].icon} Weź w ręce: ${stores[beside.kind].name.toLowerCase()}`, () => actions.lift()); go.classList.add("wide"); grip.append(go); }
+    // Pusty worek albo plecak z ziemi chowa się stąd jednym dotknięciem.
+    if (beside && isPack(beside.kind) && !beside.items.length && wornPack(s)) { const index = s.stores.indexOf(beside), go = button(`ground-tuck-${index}`, `${stores[beside.kind].icon} Schowaj do plecaka`, () => actions.packTuck(index)); go.classList.add("wide"); grip.append(go); }
     if (grip.childElementCount) body.append(grip);
     body.append(...pack.shelves(s));
     const seeds = emptyBed(s) >= 0 ? s.inventory.flatMap(({ id }) => (cropOf(id) ? [button(`plant-${id}`, `🌱 Posadź: ${items[id].name.toLowerCase()}`, () => actions.plant(id))] : [])) : [];

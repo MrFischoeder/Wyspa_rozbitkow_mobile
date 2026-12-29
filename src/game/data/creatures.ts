@@ -45,7 +45,7 @@ export interface Threat {
   /** Komunikat o ranie. */
   message: string;
   /** Co i z jaką szansą w procentach zostaje po pokonanym. */
-  loot: readonly { id: ItemId; chance: number }[];
+  loot: readonly { id: ItemId; chance: number; /** Najwięcej sztuk naraz. */ most?: number; /** Znaleziona broń jest zużyta: od ilu do ilu punktów. */ worn?: readonly [number, number] }[];
   /** Po tylu dniach w to samo miejsce przychodzi następne. */
   returnDays: number;
 }
@@ -84,7 +84,7 @@ export const creatures: Record<CreatureId, Creature> = {
   hen: { name: "Dzika kura", icon: "🐔", pace: 0.6, shy: 1.4 },
   goat: { name: "Dzika koza", icon: "🐐", pace: 0.7 },
   bees: { name: "Pszczoły", icon: "🐝", pace: 0.9, flies: true },
-  skeleton: { name: "Szkielet", icon: "💀", pace: 0.7, threat: { health: 45, minDamage: 7, maxDamage: 12, sight: 11, view: 0.9, hearing: 6, habit: "Widzi tylko to, co ma przed sobą.", chase: 3.3, stamina: 14, reach: 1.8, message: "Szkielet ciął cię zardzewiałym ostrzem!", loot: [{ id: "scrap", chance: 35 }], returnDays: 8 } },
+  skeleton: { name: "Szkielet", icon: "💀", pace: 0.7, threat: { health: 45, minDamage: 7, maxDamage: 12, sight: 11, view: 0.9, hearing: 6, habit: "Widzi tylko to, co ma przed sobą.", chase: 3.3, stamina: 14, reach: 1.8, message: "Szkielet ciął cię zardzewiałym ostrzem!", loot: [{ id: "bone", chance: 100, most: 3 }, { id: "cutlass", chance: 25, worn: [35, 65] }, { id: "scrap", chance: 35 }], returnDays: 8 } },
   zombie: { name: "Zombi", icon: "🧟", pace: 0.4, threat: { health: 80, minDamage: 9, maxDamage: 15, sight: 3, view: 1, hearing: 12, habit: "Prawie nie widzi, ale słyszy każdy krok.", chase: 2.3, stamina: 30, reach: 1.7, message: "Zombi cię podrapał!", loot: [{ id: "canvas", chance: 40 }], returnDays: 8 } },
   mummy: { name: "Mumia", icon: "🧻", pace: 0.4, threat: { health: 95, minDamage: 10, maxDamage: 17, sight: 9, view: 1.2, hearing: 5, darkSight: 3.5, habit: "Idzie do światła. Po ciemku widzi tylko z bliska.", chase: 2.6, stamina: 24, reach: 1.8, message: "Mumia zacisnęła na tobie bandaże!", loot: [{ id: "canvas", chance: 70 }], returnDays: 8 } },
   bat: { name: "Wielki nietoperz", icon: "🦇", pace: 1.6, flies: true, threat: { health: 14, minDamage: 3, maxDamage: 6, sight: 2.5, view: 3.2, hearing: 10, habit: "Ślepy. Słyszy ruch, więc zastygnij.", chase: 4.6, stamina: 6, reach: 1.4, message: "Ugryzł cię nietoperz!", loot: [], returnDays: 5 } },

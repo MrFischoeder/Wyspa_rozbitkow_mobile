@@ -14,7 +14,7 @@ import { isHeavy } from "./armour";
 import { safeProblem, takeHeart, takePage } from "./journal";
 import { takeHint, takeKey } from "./locks";
 import { knows } from "./milestones";
-import { DARK, DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, WORK, STAMINA } from "./data/balance";
+import { DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, WORK, STAMINA } from "./data/balance";
 import { WELLS } from "./data/crops";
 import { isWell } from "./wells";
 import { BOTTLED, CUPS, husks, waters } from "./data/liquids";
@@ -34,11 +34,9 @@ import { isCoastal, hasFreshWater, isMurky, zones } from "./data/zones";
 import { placeKey, type GameState, type Place } from "./state";
 import { isFurnace, apartIn, pieceOf, oldAmong, portions, waterAlong, pourAlong, fillings, type Wet, put, addItem, atStation, spills, waterRoom, isNear, bagRoom, burnLight, canHold, holdable, chance, changeStat, countItem, damage, hasLight, keepsBackpack, randomInt, removeItem, spend, stow, takeTurn, useTool, type Rejection, type TurnResult } from "./turn";
 
-/** Czas mijający podczas chodzenia. Bez światła łatwo się we wnętrzu potknąć. */
+/** Czas mijający podczas chodzenia. Ciemność nie rani: karą jest to, że prawie nic nie widać. */
 export function walk(state: GameState, minutes: number, running = false): TurnResult {
-  return takeTurn(state, { minutes, effort: running ? "run" : "walk" }, (turn) => {
-    if (state.site !== null && !hasLight(turn.state) && chance(turn, DARK.chance * minutes)) damage(turn, randomInt(turn, DARK.minDamage, DARK.maxDamage), "dark");
-  });
+  return takeTurn(state, { minutes, effort: running ? "run" : "walk" }, () => {});
 }
 
 /** Skok. Z pniem w rękach się nie podskoczy. */

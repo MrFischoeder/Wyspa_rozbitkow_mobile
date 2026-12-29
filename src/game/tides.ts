@@ -5,7 +5,7 @@ import type { GameState } from "./state";
 // Co pojawia się na wyspach samo: rzeczy po burzy i spadające kokosy. Gdzie dokładnie leżą, mówi `world/finds.ts`.
 
 /** Od tych numerów zaczynają się na każdym heksie rzeczy po ostatniej burzy, kokosy leżące pod palmami i te, które jeszcze wiszą. */
-export const FINDS = { fronds: 16_000, storm: 17_000, sprouts: 18_000, rocks: 19_800, nuts: 19_900, hung: 19_950 } as const;
+export const FINDS = { fronds: 16_000, drift: 16_500, storm: 17_000, sprouts: 18_000, rocks: 19_800, nuts: 19_900, hung: 19_950 } as const;
 /** Krzaki. Po połamaniu nowy wyrasta gdzie indziej i widać, jak rośnie: po 2 albo 3 dniach jest mały, po 5 większy, a po tygodniu pełny. */
 const bushes = ["bush", "berryBush", "redBerryBush", "wolfBerryBush"] as const;
 export type Bush = (typeof bushes)[number];
@@ -46,6 +46,14 @@ export function nutTurn(day: number, slot: number): number {
 /** Liście pod palmami: najwyżej `most` na heksie, a każdy zmienia miejsce co `days` dni, żeby codziennie spadał jakiś nowy. */
 export const FRONDS = { most: 380, share: 0.3, days: 4 } as const;
 export const frondTurn = (day: number, slot: number) => Math.floor((day + slot) / FRONDS.days);
+/**
+ * Drewno z morza: na każdym heksie z plażą fale zostawiają je w `slots` miejscach i w każdym co `days` dni wymieniają na nowe.
+ * Czego nikt nie zabrał, to odpływa, więc na plaży nigdy nie leży więcej niż jedna sztuka na miejsce.
+ */
+export const DRIFT = { slots: 5, days: 5 } as const;
+export const driftTurn = (day: number, slot: number) => Math.floor((day - 1 + slot) / DRIFT.days);
+/** Co leży w tym miejscu tym razem: patyki, deski albo pień. */
+export const driftKind = (slot: number, turn: number) => (["driftwood", "washedPlank", "driftLog", "washedPlank", "driftwood"] as const)[(slot + turn * 2) % 5]!;
 /** Jaki jest kokos, który wisi na palmie i spadnie jako następny. Null, gdy jeszcze go nie ma. */
 export function nutState(day: number, slot: number): "green" | "ripe" | null {
   const next = nutTurn(day, slot) + 1;
@@ -77,7 +85,7 @@ export function nutShare(plenty: readonly number[] | undefined, day: number, slo
 export function dropFinds(turn: TurnResult, stormy: boolean): void {
   const { state } = turn, fallen = new Set(Array.from({ length: state.plenty ? NUT_SLOTS : NUTS.most }, (_, i) => i).filter((i) => nutTurn(state.day, i) !== nutTurn(state.day - 1, i)).map((i) => FINDS.nuts + i));
   if (stormy) { state.storms++; state.stormed = state.day; }
-  const fresh = (id: number) => id >= FINDS.fronds && id < FINDS.fronds + FRONDS.most && frondTurn(state.day, id - FINDS.fronds) !== frondTurn(state.day - 1, id - FINDS.fronds);
+  const fresh = (id: number) => (id >= FINDS.drift && id < FINDS.drift + DRIFT.slots && driftTurn(state.day, id - FINDS.drift) !== driftTurn(state.day - 1, id - FINDS.drift)) || id >= FINDS.fronds && id < FINDS.fronds + FRONDS.most && frondTurn(state.day, id - FINDS.fronds) !== frondTurn(state.day - 1, id - FINDS.fronds);
   for (const [key, ids] of Object.entries(state.gathered)) {
     // Kokos strącony wcześniej już nie spadnie, więc jego miejsce pod palmą od razu jest puste.
     const early = [...fallen].filter((id) => ids.includes(id - FINDS.nuts + FINDS.hung));

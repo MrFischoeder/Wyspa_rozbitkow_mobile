@@ -6,9 +6,10 @@ import { isCoastal, zones } from "../src/game/data/zones";
 import { loadGame, saveGame } from "../src/game/save";
 import { laidNear, leaveShot, lyingNear, pickUp } from "../src/game/shooting";
 import { newGame, type GameState } from "../src/game/state";
-import { FINDS, NUTS, nutTurn } from "../src/game/tides";
+import { FINDS, NUTS, nutTurn, DRIFT, driftTurn } from "../src/game/tides";
+import { createDrift, isDrift } from "../src/models/drift";
 import { createLand } from "../src/world/field";
-import { worldId, scatterField } from "../src/world/fieldItems";
+import { idInZone, worldId, scatterField } from "../src/world/fieldItems";
 import { findsOn } from "../src/world/finds";
 import { createOcean, galeAt, steer, type Voyage } from "../src/world/ocean";
 import { createWalker, isNode } from "../src/world/walker";
@@ -75,7 +76,7 @@ describe("znaleziska", () => {
     }
   });
   it("kokosy spadają pod palmy, co kilka dni pod inne, a spod ściętej palmy nie", () => {
-    const { zone, items } = fixed[0]!, palms = items.filter(({ kind }) => kind === "palm"), on = (day: number) => findsOn(isles, zone, items, { storms: 0, day }).filter(({ kind }) => kind !== "fallenFrond");
+    const { zone, items } = fixed[0]!, palms = items.filter(({ kind }) => kind === "palm"), on = (day: number) => findsOn(isles, zone, items, { storms: 0, day }).filter(({ kind }) => kind === "coconut");
     const nuts = on(9);
     expect(nuts.length).toBeGreaterThan(4);
     for (const nut of nuts) {
@@ -84,7 +85,37 @@ describe("znaleziska", () => {
       const later = on(9 + NUTS.days).find(({ id }) => id === nut.id);
       expect(later && Math.hypot(later.x - nut.x, later.z - nut.z) < 0.5).toBeFalsy();
     }
-    expect(findsOn(isles, zone, items, { storms: 0, day: 9 }, new Set(palms.map(({ id }) => id)))).toEqual([]);
+    expect(findsOn(isles, zone, items, { storms: 0, day: 9 }, new Set(palms.map(({ id }) => id))).filter(({ kind }) => !isDrift(kind))).toEqual([]);
+  });
+  it("morze co kilka dni zostawia nowe patyki, deski i pnie, a stare zabiera, więc plaża się nie zapycha", () => {
+    const kinds = new Set<string>();
+    for (const { zone, items } of fixed) {
+      const drift = (day: number) => findsOn(isles, zone, items, { storms: 0, day }).filter(({ id }) => idInZone(id) >= FINDS.drift && idInZone(id) < FINDS.storm);
+      expect(drift(1)).toEqual([]);
+      for (const day of [6, 30, 200]) {
+        const lying = drift(day), later = drift(day + DRIFT.days);
+        expect(lying.length).toBeLessThanOrEqual(DRIFT.slots);
+        if (isCoastal(zone)) expect(lying.length).toBeGreaterThan(2); else expect(lying).toEqual([]);
+        for (const one of lying) {
+          kinds.add(one.kind);
+          expect(isles.shoreAt(one.x, one.z)).toBeLessThanOrEqual(9);
+          expect(later.some((o) => Math.hypot(o.x - one.x, o.z - one.z) < 0.5)).toBe(false);
+        }
+      }
+    }
+    expect([...kinds].sort()).toEqual(["driftLog", "driftwood", "washedPlank"]);
+  });
+  it("zebrane drewno z morza wraca dopiero jako nowe", () => {
+    let state = game({ day: 6, weather: "sunny", stormDay: 99, gathered: { 0: [FINDS.drift] } });
+    const first = driftTurn(6, 0);
+    while (driftTurn(state.day, 0) === first) { expect(state.gathered[0]).toContain(FINDS.drift); state = dawnOf(state).state; }
+    expect(state.gathered[0]).not.toContain(FINDS.drift);
+  });
+  it("każda sztuka drewna z morza ma inny kształt i jest lekka", () => {
+    for (const kind of ["driftwood", "washedPlank", "driftLog"] as const) {
+      const looks = Array.from({ length: 40 }, (_, seed) => createDrift(kind, seed).getAttribute("position")).map(({ array, count }) => { expect(count / 3).toBeLessThan(400); return [...array.slice(0, 12)].map((n) => n.toFixed(3)).join(); });
+      expect(new Set(looks).size).toBe(40);
+    }
   });
   it("zebrany kokos wraca dopiero jako nowy, spod innej palmy", () => {
     let state = game({ day: 8, weather: "sunny", stormDay: 99, gathered: { 0: [FINDS.nuts] } });

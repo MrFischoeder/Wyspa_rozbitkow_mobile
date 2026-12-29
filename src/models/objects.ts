@@ -46,13 +46,6 @@ export function createWreck(): BufferGeometry {
   return meshy("shipwreckBody", { at: [0, -0.3, 0], rotate: [-0.05, 0, 0.2], scale: 5 / 9 });
 }
 
-export function createDriftwood({ seed }: { seed: number }): BufferGeometry {
-  return merge([
-    part(roughen(new CylinderGeometry(0.11, 0.15, 1.6, 5), 0.06, seed), palette.plank, { at: [0, 0.12, 0], rotate: [0, 0, Math.PI / 2 - 0.06] }),
-    part(new CylinderGeometry(0.04, 0.07, 0.6, 4), palette.plankDark, { at: [0.35, 0.3, 0.1], rotate: [0.5, 0, -0.6] }),
-  ]);
-}
-
 export function createStone({ kind = 0 }: { kind?: 0 | 1 } = {}): BufferGeometry {
   return meshy(kind ? "stoneB" : "stoneA", { at: [0, -0.02, 0], scale: kind ? [0.46, 0.32, 0.4] : [0.56, 0.4, 0.62] });
 }
@@ -95,11 +88,13 @@ export function createFishSchool({ seed }: { seed: number }): BufferGeometry {
   }).flat());
 }
 
-/** Dwie zwietrzałe deski z rozbitego statku, wyrzucone przez morze. */
-export const createWashedPlank = (): BufferGeometry => merge([
-  part(new BoxGeometry(0.24, 0.05, 1.7), palette.driftwood, { at: [-0.08, 0.05, 0], rotate: [0.02, 0.12, 0.03] }),
-  part(new BoxGeometry(0.22, 0.05, 1.25), palette.plankLight, { at: [0.12, 0.12, 0.1], rotate: [0.05, -0.5, 0.06] }),
-  part(new BoxGeometry(0.12, 0.045, 0.22), palette.driftwood, { at: [0.02, 0.05, 0.9], rotate: [0, 0.3, 0] }),
+/** Stary kordelas: krzywe ostrze z wyszczerbieniami, zielonkawy mosiężny kosz i owinięty uchwyt. */
+export const createCutlass = (): BufferGeometry => merge([
+  part(new CylinderGeometry(0.026, 0.03, 0.2, 6), palette.trunkDark, { at: [0, 0, 0], rotate: [Math.PI / 2, 0, 0] }),
+  part(new BoxGeometry(0.05, 0.2, 0.03), 0x8a7a3c, { at: [0, -0.02, 0.12] }),
+  part(new BoxGeometry(0.03, 0.03, 0.26), 0x8a7a3c, { at: [0, -0.11, 0.01], rotate: [-0.12, 0, 0] }),
+  ...[0, 1, 2, 3].map((i) => part(new BoxGeometry(0.018, 0.085 + i * 0.006, 0.19), i % 2 ? 0x8d7f74 : 0x9d6a49, { at: [0, 0.004 + i * i * 0.013, 0.21 + i * 0.165], rotate: [-0.04 - i * 0.075, 0, 0] })),
+  part(new ConeGeometry(0.06, 0.2, 4), 0x8d7f74, { at: [0, 0.19, 0.86], rotate: [Math.PI / 2 - 0.42, 0, 0], scale: [0.18, 1, 1] }),
 ]);
 
 /** Kilka patyków rzuconych na krzyż. */
@@ -183,6 +178,8 @@ const weapons = {
     part(new BoxGeometry(0.05, 0.13, 0.78), palette.trunk, { at: [0, -0.64, 0.57] }),
     ...[0, 1, 2, 3].flatMap((i) => [-1, 1].map((side) => part(new ConeGeometry(0.085, 0.1, 4), i % 2 ? palette.obsidianLight : palette.obsidian, { at: [0, -0.64 + side * 0.105, 0.27 + i * 0.19], rotate: [side > 0 ? 0 : Math.PI, 0, 0], scale: [0.35, 1, 1.05] }))),
   ]),
+  // Zakrzywione, zardzewiałe ostrze wzdłuż z, z koszem na dłoń.
+  cutlass: () => createCutlass().translate(0, -0.64, 0),
   sharpStick: () => merge([part(new CylinderGeometry(0.028, 0.025, 0.72, 5), palette.trunk, { at: [0, -0.64, 0.16], rotate: [Math.PI / 2, 0, 0] }), part(new ConeGeometry(0.028, 0.2, 5), palette.plankLight, { at: [0, -0.64, 0.62], rotate: [Math.PI / 2, 0, 0] })]),
   stick: () => part(new CylinderGeometry(0.03, 0.025, 0.8, 5), palette.trunk, { at: [0, -0.64, 0.2], rotate: [Math.PI / 2, 0, 0] }),
   // Łuk stoi pionowo przy wyciągniętej ręce: ramiona wzdłuż z, a brzuśce w stronę celu, czyli w -y.

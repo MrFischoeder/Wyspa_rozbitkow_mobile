@@ -406,7 +406,7 @@ function start(): void {
   if (testing && params.has("skrzynie")) {
     // Składowisko przed graczem, do sprawdzania, czy setki pojemników nie spowalniają gry.
     const center = zoneCenter(state.zone), x = center.x + number("x", 0), z = center.z + number("z", 0), ids = (Object.keys(items) as ItemId[]).filter((id) => !items[id].heavy);
-    state = { ...state, stores: Array.from({ length: number("skrzynie", 100) }, (_, i) => ({ kind: "chest" as const, zone: state.zone, x: x + (i % 20) * 1.1 - 10, z: z - 3 - Math.floor(i / 20) * 1.1, turn: 0, items: Array.from({ length: 12 }, (_, j) => ({ id: ids[(i * 7 + j) % ids.length]!, quantity: 1 })) })) };
+    state = { ...state, stores: Array.from({ length: number("skrzynie", 100) }, (_, i) => ({ kind: "chest" as const, zone: state.zone, x: params.get("skrzynie") === "1" ? x : x + (i % 20) * 1.1 - 10, z: params.get("skrzynie") === "1" ? z - 1.4 : z - 3 - Math.floor(i / 20) * 1.1, turn: 0, items: Array.from({ length: 12 }, (_, j) => ({ id: ids[(i * 7 + j) % ids.length]!, quantity: 1 })) })) };
   }
   if (testing && params.has("klatka") && state.position) {
     const from = state.position, out = seaward(sea, from), spot = wetSpot(isles, from, { x: Math.sin(out), z: Math.cos(out) }, TRAPPING.depth, SIZE.cage, []);
@@ -3006,7 +3006,7 @@ function start(): void {
     const inside = world.field.place === "site" ? world.field : null;
     const siphon = inside && nearSiphon(inside);
     if (siphon && distanceTo(siphon.mouth) < 7) hud.setNotice(`🌊 ${inside.levels.length ? "Syfon, za nim niższy poziom" : "Zalany tunel"}: ${describeTunnel(siphon.length)}${state.offhand === "torch" ? " Pochodnia w wodzie zgaśnie." : ""}`);
-    else if (inside) hud.setNotice(`${hasLight(state) ? (tells(state) ? `🔥 Światło: ${Math.ceil(state.light)} min` : "🔥 Pochodnia się pali") : canLight(state) ? "🌑 Ciemno. Użyj pochodni z plecaka" : "🌑 Ciemno, łatwo się potknąć"} · ${inside.wayOut(player) < 5 ? "wyjście tuż obok" : `do wyjścia ${Math.round(inside.wayOut(player) / 5) * 5} m`}${locks.map(({ icon }, lock) => (hasKey(state, lock as LockId) && !isUnlocked(state, lock as LockId) ? ` · ${icon}` : "")).join("")}${clue(inside)}`);
+    else if (inside) hud.setNotice(`${hasLight(state) ? (tells(state) ? `🔥 Światło: ${Math.ceil(state.light)} min` : "🔥 Pochodnia się pali") : canLight(state) ? "🌑 Ciemno. Użyj pochodni z plecaka" : "🌑 Ciemno. Prawie nic nie widać"} · ${inside.wayOut(player) < 5 ? "wyjście tuż obok" : `do wyjścia ${Math.round(inside.wayOut(player) / 5) * 5} m`}${locks.map(({ icon }, lock) => (hasKey(state, lock as LockId) && !isUnlocked(state, lock as LockId) ? ` · ${icon}` : "")).join("")}${clue(inside)}`);
     else hud.setNotice(lacking() ?? (volcanoPhase(state) === "erupting" ? (houseCover(state) !== null || roofed(player) ? "🌋 Erupcja! Pod dachem nic ci nie grozi." : "🌋 Erupcja! Uciekaj z czerwonych kręgów.") : null) ?? (canLight(state) ? state.hand === "torch" ? "🌑 Ciemno. Zapal pochodnię." : "🌑 Ciemno. Dotknij pochodni na górze." : nearDoor() ?? atVillage() ?? tideNotice(state, player) ?? hint));
     // Skradający się widzi, na co uważać przy najbliższym groźnym stworzeniu.
     const threat = sneaking ? herd?.near().filter((one) => creatures[one.spawn.kind].threat && one.mood !== "dead" && distanceTo(one) < 18).sort((a, b) => distanceTo(a) - distanceTo(b))[0] : undefined;

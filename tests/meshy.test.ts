@@ -36,7 +36,7 @@ it.each(ids)("%s: model z Meshy jest mały, pokolorowany i bez błędnych liczb"
   // Jeden wybrany wymiar ma długość 1, a pozostałe są podobne albo mniejsze. Ludzie, zwierzęta i chaty są od razu w metrach.
   const longest = Math.max(size.x, size.y, size.z);
   expect(longest).toBeGreaterThan(0.95);
-  expect(longest).toBeLessThan(large ? 9.1 : id.endsWith("Body") || id === "longSpear" || id === "raftRudder" ? 4.3 : 1.2);
+  expect(longest).toBeLessThan(large ? 9.1 : id.endsWith("Body") || id.startsWith("bush") || id === "longSpear" || id === "raftRudder" ? 4.3 : 1.2);
 });
 it("rośliny i owoce z Meshy są lekkie, bo grządka powtarza je dwanaście razy", () => {
   const triangles = (one: ReturnType<typeof createPalm>) => one.getAttribute("position").count / 3;

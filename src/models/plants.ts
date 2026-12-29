@@ -1,4 +1,4 @@
-import { CircleGeometry, Color, BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, OctahedronGeometry, SphereGeometry, TorusGeometry } from "three";
+import { CircleGeometry, Color, BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, OctahedronGeometry, SphereGeometry, TorusGeometry, type Vector3 } from "three";
 import { createRng } from "../game/rng";
 import { palette } from "../world/palette";
 import { merge, part, roughen } from "./mesh";
@@ -76,9 +76,11 @@ function frond(length: number, drop: number): BufferGeometry {
   return geometry;
 }
 
+/** Pnie z Meshy stoją na czubkach korzeni. Ta część (`deep` wysokości) idzie pod ziemię, a reszta się wydłuża, więc korona zostaje na miejscu. */
+const rooted = (deep: number) => (point: Vector3) => { point.y = (point.y - deep) / (1 - deep); };
 export function createJungleTree({ kind, height }: { kind: 0 | 1; height: number }): BufferGeometry {
   // Kapok ma gładki pień z przyporami, a figowiec gruby, spleciony. Konary dokłada `createBough`, każdemu drzewu inaczej.
-  const trunk = kind ? meshy("trunkFig", { scale: [0.95, height + 0.2, 0.95] }) : meshy("trunkKapok", { scale: [2, height + 0.2, 2] });
+  const trunk = kind ? meshy("trunkFig", { scale: [0.95, height + 0.2, 0.95] }, rooted(0.2)) : meshy("trunkKapok", { scale: [2, height + 0.2, 2] }, rooted(0.12));
   const crown = [[0.4, 0.2, 0.2, 2.4], [-0.45, 0.65, -0.25, 2]] as const;
   return merge([trunk, ...crown.map(([x, y, z, size], i) => meshy("clumpLow", { at: [kind ? z : x, height + y, kind ? -x : z], rotate: [0.25, i * 2.1 + kind, 0], scale: [size, size * 0.62, size * 0.95] }))]);
 }
@@ -93,7 +95,7 @@ export function createBough(): BufferGeometry {
 
 /** Mahoń: gruby, czerwony pień z przyporami i szeroka, ruda korona, żeby było go widać z daleka. */
 export function createMahogany({ height }: { height: number }): BufferGeometry {
-  const parts = [meshy("trunkSlim", { scale: [2.5, height + 0.2, 2.5] })];
+  const parts = [meshy("trunkSlim", { scale: [2.5, height + 0.2, 2.5] }, rooted(0.14))];
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2 + 0.4;
     parts.push(part(roughen(new IcosahedronGeometry(0.8, 0), 0.16, 5 + i), i % 2 ? palette.mahoganyLeaf : palette.jungleLeafLight, { at: [Math.cos(a) * 0.7, height + (i % 2) * 0.4, Math.sin(a) * 0.7], scale: [1.2, 0.6, 1.2] }));
@@ -101,10 +103,15 @@ export function createMahogany({ height }: { height: number }): BufferGeometry {
   return merge(parts);
 }
 
-export function createBush({ seed }: { seed: number }): BufferGeometry {
+/** Dziki krzak według projektów z Meshy: gołe, krzywe patyki do połamania, a na nich kępy liści. */
+export function createBush({ kind }: { kind: 0 | 1 }): BufferGeometry {
+  return kind ? meshy("bushDry", { at: [0, -0.03, 0], scale: 0.85 }) : meshy("bushTall", { at: [0, -0.03, 0], scale: 0.85 });
+}
+/** Z daleka: cztery kępy liści nisko przy ziemi i patyki wystające ponad nie. */
+export function createFarBush(): BufferGeometry {
   return merge([
-    part(roughen(new IcosahedronGeometry(0.42, 0), 0.2, seed), palette.bush, { at: [0, 0.22, 0], scale: [1.2, 0.8, 1] }),
-    part(roughen(new IcosahedronGeometry(0.3, 0), 0.2, seed + 1), palette.jungleLeafLight, { at: [0.36, 0.16, 0.12] }),
+    ...([[-0.42, 0.42, 0.12, 0.3], [0.4, 0.5, -0.1, 0.32], [0.05, 0.72, 0.06, 0.3], [-0.05, 0.36, -0.36, 0.28]] as const).map(([x, y, z, size], i) => part(new OctahedronGeometry(size, 0), i % 2 ? 0x7f8f3a : 0x6b7d33, { at: [x, y, z], scale: [1.25, 0.75, 1.15], rotate: [0.2 * i, 0.9 * i, 0] })),
+    ...([[-0.22, 0.5, 0.45], [0.24, 0.52, -0.42], [0.02, 0.6, 0.12]] as const).map(([x, y, lean]) => part(new CylinderGeometry(0.02, 0.045, 1.2, 3, 1, true), palette.trunk, { at: [x, y, 0], rotate: [0, 0, lean] })),
   ]);
 }
 

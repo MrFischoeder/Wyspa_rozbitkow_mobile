@@ -6,8 +6,8 @@ import { createSack } from "../models/packs";
 import { createCamp, createHeartSafe, createLetter, createOldBook, createReport, createSeismograph, createStationLog, createStoryCase, createTablet } from "../models/story";
 import { createKeyStand, createNest } from "../models/machines";
 import { BufferAttribute, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, Vector3, type BufferGeometry } from "three";
-import { createBoulder, createChest, createClayPit, createCoconut, createDriftwood, createWashedPlank, createStickPile, createFishSchool, createRock, createFarRock, createFarSpire, createClam, createShell, createSpire, createStone, createWreck } from "../models/objects";
-import { createBamboo, createAgave, createAloe, createForageBush, createMint, createMushrooms, createPlantain, createGourdVine, createGuaco, createCornPlant, createPotatoPlant, createBananaPlant, createMangoTree, createPineapple, createBerryBush, createBush, createFallenPalm, createReeds, createResinStump, createRubberTree, createFarRubberTree, createFarPalm, createFarTree, createMidTree, createFlowers, createGrass, createJungleTree, createFiberPlant, createLeafPlant, createMahogany, createPalm, createStump, createVine } from "../models/plants";
+import { createBoulder, createChest, createClayPit, createCoconut, createStickPile, createFishSchool, createRock, createFarRock, createFarSpire, createClam, createShell, createSpire, createStone, createWreck } from "../models/objects";
+import { createBamboo, createAgave, createAloe, createForageBush, createMint, createMushrooms, createPlantain, createGourdVine, createGuaco, createCornPlant, createPotatoPlant, createBananaPlant, createMangoTree, createPineapple, createBerryBush, createBush, createFarBush, createFallenPalm, createReeds, createResinStump, createRubberTree, createFarRubberTree, createFarPalm, createFarTree, createMidTree, createFlowers, createGrass, createJungleTree, createFiberPlant, createLeafPlant, createMahogany, createPalm, createStump, createVine } from "../models/plants";
 import { createAltar, createBarrel, createBones, createBrokenFloor, createCannon, createCaveMouth, createCrate, createDartTrap, createLocker, createMine, createPipes, createSpider, createStalagmite, createStalactite, createCaveRock, createStatue, createStrongbox, createTar, createUrn } from "../models/sites";
 import { createScrapPile, createToolbox, createContainer, createShipBox, createSuitcase } from "../models/hulks";
 import { createRuinModel } from "../models/ruins";
@@ -22,6 +22,7 @@ import { treeKinds } from "../game/data/nodes";
 import { createAcacia, createBulrush, createRiverWeed, createDeadTree, createLilyPads, createFarAcacia, createFarDeadTree, createFarMangrove, createFarCopal, createMangrove, createFallenObsidian, createObsidianRock, createOreVein, createCopal, createVent } from "../models/biomes";
 import { createMoai, createTiki } from "../models/statues";
 import { createHangingSnake, createSnake } from "../models/snakes";
+import { createDrift } from "../models/drift";
 import { palette } from "./palette";
 
 export interface Model { near: BufferGeometry; /** Do tylu metrów od gracza rysuje się zawsze, także poza kadrem, bo rzuca cień. Bez tego: `NEAR`. */ beside?: number; /** Między `close` a `middle` metrów. */ mid?: BufferGeometry; middle?: number; far?: BufferGeometry; /** Dalej niż tyle metrów rzecz znika. */ range: number; /** Jeszcze prostszy, na horyzont. */ distant?: BufferGeometry; /** Do tylu metrów widać pełny model, zamiast `NEAR`. */ close?: number }
@@ -57,13 +58,15 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   lava: () => [],
   mahogany: () => [{ near: createMahogany({ height: 3.9 }), range: Infinity }],
   sailRoll: () => [{ near: createSailRoll(), range: 60 }],
-  bush: () => [{ near: createBush({ seed: 7 }), range: 130 }],
+  bush: () => { const far = createFarBush(); return ([0, 1] as const).map((kind) => ({ near: createBush({ kind }), far, close: 26, range: 130 })); },
   grass: () => ([0, 1, 2] as const).map((kind) => ({ near: createGrass({ kind }), range: 48 })),
   rock: () => { const far = createFarRock(); return ([0, 1] as const).map((kind) => ({ near: createRock({ kind }), far, range: Infinity })); },
   spire: () => [{ near: createSpire({ height: 2.6 }), far: createFarSpire({ height: 2.6 }), range: Infinity, close: 50 }],
   rubberTree: () => [{ near: createRubberTree({ height: TRUNK }), far: createFarRubberTree({ height: TRUNK }), range: 260 }],
-  washedPlank: () => [{ near: createWashedPlank(), range: 110 }],
-  driftwood: () => [{ near: createDriftwood({ seed: 12 }), range: 120 }],
+  // Na mapie każda sztuka drewna z morza ma własny kształt (`looseView.ts`), a ten jest do pokazania poza nią.
+  washedPlank: () => [{ near: createDrift("washedPlank", 3), range: 110 }],
+  driftLog: () => [{ near: createDrift("driftLog", 5), range: 110 }],
+  driftwood: () => [{ near: createDrift("driftwood", 12), range: 120 }],
   stone: () => ([0, 1] as const).map((kind) => ({ near: createStone({ kind }), range: 60 })),
   shell: () => [{ near: createShell(), range: 60 }],
   clam: () => [{ near: createClam(), range: 45 }],

@@ -1,9 +1,9 @@
 import { ERUPTION } from "../game/data/balance";
-import { biomes, yields, zones } from "../game/data/zones";
+import { biomes, isCoastal, yields, zones } from "../game/data/zones";
 import { fromCrater } from "../game/eruption";
 import { createRng } from "../game/rng";
 import type { GameState } from "../game/state";
-import { FINDS, FRONDS, frondTurn, NUTS, NUT_SLOTS, nutShare, nutState, nutTurn, ROCKS, type Roamer, bushSize, isBush, isMushroom } from "../game/tides";
+import { DRIFT, driftKind, driftTurn, FINDS, FRONDS, frondTurn, NUTS, NUT_SLOTS, nutShare, nutState, nutTurn, ROCKS, type Roamer, bushSize, isBush, isMushroom } from "../game/tides";
 import { VINE_ARM } from "./boughs";
 import type { Land } from "./field";
 import { isDamp, worldId, type FieldItem, type ItemKind } from "./fieldItems";
@@ -50,8 +50,8 @@ function openOn(land: Land, zone: number, items: readonly FieldItem[]) {
 }
 const freeUnder = (land: Land, zone: number, items: readonly FieldItem[]) => { const open = openOn(land, zone, items); return (p: Point) => open(p, 0.4); };
 
-/** Rośliny i skały, które nie pojawiają się tuż przy budowlach. */
-export const keepsOff = (kind: ItemKind) => kind === "bambooClump" || kind === "fallenObsidian" || isBush(kind);
+/** Rzeczy, które nie pojawiają się tuż przy budowlach. */
+export const keepsOff = (kind: ItemKind) => kind === "driftwood" || kind === "washedPlank" || kind === "driftLog" || kind === "bambooClump" || kind === "fallenObsidian" || isBush(kind);
 /** Co leży teraz na heksie poza tym, co było tam od początku. `items` to stałe rzeczy z tego heksu, także ścięte, a `gone` to numery ściętych: spod ściętej palmy kokos znika. */
 export function findsOn(land: Land, zone: number, items: readonly FieldItem[], now: Pick<GameState, "storms" | "day"> & Partial<Pick<GameState, "sprouts" | "eruptions" | "plenty" | "stormed" | "ashore" | "buildings" | "houses" | "stores" | "boats">>, gone: ReadonlySet<number> = new Set()): FieldItem[] {
   const { storms, day, sprouts = [], eruptions = [], plenty, stormed } = now, { center } = land.fields[zone]!, found: FieldItem[] = [];
@@ -158,6 +158,18 @@ export function findsOn(land: Land, zone: number, items: readonly FieldItem[], n
     }
   }
   for (const one of sprouts) if (one.zone === zone) sprout(one.id, one.kind, one.full);
+  // Drewno z morza na samym końcu, żeby nie przesuwało innych rzeczy.
+  for (let slot = 0; slot < (isCoastal(zone) ? DRIFT.slots : 0); slot++) {
+    const turn = driftTurn(day, slot);
+    if (turn === 0) continue;
+    const rng = createRng(land.seed * 67 + zone * 6_841 + turn * 15_013 + slot * 977);
+    for (let attempt = 0; attempt < 1500; attempt++) {
+      const p = { x: center.x + (rng() * 2 - 1) * CORNER, z: center.z + (rng() * 2 - 1) * CORNER }, shore = land.shoreAt(p.x, p.z);
+      if (shore < 1.2 || shore > 9 || !free(p, 1.2)) continue;
+      lay(FINDS.drift + slot, driftKind(slot, turn), p, 0.95 + rng() * 0.25, rng);
+      break;
+    }
+  }
   return found;
 }
 

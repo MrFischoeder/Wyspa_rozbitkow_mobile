@@ -1663,6 +1663,7 @@ test("w plecaku wybiera się broń albo pochodnię do użycia", async ({ page },
   await page.screenshot({ path: `test-results/plecak-${info.project.name}.png` });
   await take("spear");
   await expect(page.locator("body")).toHaveAttribute("data-hand", "spear");
+  await page.locator('[data-key="pick-spear"]').click();
   await expect(page.locator("#panel-body")).toContainText("słabiej o 50%");
   await page.screenshot({ path: `test-results/reka-${info.project.name}.png` });
   // Pochodnia świeci, a włócznia jest dalej w użyciu.
@@ -2089,7 +2090,7 @@ test("metalowa siekiera z kuźni", async ({ page }, info) => {
   await carries(page, "axe", undefined, 45_000);
   if (!(await panel.isVisible())) await page.locator("#bag-open").click();
   await page.locator("#tab-bag").click();
-  await page.locator("[data-key=pick-axe]").click();
+  await page.locator("[data-key^=pick-axe]").first().click();
   await expect(panel).toContainText("Metalowa siekiera · stan 300, mocne ostrze");
   await page.screenshot({ path: `test-results/kuznia-${info.project.name}.png` });
   expect(errors).toEqual([]);
@@ -2771,7 +2772,7 @@ test("plecaki: zdejmowanie z rzeczami, drugi w rękach i zamiana", async ({ page
   await key("spot-back").click();
   await key("pack-off").click();
   await page.locator("#tab-bag").click();
-  await expect(page.locator("#panel")).toContainText("Plecak 1/24");
+  await expect(page.locator("#panel")).toContainText("Kieszenie 1/24");
   await expect.poll(stores).toEqual(["hidePack:stone+stick"]);
   await page.locator("#panel-close").click();
   await page.waitForTimeout(600);

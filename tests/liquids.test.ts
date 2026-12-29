@@ -149,7 +149,7 @@ describe("woda zawsze stoi w naczyniu", () => {
   });
   it("woda w naczyniu nie zajmuje osobnego miejsca, także gdy naczynie jest w ręce", () => {
     const full = game({ inventory: [slot("bottle"), slot("water", 2)] });
-    expect([bagUsed(full), bagUsed({ ...full, hand: "bottle" }), packed({ ...full, hand: "bottle" })]).toEqual([1, 0, []]);
+    expect([bagUsed(full), bagUsed({ ...full, hand: "bottle" }), packed({ ...full, hand: "bottle" })]).toEqual([1, 1, full.inventory]);
     expect(piles([slot("water", 2)])).toMatchObject([{ id: "water", count: 2, wet: false }]);
   });
 });

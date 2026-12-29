@@ -6,7 +6,7 @@ import type { DamageCause, TurnResult } from "./effects";
 
 const kinds = Object.keys(AILMENTS.lasts) as Ailment[];
 /** Ciosy, od których się nie krwawi: jad, wypadki i wszystko, na co nie pomaga pancerz. */
-const BLUNT: ReadonlySet<DamageCause> = new Set(["snake", "treeSnake", "viper", "spider", "jellyfish", "vent", "eruption", "dark", "sea", "drowning", "worn", "storm", "hunger", "thirst"]);
+const BLUNT: ReadonlySet<DamageCause> = new Set(["snake", "treeSnake", "viper", "spider", "jellyfish", "vent", "eruption", "sea", "drowning", "worn", "storm", "hunger", "thirst"]);
 const VENOM: ReadonlySet<DamageCause> = new Set(["snake", "treeSnake", "viper", "spider"]);
 
 /** Jaka dolegliwość zostaje po takiej ranie. */

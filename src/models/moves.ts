@@ -74,7 +74,7 @@ export function along(track: Track, time: number): Pose {
 
 type Kind = "rod" | "net" | "small" | "axe" | "club" | "sledge" | "spear" | "bow" | "gun" | "torch" | "shield";
 const kinds: Record<string, Kind> = {
-  axe: "axe", knife: "small", stone: "small", stick: "small", sharpStick: "small", fishOnStick: "small", lobsterOnStick: "small", meatOnStick: "small", potatoOnStick: "small", cornOnStick: "small", rawSkewer: "small", shellBlade: "small", shell: "small", hammer: "small", crowbar: "club", saw: "small", pickaxe: "axe", shovel: "axe", obsidianClub: "club", sledge: "sledge", spear: "spear", stickSpear: "spear", bambooSpear: "spear", harpoon: "spear",
+  axe: "axe", cutlass: "axe", knife: "small", stone: "small", stick: "small", sharpStick: "small", fishOnStick: "small", lobsterOnStick: "small", meatOnStick: "small", potatoOnStick: "small", cornOnStick: "small", rawSkewer: "small", shellBlade: "small", shell: "small", hammer: "small", crowbar: "club", saw: "small", pickaxe: "axe", shovel: "axe", obsidianClub: "club", sledge: "sledge", spear: "spear", stickSpear: "spear", bambooSpear: "spear", harpoon: "spear",
   fishingRod: "rod", castNet: "net",
   bow: "bow", crossbow: "gun", speargun: "gun", torch: "torch", woodShield: "shield",
 };

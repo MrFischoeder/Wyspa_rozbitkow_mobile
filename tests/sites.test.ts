@@ -2,7 +2,7 @@ import { raiseBoat } from "../src/game/raising";
 import { raftTemplates } from "./fixtures";
 import { describe, expect, it } from "vitest";
 import { craft, drink, enterSite, gather, leaveSite, enterZone, stepOn, walk } from "../src/game/actions";
-import { CLOCK, DARK, LIGHT } from "../src/game/data/balance";
+import { CLOCK, LIGHT } from "../src/game/data/balance";
 import { gatherNodes } from "../src/game/data/nodes";
 import { hazards, type HazardKind } from "../src/game/data/hazards";
 import { raftCost, raftPieces } from "../src/game/raftPlan";
@@ -46,12 +46,11 @@ describe("wchodzenie i światło", () => {
     expect(out.state.light).toBe(0);
     expect(eventsOf(out, "lightOut")).toHaveLength(1);
   });
-  it("po ciemku łatwo się potknąć, a ze światłem nie", () => {
-    const falls = seeds(1000).map((rng) => eventsOf(walk(game({ site: 0, rng, inventory: [] }), 1), "damaged")).flat();
-    expect(falls.length / 1000).toBeGreaterThan((DARK.chance - 4) / 100);
-    expect(falls.length / 1000).toBeLessThan((DARK.chance + 4) / 100);
-    expect(falls.every((f) => f.cause === "dark" && f.amount >= DARK.minDamage && f.amount <= DARK.maxDamage)).toBe(true);
-    for (const rng of seeds(50)) expect(walk(game({ offhand: "torch", site: 0, light: 60, rng }), 1).state.health).toBe(100);
+  it("ciemność nie rani: bez światła tylko słabo widać", () => {
+    for (const rng of seeds(100)) {
+      const out = walk(game({ site: 0, rng, inventory: [] }), 10);
+      expect([eventsOf(out, "damaged"), out.state.health]).toEqual([[], 100]);
+    }
   });
 });
 

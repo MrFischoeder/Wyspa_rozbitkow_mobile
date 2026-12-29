@@ -47,6 +47,7 @@ import { createInteriorMesh, type InteriorView } from "./interiorMesh";
 import type { Animal } from "./creatures";
 import { createCreatureView } from "./creatureView";
 import type { Point } from "./hex";
+import { createDrift, isDrift } from "../models/drift";
 import { itemModels, createItemMeshes, type ItemMeshes } from "./itemMeshes";
 import { merge, part } from "../models/mesh";
 import { LIGHT } from "../game/data/balance";
@@ -74,7 +75,7 @@ import { isAttached } from "./crates";
 import { createCrateView } from "./crateView";
 import { createWreckView } from "./wreckView";
 import { roomAt, type Beached } from "./beached";
-import { createLooseView } from "./looseView";
+import { createLooseView, shapeOf } from "./looseView";
 import { createRain, lightning, looks } from "./weatherView";
 import type { WeatherId } from "../game/data/weather";
 
@@ -794,7 +795,10 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
     lookAt(from, to) { yaw = Math.atan2(from.x - to.x, from.z - to.z); },
     populate(items, gathered) {
       for (const id of gathered) archipelago.remove(id);
-      archipelago.add(items);
+      // Drewno z morza ma własne kształty, więc rysuje je `looseView.ts`.
+      const taken = new Set(gathered);
+      archipelago.add(items.filter(({ kind }) => !isDrift(kind)));
+      loose.add(items.filter(({ kind, id }) => isDrift(kind) && !taken.has(id)));
       drawn.x = shaded.x = Infinity;
     },
     setLoose(items) { loose.set(items.filter(({ kind }) => !ofCrate.has(kind))); crates.set(items); },
@@ -808,7 +812,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       archipelago.tap(new Set((taps ?? []).map(({ zone, id }) => worldId(zone, id))));
       drawn.x = Infinity;
     },
-    erase(ids) { archipelago.erase(ids); drawn.x = shaded.x = Infinity; },
+    erase(ids) { archipelago.erase(ids); ids.forEach(loose.remove); drawn.x = shaded.x = Infinity; },
     leaveBoat: leaveShip,
     sail(raft, voyage, onDeck = null, seat = null) {
       aboard = onDeck;
@@ -1346,9 +1350,10 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       focused = next;
       if (halo) { scene.remove(halo); halo.geometry.dispose(); halo = null; }
       if (!item) return;
-      halo = new Mesh(itemModels[item.kind]()[0]!.near, glowMaterial);
+      halo = new Mesh(isDrift(item.kind) ? createDrift(item.kind, shapeOf(item)) : itemModels[item.kind]()[0]!.near, glowMaterial);
       halo.position.set(item.x, item.y - (ofCrate.has(item.kind) ? 0 : 0.05), item.z);
       halo.rotation.y = item.turn;
+      if (isDrift(item.kind)) halo.scale.setScalar(item.scale);
       scene.add(halo);
     },
     setFolding(building) {

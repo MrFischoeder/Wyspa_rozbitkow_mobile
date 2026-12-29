@@ -39,7 +39,7 @@ export type Rejection =
   | "notHere" | "badPlan" | "farFromHouse" | "insideSite" | "tooDark" | "liftDead" | "hatchBolted" | "needsKey" | "needsCode" | "swimming" | "cantHold" | "unknownRecipe"
   | "farFromStore" | "storeFull" | "storeNotEmpty" | "backpackInUse" | "tooMuchLying" | "handsFull" | "wrongHand" | "packInTheWay" | "tanksOnBack" | "tooMuchForTank" | "binFull";
 
-export type DamageCause = HazardKind | CreatureId | "dark" | "sea" | "drowning" | "worn" | "eruption" | "animal" | "storm" | "hunger" | "thirst";
+export type DamageCause = HazardKind | CreatureId | "sea" | "drowning" | "worn" | "eruption" | "animal" | "storm" | "hunger" | "thirst";
 
 /** Co się wydarzyło. Grafika i interfejs tylko na to reagują. */
 export type GameEvent =

@@ -107,6 +107,7 @@ Postać rozbitka to jedyny model na szkielecie i z teksturą. Jego limity są w 
 | Roślina jadalna albo użytkowa (kępa, krzak, rozeta) | 280 |
 | Owoc, warzywo | 40-170 |
 | Cała grządka (12 roślin) | 7000 |
+| Krzak (z bliska; dalej 40) | 150 |
 | Drzewo widziane z daleka | 20, a na horyzoncie 12 |
 
 - Cała scena: do 150 tys. trójkątów i 100 draw calls na każdym heksie. Mierz po każdej zmianie, bo rzeczy na horyzoncie są tysiące i nawet kilka trójkątów więcej robi dużą różnicę.

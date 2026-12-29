@@ -109,7 +109,6 @@ export const LIGHT = {
   low: 30,
 };
 /** Marsz po ciemku: szansa w procentach na każdą minutę i obrażenia. */
-export const DARK = { chance: 6, minDamage: 3, maxDamage: 8 };
 
 /** Zbieracz deszczówki: ile porcji mieści i ile przybywa o świcie w deszczowy i w suchy dzień (z rosy). */
 export const COLLECTOR = { holds: 6, rain: 4, dew: 1 };

@@ -116,7 +116,7 @@ export interface Walker {
 
 const isHazard = (item: FieldItem): item is FieldItem & { kind: HazardKind } => Object.hasOwn(hazards, item.kind);
 export const isEntrance = (item: FieldItem): item is FieldItem & { kind: SiteKind; site: number } => item.site !== undefined;
-const small: ReadonlySet<string> = new Set(["stone", "shell", "coconut", "driftwood", "stickPile", "fallenFrond", "washedPlank"]);
+const small: ReadonlySet<string> = new Set(["stone", "shell", "coconut", "driftwood", "stickPile", "fallenFrond", "washedPlank", "driftLog"]);
 const isTarget = (item: FieldItem): item is Target => item.kind === "water" || (isNode(item) && item.kind !== "bush");
 /** Punkt przed drzwiami wejścia. */
 export const doorstep = (item: Point & { turn: number; radius: number }, away = 0): Point => ({ x: item.x + Math.sin(item.turn) * (item.radius + away), z: item.z + Math.cos(item.turn) * (item.radius + away) });
@@ -131,7 +131,7 @@ const ROCKS: ReadonlySet<string> = new Set(["rock", "spire", "boulder", "obsidia
 /** Tak wysoki jest pojemnik gracza. */
 const STORE_TOP = 0.85;
 /** Rzecz, która jest łupem: raz zabrana nie wraca. Muszle i drewno z dna się nie liczą. */
-export const isLoot = (item: FieldItem) => isNode(item) && gatherNodes[item.kind].regrowDays === undefined && item.kind !== "shell" && item.kind !== "driftwood" && item.kind !== "washedPlank";
+export const isLoot = (item: FieldItem) => isNode(item) && gatherNodes[item.kind].regrowDays === undefined && item.kind !== "shell" && item.kind !== "driftwood" && item.kind !== "washedPlank" && item.kind !== "driftLog";
 /** Czy z tego miejsca zabrano już wszystkie łupy. */
 export const isEmptied = (items: readonly FieldItem[], gathered: readonly number[] = []) => gathered.length > 0 && items.every((o) => !isLoot(o) || gathered.includes(o.id));
 export const isNode = (item: FieldItem): item is FieldItem & { kind: NodeKind } => Object.hasOwn(gatherNodes, item.kind);

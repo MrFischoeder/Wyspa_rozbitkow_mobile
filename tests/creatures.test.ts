@@ -5,6 +5,7 @@ import type { FieldItem } from "../src/world/fieldItems";
 import type { Point } from "../src/world/hex";
 
 import { gather, wait } from "../src/game/actions";
+import { SLOTS } from "../src/game/data/balance";
 import { creatures, dwellers, nesting, FIGHT, lifeOf, SNEAK, type CreatureId } from "../src/game/data/creatures";
 import { items } from "../src/game/data/items";
 import { hulks } from "../src/game/data/hulks";
@@ -29,7 +30,7 @@ const { land } = worldOf(7);
 const kinds = (Object.keys(creatures) as CreatureId[]).filter((id) => !creatures[id].swims), hostile = kinds.filter((id) => creatures[id].threat);
 const boar = { id: 3, kind: "wildBoar" as const, zone: 1 };
 /** Bije tak długo, aż stworzenie padnie. Zwraca stan i liczbę ciosów. */
-function slay(state: GameState, beast: { id: number; kind: CreatureId; zone?: number }) {
+function slay(state: GameState, beast: { id: number; kind: CreatureId; zone?: number; at?: { x: number; y: number; z: number; turn: number } }) {
   for (let blows = 1; blows < 100; blows++) {
     const result = hitCreature(state, beast);
     expect(rejection(result)).toBeUndefined();
@@ -89,6 +90,18 @@ describe("walka", () => {
     expect(isEmptied(things)).toBe(false);
     expect(isEmptied(things, loot.slice(1))).toBe(false);
     expect(isEmptied(things, loot)).toBe(true);
+  });
+  it("szkielet zawsze zostawia kości, a czasem zużyty kordelas, także przy pełnym plecaku", () => {
+    let blades = 0;
+    for (const rng of seeds(60)) {
+      const { state } = slay(game({ site: 0, light: 100, offhand: "torch", rng, inventory: [] }), { id: 0, kind: "skeleton" }).result, bones = state.inventory.find(({ id }) => id === "bone")!, blade = state.inventory.find(({ id }) => id === "cutlass");
+      expect(bones.quantity).toBeGreaterThanOrEqual(1);
+      if (blade) { blades++; expect(blade.wear).toBeGreaterThanOrEqual(35); }
+    }
+    expect(blades).toBeGreaterThan(4);
+    expect(blades).toBeLessThan(30);
+    const full = slay(game({ site: 0, light: 100, offhand: "torch", inventory: Array.from({ length: SLOTS.pockets }, () => ({ id: "axe" as const, quantity: 1 })) }), { id: 0, kind: "skeleton", at: { x: 1, y: 0, z: 2, turn: 0 } }).result.state;
+    expect(full.dropped.some(({ itemId }) => itemId === "bone")).toBe(true);
   });
   it("we wnętrzu liczy się osobno, a numery nie mylą się z rzeczami", () => {
     const inside = game({ site: 0, light: 100, offhand: "torch" }), { state } = slay(inside, { id: 0, kind: "skeleton" }).result;
