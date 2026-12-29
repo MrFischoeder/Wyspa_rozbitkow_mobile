@@ -16,7 +16,7 @@ describe("pliki dźwięków", () => {
     expect(readdirSync("src/assets/sounds").length).toBe(ids.length);
   });
   it("razem ważą mało, żeby telefon szybko je pobrał", () => {
-    expect(ids.reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(2_200_000);
+    expect(ids.reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(2_400_000);
     // Zaraz po starcie idą tylko krótkie dźwięki: pętle i głosy dżungli dochodzą później.
     expect(ids.filter((id) => !(loops as readonly string[]).includes(id) && !layers.some((one) => one.id === id) && !(dolphinVoices as readonly string[]).includes(id)).reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(700_000);
   });
@@ -50,7 +50,7 @@ describe("tło", () => {
     for (const [least, most] of Object.values(GAPS)) expect([least >= 8, most > least * 2]).toEqual([true, true]);
     const heard = (lush: boolean, dark: boolean) => {
       const list: string[] = [];
-      for (let i = 0; i < 400; i++) list.push(nextVoice({ lush, dark }, (list.at(-1) ?? null) as never, (i * 0.618034) % 1)!.id);
+      for (let i = 0; i < 1000; i++) list.push(nextVoice({ lush, dark }, (list.at(-1) ?? null) as never, (i * i * 0.618034) % 1)!.id);
       for (let i = 1; i < list.length; i++) expect(list[i]).not.toBe(list[i - 1]);
       return [...new Set(list)].sort();
     };
@@ -58,6 +58,21 @@ describe("tło", () => {
     expect(heard(true, true)).toEqual(["frog", "howler", "rustle"]);
     expect(heard(false, false)).toEqual(["parrots", "rustle", "songbird", "whistler", "woodpecker"]);
     expect(heard(false, true)).toEqual(["frog", "rustle"]);
+  });
+  it("kukabura i sroka australijska odzywają się tylko w dżungli, w dzień i rzadko", () => {
+    const rare = layers.filter(({ rest }) => rest), pause = (GAPS.lush[0] + GAPS.lush[1]) / 2;
+    expect(rare.map(({ id }) => id)).toEqual(["kookaburra", "magpie"]);
+    let time = 0, ready = 60, last: Parameters<typeof nextVoice>[1] = null;
+    const calls: number[] = [];
+    for (let i = 0; i < 4000; i++) {
+      const one: NonNullable<ReturnType<typeof nextVoice>> = nextVoice({ lush: true, dark: false }, last, (i * 0.618034) % 1, time >= ready)!;
+      if (one.rest) { calls.push(time); ready = time + one.rest; }
+      last = one.id; time += pause;
+    }
+    // Średnio raz na 4-8 minut, a nigdy częściej niż co 3.
+    expect(time / calls.length / 60).toBeGreaterThan(4);
+    expect(time / calls.length / 60).toBeLessThan(8);
+    for (let i = 1; i < calls.length; i++) expect(calls[i]! - calls[i - 1]!).toBeGreaterThanOrEqual(180);
   });
   it("w burzę słychać deszcz i sztorm, a pod dachem ciszej", () => {
     const out = ambience({ ...beach, weather: "storm" }), inside = ambience({ ...beach, weather: "storm", indoors: true });

@@ -38,11 +38,11 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x));
 export type Bus = "steps" | "body" | "nature";
 /** Głosy delfinów (`pod.ts`). */
 export const dolphinVoices = ["dolphinWhistle", "dolphinClicks", "dolphinBlow"] as const satisfies readonly SoundId[];
-const natural: ReadonlySet<SoundId> = new Set<SoundId>([...loops, "gull", ...dolphinVoices, "songbird", "whistler", "parrots", "toucan", "monkeys", "howler", "frog", "rustle", "woodpecker", "thunder", "boar", "snake", "jaguar", "predator", "crocodile", "zombie"]);
+const natural: ReadonlySet<SoundId> = new Set<SoundId>([...loops, "gull", ...dolphinVoices, "songbird", "whistler", "parrots", "toucan", "monkeys", "howler", "frog", "rustle", "woodpecker", "kookaburra", "magpie", "thunder", "boar", "snake", "jaguar", "predator", "crocodile", "zombie"]);
 export const busOf = (id: SoundId): Bus => (id.startsWith("step") ? "steps" : natural.has(id) ? "nature" : "body");
 type Span = readonly [least: number, most: number];
 /** Głos dżungli nad szumem liści. Liczby `lush` i `open` mówią, jak często wypada w dżungli i poza nią, względem pozostałych. */
-export interface Layer { id: ShotId; lush: number; open?: number; gain: Span; /** Szansa, że drugi odpowie z innej strony. */ answers?: number; /** Kiedy się odzywa. Bez tego tylko w dzień. */ hours?: "night" | "always" }
+export interface Layer { id: ShotId; lush: number; open?: number; gain: Span; /** Szansa, że drugi odpowie z innej strony. */ answers?: number; /** Kiedy się odzywa. Bez tego tylko w dzień. */ hours?: "night" | "always"; /** Rzadki gość: po nim przez tyle sekund nie odezwie się żaden rzadki głos. */ rest?: number }
 /** Nowe nagranie zwierzęcia wystarczy dopisać tutaj. Właściciel wybrał wszystkie głosy na zmianę. */
 export const layers: readonly Layer[] = [
   { id: "songbird", lush: 3, open: 4, gain: [0.12, 0.3], answers: 0.3 },
@@ -51,15 +51,18 @@ export const layers: readonly Layer[] = [
   { id: "toucan", lush: 2, gain: [0.1, 0.24], answers: 0.2 },
   { id: "monkeys", lush: 2, gain: [0.1, 0.24] },
   { id: "woodpecker", lush: 1.5, open: 1, gain: [0.1, 0.24] },
+  // Goście z Australii: charakterystyczne, więc mają być rzadko (życzenie właściciela).
+  { id: "kookaburra", lush: 0.8, gain: [0.09, 0.2], rest: 180 },
+  { id: "magpie", lush: 0.8, gain: [0.09, 0.2], rest: 180 },
   { id: "howler", lush: 1, gain: [0.08, 0.18], hours: "always" },
   { id: "rustle", lush: 1.5, open: 1, gain: [0.1, 0.22], hours: "always" },
   { id: "frog", lush: 3, open: 2, gain: [0.1, 0.24], answers: 0.4, hours: "night" },
 ];
 /** Tyle sekund ciszy mija między głosami, żeby nie nudziły. */
 export const GAPS: Record<"lush" | "open" | "night", Span> = { lush: [8, 26], open: [20, 50], night: [16, 45] };
-/** Następny głos: losowy, ale nigdy ten sam dwa razy z rzędu. `luck` to liczba od 0 do 1. */
-export function nextVoice({ lush, dark }: { lush: boolean; dark: boolean }, last: ShotId | null, luck: number): Layer | null {
-  const heard = layers.filter(({ id, hours }) => id !== last && (hours === "always" || (hours === "night") === dark)), share = (one: Layer) => (lush ? one.lush : one.open ?? 0);
+/** Następny głos: losowy, ale nigdy ten sam dwa razy z rzędu. `luck` to liczba od 0 do 1, a `rare` mówi, czy może już wypaść rzadki. */
+export function nextVoice({ lush, dark }: { lush: boolean; dark: boolean }, last: ShotId | null, luck: number, rare = true): Layer | null {
+  const heard = layers.filter(({ id, hours, rest }) => id !== last && (rare || !rest) && (hours === "always" || (hours === "night") === dark)), share = (one: Layer) => (lush ? one.lush : one.open ?? 0);
   let left = luck * heard.reduce((sum, one) => sum + share(one), 0);
   return heard.find((one) => share(one) > 0 && (left -= share(one)) < 0) ?? null;
 }

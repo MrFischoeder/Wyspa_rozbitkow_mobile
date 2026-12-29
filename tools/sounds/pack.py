@@ -23,6 +23,8 @@ sounds = {
     **{name: ([f"eleven/{sample}-{v}" for v in versions], [], 1, 7) for name, sample, versions in (
         ("songbird", "ptak-spiew", "abc"), ("whistler", "ptak-gwizd", "abc"), ("parrots", "papugi", "abc"), ("toucan", "tukan", "ab"), ("monkeys", "malpy", "abc"),
         ("howler", "wyjec", "ab"), ("frog", "zaba", "ab"), ("rustle", "krzaki", "ab"), ("woodpecker", "dzieciol", "ab"))},
+    "kookaburra": (["eleven/kukabura-smiech-a", "eleven/kukabura-chichot-a", "eleven/kukabura-smiech-b", "eleven/kukabura-chichot-b", "eleven/kukabura-duet-b"], [], 1, 9),
+    "magpie": (["eleven/sroka-spiew-a", "eleven/sroka-duet-b", "eleven/sroka-krotko-b", "eleven/sroka-duet-a"], [], 1, 9),
     # Delfiny: z dłuższej próbki idą same dobre kawałki, `@początek+sekundy`.
     "dolphinWhistle": (["eleven/delfin-swist-c", "eleven/delfin-gwizd-b@0+1.9", "eleven/delfin-gwizd-b@2+2", "eleven/delfin-swist-a"], [], 1, 7),
     "dolphinClicks": (["eleven/delfin-klik-b@0+1.5", "eleven/delfin-klik-c@0+1.5"], [], 1, 7),

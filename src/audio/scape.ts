@@ -33,7 +33,7 @@ const EARSHOT = 32, STRIDE = { walk: 1.05, run: 1.5 };
 /** Łączy to, co dzieje się na mapie, z dźwiękami: kroki, tło, pracę, zwierzęta i grzmoty. Ten sam dla zwykłej gry i wspólnej wyspy. */
 export function createScape(sound: Sound) {
   let gone = 0, look = 0, strokes = 0, task = 0, flashed = false, lush = false, dark = false, wild = false, singing = false, song = 5, buzz = 0, wet: boolean | null = null, under = false, /** Ile sekund temu postać była w powietrzu. */ landed = 9, levels: ReturnType<typeof ambience> | null = null, here: Moment | null = null;
-  let hush = 6 + Math.random() * 8, spoke: ShotId | null = null;
+  let /** Sekundy, przez które nie odezwie się żaden rzadki ptak. */ rest = 60, hush = 6 + Math.random() * 8, spoke: ShotId | null = null;
   const within = ([least, most]: readonly [number, number]) => least + Math.random() * (most - least);
   const moods = new WeakMap<object, boolean>(), pod = createPod();
   const from = (at: Point, reach = EARSHOT) => {
@@ -61,12 +61,14 @@ export function createScape(sound: Sound) {
       if ((song -= now.dt) < 0) { singing = !singing; song = within(singing ? CICADAS.sings : CICADAS.rests); }
       buzz = Math.max(0, Math.min(1, buzz + (singing ? now.dt : -now.dt) / CICADAS.fade));
       // Zwierzęta odzywają się na zmianę: za każdym razem inne, z innej strony i z innej odległości, a czasem drugie odpowiada.
+      rest -= now.dt;
       if (wild && (hush -= now.dt) < 0) {
         hush = within(GAPS[dark ? "night" : lush ? "lush" : "open"]);
-        const layer = nextVoice({ lush, dark }, spoke, Math.random());
+        const layer = nextVoice({ lush, dark }, spoke, Math.random(), rest < 0);
         if (layer) {
           const pan = Math.random() * 1.6 - 0.8, gain = within(layer.gain);
           spoke = layer.id;
+          if (layer.rest) rest = layer.rest;
           sound.play({ id: layer.id, gain, rate: 0.93 + Math.random() * 0.14 }, { pan });
           if (Math.random() < (layer.answers ?? 0)) sound.play({ id: layer.id, gain: gain * 0.5, after: 2.5 + Math.random() * 2 }, { pan: -pan });
         }
