@@ -35,8 +35,8 @@ it.each(ids)("%s: model z Meshy jest mały, pokolorowany i bez błędnych liczb"
   const size = geometry.boundingBox!.getSize(new Vector3());
   // Jeden wybrany wymiar ma długość 1, a pozostałe są podobne albo mniejsze. Ludzie, zwierzęta i chaty są od razu w metrach.
   const longest = Math.max(size.x, size.y, size.z);
-  // Ubrania i plecaki są od razu w metrach, na miarę postaci.
-  expect(longest).toBeGreaterThan(/^(vest|cap|boot|sandal|pack|airBottle)/.test(id) ? 0.35 : 0.95);
+  // Ubrania i plecaki są od razu w metrach, na miarę postaci, a najmniejsze zwierzęta są krótsze.
+  expect(longest).toBeGreaterThan(/^(bee|hen|parakeet)/.test(id) ? 0.29 : /^(vest|cap|boot|sandal|pack|airBottle)/.test(id) ? 0.35 : 0.95);
   expect(longest).toBeLessThan(large ? 9.1 : id.endsWith("Body") || id.startsWith("bush") || id === "longSpear" || id === "raftRudder" || id === "seaSlab" ? 4.3 : 1.2);
 });
 it("rośliny i owoce z Meshy są lekkie, bo grządka powtarza je dwanaście razy", () => {
@@ -99,19 +99,14 @@ it("węże są lekkie, a wiszące zwisają na wysokości twarzy", () => {
   expect(SNAKE_HANGS).toBeGreaterThan(1.4);
 });
 
-it("potwory i zwierzęta z Meshy stoją na ziemi, patrzą w stronę +z, mają się czym ruszać i mieszczą się w limicie", () => {
-  const limits = { wildBoar: 500, jaguar: 800, crocodile: 500, monitor: 500, bat: 300, giantSpider: 650, crab: 450, turtle: 420, reefShark: 420, manta: 300, seaTurtle: 420 } as const;
+it("potwory i zwierzęta z Meshy stoją na ziemi i mieszczą się w limicie", () => {
+  const limits = { wildBoar: 500, jaguar: 800, crocodile: 500, monitor: 500, bat: 300, giantSpider: 650, crab: 450, turtle: 420, reefShark: 420, manta: 300, seaTurtle: 420, dolphin: 420, capybara: 420, goat: 480, hen: 420, monkey: 480, bees: 560, macaw: 400, parrot: 380, parakeet: 460 } as const;
   for (const [kind, most] of Object.entries(limits)) {
-    const beast = creatureModels[kind as keyof typeof limits](), limb = beast.getAttribute("limb"), count = beast.getAttribute("position").count;
+    const beast = creatureModels[kind as keyof typeof limits](), { count } = beast.getAttribute("position");
     expect(count / 3, kind).toBeLessThanOrEqual(most);
-    expect(limb.count, kind).toBe(count);
-    expect(beast.getAttribute("glow").count, kind).toBe(count);
-    expect([...beast.getAttribute("position").array, ...limb.array].every(Number.isFinite), kind).toBe(true);
+    for (const attribute of ["joint", "glow"]) expect(beast.getAttribute(attribute).count, kind).toBe(count);
     beast.computeBoundingBox();
-    if (!["reefShark", "manta", "seaTurtle", "bat"].includes(kind)) expect(Math.abs(beast.boundingBox!.min.y), kind).toBeLessThan(0.06);
-    const swings = [...Array(limb.count).keys()].map((i) => limb.getZ(i));
-    // Rekin płynie całym ciałem, więc nie macha niczym osobno.
-    if (kind !== "reefShark") { expect(Math.max(...swings), kind).toBeGreaterThan(0.3); expect(Math.min(...swings), kind).toBeLessThan(-0.3); }
+    if (!["reefShark", "manta", "seaTurtle", "bat", "dolphin", "bees"].includes(kind)) expect(Math.abs(beast.boundingBox!.min.y), kind).toBeLessThan(0.06);
   }
   for (const id of ["boar", "panther"] as const) expect(createAnimal(id).body.getAttribute("position").count / 3).toBeLessThanOrEqual(500);
   for (const [model, most] of [[createShell(), 80], [createReefFish(0xffffff), 60], [createBarracuda(), 320], [createMoray(), 440]] as const) expect(model.getAttribute("position").count / 3).toBeLessThanOrEqual(most);

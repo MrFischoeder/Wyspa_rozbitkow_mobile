@@ -19,7 +19,9 @@ export type CreatureId =
   // Węże (`world/snakes.ts`): żmija goni, zwykły pilnuje swojego miejsca, a trzeci zwisa z drzewa.
   | "viper" | "snake" | "treeSnake"
   // Hodowla (`farm.ts`): dzikie da się oswoić, a pszczoły krążą przy ulu.
-  | "hen" | "goat" | "bees";
+  | "hen" | "goat" | "bees"
+  // Papugi większa i mniejsza od zwykłej (`world/parrots.ts`).
+  | "macaw" | "parakeet";
 
 /** To, co mają tylko stworzenia, które atakują gracza. */
 export interface Threat {
@@ -81,6 +83,8 @@ export const creatures: Record<CreatureId, Creature> = {
   crab: { name: "Krab", icon: "🦀", pace: 0.7, shy: 3, game: { health: 10, loot: [{ id: "meat", chance: 60 }], returnDays: 14 } },
   turtle: { name: "Żółw", icon: "🐢", pace: 0.25, game: { health: 45, loot: [], returnDays: 14 } },
   parrot: { name: "Papuga", icon: "🦜", pace: 0.4, shy: 6, flies: true, game: { health: 9, loot: [{ id: "meat", chance: 50 }], returnDays: 14 } },
+  macaw: { name: "Ara", icon: "🦜", pace: 0.35, shy: 7, flies: true, game: { health: 16, loot: [{ id: "meat", chance: 80 }], returnDays: 14 } },
+  parakeet: { name: "Papużka", icon: "🦜", pace: 0.45, shy: 4.5, flies: true, game: { health: 5, loot: [{ id: "meat", chance: 25 }], returnDays: 14 } },
   capybara: { name: "Kapibara", icon: "🦫", pace: 0.6, shy: 2.2, game: { health: 35, loot: [], returnDays: 14 } },
   monkey: { name: "Małpa", icon: "🐒", pace: 1.4, shy: 4.5, game: { health: 22, loot: [], returnDays: 14 } },
   hen: { name: "Dzika kura", icon: "🐔", pace: 0.6, shy: 1.4 },
@@ -111,7 +115,7 @@ export const lifeOf = (kind: CreatureId): Pick<Threat, "health" | "loot" | "retu
 
 /** Rozmiar ciała tych, które po zranieniu krwawią: od niego zależą ślady na ziemi. Bez krwi są kości, bandaże, pancerzyki i wszystko, co pływa. */
 export const BLOODY: Partial<Record<CreatureId, number>> = {
-  wildBoar: 1.6, jaguar: 1.7, crocodile: 1.9, monitor: 0.9, viper: 0.4, snake: 0.4, treeSnake: 0.4, turtle: 0.8, parrot: 0.35, capybara: 1.1, monkey: 0.6, bat: 0.5, warrior: 1, cannibal: 1, cannibalBrute: 1.2,
+  wildBoar: 1.6, jaguar: 1.7, crocodile: 1.9, monitor: 0.9, viper: 0.4, snake: 0.4, treeSnake: 0.4, turtle: 0.8, parrot: 0.35, macaw: 0.45, parakeet: 0.25, capybara: 1.1, monkey: 0.6, bat: 0.5, warrior: 1, cannibal: 1, cannibalBrute: 1.2,
 };
 export const bleeds = (kind: CreatureId) => BLOODY[kind] !== undefined;
 
@@ -184,6 +188,16 @@ export const strays: Partial<Record<BiomeId, readonly Habitat[]>> = {
   hills: [{ kind: "goat", groups: 4, size: [1, 2], shore: [15, 1000] }, { kind: "hen", groups: 3, size: [1, 2], shore: [15, 1000] }],
   mountains: [{ kind: "goat", groups: 5, size: [1, 3], shore: [15, 1000] }],
 };
+/** Ary latają parami, a papużki stadkami. Doszły jeszcze później niż zwierzęta do oswojenia. */
+export const feathered: Partial<Record<BiomeId, readonly Habitat[]>> = {
+  beach: [{ kind: "parakeet", groups: 1, size: [4, 6], shore: [25, 200] }],
+  jungle: [{ kind: "macaw", groups: 4, size: [2, 2], shore: [15, 1000] }, { kind: "parakeet", groups: 3, size: [4, 7], shore: [15, 1000] }],
+  swamp: [{ kind: "macaw", groups: 2, size: [2, 2], shore: [15, 1000] }],
+  savanna: [{ kind: "parakeet", groups: 4, size: [4, 7], shore: [20, 1000] }],
+  hills: [{ kind: "macaw", groups: 2, size: [2, 3], shore: [15, 1000] }, { kind: "parakeet", groups: 2, size: [4, 6], shore: [15, 1000] }],
+  mountains: [{ kind: "macaw", groups: 4, size: [2, 3], shore: [15, 1000] }],
+};
+export const PARROTS: ReadonlySet<CreatureId> = new Set<CreatureId>(["parrot", "macaw", "parakeet"]);
 export const habitats: Record<BiomeId, readonly Habitat[]> = {
   beach: [
     { kind: "crab", groups: 9, size: [2, 4], shore: [3, 22] },

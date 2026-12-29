@@ -1136,7 +1136,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
         flock ??= createSeabirds({ shoreAt: (x, z) => field.shoreAt(x, z), floorAt: (x, z) => field.heightAt(x, z), waveAt: (x, z) => waveAt(x, z, waterTime.value) }, field.seed);
         const angle = windAngle(now);
         for (const cry of flock.update(Math.min(dt, 0.1), { player: { ...player, y }, fair: light.dark < 0.5 && weather !== "storm" && weather !== "downpour", wind: { x: Math.sin(angle), z: Math.cos(angle) } })) if (!filming) cried?.(cry, cry.loud);
-        wings.set(flock.birds());
+        wings.set(flock.birds(), reducedMotion() ? 0 : now);
       }
 
       trout.update(field.place === "land" && !cave && !under ? isles : null, player, Math.min(dt, 0.1));

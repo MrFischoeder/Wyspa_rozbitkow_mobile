@@ -1,7 +1,7 @@
 import type { FolkJob } from "../models/folkMoves";
 import { RUN } from "../game/data/balance";
 import { FARM, isFarmAnimal } from "../game/data/farm";
-import { COILED, CROCODILES, creatures, DRINKERS, LURKERS, dwellers, FIGHT, habitats, JAGUARS, nesting, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
+import { COILED, CROCODILES, creatures, DRINKERS, LURKERS, dwellers, feathered, FIGHT, habitats, JAGUARS, nesting, PARROTS, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
 import { zoneAt } from "../game/data/zones";
 import { createRng } from "../game/rng";
 import type { Position } from "../game/state";
@@ -10,6 +10,8 @@ import { bedOf } from "./folk";
 import { depthInZone, ENTRANCE, POND, type Land } from "./field";
 import { APOTHEM, type Point } from "./hex";
 import { furnish, nestOf, TILE, type Interior } from "./interior";
+import type { FieldItem } from "./fieldItems";
+import { createParrots, type Perching } from "./parrots";
 import { createTroop, type Climbing } from "./monkeys";
 import { createSnakes, isSnake, type Slither } from "./snakes";
 import { WALK_SPEED, type Walker } from "./walker";
@@ -54,6 +56,9 @@ export interface Animal extends Position {
   crouch?: boolean;
   /** Małpa: co robi na drzewie albo pod nim (`monkeys.ts`). */
   climb?: Climbing | undefined;
+  /** Papuga: gdzie siedzi albo dokąd leci (`parrots.ts`) i na które drzewo woła ją stadko. */
+  perch?: Perching | undefined;
+  follow?: FieldItem | undefined;
   /** Wąż: gdzie teraz mieszka i czy zwisa z drzewa (`snakes.ts`). */
   snake?: Slither | undefined;
   /** Teraz go tu nie ma. */
@@ -117,7 +122,7 @@ export interface Herd {
 
 export const wake = (spawn: Spawn): Animal => ({
   spawn, x: spawn.x, z: spawn.z, mood: spawn.stalker ? "alert" : "calm", time: 0, heading: (spawn.id * 2.4) % 6.28, stride: spawn.id, speed: 0,
-  lift: spawn.kind === "bat" ? 1.5 : spawn.kind === "bees" ? 1 : 0, goal: null, rest: (spawn.id % 5) * 0.7, stamina: creatures[spawn.kind].threat?.stamina ?? 0, hurt: 0, aware: spawn.stalker ? 1 : 0, climb: undefined,
+  lift: spawn.kind === "bat" ? 1.5 : spawn.kind === "bees" ? 1 : 0, goal: null, rest: (spawn.id % 5) * 0.7, stamina: creatures[spawn.kind].threat?.stamina ?? 0, hurt: 0, aware: spawn.stalker ? 1 : 0, climb: undefined, perch: undefined, follow: undefined,
 });
 
 /** Czy stworzenie właśnie atakuje. */
@@ -185,6 +190,7 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
     }
   };
 
+  const parrots = createParrots(walker, dry, rng, () => near, stroll);
   /** Zwierzę z hodowli krąży przy swoim domku: przystaje, dziobie i rusza dalej. */
   const potter = (one: Animal, [least, most]: readonly [number, number], dt: number) => {
     const { spawn } = one, { pace, flies } = creatures[spawn.kind];
@@ -221,6 +227,7 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
     if (one.spawn.yard) { potter(one, one.spawn.yard, dt); return false; }
     if (isPerson(one.spawn) && (!around.folk || around.folk(one, dt))) return false;
     if (one.spawn.kind === "monkey" && troop(one, dt, around)) return false;
+    if (PARROTS.has(one.spawn.kind) && parrots(one, dt, around, shy ?? 5)) return false;
     if (isSnake(one.spawn.kind)) { const bitten = snakes.live(one, dt, around); if (bitten !== null) return bitten; }
     if (!threat || one.spawn.tame) {
       if (one.mood === "flee") {
@@ -400,6 +407,8 @@ export function spawnLand(land: Land, zone: number): Spawn[] {
   const [ground, trees] = (!field.wrecked && !village && COILED[biome]) || [0, 0];
   for (let n = 0; n < ground; n++) group("snake", 1, [22, 1000]);
   for (let n = 0; n < trees; n++) group("treeSnake", 1, [25, 1000]);
+  // Ary i papużki doszły jeszcze później.
+  if (!village) for (const { kind, groups, size, shore } of feathered[biome] ?? []) for (let n = 0; n < groups; n++) group(kind, size[0] + Math.floor(rng() * (size[1] - size[0] + 1)), shore);
   return spawns;
 }
 

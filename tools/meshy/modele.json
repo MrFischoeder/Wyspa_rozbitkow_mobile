@@ -132,5 +132,16 @@
   "packBigSack": {"file": "bigSack", "triangles": 400, "size": ["y", 0.72], "base": "center"},
   "packBasket": {"file": "palmBasket", "triangles": 460, "size": ["y", 0.7], "base": "center"},
   "packDive": {"file": "diveBag", "triangles": 400, "size": ["y", 0.62], "base": "center"},
-  "airBottle": {"file": "airTank", "triangles": 300, "size": ["y", 0.72], "base": "center"}
+  "airBottle": {"file": "airTank", "triangles": 300, "size": ["y", 0.72], "base": "center"},
+  "macawBody": {"file": "ara", "triangles": 340, "size": ["x", 1.5], "base": "bottom", "tint": [1.25, 1.25, 1.25]},
+  "parrotBody": {"file": "amazonka", "triangles": 320, "size": ["x", 1.05], "base": "bottom", "tint": [1.25, 1.25, 1.25]},
+  "parakeetBody": {"file": "papuzka", "triangles": 560, "size": ["x", 0.62], "base": "bottom", "tint": [1.25, 1.25, 1.25]},
+  "gullBody": {"file": "mewa", "triangles": 230, "size": ["x", 1.9], "base": "bottom", "tint": [1.25, 1.25, 1.25], "turn": [0, 180, 0]},
+  "frigateBody": {"file": "fregata", "triangles": 520, "size": ["x", 3.6], "base": "bottom", "tint": [1.25, 1.25, 1.25]},
+  "albatrossBody": {"file": "albatros", "triangles": 230, "size": ["x", 3.8], "base": "bottom", "tint": [1.25, 1.25, 1.25]},
+  "capybaraBody": {"file": "kapibara", "triangles": 400, "size": ["z", 1.35], "base": "bottom", "tint": [1.25, 1.25, 1.25], "turn": [0, 90, 0]},
+  "goatBody": {"file": "koza", "triangles": 440, "size": ["z", 1.35], "base": "bottom", "tint": [1.25, 1.25, 1.25], "turn": [0, 90, 0]},
+  "henBody": {"file": "kura", "triangles": 400, "size": ["y", 0.72], "base": "bottom", "tint": [1.25, 1.25, 1.25]},
+  "monkeyBody": {"file": "malpa", "triangles": 440, "size": ["y", 0.85], "base": "bottom", "tint": [1.25, 1.25, 1.25], "turn": [0, 90, 0]},
+  "beeBody": {"file": "pszczola", "triangles": 110, "size": ["x", 0.3], "base": "bottom", "tint": [1.25, 1.25, 1.25]}
 }

@@ -70,6 +70,7 @@ Postać rozbitka to jedyny model na szkielecie i z teksturą. Jego limity są w 
 
 ## Zwierzęta i potwory
 
+- Ptaka zamawiaj w locie, z rozłożonymi skrzydłami i podkulonymi nogami, bo szkielet sam składa skrzydła. Zwierzę musi mieć prosty grzbiet i nogi osobno, inaczej kości nie trafią w kończyny. Pióra bywają odwrócone tyłem, dlatego `riggedFlock.ts` rysuje obie strony.
 - Projekt pokazuje zwierzę z boku, z rozstawionymi nogami, a potwora jak człowieka, z rozłożonymi rękami i bez broni.
 - W grze przód jest po stronie +z, więc w `modele.json` ustaw `turn`. Nogi, skrzydła i płetwy rusza kod (`src/models/beasts.ts`): każdy róg dostaje własną siłę ruchu, bez szkieletu.
 - Oczy, cętki i inne drobiazgi giną przy upraszczaniu. Dokłada je kod w miejscu znalezionym na powierzchni (`sideAt` i `frontAt` w `src/models/surface.ts`).

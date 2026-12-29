@@ -211,6 +211,41 @@ describe("małpy na drzewach", () => {
   });
 });
 
+describe("papugi", () => {
+  const start = land.fields[1]!.start;
+  const tree = (id: number, x: number, z: number, kind = "tree"): FieldItem => ({ id, kind, x: start.x + x, z: start.z + z, y: land.heightAt(start.x + x, start.z + z), turn: id, scale: 1.2, radius: 0.5 }) as FieldItem;
+  const grove = [tree(1, 20, 0), tree(2, 27, 2), tree(3, 24, 9, "palm"), tree(4, 34, 6), tree(5, 38, 14)];
+  const flock = () => ({ walker: createWalker(land, grove), spawns: ["macaw", "parrot", "parakeet"].flatMap((kind, k) => [0, 1, 2].map((n) => ({ id: k * 3 + n, kind: kind as CreatureId, x: start.x + 26 + n, z: start.z + 3 + k, zone: 1 }))) });
+  const around = (player: Point) => ({ player, prey: true, caution: 1, isSafe: () => false }) as unknown as Surroundings;
+  it("siedzą w koronach, przelatują z drzewa na drzewo bez skoków i czasem schodzą na trawę", () => {
+    const { walker, spawns } = flock(), herd = createHerd(walker, () => true, 3, spawns), acts = new Map<string, number>(), last = new Map<number, { x: number; y: number; z: number }>();
+    let jerk = 0;
+    for (let t = 0; t < 240; t += 0.05) {
+      herd.update(0.05, around({ x: start.x - 10, z: start.z }));
+      for (const one of herd.near()) {
+        const y = walker.footing(one) + one.lift, was = last.get(one.spawn.id), { act } = one.perch!;
+        if (was) jerk = Math.max(jerk, Math.hypot(one.x - was.x, y - was.y, one.z - was.z));
+        last.set(one.spawn.id, { x: one.x, y, z: one.z });
+        acts.set(act, (acts.get(act) ?? 0) + 1);
+        // Siedząca papuga jest wysoko nad głową gracza, w koronie jednego z drzew.
+        if (act === "sit") { expect(one.lift).toBeGreaterThan(2.4); expect(Math.min(...grove.map((o) => Math.hypot(o.x - one.x, o.z - one.z)))).toBeLessThan(2); }
+        if (act === "peck") expect(one.lift).toBe(0);
+      }
+    }
+    expect([...acts.keys()].sort()).toEqual(["fly", "peck", "sit"]);
+    expect(acts.get("sit")!).toBeGreaterThan(acts.get("fly")!);
+    expect(jerk).toBeLessThan(0.75);
+  });
+  it("spłoszona na ziemi podrywa całe stadko i siada na drzewie dalej od gracza", () => {
+    const { walker, spawns } = flock(), herd = createHerd(walker, () => true, 3, spawns), player = { x: start.x + 24, z: start.z + 5 };
+    herd.update(0.05, around({ x: start.x + 26, z: start.z + 3 + 9 }));
+    expect(herd.near().every((one) => one.perch!.act === "peck")).toBe(true);
+    for (let t = 0; t < 1; t += 0.05) herd.update(0.05, around(player));
+    expect(herd.near().every((one) => one.perch!.act === "fly")).toBe(true);
+    for (let t = 0; t < 6; t += 0.05) herd.update(0.05, around(player));
+    for (const one of herd.near()) { expect(one.lift).toBeGreaterThan(2.4); expect(Math.hypot(one.x - player.x, one.z - player.z)).toBeGreaterThan(4); }
+  });
+});
 describe("ruch", () => {
   // Pusta równina: samo zachowanie, bez drzew i skał.
   const start = land.fields[1]!.start, walker = createWalker(land, []), dry = () => true;
