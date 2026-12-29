@@ -46,6 +46,7 @@ const shapes: Partial<Record<ItemId, () => Parts>> = {
   reishi: () => [part(new CylinderGeometry(0.1, 0.07, 0.04, 9), c.rust, { at: [0, Y, 0.1] }), part(new CylinderGeometry(0.105, 0.1, 0.014, 9), c.bone, { at: [0, Y - 0.012, 0.1] })],
   mooncap: () => [rod(0.13, 0.02, c.bone, 0, 0, 0.04), part(new ConeGeometry(0.075, 0.09, 8), c.tank, { at: [0, Y, 0.14], rotate: FLAT })],
   fish: () => fish(c.barracuda), cookedFish: () => fish(c.rust), smokedFish: () => fish(c.trunkDark), saltedFish: () => fish(c.boneDark),
+  tuna: () => [meshy("tuna", { at: [0, Y - 0.12, 0.12], rotate: [0, -Math.PI / 2, 0], scale: 0.62 })], tunaSteak: () => slab(c.rust), mussels: () => [meshy("mussels", { at: [0, Y - 0.06, 0.1], scale: 0.24 })], cookedMussels: () => [meshy("mussels", { at: [0, Y - 0.06, 0.1], scale: 0.24 })],
   lobster: () => fish(c.crab), cookedLobster: () => fish(c.flag),
   meat: () => slab(c.crab), roastMeat: () => slab(c.rust), smokedMeat: () => slab(c.trunkDark), saltedMeat: () => slab(c.boneDark),
   // Surowe jedzenie nabite na zaostrzony patyk: trzyma się za drugi koniec.

@@ -24,7 +24,7 @@ const ids = Object.keys(recipes) as RecipeId[];
 describe("kolejność wytwarzania", () => {
   it("wszystko da się zrobić, zaczynając z pustymi rękami na pierwszej wyspie", () => {
     // Co leży na wyspach i we wnętrzach i co zostaje po pokonanych stworzeniach. Do tego dokładamy kolejne wyniki, aż nic nowego nie przybywa.
-    const have = new Set<ItemId>([...START.items.map(({ id }) => id), ...Object.values(creatures).flatMap(({ threat }) => threat?.loot.map(({ id }) => id) ?? [])]), nodes = Object.keys(gatherNodes) as NodeKind[], done = new Set<RecipeId>(), stands = new Set<string>();
+    const have = new Set<ItemId>(["tuna", ...START.items.map(({ id }) => id), ...Object.values(creatures).flatMap(({ threat }) => threat?.loot.map(({ id }) => id) ?? [])]), nodes = Object.keys(gatherNodes) as NodeKind[], done = new Set<RecipeId>(), stands = new Set<string>();
     for (let before = -1; before !== have.size + done.size;) {
       before = have.size + done.size;
       for (const kind of nodes) if (!gatherNodes[kind].needs || have.has(gatherNodes[kind].needs)) for (const id of [...gatherNodes[kind].gives, ...(gatherNodes[kind].extra ? [gatherNodes[kind].extra.id] : [])]) have.add(id);

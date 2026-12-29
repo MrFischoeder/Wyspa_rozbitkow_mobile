@@ -34,6 +34,8 @@ export const FISHING = {
   net: { field: 0.32, throws: 2, haul: 0.42, empty: 0.7, more: 50 },
   /** Ile sekund trwa zarzucenie wędki i sieci, a ile wyjęcie ryby z wody. */
   cast: { fishingRod: 1.15, castNet: 1.2 }, land: 0.9,
+  /** Szansa na tuńczyka przy łowieniu z tratwy. */
+  tuna: 35,
   /** Praca, z której wynika głód, i dzień, po którym złowiona ryba ma na łowisku następczynię. */
   work: 25, regrow: 4,
   /** Tak daleko od gracza leci wędka, sieć i włócznia, i jak głęboka musi być tam woda. */
@@ -164,11 +166,13 @@ export function endFishing(state: GameState, water: number, tool: FishingTool, e
     if (end !== "nothing") useTool(turn, tool, isPole(tool) ? items[tool].wear!.hit! / 2 : items[tool].wear!.gather!);
     if (end !== "caught") return void turn.events.push({ type: "fishLost", tool, ...(end === "nothing" && { nothing: true }) });
     // Na głębokiej wodzie trafia się czasem większa ryba, a sieć zagarnia kilka naraz.
-    const quantity = Math.min(tool === "castNet" ? (chance(turn, FISHING.net.more) ? 3 : 2) : raft && chance(turn, 25) ? 2 : 1, bagRoom(turn.state, "fish"));
-    if (quantity <= 0 || !addItem(turn, "fish", quantity)) return "inventoryFull";
+    // Na otwartym morzu trafia się tuńczyk.
+    const catches = raft && chance(turn, FISHING.tuna) && bagRoom(turn.state, "tuna") > 0 ? "tuna" : "fish";
+    const quantity = catches === "tuna" ? 1 : Math.min(tool === "castNet" ? (chance(turn, FISHING.net.more) ? 3 : 2) : raft && chance(turn, 25) ? 2 : 1, bagRoom(turn.state, "fish"));
+    if (quantity <= 0 || !addItem(turn, catches, quantity)) return "inventoryFull";
     const taken = turn.state.gathered[water] ?? [], id = Math.max(SEA_SHOAL - 1, ...taken) + 1;
     turn.state.gathered[water] = [...taken, id];
     turn.state.regrowing.push({ zone: water, id, day: turn.state.day + FISHING.regrow });
-    turn.events.push({ type: "itemFound", itemId: "fish", quantity });
+    turn.events.push({ type: "itemFound", itemId: catches, quantity });
   });
 }

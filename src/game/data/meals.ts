@@ -9,7 +9,7 @@ const ways: Partial<Record<ItemId, MealMove>> = {
   water: "sip", dirtyWater: "sip", compote: "sip", milk: "sip", mintTea: "sip", toadDrops: "sip", antidote: "sip", strongAntidote: "sip", strongBrew: "sip", elixir: "sip", moonElixir: "sip",
   berries: "munch", redBerries: "munch", darkBerries: "munch", strawberry: "munch", driedFruit: "munch", sunflower: "munch", bolete: "munch", amanita: "munch", pills: "munch", mint: "munch", plantain: "munch", reishi: "munch", mooncap: "munch",
   soup: "spoon", fishSoup: "spoon", stew: "spoon", hunterStew: "spoon", mush: "spoon", jam: "spoon", honey: "spoon", pickles: "spoon", pottedMeal: "spoon", cannedFood: "spoon", fruitSalad: "spoon", omelette: "spoon", roast: "spoon",
-  fish: "gnaw", cookedFish: "gnaw", smokedFish: "gnaw", saltedFish: "gnaw", lobster: "gnaw", cookedLobster: "gnaw", roastMeat: "gnaw", skewers: "gnaw", roastedCorn: "gnaw", watermelon: "gnaw", pineapple: "gnaw", pumpkin: "gnaw", gourd: "gnaw",
+  tuna: "gnaw", tunaSteak: "gnaw", cookedMussels: "spoon", fish: "gnaw", cookedFish: "gnaw", smokedFish: "gnaw", saltedFish: "gnaw", lobster: "gnaw", cookedLobster: "gnaw", roastMeat: "gnaw", skewers: "gnaw", roastedCorn: "gnaw", watermelon: "gnaw", pineapple: "gnaw", pumpkin: "gnaw", gourd: "gnaw",
 };
 export const mealMove = (id: ItemId): MealMove => ways[id] ?? (isMedicine(id) ? "dress" : "bite");
 export const isDrink = (id: ItemId) => mealMove(id) === "sip";

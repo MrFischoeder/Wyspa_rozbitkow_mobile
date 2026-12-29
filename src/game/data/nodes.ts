@@ -4,7 +4,7 @@ import type { ItemId } from "./items";
 import type { FoundBox, StoreKind } from "./stores";
 
 /** Rzeczy na mapie, które można zabrać. */
-export type NodeKind = "wildGarden" | "treeFungus" | "mooncapRing" | "gourdVine" | "palm" | "tree" | "mahogany" | "acacia" | "mangrove" | "copal" | "deadTree" | "obsidianRock" | "fallenObsidian" | "oreVein" | "driftwood" | "stone" | "shell" | "coconut" | "chest" | "berryBush" | "leafPlant" | "vine"
+export type NodeKind = "wildGarden" | "musselBed" | "treeFungus" | "mooncapRing" | "gourdVine" | "palm" | "tree" | "mahogany" | "acacia" | "mangrove" | "copal" | "deadTree" | "obsidianRock" | "fallenObsidian" | "oreVein" | "driftwood" | "stone" | "shell" | "coconut" | "chest" | "berryBush" | "leafPlant" | "vine"
   // Tylko we wnętrzach.
   | "sailRoll" | "tar" | "urn" | "altar" | "barrel" | "strongbox" | "crate" | "locker" | "ironKey" | "captainKey" | "nest"
   // Fabuła: strony dziennika i sejf z Sercem Góry.
@@ -81,6 +81,7 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   driftwood: { name: "Drewno z morza", action: "Podnieś", work: 3, effort: "light", gives: ["stick"], min: 3, max: 4 },
   stone: { name: "Kamień", action: "Podnieś", work: 3, effort: "light", gives: ["stone"], min: 1, max: 1 },
   shell: { name: "Muszla", action: "Podnieś", work: 3, effort: "light", gives: ["shell"], min: 1, max: 1 },
+  musselBed: { name: "Małże na skale", action: "Zbierz", work: 10, effort: "light", gives: ["mussels"], min: 3, max: 5, regrowDays: 4 },
   coconut: { name: "Kokos", action: "Podnieś", work: 3, effort: "light", gives: ["coconut"], min: 1, max: 1 },
   chest: { name: "Skrzynia", action: "Otwórz", work: 10, effort: "light", gives: ["rope", "knife", "bottle"], min: 1, max: 1, box: "oldChest" },
   berryBush: { name: "Jagody", action: "Zbierz", work: 15, effort: "light", gives: ["berries"], min: 2, max: 3, regrowDays: 7, roams: true },

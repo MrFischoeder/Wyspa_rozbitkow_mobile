@@ -138,6 +138,7 @@ import { nextGoal } from "./game/goals";
 import { modeNames, modes, tells, withMode, type Mode } from "./game/mode";
 import { buryWorld } from "./game/slots";
 import { rollLayout } from "./game/layout";
+import { buries } from "./world/headland";
 import { bogNear, createLand, depthInZone, floods, riverNear, VOLCANO, WADE_DEPTH } from "./world/field";
 import { isAttached } from "./world/crates";
 import { cratesAshore, noteCrate } from "./game/crates";
@@ -282,10 +283,12 @@ function start(): void {
   const testPlans = { ...boatPlans, home: fullRaft, old: bigRaft };
   if (testBoat && Object.hasOwn(testPlans, testBoat)) state = { ...state, sailing: 0, boats: [{ ...finished(testPlans[testBoat as keyof typeof testPlans]), zone: state.zone, x: 0, z: 0, turn: 0 }] };
 
-  const settle = (rivers: boolean) => { placeIslands(state.scattered ? rollLayout(state.seed, state.wide === true, state.split === true, state.deep === true, rivers) : null); return createLand(state.seed); };
-  let isles = settle(true);
+  const settle = (rivers: boolean, capes: boolean) => { placeIslands(state.scattered ? rollLayout(state.seed, state.wide === true, state.split === true, state.deep === true, rivers, capes) : null); return createLand(state.seed); };
+  let isles = settle(true, true);
   // Dawny świat też dostaje rzeki, chyba że w korycie coś już stoi.
-  if (!state.rivers && state.scattered) { if (floods(isles, state)) isles = settle(false); else state = { ...state, rivers: true }; }
+  if (!state.rivers && state.scattered) { if (floods(isles, state)) isles = settle(false, true); else state = { ...state, rivers: true }; }
+  // To samo ze skalistymi cyplami.
+  if (!state.capes && state.scattered) { if (buries(isles.capeAt, state)) isles = settle(state.rivers === true, false); else state = { ...state, capes: true }; }
   const sea = createOcean(isles), seabed = createSeabed(state.seed, isles, sea.wrecks, sea.items);
   if (saved) state = clearRuins(state, isles, (zone) => scatterField(isles, zone));
   // ?baza stawia dookoła gracza (albo `&oboz=-40` metrów dalej) duży obóz. Drzew nie omija, więc trzeba wybrać polanę.

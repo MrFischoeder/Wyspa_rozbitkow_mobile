@@ -92,7 +92,9 @@ export function createSeaFloorView(land: Pick<Land, "heightAt" | "shoreAt">, sea
     coarse.mesh.visible = !dense;
     for (let i = 0; i < points.count; i++) {
       const x = flat[i * 3]! + at.x, z = flat[i * 3 + 2]! + at.z;
-      points.setXYZ(i, x, heightOf(x, z), z);
+      // Nad wodą dno schodzi pod ląd, bo rzadsza siatka wystawałaby z nierównej skały cypla.
+      const y = heightOf(x, z);
+      points.setXYZ(i, x, y - Math.max(0, y + 0.6) * 2, z);
       color.copy(sand).lerp(dark, 0.3 + chance(Math.floor(x / 22), Math.floor(z / 22), 2) * 0.7).multiplyScalar(0.9 + chance(Math.round(x / step), Math.round(z / step), 3) * 0.16).toArray(colors.array, i * 3);
     }
     points.needsUpdate = colors.needsUpdate = true;

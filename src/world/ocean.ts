@@ -48,7 +48,7 @@ export function nearestShore(p: Point): number {
 const SEA_IDS = 1_000_000;
 
 export function createOcean(land: Land): Ocean {
-  const { shoreAt } = land, rng = createRng(land.seed + 73), items: FieldItem[] = [], centers = centersNow();
+  const { shoreAt } = land.dry, rng = createRng(land.seed + 73), items: FieldItem[] = [], centers = centersNow();
   const add = (kind: ItemKind, p: Point, scale: number, radius: number, y: number, turn = rng() * Math.PI * 2) => items.push({ id: SEA_IDS + items.length, kind, x: p.x, z: p.z, y, scale, turn, tint: rng(), radius: radius * scale });
   const rock = (p: Point) => {
     // Przy samym brzegu i między skałami zostaje miejsce na przepłynięcie.
@@ -85,7 +85,8 @@ export function createOcean(land: Land): Ocean {
       break;
     }
   }
-  return { items, wrecks: spots, shoreAt };
+  // Skały, które stałyby w cyplu, znikają, a numery reszty się nie zmieniają.
+  return { items: items.filter((o) => o.radius === 0 || land.capeAt(o.x, o.z) < -12), wrecks: spots, shoreAt: land.shoreAt };
 }
 
 /** Najbliższe miejsce na wodzie, w którym zaczyna się rejs z danego punktu brzegu. */

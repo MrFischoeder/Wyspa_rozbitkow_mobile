@@ -588,7 +588,7 @@ export function createLandView(land: Land): LandView {
 function createGroundPaint(land: Land): (color: Color, x: number, y: number, z: number, slope: number) => void {
   const c = (hex: number) => new Paint(hex);
   const sand = c(palette.sand), wet = c(palette.wetSand), seabed = c(palette.seabed), meadow = c(palette.meadow), dry = c(palette.meadowDry);
-  const gravel = c(palette.riverBed), damp = c(palette.riverBank);
+  const gravel = c(palette.riverBed), damp = c(palette.riverBank), cliff = c(palette.rockDark), scum = createNoise(land.seed + 72);
   const jungleFloor = c(palette.jungleFloor), clearing = c(palette.jungleClearing), pondBed = c(palette.pondBed);
   const groveFloor = c(palette.groveFloor), forest = c(palette.forestFloor), rock = c(palette.rock), mine = c(0);
   const bank = (mine: Color, shore: number, edge: Color, from = 12, to = 26) => mine.lerp(edge, 1 - smoothstep(from, to, shore));
@@ -636,6 +636,9 @@ function createGroundPaint(land: Land): (color: Color, x: number, y: number, z: 
     }
     // Plac osady i ścieżka do morza są udeptane.
     for (const village of villages) { const trodden = troddenAt(village, { x, z }); if (trodden > 0) color.lerp(dirt, trodden); }
+    // Skała cypla: nad wodą jasna, przy wodzie ciemna od wilgoci.
+    const deep = land.capeAt(x, z);
+    if (deep > -4) color.lerp(mine.copy(rock).lerp(cliff, 0.25 + 0.35 * scum(x / 5, z / 5)).lerp(cliff, 0.8 * (1 - smoothstep(0.2, 1.3, y))), smoothstep(-4, -1, deep) * 0.95);
     if (slope > 0.62 && y > 3 && !snowy(x, y, z) && !onCone(x, z)) color.lerp(rock, 0.85);
     // Żwir na dnie rzeki i wilgotna ziemia na jej brzegach.
     const stream = shore > 0 ? land.streamAt(x, z) : null;

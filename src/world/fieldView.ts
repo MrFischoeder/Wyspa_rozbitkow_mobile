@@ -29,6 +29,7 @@ import { stores, type StoreKind } from "../game/data/stores";
 import { createPace } from "./pace";
 import { deckOf, PIER, overWater } from "./pier";
 import { createTroutView } from "./troutView";
+import { createTunaView } from "./tunaView";
 import { openModels, storeModels } from "../models/stores";
 import type { BuildingId } from "../game/data/recipes";
 import { buildingModels, createCampView } from "./campView";
@@ -407,7 +408,8 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
   let flock: ReturnType<typeof createSeabirds> | null = null, cried: ((at: Point, loud: number) => void) | null = null;
   scene.add(wings.object);
   const trout = createTroutView();
-  scene.add(trout.object);
+  const tuna = createTunaView({ shoreAt: isles.shoreAt, waveAt: (x, z) => waveAt(x, z, waterTime.value) }, isles.seed);
+  scene.add(trout.object, tuna.object);
   let bog = 0;
   const fire = createVolcanoView(), haze = new Color(), volcano: { phase: VolcanoPhase; rocks: readonly Rock[]; gloom: number } = { phase: "calm", rocks: [], gloom: 0 };
   scene.add(fire.object);
@@ -1131,6 +1133,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       }
 
       trout.update(field.place === "land" && !cave && !under ? isles : null, player, Math.min(dt, 0.1));
+      tuna.update(field.place === "land" && !cave ? player : null, Math.min(dt, 0.1));
       const roof = cave?.ceilingAt(player.x, player.z) ?? 99;
       const center = ship && (aboard || aiming) ? castaway.group.position : player;
       look.set(center.x, Math.min(roof - 0.6, y + (dry && under ? 0.7 : asleep ? 0.5 : EYE + (0.35 - EYE) * dip)), center.z);

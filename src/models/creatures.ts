@@ -3,6 +3,7 @@ import type { CreatureId } from "../game/data/creatures";
 import { palette as c } from "../world/palette";
 import { createBat, createBoarBeast, createCrab, createJaguar, createManta, createReptile, createShark, createSpider, createTurtle } from "./beasts";
 import { merge, part, type Placement } from "./mesh";
+import { meshy } from "./meshy";
 import { createPerson, type PersonLook } from "./people";
 import { createCrawlingSnake, createHangingSnake, createSnake } from "./snakes";
 
@@ -66,11 +67,8 @@ const monkey = () => merge([
   rod(c.monkey, 0.025, 0.03, 0.34, [0, 0.36, -0.28], [1.1, 0, 0]), rod(c.monkey, 0.022, 0.025, 0.3, [0, 0.55, -0.47], [0.2, 0, 0]), rod(c.monkey, 0.018, 0.022, 0.16, [0, 0.72, -0.43], [-0.9, 0, 0]),
 ]);
 
-const dolphin = () => merge([
-  ball(c.dolphin, 0.34, [0, 0, 0], [0.85, 0.9, 2.7]), ball(c.dolphinBelly, 0.3, [0, -0.08, 0.08], [0.8, 0.8, 2.5]), ball(c.dolphin, 0.23, [0, 0.05, 0.82], [0.95, 0.95, 1.1]), cone(c.dolphin, 0.1, 0.42, { at: [0, -0.03, 1.2], rotate: [Math.PI / 2, 0, 0] }, undefined, 5),
-  cone(c.dolphin, 0.2, 0.42, { at: [0, 0.42, -0.08], rotate: [-0.6, 0, 0], scale: [0.25, 1, 1] }), ...eyes(c.eyeDark, 0.19, 0.06, 0.95, 0.03),
-  ...both((side) => [cone(c.dolphin, 0.14, 0.5, { at: [side * 0.36, -0.16, 0.35], rotate: [-0.5, 0, side * -2.1], scale: [1, 1, 0.25] }), box(c.dolphin, [0.36, 0.05, 0.24], [side * 0.18, 0, -1.02], [0, side * 0.5, 0], { a: 0, b: -0.7, swing: 0.4 })]).flat(),
-]);
+/** Delfin według projektu z Meshy, pyskiem w stronę +z. */
+const dolphin = () => moving(meshy("dolphinBody", { at: [0, -0.42, 0], rotate: [0, -Math.PI / 2, 0], scale: 2.2 }));
 
 /** Które stworzenia są ludźmi albo tym, co z nich zostało. Ruszają się na zgiętych łokciach i kolanach (`folkMoves.ts`). */
 export const personLooks = {

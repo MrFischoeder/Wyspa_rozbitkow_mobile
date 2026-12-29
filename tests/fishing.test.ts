@@ -112,9 +112,15 @@ describe("tryb łowienia", () => {
   });
   it("z tratwy łowi się wędką, a włócznią tylko z pokładu, po którym da się chodzić", () => {
     const state = game({ sailing: 0, boats: [raftOf()], position: { x: 900, z: 400 }, inventory: [rod, spear] });
-    expect(countItem(endFishing(state, water, "fishingRod", "caught").state, "fish")).toBeGreaterThan(0);
+    const caught = (now: typeof state, tool: FishingTool) => { const after = endFishing(now, water, tool, "caught").state; return [countItem(after, "fish") > 0, countItem(after, "tuna")]; };
+    // Z tratwy trafia się czasem tuńczyk, zawsze jeden i zamiast zwykłych ryb, a z plaży nigdy.
+    const hauls = Array.from({ length: 200 }, (_, seed) => caught({ ...state, rng: seed * 7919 + 1 }, "fishingRod"));
+    for (const [fish, tuna] of hauls) expect(tuna).toBe(fish ? 0 : 1);
+    const share = hauls.filter(([, tuna]) => tuna === 1).length / 2;
+    expect(share).toBeGreaterThan(FISHING.tuna - 12);
+    expect(share).toBeLessThan(FISHING.tuna + 12);
     expect(rejection(endFishing(state, water, "spear", "caught"))).toBe("notHere");
-    expect(countItem(endFishing({ ...state, boats: [raftOf("home")] }, water, "spear", "caught").state, "fish")).toBeGreaterThan(0);
+    expect(rejection(endFishing({ ...state, boats: [raftOf("home")] }, water, "spear", "caught"))).toBeUndefined();
   });
   it("ławic przy brzegu nie ma, a numery reszty rzeczy się nie zmieniły", () => {
     const land = createLand(7), items = scatterField(land, 0), packed = unpackItems(0, packItems(items));

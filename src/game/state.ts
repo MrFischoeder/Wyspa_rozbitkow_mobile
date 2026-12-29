@@ -248,6 +248,8 @@ export interface GameState {
   deep?: true;
   /** Rzeki. Dawny świat dostaje je przy wczytaniu, o ile nic nie stoi w korycie. */
   rivers?: true;
+  /** Skaliste cyple. Dawny świat dostaje je przy wczytaniu, o ile nic nie stoi na ich miejscu. */
+  capes?: true;
   /** Bieżący stan generatora losowego. */
   rng: number;
   status: "playing" | "won" | "lost";
@@ -377,6 +379,7 @@ export function newGame(seed: number): GameState {
     split: true,
     deep: true,
     rivers: true,
+    capes: true,
     rng,
     status: "playing",
     day: 1,

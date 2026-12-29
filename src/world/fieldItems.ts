@@ -8,6 +8,7 @@ import { createRng } from "../game/rng";
 import { barkOf, VINE_ARM } from "./boughs";
 import type { Mushroom } from "../game/tides";
 import { ENTRANCE, POND, type Land } from "./field";
+import { HEADLAND } from "./headland";
 import { holds, isBeached } from "./beached";
 import { fromHulk, hulkShapes } from "./hulks";
 import { gaugeOf, onPath, ruinShape, type Outpost } from "./ruins";
@@ -27,6 +28,8 @@ export type ItemKind = "fish"
   | "bulrush" | "lilyPads"
   // Wodorosty w rzece, wygięte z prądem: tylko ozdoba.
   | "riverWeed"
+  // Skały na cyplu: płaskie i wysokie.
+  | "seaSlab" | "seaCliff"
   // Kontener ze sztormu i jego ściany, przez które nie da się przejść.
   | "seaCrate" | "crateWall"
   // Tylko we wnętrzach.
@@ -74,7 +77,7 @@ const flora: Record<BiomeId, Flora> = {
 
 /** Rozstawia wszystko, co stoi na heksie. Numery rzeczy są stałe dla danego seeda. */
 export function scatterField(land: Land, zone: number): FieldItem[] {
-  const field = { ...land.fields[zone]!, heightAt: land.dry.heightAt, shoreAt: land.shoreAt, groveAt: land.groveAt }, { center } = field;
+  const field = { ...land.fields[zone]!, heightAt: land.dry.heightAt, shoreAt: land.dry.shoreAt, groveAt: land.groveAt }, { center } = field;
   /** Czy to miejsce leży poza korytem i skarpami rzeki. */
   const offStream = (p: Point) => land.streamAt(p.x, p.z) === null;
   const rng = createRng(field.seed * 7919 + 3);
@@ -413,6 +416,23 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
       }
     }
   };
+  // Cypel: płaskie głazy wzdłuż brzegu, wysokie skały na końcu i kępy małży tuż nad wodą.
+  const headland = () => {
+    const rough = createRng(field.seed * 229 + 11), { x, z, way } = land.capes.find((cape) => cape.zone === zone)!, stood: Point[] = [];
+    const put = (kind: ItemKind, count: number, deep: readonly [number, number], gap: number, scale: readonly [number, number], radius: number, sunk: number, from = -4) => {
+      for (let attempt = 0, placed = 0; attempt < 3000 && placed < count; attempt++) {
+        const t = from + rough() * (HEADLAND.long + 8 - from), s = (rough() * 2 - 1) * 15, p = { x: x + way.x * t - way.z * s, z: z + way.z * t + way.x * s }, in_ = land.capeAt(p.x, p.z);
+        if (in_ < deep[0] || in_ > deep[1] || stood.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < gap)) continue;
+        const size = scale[0] + rough() * (scale[1] - scale[0]);
+        add(kind, p, size, radius, land.heightAt(p.x, p.z) - sunk * size);
+        stood.push(p);
+        placed++;
+      }
+    };
+    put("seaCliff", HEADLAND.cliffs, [0.2, 3.2], 5, [2, 4.2], 0.5, 0.12, 12);
+    put("seaSlab", HEADLAND.slabs, [-2.2, 0.2], 3.6, [2, 3.4], 0.5, 0.12);
+    put("musselBed", HEADLAND.mussels, [-1.7, 1.2], 1.9, [1.2, 1.6], 0, 0.06, 2);
+  };
   // Mokradła: pałki i lilie na rozlewiskach i wokół bagiennego jeziorka oraz martwe drzewa. Dopisane po jagodach, więc nie zmieniają numerów.
   const bog = () => {
     const wet = createRng(field.seed * 211 + 9), pool = (p: Point) => shore(p) > 38 && field.heightAt(p.x, p.z) < -0.05, spare = (p: Point, gap: number) => insideHex(p, 2) && clear(p, true) && near(p, gap).length === 0;
@@ -500,6 +520,11 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
     for (const o of items) if (clings(o)) { const host = hostOf(o, near(o, 5)); if (host && washed.has(host)) washed.add(o); }
     for (const o of items) if (!washed.has(o) && !offStream(o)) o.y += land.heightAt(o.x, o.z) - field.heightAt(o.x, o.z);
     banks();
+  }
+  // To, co stałoby w skalnym cyplu, znika, a reszta na jego skraju staje na nowym gruncie.
+  if (land.capes.some((cape) => cape.zone === zone)) {
+    for (const o of items) { const deep = land.capeAt(o.x, o.z); if (deep > -5) { if (o.radius > 0 || deep > -1 || clings(o)) washed.add(o); else o.y = land.heightAt(o.x, o.z); } }
+    headland();
   }
   // Skalny przylądek bywa tuż przy osadzie. Skały, które stanęłyby w środku, znikają, a numery reszty się nie zmieniają.
   const village = field.stations.find(({ kind }) => kind === "village");
@@ -591,7 +616,7 @@ const kinds: readonly ItemKind[] = [
   "coconut", "fish", "leafPlant", "berryBush", "vine", "snake", "urn", "barrel", "crate",
   "plane", "ship", "freighter", "container", "hull", "suitcase", "shipBox", "sailRoll", "stickPile", "fallenFrond", "fiberPlant", "bambooClump", "reedBed", "fallenLog", "resinStump", "clayPit", "boulder", "bananaPlant", "mangoTree", "pineapplePlant", "wildPotato", "wildCorn", "toolbox", "scrapPile", "plating", "tiki", "moai", "helenaCase", "fieldNotes", "station", "seismograph", "stationLog", "village", "villageFire", "treeSnake", "fallenObsidian", "agavePlant", "aloePlant", "guacoPlant", "firstAidBox", "oldSack", "vestCase", "armourStand", "washedPlank", "rubberTree",
   "redBerryBush", "wolfBerryBush", "mintPatch", "plantainPatch", "boleteRing", "amanitaRing", "bulrush", "lilyPads", "sewingBox",
-  "tornPlate", "cratePlate", "crateDoor", "seaCrate", "crateWall", "gourdVine", "treeFungus", "mooncapRing", "wildGarden", "riverWeed", "driftLog"
+  "tornPlate", "cratePlate", "crateDoor", "seaCrate", "crateWall", "gourdVine", "treeFungus", "mooncapRing", "wildGarden", "riverWeed", "driftLog", "seaSlab", "seaCliff", "musselBed"
 ];
 /** Tyle liczb opisuje jedną rzecz po spakowaniu. */
 const SIZE = 10;

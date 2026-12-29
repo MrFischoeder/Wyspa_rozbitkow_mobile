@@ -2,6 +2,7 @@ import { BoxGeometry, BufferGeometry, ConeGeometry, CylinderGeometry, Icosahedro
 import { createEel } from "./beasts";
 import { palette } from "../world/palette";
 import { merge, part, roughen } from "./mesh";
+import { meshy } from "./meshy";
 
 /** Otwarta skrzynia pełna monet. */
 export const createGoldChest = (): BufferGeometry => merge([
@@ -129,6 +130,8 @@ export const createReefFish = (color: number): BufferGeometry => merge([
 ]);
 
 /** Pstrąg: oliwkowy, nakrapiany grzbiet, różowy pas na boku i jasny brzuch. Pyskiem w stronę +z. */
+/** Tuńczyk według projektu z Meshy, pyskiem w stronę +z. */
+export const createTuna = (): BufferGeometry => meshy("tuna", { at: [0, -0.25, 0], rotate: [0, -Math.PI / 2, 0] });
 export const createTrout = (): BufferGeometry => merge([
   ...([[0.285, 0.09, 0.022, 0.058], [0.17, 0.14, 0.058, 0.08], [0.02, 0.16, 0.08, 0.07], [-0.135, 0.15, 0.07, 0.028]] as const).flatMap(([z, length, front, back]) => [
     part(new CylinderGeometry(front, back, length, 6, 1, true), palette.troutBack, { rotate: [Math.PI / 2, 0, 0], at: [0, 0.008, z], scale: [0.78, 1, 1] }),

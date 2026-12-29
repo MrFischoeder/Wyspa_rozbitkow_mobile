@@ -15,7 +15,7 @@ export const holdsPot = (id: BuildingId): boolean => isHearth(id) && id !== "cam
 /** Tego nie wrzuca się do garnka: słoik gracz trzyma obok i napełnia na końcu. */
 const aside = (id: ItemId) => id === "jar";
 /** Dania i leki, które gotuje się w garnku. */
-export const potDishes = (Object.keys(recipes) as RecipeId[]).filter((id) => { const { category, station } = recipes[id]; return (category === "food" || category === "medicine") && station !== undefined && isHearth(station) && rawOf(id) === null; });
+export const potDishes = (Object.keys(recipes) as RecipeId[]).filter((id) => { const { category, station } = recipes[id]; return (category === "food" || category === "medicine") && station !== undefined && isHearth(station) && station !== "campfire" && rawOf(id) === null; });
 const known: ReadonlySet<RecipeId> = new Set(potDishes);
 export const inPot = (id: RecipeId): boolean => known.has(id);
 const sets = potDishes.flatMap((id) => [recipes[id].requirements, ...(recipes[id].or ?? [])].map((needs) => ({ id, needs, inside: needsList(needs).filter(([item]) => !aside(item)) })));

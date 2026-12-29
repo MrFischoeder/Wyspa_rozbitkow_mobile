@@ -1,6 +1,8 @@
 import { OLD_SITES, siteAt, sites } from "../game/data/sites";
 import { coneAt, VOLCANO } from "./volcano";
-import { hasNewCaves, hasFreshWater, hasRivers, neighborOf, sides, zoneAt, zoneCenter, zones, zoneUnder, type BiomeId, type Zone } from "../game/data/zones";
+import { hasNewCaves, hasCapes, hasFreshWater, hasRivers, neighborOf, sides, zoneAt, zoneCenter, zones, zoneUnder, type BiomeId, type Zone } from "../game/data/zones";
+import { hulks, isStranded, strandings } from "../game/data/hulks";
+import { capeFinder, COVER, placeHeadlands, raised, type Headland } from "./headland";
 import { createRng } from "../game/rng";
 import { APOTHEM, CORNER, nearestSide, normals, type Point } from "./hex";
 import { createRuin, inFrontOf, isRuin, levelRadius, ruinOrigin, ruinShape, type Ruin, type Outpost } from "./ruins";
@@ -138,7 +140,10 @@ export interface Land extends Ground {
   /** Czy w tym miejscu płynie rzeka. */
   inRiver(x: number, z: number): boolean;
   /** Teren sprzed wyżłobienia rzek. Z niego biorą się miejsca rzeczy, więc zostały takie same jak dawniej. */
-  dry: Pick<Land, "heightAt">;
+  dry: Pick<Land, "heightAt" | "shoreAt">;
+  /** Skaliste cyple i to, jak głęboko w skale leży punkt (ujemnie: ile metrów do niej). */
+  capes: readonly Headland[];
+  capeAt(x: number, z: number): number;
   /** Rozlewiska w głębi bagien. Woda przy plaży zostaje morska. */
   bogAt(x: number, z: number): boolean;
   entrances: readonly Entrance[];
@@ -321,6 +326,17 @@ function riversOf(seed: number, fields: readonly Field[], heightAt: (x: number, 
   });
 }
 
+/** Cyple omijają wejścia, ruiny, osadę, skalny krąg nad morzem i miejsce, w którym budzi się rozbitek. Na bagnach ich nie ma. */
+/** Przy brzegach, na których leży wrak statku, cypli nie ma: skała przykryłaby łupy. */
+const beached: ReadonlySet<number> = new Set([...hulks, ...strandings].filter(({ kind }) => isStranded(kind)).map(({ zone }) => zone));
+function capesOf(seed: number, fields: readonly Field[], shoreAt: (x: number, z: number) => number, wet: (p: Point) => boolean): Headland[] {
+  const keep = (points: readonly (Point | null)[], r: number) => points.flatMap((p) => (p ? [{ x: p.x, z: p.z, r }] : []));
+  return placeHeadlands(seed, fields.filter(({ zone, seaSides, biome }) => seaSides.length > 0 && biome !== "swamp" && !beached.has(zone)).map((o) => ({
+    zone: o.zone, center: o.center, home: o.wrecked ? o.start : null, shoreAt: o.shoreAt,
+    keeps: [...keep(o.entrances, 45), ...keep(o.ruins, 75), ...keep(o.stations, 90), ...keep([o.cape], 34), ...keep([o.stoneRing, o.pond, o.hill], 40), ...(o.wrecked ? keep([o.start, o.wreck], 62) : [])],
+  })), shoreAt, wet);
+}
+
 /** Wszystkie wyspy naraz. */
 export function createLand(seed: number): Land {
   const fields = zones.map((_, zone) => createField(fieldOptions(seed, zone)));
@@ -373,10 +389,13 @@ export function createLand(seed: number): Land {
     };
     return { heightsOf, heightAt };
   };
-  const shoreAt = (x: number, z: number) => { const found = blend(x, z); return found.length === 0 ? offshore(x, z) : mixed(x, z, (field) => field.shoreAt(x, z), 0); };
-  const rivers = hasRivers() ? riversOf(seed, fields, dryShape, shoreAt) : [], streamAt = rivers.length ? streamFinder(rivers) : () => null, dry = gridded(dryShape);
-  const shapeAt = rivers.length ? (x: number, z: number) => { const stream = streamAt(x, z), ground = dryShape(x, z); return stream ? carved(ground, stream) : ground; } : dryShape;
-  const { heightsOf, heightAt } = rivers.length ? gridded(shapeAt) : dry, inRiver = (x: number, z: number) => isWet(streamAt(x, z), heightAt(x, z));
+  const beachAt = (x: number, z: number) => { const found = blend(x, z); return found.length === 0 ? offshore(x, z) : mixed(x, z, (field) => field.shoreAt(x, z), 0); };
+  const rivers = hasRivers() ? riversOf(seed, fields, dryShape, beachAt) : [], streamAt = rivers.length ? streamFinder(rivers) : () => null, dry = gridded(dryShape);
+  const capes = hasCapes() ? capesOf(seed, fields, beachAt, (p) => streamAt(p.x, p.z) !== null) : [], capeAt = capes.length ? capeFinder(capes, seed) : () => -Infinity, bump = createNoise(seed + 4_022);
+  const shoreAt = capes.length ? (x: number, z: number) => Math.max(beachAt(x, z), capeAt(x, z) + COVER) : beachAt;
+  const wetShape = rivers.length ? (x: number, z: number) => { const stream = streamAt(x, z), ground = dryShape(x, z); return stream ? carved(ground, stream) : ground; } : dryShape;
+  const shapeAt = capes.length ? (x: number, z: number) => raised(wetShape(x, z), capeAt(x, z), bump(x / 6, z / 6)) : wetShape;
+  const { heightsOf, heightAt } = rivers.length || capes.length ? gridded(shapeAt) : dry, inRiver = (x: number, z: number) => isWet(streamAt(x, z), heightAt(x, z));
   const landing = (from: Point): Point => {
     for (let r = 0; r < 400; r += 2) for (let i = 0, count = Math.max(1, Math.round(r / 2)); i < count; i++) {
       const angle = (i / count) * Math.PI * 2, p = { x: from.x + Math.cos(angle) * r, z: from.z + Math.sin(angle) * r }, shore = shoreAt(p.x, p.z);
@@ -386,7 +405,7 @@ export function createLand(seed: number): Land {
   };
   const bogs = fields.filter(({ biome }) => biome === "swamp").map(({ center }) => center);
   return {
-    place: "land", seed, fields, blend, shapeAt, heightsOf, heightAt, shoreAt, landing, rivers, streamAt, inRiver, dry,
+    place: "land", seed, fields, blend, shapeAt, heightsOf, heightAt, shoreAt, landing, rivers, streamAt, inRiver, dry: { heightAt: dry.heightAt, shoreAt: beachAt }, capes, capeAt,
     ...(rivers.length && { waterAt: (x: number, z: number) => { const stream = streamAt(x, z); return stream && isWet(stream, heightAt(x, z)) ? Math.max(0, stream.level) : 0; } }),
     bogAt: (x, z) => bogs.some((o) => Math.hypot(o.x - x, o.z - z) < 480) && shoreAt(x, z) > 32 && blend(x, z).some(({ field, weight }) => field.biome === "swamp" && weight > 0.5),
     slopeAt: (x, z) => Math.hypot(heightAt(x + 1, z) - heightAt(x - 1, z), heightAt(x, z + 1) - heightAt(x, z - 1)) / 2,

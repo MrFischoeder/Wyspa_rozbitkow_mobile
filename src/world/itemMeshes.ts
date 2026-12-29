@@ -22,6 +22,7 @@ import { treeKinds } from "../game/data/nodes";
 import { createAcacia, createBulrush, createRiverWeed, createDeadTree, createLilyPads, createFarAcacia, createFarDeadTree, createFarMangrove, createFarCopal, createMangrove, createFallenObsidian, createObsidianRock, createOreVein, createCopal, createVent } from "../models/biomes";
 import { createMoai, createTiki } from "../models/statues";
 import { createDrift } from "../models/drift";
+import { meshy } from "../models/meshy";
 import { palette } from "./palette";
 
 export interface Model { near: BufferGeometry; /** Do tylu metrów od gracza rysuje się zawsze, także poza kadrem, bo rzuca cień. Bez tego: `NEAR`. */ beside?: number; /** Między `close` a `middle` metrów. */ mid?: BufferGeometry; middle?: number; far?: BufferGeometry; /** Dalej niż tyle metrów rzecz znika. */ range: number; /** Jeszcze prostszy, na horyzont. */ distant?: BufferGeometry; /** Do tylu metrów widać pełny model, zamiast `NEAR`. */ close?: number }
@@ -60,6 +61,9 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   bush: () => { const far = createFarBush(); return ([0, 1] as const).map((kind) => ({ near: createBush({ kind }), far, close: 20, range: 110 })); },
   grass: () => ([0, 1, 2] as const).map((kind) => ({ near: createGrass({ kind }), range: 48 })),
   rock: () => { const far = createFarRock(); return ([0, 1] as const).map((kind) => ({ near: createRock({ kind }), far, range: Infinity })); },
+  seaSlab: () => [{ near: meshy("seaSlab"), range: 130 }],
+  seaCliff: () => [{ near: meshy("seaCliff"), range: 420 }],
+  musselBed: () => [{ near: meshy("mussels"), range: 80 }],
   spire: () => [{ near: createSpire({ height: 2.6 }), far: createFarSpire({ height: 2.6 }), range: Infinity, close: 50 }],
   rubberTree: () => [{ near: createRubberTree({ height: TRUNK }), far: createFarRubberTree({ height: TRUNK }), range: 260, close: 70 }],
   // Na mapie każda sztuka drewna z morza ma własny kształt (`looseView.ts`), a ten jest do pokazania poza nią.

@@ -88,5 +88,10 @@
   "strawberry": {"file": "truskawka", "triangles": 64, "size": ["y", 1], "tint": [1.25, 1.25, 1.25]},
   "gourd": {"file": "tykwa", "triangles": 70, "size": ["y", 1], "tint": [1.2, 1.2, 1.2]},
   "bushTall": {"file": "krzak1", "triangles": 150, "size": ["x", 1.7], "tint": [1.15, 1.35, 1.1]},
-  "bushDry": {"file": "krzak2", "triangles": 130, "size": ["x", 1.9], "tint": [1.2, 1.35, 1.1]}
+  "bushDry": {"file": "krzak2", "triangles": 130, "size": ["x", 1.9], "tint": [1.2, 1.35, 1.1]},
+  "seaCliff": {"file": "skala1", "triangles": 110, "size": ["y", 1]},
+  "seaSlab": {"file": "skala2", "triangles": 90, "size": ["x", 1]},
+  "mussels": {"file": "malze", "triangles": 150, "size": ["x", 1]},
+  "tuna": {"file": "tunczyk", "triangles": 150, "size": ["x", 1]},
+  "dolphinBody": {"file": "delfin", "triangles": 200, "size": ["x", 1]}
 }
