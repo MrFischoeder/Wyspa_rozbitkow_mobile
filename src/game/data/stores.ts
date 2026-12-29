@@ -1,7 +1,7 @@
 import { items, type ItemId } from "./items";
 
 /** Pojemniki, które gracz stawia na ziemi albo w domu. */
-export type StoreKind = "basket" | "chest" | "strongChest" | "bunk" | "cot" | "cellar" | "bundle" | "woodBarrel" | "metalBarrel" | "woodshed" | PackKind | FoundBox;
+export type StoreKind = "basket" | "chest" | "strongChest" | "bunk" | "cot" | "cellar" | "shelves" | "bundle" | "woodBarrel" | "metalBarrel" | "woodshed" | PackKind | FoundBox;
 /** Zdjęte plecaki. Nazywają się tak samo jak rzeczy, które nosi się na plecach. */
 export type PackKind = "sack" | "palmBasket" | "backpack" | "bigSack" | "hidePack" | "diveBag";
 const pack = (id: PackKind, size: number) => ({ name: items[id].name, icon: items[id].icon, slots: items[id].carry!, size });
@@ -20,6 +20,8 @@ export const stores: Record<StoreKind, { name: string; icon: string; slots: numb
   cot: { name: "Posłanie", icon: "🛌", slots: 0, size: 0.75 },
   /** Dół wyłożony kamieniami. Chłodzi, ale nie da się go przesunąć. */
   cellar: { name: "Piwniczka", icon: "🧊", slots: 12, size: 0.8 },
+  /** Regał: sam nic nie mieści, ale na każdej półce stoi skrzynia. Zasady są w `shelving.ts`. */
+  shelves: { name: "Regał na skrzynie", icon: "🏬", slots: 0, size: 0.7 },
   /** Wspólne pojemniki: biorą z nich i odkładają do nich pracownicy. */
   woodshed: { name: "Składzik", icon: "🏚️", slots: 24, size: 1 },
   /** To, co miał przy sobie poprzedni rozbitek. */

@@ -1,3 +1,4 @@
+import { isShelves, onShelves } from "./shelving";
 import { sortTanks } from "./air";
 import { boxParts, isFound, isPack } from "./data/stores";
 import { WORK } from "./data/balance";
@@ -194,7 +195,8 @@ export function dismantleStore(state: GameState, index: number, feet?: Feet): Tu
     const box = containerAt(turn.state, { kind: "store", index });
     if (!box) return "farFromStore";
     if (box.items.length > 0) return "storeNotEmpty";
-    const { kind } = turn.state.stores[index]!;
+    const rack = turn.state.stores[index]!, { kind } = rack;
+    if (isShelves(rack) && onShelves(turn.state.stores, rack).length) return "shelvesFull";
     if (isPack(kind)) return "farFromStore";
     turn.state.stores.splice(index, 1);
     if (kind === "bundle") return void turn.events.push({ type: "storeTaken", kind, returned: [] });

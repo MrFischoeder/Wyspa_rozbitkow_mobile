@@ -1,3 +1,4 @@
+import { fitsShelf, SHELVES } from "./shelving";
 import { isGoodMill } from "./mills";
 import { isWell } from "./wells";
 import { AGAVE, AGAVE_IDS } from "./agave";
@@ -209,7 +210,7 @@ function isPlayableState(value: unknown): value is GameState {
     (value.mode === undefined || (isMode(value.mode) && (value.mode === "real") === (value.heirs === undefined))) &&
     (value.look === undefined || isLook(value.look)) &&
     Array.isArray(houses) && houses.every(isHouse) &&
-    Array.isArray(stores) && stores.every((s) => isPlace(s) && isRecord(s) && typeof s.kind === "string" && Object.hasOwn(storeTypes, s.kind) && (s.washed === undefined || isInt(s.washed, 1)) && (s.mine === undefined || (isBed(s.kind as StoreKind) && s.mine === true)) && inStore(s.items, storeTypes[s.kind as StoreKind])) &&
+    Array.isArray(stores) && stores.every((s) => isPlace(s) && isRecord(s) && typeof s.kind === "string" && Object.hasOwn(storeTypes, s.kind) && (s.washed === undefined || isInt(s.washed, 1)) && (s.mine === undefined || (isBed(s.kind as StoreKind) && s.mine === true)) && (s.shelf === undefined || (isNumber(s.shelf, 0, SHELVES.count - 1) && isInt(s.shelf, 0) && fitsShelf(s.kind as StoreKind))) && inStore(s.items, storeTypes[s.kind as StoreKind])) &&
     (value.carrying === null || (typeof value.carrying === "string" && Object.hasOwn(items, value.carrying) && items[value.carrying as ItemId].heavy === true)) &&
     Array.isArray(value.dropped) && value.dropped.length <= SHOOTING.lying + SHOOTING.laid && value.dropped.every((one) => isPosition(one) && isRecord(one) && isNumber(one.y, -100, 500) && typeof one.itemId === "string" && Object.hasOwn(items, one.itemId) &&
       (one.quantity === undefined ? one.itemId === "obsidian" || shooterFor(one.itemId as ItemId) !== null : isInt(one.quantity, 1)) &&

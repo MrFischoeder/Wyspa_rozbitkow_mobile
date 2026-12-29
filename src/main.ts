@@ -159,6 +159,7 @@ import { createSeabed, isSeabedId, seabedId, seabedThing } from "./world/seabed"
 import { ladderFoot, onDeck as onDeckOf, towerBeside, towersOf, towerUnder } from "./world/tower";
 import { plotOf } from "./game/joining";
 import { walkable, walkDeck } from "./game/deckWalk";
+import { freeShelf, isShelves, pickShelf, shelfAhead } from "./game/shelving";
 import { armsPace, canLift, lug, setStore, haulPace, shiftLoad, strain, weightOf, type Load } from "./game/hauling";
 import { raftBlocks, shoreProblem, wetSpot } from "./world/shore";
 import { BOX_FIRST, createLids, gaze, LID } from "./world/boxes";
@@ -414,6 +415,14 @@ function start(): void {
     const kind = params.get("skrzynia") as Store["kind"], way = (number("kat", 0) * Math.PI) / 180 + Math.PI, center = zoneCenter(state.zone), x = center.x + number("x", 0), z = center.z + number("z", 0);
     if (kind in stores) state = { ...state, stores: [{ kind, zone: state.zone, x: x + Math.sin(way) * 1.6, z: z + Math.cos(way) * 1.6, turn: 0, items: [{ id: "wood", quantity: 2 }] }] };
   }
+  // &regal=2 stawia przed graczem regał z tyloma skrzyniami, a skrzynię do podniesienia obok.
+  if (testing && params.has("regal")) {
+    const turn = (number("kat", 0) * Math.PI) / 180, center = zoneCenter(state.zone), x = center.x + number("x", 0), z = center.z + number("z", 0), ahead = (far: number, aside = 0) => ({ zone: state.zone, x: x - Math.sin(turn) * far + Math.cos(turn) * aside, z: z - Math.cos(turn) * far - Math.sin(turn) * aside, turn });
+    const rack = { kind: "shelves" as const, items: [], ...ahead(1.7) }, kinds = ["strongChest", "chest", "oldChest"] as const;
+    state = { ...state, stores: [rack] };
+    for (const kind of kinds.slice(0, number("regal", 0))) state = { ...state, stores: [...state.stores, { kind, items: [], ...freeShelf(state.stores, rack)!, zone: state.zone }] };
+    state = { ...state, stores: [...state.stores, { kind: "chest", items: [{ id: "wood", quantity: 2 }], ...ahead(-1.4) }] };
+  }
   if (testing && params.has("skrzynie")) {
     // Składowisko przed graczem, do sprawdzania, czy setki pojemników nie spowalniają gry.
     const center = zoneCenter(state.zone), x = center.x + number("x", 0), z = center.z + number("z", 0), ids = (Object.keys(items) as ItemId[]).filter((id) => !items[id].heavy);
@@ -487,7 +496,7 @@ function start(): void {
   let inArms: { at: Point; walked: number } | null = null;
   const isHauled = (kind: Load["kind"], index: number) => hauled?.kind === kind && hauled.index === index;
   /** Budowle z całej mapy razem z tratwami, na które nie da się wejść. */
-  const structures = (): Block[] => [...state.stores.flatMap(({ kind, x, z, level }, index) => (isHauled("store", index) ? [] : [{ x, z, radius: stores[kind].size, store: true, ...(level && { level }) }])), ...state.buildings.flatMap((one) => (isPier(one) || isCrossing(one.id) || isFolded(one) ? [] : isFence(one.id) ? fenceBlocks(one) : one.id === "waterMill" ? millBlocks(one) : [{ x: one.x, z: one.z, radius: SIZE[one.id] }])), ...state.boats.flatMap((raft, index) => (index === state.sailing || isHauled("raft", index) ? [] : raftBlocks(raft, index)))];
+  const structures = (): Block[] => [...state.stores.flatMap(({ kind, x, z, level, shelf }, index) => (isHauled("store", index) || shelf !== undefined ? [] : [{ x, z, radius: stores[kind].size, store: true, ...(level && { level }) }])), ...state.buildings.flatMap((one) => (isPier(one) || isCrossing(one.id) || isFolded(one) ? [] : isFence(one.id) ? fenceBlocks(one) : one.id === "waterMill" ? millBlocks(one) : [{ x: one.x, z: one.z, radius: SIZE[one.id] }])), ...state.boats.flatMap((raft, index) => (index === state.sailing || isHauled("raft", index) ? [] : raftBlocks(raft, index)))];
   const standUp = () => {
     mainland.walker.setBlocks(structures());
     mainland.walker.setPiers(decksOf(state.buildings));
@@ -1128,7 +1137,7 @@ function start(): void {
     if (state.site !== null || state.sailing !== null || state.swimming || state.dive || player.level) return null;
     const reach = [
       // Skrzyń się nie pcha, tylko nosi. Pchanie zostaje dla tego, czego nie da się podnieść.
-      ...state.stores.map((one, index) => ({ load: { kind: "store" as const, index }, away: one.level || stores[one.kind].slots > 0 ? Infinity : distanceTo(one) - stores[one.kind].size })),
+      ...state.stores.map((one, index) => ({ load: { kind: "store" as const, index }, away: one.level || stores[one.kind].slots > 0 || isShelves(one) ? Infinity : distanceTo(one) - stores[one.kind].size })),
       ...state.boats.map((one, index) => ({ load: { kind: "raft" as const, index }, away: one.built.length ? Math.min(...deckSpots(one.plan, one).map(distanceTo)) - DECK / 2 : Infinity })),
     ].filter(({ away }) => away < 1.5).sort((a, b) => a.away - b.away)[0];
     return reach?.load ?? null;
@@ -1158,7 +1167,9 @@ function start(): void {
       const look = gaze(player, way, { x: one.x, z: one.z, radius: size });
       if (!best || look < best.look) best = { index, look };
     });
-    return best;
+    // Na regale skrzynie stoją jedna nad drugą, więc wybiera spojrzenie w dół albo w górę.
+    const seen = best as { index: number; look: number } | null;
+    return seen && { ...seen, index: pickShelf(state, seen.index, view.pitch(), (index) => !isHauled("store", index)) };
   };
   function openBox(index: number): void {
     const store = state.stores[index];
@@ -1233,9 +1244,12 @@ function start(): void {
     return true;
   }
   /** Dokładnie to miejsce, które pokazuje cień: na wprost kamery, a gdy tam ciasno, tuż obok. Przodem do gracza. */
-  function shadePlace(): { place: Position & { turn: number }; ok: boolean } | null {
+  function shadePlace(): { place: Position & { turn: number; shelf?: number }; ok: boolean } | null {
     const store = hauled && inArms ? state.stores[hauled.index] : null;
     if (!store) return null;
+    // Przed regałem skrzynia sama trafia na wolną półkę.
+    const ahead = shelfAhead(state.stores.filter((_, i) => !isHauled("store", i)), store.kind, player, inFront())?.spot;
+    if (ahead) return { place: ahead, ok: true };
     const { size } = stores[store.kind], { spot, ok } = layBox(isles, mainland.walker, player, inFront(), size);
     return { place: { ...spot, turn: Math.atan2(player.x - spot.x, player.z - spot.z) }, ok };
   }

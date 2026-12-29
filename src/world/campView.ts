@@ -23,7 +23,8 @@ import { isSet } from "../game/trapping";
 import type { TrapState } from "../game/state";
 import { createBuoy, createTrap, SUNK, trapModels, type TrapLook } from "../models/traps";
 import type { StoreKind } from "../game/data/stores";
-import { barrelModels, openModels, storeModels } from "../models/stores";
+import { heightOf } from "../game/shelving";
+import { barrelModels, openModels, shelfScale, storeModels } from "../models/stores";
 import { merge, part } from "../models/mesh";
 import { createBridge, createPier, createDam } from "../models/pier";
 import { HEARTH } from "../game/data/balance";
@@ -114,6 +115,8 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   const hulls: BufferGeometry[] = [];
   /** Wszystkie pojemniki to dwie siatki: najbliższe `CLOSE` dokładne, a reszta jako zwykłe pudełka, żeby setki skrzyń nie spowalniały gry. */
   let boxed: { stores: (Store & { y: number; open?: true })[]; at: Point | null } = { stores: [], at: null }, piles: { mesh: Mesh; ground: number }[] = [], above = true;
+  /** Na półce skrzynia jest odrobinę mniejsza, żeby się zmieściła. */
+  const shrink = ({ kind, shelf }: Store): [number, number, number] => { const k = shelf === undefined ? 1 : shelfScale(kind); return [k, k, k]; };
   const fillStores = (player: Point) => {
     for (const { mesh } of piles) { standing.remove(mesh); mesh.geometry.dispose(); }
     piles = [];
@@ -122,7 +125,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
     for (const [list, fine] of [[sorted.slice(0, CLOSE), true], [sorted.slice(CLOSE), false]] as const) {
       if (!list.length) continue;
       // Te z piętra są na końcu, więc wystarczy ich nie dorysować.
-      const parts = [...list].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).map((store) => ({ level: store.level ?? 0, shape: ((fine && (barrel(store) || (store.open && (ajar[store.kind] ??= openModels[store.kind]?.())))) || (fine ? boxes : crude)[store.kind]).clone().rotateY(store.turn).translate(store.x, store.y, store.z) }));
+      const parts = [...list].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).map((store) => ({ level: store.level ?? 0, shape: ((fine && (barrel(store) || (store.open && (ajar[store.kind] ??= openModels[store.kind]?.())))) || (fine ? boxes : crude)[store.kind]).clone().scale(...shrink(store)).rotateY(store.turn).translate(store.x, store.y, store.z) }));
       const size = (some: typeof parts) => some.reduce((sum, { shape }) => sum + (shape.index?.count ?? shape.getAttribute("position").count), 0);
       const mesh = new Mesh(merge(parts.map(({ shape }) => shape)), material), ground = size(parts.filter(({ level }) => level === 0));
       for (const { shape } of parts) shape.dispose();
@@ -245,7 +248,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
         standing.add(mesh);
       }
       // Pojemniki dorysuje `update`, gdy wiadomo, które są blisko gracza.
-      boxed = { stores: state.stores.map((store) => ({ ...store, y: Math.max(0, footing(store)), ...(isAjar(store) && { open: true as const }) })), at: null };
+      boxed = { stores: state.stores.map((store) => ({ ...store, y: Math.max(0, footing(store)) + (store.shelf === undefined ? 0 : heightOf(store.shelf)), ...(store.shelf === undefined && isAjar(store) && { open: true as const }) })), at: null };
       for (const [index, raft] of state.boats.entries()) {
         if (index === state.sailing || raft.crew) continue;
         const geometry = createRaft(raft, true), mesh = put(geometry, raft, field), { y, pitch, roll } = lie(field, raft.plan, raft);

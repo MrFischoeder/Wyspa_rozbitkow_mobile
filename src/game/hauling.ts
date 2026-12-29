@@ -11,7 +11,7 @@ export interface Load { kind: "store" | "raft"; index: number }
 export function weightOf(state: GameState, { kind, index }: Load): number | null {
   if (kind === "store") {
     const store = state.stores[index];
-    return store && store.kind !== "cellar" && store.kind !== "woodshed" ? HAUL.store * stores[store.kind].size + slotsUsed(store.items) * HAUL.slot : null;
+    return store && store.kind !== "cellar" && store.kind !== "woodshed" && store.kind !== "shelves" ? HAUL.store * stores[store.kind].size + slotsUsed(store.items) * HAUL.slot : null;
   }
   const raft = state.boats[index];
   return raft && state.sailing !== index ? HAUL.raft + raft.built.length * HAUL.piece + slotsUsed(raft.cargo) * HAUL.slot : null;
@@ -24,8 +24,8 @@ export const canLift = (kind: StoreKind) => ["basket", "chest", "strongChest", "
 /** Tempo chodu z pojemnikiem w rękach. Plecak i worek ledwo przeszkadzają. */
 export const armsPace = (weight: number, kind: StoreKind) => (isPack(kind) ? ARMS.pack : Math.min(ARMS.quick, Math.max(ARMS.slow, haulPace(weight))));
 /** Stawia niesiony pojemnik w nowym miejscu, z całą zawartością. */
-export function setStore(state: GameState, index: number, { x, z, zone, turn, level }: Place): GameState {
-  return { ...state, stores: state.stores.map(({ level: _, washed: _tide, ...one }, i) => (i === index ? { ...one, x, z, zone, turn, ...(level && { level }) } : state.stores[i]!)) };
+export function setStore(state: GameState, index: number, { x, z, zone, turn, level, shelf }: Place & { shelf?: number }): GameState {
+  return { ...state, stores: state.stores.map(({ level: _, washed: _tide, shelf: _board, ...one }, i) => (i === index ? { ...one, x, z, zone, turn, ...(level && { level }), ...(shelf !== undefined && { shelf }) } : state.stores[i]!)) };
 }
 /** Kilka metrów z pojemnikiem w rękach. Bez sił dalej się idzie, tylko wolniej. */
 export function lug(state: GameState, index: number): TurnResult {

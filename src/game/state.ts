@@ -160,6 +160,8 @@ export interface Store extends Place {
   mine?: true;
   /** Skrzynia w kontenerze ze sztormu: o świcie tego dnia zabiorą ją fale, chyba że gracz ją przestawi. */
   washed?: number;
+  /** Na której półce regału stoi, licząc od dołu. Bez tego stoi na podłodze. */
+  shelf?: number;
 }
 
 /** Plan tratwy na siatce pól, patrz `raftPlan.ts`. */

@@ -37,7 +37,7 @@ export type Rejection =
   | "needsCup" | "sapSlow" | "missingTools" | "needsAxe" | "needsKnife" | "needsShovel" | "needsPickaxe" | "needsHammer" | "raftUnfinished" | "notOceanGoing" | "needsProvisions" | "boatDamaged" | "atSea" | "notAtSea"
   | "underwater" | "tooDeep" | "roughSea"
   | "notHere" | "badPlan" | "farFromHouse" | "insideSite" | "tooDark" | "liftDead" | "hatchBolted" | "needsKey" | "needsCode" | "swimming" | "cantHold" | "unknownRecipe"
-  | "farFromStore" | "storeFull" | "storeNotEmpty" | "backpackInUse" | "tooMuchLying" | "handsFull" | "wrongHand" | "packInTheWay" | "tanksOnBack" | "tooMuchForTank" | "binFull";
+  | "farFromStore" | "storeFull" | "storeNotEmpty" | "shelvesFull" | "backpackInUse" | "tooMuchLying" | "handsFull" | "wrongHand" | "packInTheWay" | "tanksOnBack" | "tooMuchForTank" | "binFull";
 
 export type DamageCause = HazardKind | CreatureId | "sea" | "drowning" | "worn" | "eruption" | "animal" | "storm" | "hunger" | "thirst";
 

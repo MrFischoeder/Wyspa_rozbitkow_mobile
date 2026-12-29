@@ -30,7 +30,8 @@ import { createPace } from "./pace";
 import { deckOf, PIER, overWater } from "./pier";
 import { createTroutView } from "./troutView";
 import { createTunaView } from "./tunaView";
-import { openModels, storeModels } from "../models/stores";
+import { heightOf } from "../game/shelving";
+import { openModels, shelfScale, storeModels } from "../models/stores";
 import type { BuildingId } from "../game/data/recipes";
 import { buildingModels, createCampView } from "./campView";
 import { createTrap, SUNK, type TrapLook } from "../models/traps";
@@ -127,7 +128,7 @@ export interface FieldView {
   seabirds(): readonly Seabird[];
   setCamp(state: GameState, blocks: readonly Block[], ashore: Walker, ajar?: (store: Store) => boolean): void;
   /** Zaznacza obrysem skrzynię, na którą patrzy gracz. */
-  setFocus(box: (Place & { kind: StoreKind; y: number; open: boolean }) | null): void;
+  setFocus(box: (Place & { kind: StoreKind; y: number; open: boolean; shelf?: number }) | null): void;
   /** Rozświetla część wraku, którą gracz może teraz zdjąć. */
   setGlow(item: FieldItem | null): void;
   /** Podświetla budowlę, którą gracz złoży przyciskiem. Null gasi. */
@@ -144,7 +145,7 @@ export interface FieldView {
   /** Ile metrów brakuje postaci do pchanego pojemnika, żeby dotykała go dłońmi (mniej niż zero: stoi za blisko). */
   loadGap(from: Point): number;
   /** Cień miejsca, w którym stanie niesiony pojemnik. */
-  setShade(box: { kind: StoreKind | BuildingId; place: Position & { turn: number }; ok: boolean } | null): void;
+  setShade(box: { kind: StoreKind | BuildingId; place: Position & { turn: number; shelf?: number }; ok: boolean } | null): void;
   preview(plan: HousePlan | RaftPlan | null, place?: Omit<Place, "zone">, ok?: boolean): void;
   /** Obraca kamerę w stronę punktu. */
   lookAt(from: Point, to: Point): void;
@@ -733,7 +734,8 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       const { kind, place, ok } = next;
       if (!shade) { shade = { kind, mesh: new Mesh(kind in storeModels ? storeModels[kind as StoreKind]() : buildingModels[kind as BuildingId](), shadeMaterial) }; scene.add(shade.mesh); }
       shadeMaterial.color.set(ok ? palette.planOk : palette.planBad);
-      shade.mesh.position.set(place.x, (kind === "pier" ? PIER.deck : Math.max(0, walker.footing(place))) + 0.02, place.z);
+      shade.mesh.position.set(place.x, (kind === "pier" ? PIER.deck : Math.max(0, walker.footing(place))) + 0.02 + (place.shelf === undefined ? 0 : heightOf(place.shelf)), place.z);
+      shade.mesh.scale.setScalar(place.shelf === undefined ? 1 : shelfScale(kind as StoreKind));
       shade.mesh.rotation.y = place.turn;
     },
     preview(plan, place, ok) {
@@ -1334,7 +1336,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
     level() { pitch = first ? 0 : 0.24; },
     toWorld: (x, y) => ({ x: x * Math.cos(yaw) + y * Math.sin(yaw), z: -x * Math.sin(yaw) + y * Math.cos(yaw) }),
     setFocus(box) {
-      const next = box ? `${box.kind}|${box.open}|${box.x}|${box.y}|${box.z}|${box.turn}` : "";
+      const next = box ? `${box.kind}|${box.open}|${box.x}|${box.y}|${box.z}|${box.turn}|${box.shelf}` : "";
       if (next === focused || (!box && /^(glow|fold)/.test(focused))) return;
       focused = next;
       if (halo) { scene.remove(halo); halo.geometry.dispose(); halo = null; }
@@ -1348,6 +1350,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       halo = new Mesh(shape, haloMaterial);
       halo.position.set(box.x, box.y, box.z);
       halo.rotation.y = box.turn;
+      if (box.shelf !== undefined) { halo.position.y += heightOf(box.shelf); halo.scale.setScalar(shelfScale(box.kind)); }
       scene.add(halo);
     },
     setGlow(item) {

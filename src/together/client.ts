@@ -9,6 +9,7 @@ import { createAnglingBar } from "../ui/angling";
 import { isEnglish, locale } from "../i18n/lang";
 import { ARMS } from "../game/data/balance";
 import { isPack, stores, type StoreKind } from "../game/data/stores";
+import { pickShelf, shelfAhead } from "../game/shelving";
 import { armsPace, canLift, weightOf } from "../game/hauling";
 import { boxFits } from "../world/hauling";
 import { createLids, gaze, BOX_FIRST, LID } from "../world/boxes";
@@ -524,6 +525,8 @@ function play(first: ToPhone & { t: "room" }): void {
     if (closed && isNode(closed)) { const { box, name } = gatherNodes[closed.kind]; if (box) best = { key: `item${closed.id}`, kind: box, name, place: { x: closed.x, z: closed.z, turn: closed.turn, zone: state.zone }, index: -1, item: closed }; }
     state.stores.forEach((one, index) => {
       const { slots, size, name } = stores[one.kind];
+      // Z regału liczy się tylko ta skrzynia, na której wysokość patrzy gracz.
+      if (one.shelf !== undefined && pickShelf(state, index, view.pitch()) !== index) return;
       if (!slots || (one.level ?? 0) !== (player.level ?? 0) || Math.hypot(one.x - player.x, one.z - player.z) >= size + OPENING) return;
       const now = gaze(player, way, { x: one.x, z: one.z, radius: size });
       if (now < look) { look = now; best = { key: `store${one.kind}${one.x}|${one.z}`, kind: one.kind, name: `${name} ${fullness({ ...stores[one.kind], items: one.items }).join("/")}`, place: one, index, item: null }; }
@@ -1030,7 +1033,7 @@ function play(first: ToPhone & { t: "room" }): void {
     }
     // Kto atakuje, tego można od razu uderzyć: ładunek spada wtedy na ziemię.
     if (arms && !brawl) {
-      const way = inFront(), { size, name } = stores[arms.kind], away = size + ARMS.gap, place = { zone: 0, x: player.x + way.x * away, z: player.z + way.z * away, turn: Math.atan2(-way.x, -way.z), ...(player.level && { level: player.level }) }, ok = boxFits(land, walker, player, place, size);
+      const way = inFront(), { size, name } = stores[arms.kind], away = size + ARMS.gap, board = shelfAhead(state.stores, arms.kind, player, way)?.spot, place = board ?? { zone: 0, x: player.x + way.x * away, z: player.z + way.z * away, turn: Math.atan2(-way.x, -way.z), ...(player.level && { level: player.level }) }, ok = board ? true : boxFits(land, walker, player, place, size);
       target = null;
       view.setTarget(null);
       view.setGlow(null);

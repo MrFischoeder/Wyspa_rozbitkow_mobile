@@ -33,7 +33,7 @@ export const topics: readonly { words: string; recipes: readonly RecipeId[] }[] 
   { words: "plecak torba noszenie", recipes: ["sack", "palmBasket", "bigSack", "backpack", "hidePack", "diveBag", "pocketVest", "pocketJacket"] },
   { words: "ubranie ubrania odzież strój kieszenie pas paski pochwa kurtka rękawice spodnie buty czapka", recipes: ["ropeBelt", "belt", "knifeBelt", "pouchBelt", "pouchKnifeBelt", "bigBelt", "bigKnifeBelt", "hideCap", "hideJacket", "pocketVest", "pocketJacket", "hideGloves", "hidePants", "hideBoots", "sandals", "coat"] },
   { words: "światło ciemność", recipes: ["torch", "resinTorch"] },
-  { words: "pojemnik przechowywanie schowek magazyn", recipes: ["basket", "chest", "strongChest", "woodBarrel", "metalBarrel", "woodshed", "cellar"] },
+  { words: "pojemnik przechowywanie schowek magazyn", recipes: ["basket", "chest", "shelves", "strongChest", "woodBarrel", "metalBarrel", "woodshed", "cellar"] },
   { words: "spanie sen łóżko nocleg", recipes: ["cot", "bunk", "shelter"] },
   { words: "drewno rąbanie piłowanie ścinanie kłoda deska", recipes: ["axe", "saw", "splitLog", "chopSticks", "plank", "trunkPlank", "sawnPlank", "hammer"] },
   { words: "kopanie górnictwo skały ruda kruszec", recipes: ["pickaxe", "shovel", "sledge", "metalPickaxe", "metalShovel"] },

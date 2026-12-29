@@ -57,7 +57,7 @@ export const isTogether = (id: RecipeId): boolean => { const { result } = recipe
 /** Promień tego, co się stawia: budowli albo pojemnika. */
 export const sizeOf = (id: BuildingId | StoreKind): number => (id in stores ? stores[id as StoreKind].size : SIZE[id as BuildingId]);
 /** Wszystko, co zagradza drogę: pojemniki, budowle i łodzie, którymi nikt teraz nie płynie. Po pomoście się chodzi. */
-export const blocksIn = (state: GameState): Block[] => [...state.stores.map(({ kind, x, z, level }) => ({ x, z, radius: stores[kind].size, store: true as const, ...(level && { level }) })), ...state.buildings.flatMap((one) => (isPier(one) ? [] : isFence(one.id) ? fenceBlocks(one) : [{ x: one.x, z: one.z, radius: SIZE[one.id] }])), ...state.boats.flatMap((raft, index) => (raft.crew ? [] : raftBlocks(raft, index)))];
+export const blocksIn = (state: GameState): Block[] => [...state.stores.filter(({ shelf }) => shelf === undefined).map(({ kind, x, z, level }) => ({ x, z, radius: stores[kind].size, store: true as const, ...(level && { level }) })), ...state.buildings.flatMap((one) => (isPier(one) ? [] : isFence(one.id) ? fenceBlocks(one) : [{ x: one.x, z: one.z, radius: SIZE[one.id] }])), ...state.boats.flatMap((raft, index) => (raft.crew ? [] : raftBlocks(raft, index)))];
 /** Łodzie, które stoją: tylko one zagradzają drogę. */
 const ashore = ({ boats }: GameState) => boats.map(({ x, z, turn, crew, plan }, i) => (crew ? i : `${i} ${x} ${z} ${turn} ${plan.deck.join()}`)).join("|");
 const same = (a: readonly number[], b: readonly number[]) => a === b || (a.length === b.length && a.every((id, i) => id === b[i]));

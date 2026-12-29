@@ -1,4 +1,5 @@
 import { BoxGeometry, type BufferGeometry, CylinderGeometry, TorusGeometry } from "three";
+import { SHELVES } from "../game/shelving";
 import { createDiveBag, createLaidPack, createSack } from "./packs";
 import type { StoreKind } from "../game/data/stores";
 import { palette as c } from "../world/palette";
@@ -79,6 +80,29 @@ export function createCot(): BufferGeometry {
   return merge(parts);
 }
 
+/** Regał: trzy półki z desek na czterech słupach, z zastrzałami z tyłu. Przód jest od strony +z. */
+export function createShelves(): BufferGeometry {
+  const { count, first, step } = SHELVES, tall = first + (count - 1) * step + 0.62, parts = [];
+  for (const x of [-0.68, 0.68]) for (const z of [-0.36, 0.36]) parts.push(part(new CylinderGeometry(0.05, 0.06, tall, 6), c.trunkDark, { at: [x, tall / 2, z] }));
+  for (let i = 0; i < count; i++) {
+    const y = first + i * step;
+    for (const [n, z] of [-0.25, 0, 0.25].entries()) parts.push(part(new BoxGeometry(1.34, 0.05, 0.24), (i + n) % 2 ? c.plank : c.plankLight, { at: [0, y - 0.025, z] }));
+    for (const z of [-0.36, 0.36]) parts.push(part(new BoxGeometry(1.42, 0.08, 0.05), c.plankDark, { at: [0, y - 0.05, z] }));
+    for (const x of [-0.68, 0.68]) parts.push(part(new TorusGeometry(0.065, 0.018, 4, 7), c.vine, { at: [x, y - 0.05, 0.36], rotate: [Math.PI / 2, 0, 0] }));
+  }
+  for (const side of [-1, 1]) parts.push(part(new BoxGeometry(0.05, Math.hypot(1.3, tall - 0.3), 0.03), c.trunk, { at: [0, tall / 2, -0.4], rotate: [0, 0, side * Math.atan2(1.3, tall - 0.3)] }));
+  return merge(parts);
+}
+const shrunk: Partial<Record<StoreKind, number>> = {};
+/** Ile razy mniejsza jest skrzynia na półce, żeby zmieściła się między słupami i pod następną deską. */
+export const shelfScale = (kind: StoreKind): number => (shrunk[kind] ??= (() => {
+  const shape = storeModels[kind]();
+  shape.computeBoundingBox();
+  const { min, max } = shape.boundingBox!;
+  shape.dispose();
+  return Math.min(1, SHELVES.room / max.y, 1.2 / (max.x - min.x), 0.78 / (max.z - min.z));
+})());
+
 /** Piwniczka: krąg kamieni i uchylona klapa z desek. */
 export function createCellar(): BufferGeometry {
   const parts = Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return part(new BoxGeometry(0.44, 0.26 + (i % 3) * 0.05, 0.3), i % 2 ? c.rock : c.rockDark, { at: [Math.cos(a) * 0.68, 0.13, Math.sin(a) * 0.68], rotate: [0, -a + Math.PI / 2, 0] }); });
@@ -123,7 +147,7 @@ export function createWoodshed(): BufferGeometry {
   return merge(parts);
 }
 
-export const storeModels: Record<StoreKind, () => BufferGeometry> = { basket: createBasket, chest: () => createStoreChest(), strongChest: () => createStrongChest(), bunk: createBunk, cot: createCot, cellar: createCellar, bundle: createBundle, woodBarrel: () => createWoodBarrel(), metalBarrel: () => createMetalBarrel(), woodshed: createWoodshed,
+export const storeModels: Record<StoreKind, () => BufferGeometry> = { basket: createBasket, chest: () => createStoreChest(), strongChest: () => createStrongChest(), bunk: createBunk, cot: createCot, cellar: createCellar, shelves: createShelves, bundle: createBundle, woodBarrel: () => createWoodBarrel(), metalBarrel: () => createMetalBarrel(), woodshed: createWoodshed,
   oldChest: () => createChest(), suitcase: () => createSuitcase(), shipBox: () => createShipBox(), crate: () => createCrate(), strongbox: () => createStrongbox(), toolbox: () => createToolbox(), firstAidBox: createFirstAidBox,
   sack: createSack, palmBasket: () => createLaidPack("palmBasket"), backpack: () => createLaidPack("backpack"), bigSack: () => createLaidPack("bigSack"), hidePack: () => createLaidPack("hidePack"), diveBag: () => createDiveBag() };
 /** Pojemniki z wiekiem, otwarte i zamknięte. Zamknięte to te same modele co w `storeModels`. */

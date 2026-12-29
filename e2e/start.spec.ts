@@ -7,6 +7,7 @@ import { placeIslands, zoneCenter, zoneUnder, zones } from "../src/game/data/zon
 import { wrecks } from "../src/game/data/wrecks";
 import { insideKey, OLD_SITES, sites } from "../src/game/data/sites";
 import { piecesOf } from "../src/game/plan";
+import { freeShelf } from "../src/game/shelving";
 import { SAVE_KEY, SAVE_VERSION } from "../src/game/save";
 import { wait } from "../src/game/actions";
 import { newGame, type GameState } from "../src/game/state";
@@ -3564,5 +3565,28 @@ test("na pokładzie wraku skrzynię da się podnieść, położyć i zejść z n
   await go(on(3.1, -1.9));
   await expect(body).toHaveAttribute("data-arms", "0");
   await page.screenshot({ path: `test-results/skrzynia-schody-${info.project.name}.png` });
+  expect(errors).toEqual([]);
+});
+
+test("skrzynia zdjęta z regału sama wskakuje z powrotem na wolną półkę", async ({ page }, info) => {
+  const errors = collectErrors(page), action = page.locator("#action"), body = page.locator("body"), way = (200 * Math.PI) / 180 + Math.PI, spot = { x: slipway.x + toLand(9).x, z: slipway.z + toLand(9).z };
+  const rack = { kind: "shelves" as const, items: [], zone: 0, x: spot.x + Math.sin(way) * 1.5, z: spot.z + Math.cos(way) * 1.5, turn: way + Math.PI };
+  const full = [rack], put = (kind: "chest" | "basket") => full.push({ kind, items: [], ...freeShelf(full, rack)!, zone: 0 } as never);
+  put("chest");
+  put("basket");
+  await resume(page, { position: spot, stores: full });
+  const list = () => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!) as { state: GameState }).state.stores.map(({ kind, shelf }) => `${kind} ${shelf ?? "-"}`), SAVE_KEY);
+  // Na wprost jest środkowa półka.
+  await expect(action).toContainText("Kosz", { timeout: 20_000 });
+  await action.click();
+  await page.locator("#box-carry").click();
+  await expect(action).toContainText("Połóż");
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `test-results/regal-cien-${info.project.name}.png` });
+  await action.click();
+  await expect(body).toHaveAttribute("data-arms", "");
+  await expect.poll(list, { timeout: 20_000 }).toEqual(["shelves -", "chest 0", "basket 1"]);
+  await expect(action).toContainText("Kosz");
+  await page.screenshot({ path: `test-results/regal-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });

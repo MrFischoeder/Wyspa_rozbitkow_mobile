@@ -6,6 +6,7 @@ import { dismantleStore, fillHeld, joinPile, moveBetween, pourHeld, putAway, put
 import { takeOffPack, putOnPack, tuckPack } from "../game/packs";
 import { armsPace, canLift, lug, setStore, weightOf } from "../game/hauling";
 import { isPack, stores } from "../game/data/stores";
+import { shelfAt, SHELVES } from "../game/shelving";
 import { boxFits } from "../world/hauling";
 import type { ItemId } from "../game/data/items";
 import { isDrink, mealMove, mealName, mealSeconds } from "../game/data/meals";
@@ -250,10 +251,10 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
   });
   const show = (one: Player): void => one.send?.({ t: "arms", box: one.arms });
   /** Stawia niesiony pojemnik na ziemi: w podanym miejscu albo tuż obok gracza. */
-  const letGo = (one: Player, at?: Position & { turn: number }): void => {
+  const letGo = (one: Player, at?: Position & { turn: number; shelf?: number }): void => {
     if (!one.arms) return;
     const here = one.own.position!, turn = at?.turn ?? 0, box = one.arms, spot: Position = at ?? isle.walker.storeSpot(here, { x: Math.sin(turn), z: Math.cos(turn) }, stores[box.kind].size) ?? here;
-    const { stores: list } = setStore({ ...common(), stores: [...common().stores, box] }, common().stores.length, { x: spot.x, z: spot.z, turn, zone: zoneUnder(spot), ...(spot.level && { level: spot.level }) });
+    const { stores: list } = setStore({ ...common(), stores: [...common().stores, box] }, common().stores.length, { x: spot.x, z: spot.z, turn, zone: zoneUnder(spot), ...(spot.level && { level: spot.level }), ...(at?.shelf !== undefined && { shelf: at.shelf }) });
     one.arms = null;
     change({ stores: list });
     show(one);
@@ -660,7 +661,8 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
       case "shut": one.peek = null; return;
       case "setBox": {
         if (!one.arms) return;
-        const { x, z, turn } = wish, { size } = stores[one.arms.kind];
+        const { x, z, turn } = wish, { size } = stores[one.arms.kind], board = shelfAt(common().stores, one.arms.kind, { x, z, ...floor() });
+        if (board && Math.hypot(x - here().x, z - here().z) < stores.shelves.size + SHELVES.reach + REACH_SLACK) return letGo(one, board);
         if (Math.hypot(x - here().x, z - here().z) > size + ARMS.gap + REACH_SLACK || !boxFits(isle.land, isle.walker, here(), { x, z, ...floor() }, size)) return void one.send?.({ t: "cramped" });
         return letGo(one, { x, z, turn, ...floor() });
       }
