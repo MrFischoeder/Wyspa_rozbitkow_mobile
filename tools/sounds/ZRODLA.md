@@ -39,7 +39,7 @@ Dźwięki dżungli są z ElevenLabs (płatny plan właściciela, wolno ich używ
 | `cicadas` | falami za dnia | cykady C |
 | `night` | po zmroku | noc A |
 | `songbird`, `whistler`, `parrots`, `toucan`, `monkeys`, `howler`, `frog`, `rustle`, `woodpecker` | na zmianę, losowo i rzadko | wszystkie |
-| `kookaburra`, `magpie` (29 grudnia 2026) | rzadcy goście dżungli: kukabura i sroka australijska | kukabura: śmiech B, chichot B, duet B; sroka: śpiew A, krótko B (wybór właściciela; duety sroki odpadły, bo brzmiały jak jodłowanie) |
+| `kookaburra`, `magpie` (29 grudnia 2026) | rzadcy goście dżungli: kukabura i sroka australijska | kukabura: śmiech B, chichot B, duet B, zawołanie A i B; sroka: śpiew A, krótko B, poranek A i B, flet A i B (sam początek), cicho A (wybór właściciela; duety sroki odpadły, bo brzmiały jak jodłowanie) |
 | `dolphinWhistle`, `dolphinClicks`, `dolphinBlow` (29 grudnia 2026) | delfiny blisko gracza: gwizd, terkot, parsknięcie przy wyskoku | gwizd B, świst A i C, klik B i C, skok B |
 
 Pozostałe wolno używać w grze na sprzedaż, bez podpisu. Nagrania mają licencję [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), czyli są oddane do domeny publicznej. Reszta powstała z obliczeń (`make.py`), bez żadnych nagrań.
