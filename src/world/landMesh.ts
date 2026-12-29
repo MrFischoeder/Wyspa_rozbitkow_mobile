@@ -3,7 +3,8 @@ import { troddenAt } from "./ruins";
 import type { BiomeId } from "../game/data/zones";
 import { createNoise } from "./noise";
 import { treeKinds } from "../game/data/nodes";
-import { DoubleSide, BufferAttribute, BufferGeometry, type Color, Color as Paint, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, MeshBasicMaterial, Object3D, Sphere, Vector3, type Material } from "three";
+import { DoubleSide, BufferAttribute, BufferGeometry, type Color, Color as Paint, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, MeshBasicMaterial, Object3D, Sphere, Vector3, SRGBColorSpace, type Material } from "three";
+import { coneAt, VOLCANO } from "./volcano";
 import { createRng } from "../game/rng";
 import { createClayPit } from "../models/objects";
 import { createBough, createSprig, createStump, createSapCup } from "../models/plants";
@@ -48,8 +49,8 @@ const HIDDEN = -2.6;
 const landmarks: ReadonlySet<ItemKind> = new Set(["cave", "temple", "fort", "bunker", "station", "village", "wreck", "mast", "funnel", "buoy"]);
 const isTree = ({ kind }: FieldItem) => treeKinds.has(kind);
 /** Co widać z daleka i czym to rysować. */
-const distantKind = (item: FieldItem): "palm" | "tree" | "spire" | "rock" | "acacia" | "mangrove" | "copal" | "deadTree" | "giantMushroom" | null =>
-  item.kind === "acacia" || item.kind === "mangrove" || item.kind === "copal" || item.kind === "deadTree" || item.kind === "giantMushroom" ? (item.id % THIN ? null : item.kind) :
+const distantKind = (item: FieldItem): "palm" | "tree" | "spire" | "rock" | "acacia" | "mangrove" | "copal" | "deadTree" | null =>
+  item.kind === "acacia" || item.kind === "mangrove" || item.kind === "copal" || item.kind === "deadTree" ? (item.id % THIN ? null : item.kind) :
   item.kind === "palm" ? (item.id % THIN ? null : "palm") : item.kind === "tree" || item.kind === "mahogany" ? (item.id % THIN && item.kind === "tree" ? null : "tree") : item.kind === "spire" ? "spire" : item.kind === "rock" && item.scale > 2.6 ? "rock" : null;
 
 interface Chunk {
@@ -250,7 +251,7 @@ export function createLandView(land: Land): LandView {
     if (batch) return batch;
     const model = variants[variant];
     if (!model) return null;
-    batch = { near: roomy(model.near, 1500, !shadowless.has(item.kind), item.kind === "villageFire" ? blazing : item.kind === "glowcap" || item.kind === "mooncapRing" || item.kind === "vent" ? glowing : undefined), mid: model.mid ? sharedBy(model.mid, 1500) : null, middle: model.middle ?? 0, far: model.far ? sharedBy(model.far, 4000) : null, range: model.range, close: model.close ?? NEAR };
+    batch = { near: roomy(model.near, 1500, !shadowless.has(item.kind), item.kind === "villageFire" ? blazing : item.kind === "mooncapRing" || item.kind === "vent" ? glowing : undefined), mid: model.mid ? sharedBy(model.mid, 1500) : null, middle: model.middle ?? 0, far: model.far ? sharedBy(model.far, 4000) : null, range: model.range, close: model.close ?? NEAR };
     batches.set(key, batch);
     return batch;
   };
@@ -591,26 +592,28 @@ function createGroundPaint(land: Land): (color: Color, x: number, y: number, z: 
   const jungleFloor = c(palette.jungleFloor), clearing = c(palette.jungleClearing), pondBed = c(palette.pondBed);
   const groveFloor = c(palette.groveFloor), forest = c(palette.forestFloor), rock = c(palette.rock), mine = c(0);
   const bank = (mine: Color, shore: number, edge: Color, from = 12, to = 26) => mine.lerp(edge, 1 - smoothstep(from, to, shore));
-  const [savanna, savannaDry, savannaShade, moss, swampFloor, mud, hill, hillDark, alpine, scree, snow, ash, ashDark, ashSand, lava, glowMoss, glowFloor] =
-    [palette.savannaGrass, palette.savannaDry, palette.savannaShade, palette.swampMoss, palette.swampFloor, palette.swampMud, palette.hillGrass, palette.hillGrassDark, palette.alpine, palette.scree, palette.snow, palette.ash, palette.ashDark, palette.ashSand, palette.lavaDark, palette.glowMoss, palette.glowFloor].map(c) as Color[];
+  const [savanna, savannaDry, savannaShade, moss, swampFloor, mud, hill, hillDark, alpine, scree, snow, ash, lava] =
+    [palette.savannaGrass, palette.savannaDry, palette.savannaShade, palette.swampMoss, palette.swampFloor, palette.swampMud, palette.hillGrass, palette.hillGrassDark, palette.alpine, palette.scree, palette.snow, palette.ash, palette.lavaDark].map(c) as Color[];
   const villages = land.stations.filter(({ kind }) => kind === "village"), dirt = c(palette.trodden);
-  const volcano = land.fields.find((field) => field.lava)?.lava, streams = createNoise(land.seed + 5);
+  const volcano = land.fields.find((field) => field.lava)?.lava, cone = c(0);
   const wilds: Partial<Record<BiomeId, (mine: Color, y: number, shore: number, grove: number, x: number, z: number) => void>> = {
     savanna: (mine, _, shore, grove) => bank(mine.copy(savanna!).lerp(savannaDry!, smoothstep(0, -0.5, grove)).lerp(savannaShade!, smoothstep(0, 0.4, grove)), shore + grove * 14, sand, 16, 38),
     swamp: (mine, y, shore, grove) => bank(mine.copy(moss!).lerp(swampFloor!, smoothstep(-0.4, 0.2, grove)).lerp(mud!, 1 - smoothstep(0.1, 0.9, y)), shore + grove * 14, sand),
     hills: (mine, _, shore, grove) => bank(mine.copy(hill!).lerp(hillDark!, smoothstep(-0.3, 0.3, grove)), shore + grove * 14, sand),
     mountains: (mine, y, shore, grove) => bank(mine.copy(alpine!).lerp(hillDark!, smoothstep(0, 0.4, grove) * 0.6).lerp(scree!, smoothstep(13, 24, y + grove * 4)).lerp(snow!, smoothstep(33, 38, y + grove * 5)), shore + grove * 14, sand),
-    volcano: (mine, y, shore, grove, x, z) => {
-      bank(mine.copy(ash!).lerp(ashDark!, smoothstep(-0.3, 0.4, grove)).lerp(hillDark!, (1 - smoothstep(5, 13, y)) * smoothstep(-0.1, 0.5, grove) * 0.7), shore, ashSand!, 14, 34);
-      if (!volcano) return;
-      // Zastygające strugi spływają z krateru na wszystkie strony.
-      const dx = x - volcano.x, dz = z - volcano.z, d = Math.hypot(dx, dz), a = Math.atan2(dz, dx), stream = Math.abs(streams(Math.cos(a) * 2.6 + 7, Math.sin(a) * 2.6 + d / 130));
-      mine.lerp(lava!, Math.max((1 - smoothstep(0.03, 0.09, stream)) * (1 - smoothstep(110, 165, d)), 1 - smoothstep(16, 25, d)) * 0.95);
+    // Zielone podnóże przechodzi w pasy skał z modelu wulkanu, a sam krater jest ciemny.
+    volcano: (mine, _, shore, grove, x, z) => {
+      mine.copy(clearing).lerp(hill!, smoothstep(-0.3, 0.4, grove));
+      if (volcano) {
+        const dx = x - volcano.x, dz = z - volcano.z, d = Math.hypot(dx, dz), { r, g, b } = coneAt(dx, dz);
+        if (d < VOLCANO.foot) mine.lerp(cone.setRGB(r, g, b, SRGBColorSpace).multiplyScalar(1.3), 1 - smoothstep(VOLCANO.foot * 0.74, VOLCANO.foot, d)).lerp(ash!, 1 - smoothstep(VOLCANO.rim - 9, VOLCANO.rim, d)).lerp(lava!, (1 - smoothstep(14, 21, d)) * 0.9);
+      }
+      bank(mine, shore + grove * 14, sand);
     },
-    glowwood: (mine, _, shore, grove) => bank(mine.copy(glowMoss!).lerp(glowFloor!, smoothstep(-0.35, 0.25, grove)), shore + grove * 14, sand),
   };
   const heights = land.fields.filter((field) => field.biome === "mountains");
   const snowy = (x: number, y: number, z: number) => y > 34 && heights.some(({ center }) => Math.hypot(center.x - x, center.z - z) < 360);
+  const onCone = (x: number, z: number) => volcano !== undefined && volcano !== null && Math.hypot(volcano.x - x, volcano.z - z) < VOLCANO.foot;
   return (color, x, y, z, slope) => {
     const shore = land.shoreAt(x, z), grove = land.groveAt(x, z);
     if (shore < 0) color.copy(wet).lerp(seabed, smoothstep(0, -12, shore));
@@ -633,7 +636,7 @@ function createGroundPaint(land: Land): (color: Color, x: number, y: number, z: 
     }
     // Plac osady i ścieżka do morza są udeptane.
     for (const village of villages) { const trodden = troddenAt(village, { x, z }); if (trodden > 0) color.lerp(dirt, trodden); }
-    if (slope > 0.62 && y > 3 && !snowy(x, y, z)) color.lerp(rock, 0.85);
+    if (slope > 0.62 && y > 3 && !snowy(x, y, z) && !onCone(x, z)) color.lerp(rock, 0.85);
     // Żwir na dnie rzeki i wilgotna ziemia na jej brzegach.
     const stream = shore > 0 ? land.streamAt(x, z) : null;
     if (stream) color.lerp(damp, 0.55 * (1 - smoothstep(stream.half + 1.2, stream.half + 3.4, stream.off))).lerp(gravel, 0.9 * (1 - smoothstep(stream.half * 0.75, stream.half + 0.9, stream.off)));

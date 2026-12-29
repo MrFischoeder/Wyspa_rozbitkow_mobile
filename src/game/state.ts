@@ -308,6 +308,8 @@ export interface GameState {
   fencePlan?: { x: number; z: number; turn: number }[];
   /** Numery rzeczy zabranych lub ściętych na mapie, osobno dla każdego heksu i wnętrza, patrz `placeKey`. */
   gathered: Record<number, number[]>;
+  /** Wyspa tubylców jest zielona. Brak w zapisach sprzed 0.12, które trzeba przerobić (`withGreenIsle`). */
+  green?: true;
   /** Zebrane jedzenie, które odrośnie podanego dnia. Do tego czasu jest też w `gathered`. */
   regrowing: { zone: number; id: number; day: number; /** Roślina, która wyrośnie w nowym miejscu, a nie w starym. */ kind?: Roamer; /** Dzień, w którym krzak będzie już pełny. */ full?: number }[];
   /** Rośliny, które wyrosły w nowych miejscach. Gdzie rosną, liczy `world/finds.ts` z numeru, a `sprouted` to numer następnej. */
@@ -408,7 +410,7 @@ export function newGame(seed: number): GameState {
     storms: 0,
     milestones: [], mastered: [],
     tribe: { trust: 0, met: false, angry: false },
-    gathered: {},
+    gathered: {}, green: true,
     regrowing: [],
     sprouts: firstAgave(seed >>> 0),
     sprouted: 0,

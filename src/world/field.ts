@@ -1,4 +1,5 @@
 import { OLD_SITES, siteAt, sites } from "../game/data/sites";
+import { coneAt, VOLCANO } from "./volcano";
 import { hasNewCaves, hasFreshWater, hasRivers, neighborOf, sides, zoneAt, zoneCenter, zones, zoneUnder, type BiomeId, type Zone } from "../game/data/zones";
 import { createRng } from "../game/rng";
 import { APOTHEM, CORNER, nearestSide, normals, type Point } from "./hex";
@@ -87,8 +88,7 @@ export function fieldOptions(seed: number, zone: number): FieldOptions {
 /** Jeziorko ze słodką wodą. */
 export const POND = { radius: 17, level: 4 };
 
-/** Stożek wulkanu: promień podnóża i krawędzi krateru, wysokość i jezioro lawy. */
-export const VOLCANO = { foot: 205, rim: 31, height: 62, lava: 13, level: 47 };
+export { VOLCANO };
 
 /** Dalej od środka heksu niż tyle metrów jego terenu już nie widać. */
 const REACH = CORNER + BLEND * 1.3;
@@ -202,11 +202,9 @@ function createField(options: FieldOptions): Field {
     // Zaokrąglone pagórki, a w górach ostre granie.
     if (biome === "hills") y += (broad(x / 52 + 21, z / 52) + 0.8) * 7 * smoothstep(35, 110, shore);
     if (biome === "mountains") y += (1 - Math.abs(broad(x / 74 + 31, z / 74))) ** 2 * 24 * smoothstep(35, 130, shore) * (pond ? smoothstep(POND.radius + 8, POND.radius + 75, Math.hypot(x - pond.x, z - pond.z)) : 1);
-    if (biome === "glowwood") y += Math.max(0, broad(x / 26 + 13, z / 26)) * 4.5 * smoothstep(35, 80, shore);
     y += peak.high * Math.exp(-((x - top.x) ** 2 + (z - top.z) ** 2) / peak.wide) * (1 + fine(x / 9, z / 9) * 0.09);
     if (cone) {
-      const d = Math.hypot(x, z) * (1 + broad(x / 60 + 2, z / 60) * 0.07);
-      y += VOLCANO.height * (1 - smoothstep(VOLCANO.rim - 34, VOLCANO.foot, d)) * smoothstep(5, 60, shore) * (1 + fine(x / 21, z / 21) * 0.05);
+      y += VOLCANO.height * coneAt(x, z).high * smoothstep(5, 60, shore) * (1 + fine(x / 21, z / 21) * 0.03);
       y = lerp(VOLCANO.level - 1.5, y, smoothstep(9, VOLCANO.rim, Math.hypot(x, z)));
     }
     // Płaska polana na kamienny krąg.

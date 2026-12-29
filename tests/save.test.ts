@@ -24,6 +24,16 @@ describe("zapis", () => {
     store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: old }));
     expect(loadGame(store)).toEqual(state);
   });
+  it("w zapisie sprzed 0.12 rzeczy na wyspie tubylców leżą na nowo, a reszta mapy zostaje", () => {
+    const store = memoryStore(), { green: _green, ...old } = { ...newGame(7), gathered: { 0: [5], 17: [3], 19: [8], 43: [1] }, regrowing: [{ zone: 0, id: 5, day: 9 }, { zone: 19, id: 8, day: 9 }] };
+    store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: old }));
+    const loaded = loadGame(store)!;
+    expect(loaded).toMatchObject({ green: true, gathered: { 0: [5] }, regrowing: [{ zone: 0, id: 5, day: 9 }] });
+    expect(Object.keys(loaded.gathered)).toEqual(["0"]);
+    const again = { ...loaded, gathered: { 19: [4] } };
+    saveGame(store, again);
+    expect(loadGame(store)!.gathered).toEqual({ 19: [4] });
+  });
   it("wczytanie nie losuje pogody i nie dolewa wody (błąd 5)", () => {
     const store = memoryStore();
     saveGame(store, game({ weather: "rain", thirst: 40 }));

@@ -104,8 +104,9 @@ def bake(name, spec, folder, lib):
     return base64.b64encode(data).decode()
 
 
-specs, folder, lib, target = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2]), Path(sys.argv[3]).resolve(), Path(sys.argv[4])
-with ThreadPoolExecutor(4) as pool:
-    baked = dict(zip(specs, pool.map(lambda one: bake(*one, folder, lib), specs.items())))
-lines = "".join(f'  {name}: "{data}",\n' for name, data in baked.items())
-target.write_text(f"// Plik z tools/meshy/bake.py. Nie poprawiaj go ręcznie: zmień tools/meshy/modele.json i uruchom narzędzie.\n\nexport const meshyData = {{\n{lines}}};\n")
+if __name__ == "__main__":
+    specs, folder, lib, target = json.loads(Path(sys.argv[1]).read_text()), Path(sys.argv[2]), Path(sys.argv[3]).resolve(), Path(sys.argv[4])
+    with ThreadPoolExecutor(4) as pool:
+        baked = dict(zip(specs, pool.map(lambda one: bake(*one, folder, lib), specs.items())))
+    lines = "".join(f'  {name}: "{data}",\n' for name, data in baked.items())
+    target.write_text(f"// Plik z tools/meshy/bake.py. Nie poprawiaj go ręcznie: zmień tools/meshy/modele.json i uruchom narzędzie.\n\nexport const meshyData = {{\n{lines}}};\n")

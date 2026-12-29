@@ -211,12 +211,6 @@ export const habitats: Record<BiomeId, readonly Habitat[]> = {
     { kind: "monitor", groups: 9, size: [1, 2], shore: [20, 1000] },
     { kind: "crab", groups: 9, size: [2, 4], shore: [3, 22] },
   ],
-  glowwood: [
-    { kind: "giantSpider", groups: 5, size: [1, 1], shore: [35, 1000] },
-    { kind: "bat", groups: 5, size: [1, 2], shore: [30, 1000] },
-    { kind: "monkey", groups: 6, size: [2, 3], shore: [15, 1000] },
-    { kind: "turtle", groups: 4, size: [1, 2], shore: [4, 40] },
-  ],
 };
 /** Jaguary mieszkają tylko na dalszych wyspach, krokodyle nad jeziorkami, a plaża startowa jest bezpieczna. */
 export const JAGUARS = 2;
@@ -224,7 +218,7 @@ export const CROCODILES = 2;
 /** Kto jeszcze czyha przy wodopoju. Na pierwszej wyspie nie ma jaguarów. */
 export const DRINKERS: Record<BiomeId, readonly CreatureId[]> = {
   beach: ["monitor"], jungle: ["jaguar", "wildBoar"], swamp: ["crocodile", "crocodile", "monitor"], savanna: ["wildBoar", "monitor"],
-  hills: ["wildBoar", "wildBoar"], mountains: ["jaguar", "wildBoar"], volcano: ["monitor", "monitor"], glowwood: ["giantSpider", "jaguar"],
+  hills: ["wildBoar", "wildBoar"], mountains: ["jaguar", "wildBoar"], volcano: ["monitor", "monitor"],
 };
 /** Tyle dodatkowych krokodyli leży w rozlewiskach bagien. */
 export const LURKERS = 5;

@@ -4,7 +4,7 @@ import { zoneAt } from "./zones";
 
 // Osada tubylców na Wyspie Ognia: kto w niej mieszka, co mówi i jak zdobywa się jej zaufanie.
 
-/** Świecący Las. Na całej tej wyspie nie wolno budować. */
+/** Las Tubylców. Na całej tej wyspie nie wolno budować. */
 export const VILLAGE_ZONE = 19;
 export const TRIBE_ISLAND = 6;
 
@@ -66,7 +66,7 @@ export const lines: Record<Role | "all" | "friend", readonly string[]> = {
   fisher: ["Rano biorą najlepiej. Na klatkę załóż przynętę, inaczej homar nawet nie spojrzy.", "Sieć po sztormie zawsze jest do naprawy."],
   weaver: ["Z trzciny plecie się szybciej, ale płótno trzyma dłużej.", "Tę chustę mam jeszcze po babce. Uczyła ją siostra Klara."],
   gardener: ["Ziemia pod wulkanem jest najlepsza na świecie. Byle nie za gorąca.", "Bataty podlewaj co dzień, a podziękują."],
-  woodcutter: ["Wielkie grzyby rąbie się lekko, ale palą się marnie.", "Dobra siekiera to ostra siekiera. Kamień masz?"],
+  woodcutter: ["Kopał rąbie się lekko, ale na ogień lepszy jest mahoń.", "Dobra siekiera to ostra siekiera. Kamień masz?"],
   child: ["Berek! Goń mnie dookoła ognia!", "Wódz mówi, że w kraterze mieszka olbrzym i chrapie. Dlatego trzęsie się ziemia.", "Wczoraj w trawie był wąż. Zwinięty! Uciekaliśmy aż do bramy."],
   sexton: ["Zamiatam tu co rano. Dachu nie ma, ale podłoga ma być czysta.", "Dzwon spadł, a wciąż czasem dzwoni. Przed drżeniem ziemi."],
 };

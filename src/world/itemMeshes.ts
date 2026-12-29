@@ -19,7 +19,7 @@ import type { FieldItem, ItemKind } from "./fieldItems";
 import type { Point } from "./hex";
 import { PALMS } from "./finds";
 import { treeKinds } from "../game/data/nodes";
-import { createAcacia, createBulrush, createRiverWeed, createDeadTree, createLilyPads, createFarAcacia, createFarDeadTree, createFarMangrove, createFarMushroom, createFarCopal, createGiantMushroom, createGlowcap, createMangrove, createFallenObsidian, createObsidianRock, createOreVein, createCopal, createVent } from "../models/biomes";
+import { createAcacia, createBulrush, createRiverWeed, createDeadTree, createLilyPads, createFarAcacia, createFarDeadTree, createFarMangrove, createFarCopal, createMangrove, createFallenObsidian, createObsidianRock, createOreVein, createCopal, createVent } from "../models/biomes";
 import { createMoai, createTiki } from "../models/statues";
 import { createHangingSnake, createSnake } from "../models/snakes";
 import { palette } from "./palette";
@@ -49,11 +49,9 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   mangrove: () => [{ near: raised(createMangrove({ seed: 42 }), 1.5, 0.7), far: raised(createFarMangrove(), 1.5, 0.7), range: Infinity }],
   copal: () => [{ near: raised(createCopal({ seed: 43 }), 1, 0.4), far: raised(createFarCopal(), 1, 0.4), range: Infinity }],
   deadTree: () => [{ near: createDeadTree({ seed: 44 }), far: createFarDeadTree(), range: 500 }],
-  giantMushroom: () => [0, 1].map((look) => ({ near: createGiantMushroom({ seed: 45 + look, look }), far: createFarMushroom(look), range: Infinity })),
   fallenObsidian: () => [{ near: createFallenObsidian(), range: 90 }],
   obsidianRock: () => [{ near: createObsidianRock({ seed: 47 }), range: 160 }],
   oreVein: () => [{ near: createOreVein({ seed: 48 }), range: 160 }],
-  glowcap: () => [{ near: createGlowcap({ seed: 49 }), range: 120 }],
   vent: () => [{ near: createVent({ seed: 50 }), range: 90 }],
   lava: () => [],
   mahogany: () => [{ near: createMahogany({ height: 3.9 }), range: Infinity }],

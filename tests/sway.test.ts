@@ -31,6 +31,6 @@ describe("rośliny na wietrze", () => {
   }));
   it("skały i skrzynie stoją, a każde drzewo z liśćmi się kołysze", () => {
     for (const kind of ["rock", "boulder", "chest", "stone"] as const) expect(sways(kind)).toBe(false);
-    expect(([...treeKinds] as ItemKind[]).filter((kind) => !sways(kind)).sort()).toEqual(["deadTree", "giantMushroom"]);
+    expect(([...treeKinds] as ItemKind[]).filter((kind) => !sways(kind)).sort()).toEqual(["deadTree"]);
   });
 });

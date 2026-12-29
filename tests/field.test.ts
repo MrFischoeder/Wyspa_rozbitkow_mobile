@@ -186,7 +186,7 @@ describe.each(maps)("seed %i, heks %i", (seed, zone) => {
       }
       if (!biomes[options.biome].lush && shore < 16) { shoreline++; if (walker.clearSpot({ x, z }, { x: -1, z: 0 }, 2.1)) raft++; }
     }
-    expect(camp / tried).toBeGreaterThan(options.biome === "volcano" || options.biome === "mountains" ? 0.4 : 0.6);
+    expect(camp / tried).toBeGreaterThan(options.biome === "volcano" ? 0.35 : options.biome === "mountains" ? 0.4 : 0.6);
     if (shoreline > 0) expect(raft / shoreline).toBeGreaterThan(0.7);
   });
 
@@ -206,9 +206,10 @@ describe.each(maps)("seed %i, heks %i", (seed, zone) => {
       expect(count("vine")).toBeGreaterThan(6);
       expect(count("snake")).toBeGreaterThan(14);
       const trees = [...treeKinds].reduce((sum, kind) => sum + count(kind), 0);
-      expect(trees).toBeGreaterThan(options.biome === "jungle" ? 700 : 350);
+      // Na wulkanie las jest rzadki, żeby było widać całą górę.
+      expect(trees).toBeGreaterThan(options.biome === "volcano" ? 220 : options.biome === "jungle" ? 700 : 350);
       // Kłody i patyki muszą być wszędzie.
-      expect(count("tree")).toBeGreaterThan(120);
+      expect(count("tree")).toBeGreaterThan(options.biome === "volcano" ? 60 : 120);
       expect(hasFreshWater(zone)).toBe(options.biome !== "volcano");
       // Jeziorko: na środku woda, na brzegu sucho.
       if (!field.pond) return expect(options.biome).toBe("volcano");

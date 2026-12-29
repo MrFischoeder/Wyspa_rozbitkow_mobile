@@ -30,12 +30,12 @@ export interface Trap {
   preys: Partial<Record<BiomeId, readonly PreyId[]>>;
 }
 
-const everywhere = (list: readonly PreyId[]): Record<BiomeId, readonly PreyId[]> => ({ beach: list, jungle: list, swamp: list, savanna: list, hills: list, mountains: list, volcano: list, glowwood: list });
+const everywhere = (list: readonly PreyId[]): Record<BiomeId, readonly PreyId[]> => ({ beach: list, jungle: list, swamp: list, savanna: list, hills: list, mountains: list, volcano: list });
 const fruit = ["berries", "banana", "mango", "pineapple", "sweetPotato", "corn", "strawberry", "tomato"] as const;
 
 export const traps: Record<TrapId, Trap> = {
-  snare: { uses: 3, chance: 25, baited: 50, baits: fruit, mend: { twine: 1, stick: 1 }, preys: { beach: ["monitor"], jungle: ["capybara", "monkey"], swamp: ["capybara", "monitor"], savanna: ["capybara", "monitor"], hills: ["capybara"], mountains: ["monitor"], volcano: ["monitor"], glowwood: ["monkey"] } },
-  pit: { uses: 4, chance: 15, baited: 35, baits: ["meat", "fish", ...fruit], mend: { stick: 4, leaf: 4 }, preys: { beach: ["monitor"], jungle: ["wildBoar", "wildBoar", "capybara"], swamp: ["crocodile", "capybara"], savanna: ["wildBoar", "capybara"], hills: ["wildBoar", "capybara"], mountains: ["jaguar", "monitor"], volcano: ["monitor"], glowwood: ["monkey"] } },
+  snare: { uses: 3, chance: 25, baited: 50, baits: fruit, mend: { twine: 1, stick: 1 }, preys: { beach: ["monitor"], jungle: ["capybara", "monkey"], swamp: ["capybara", "monitor"], savanna: ["capybara", "monitor"], hills: ["capybara"], mountains: ["monitor"], volcano: ["monitor"] } },
+  pit: { uses: 4, chance: 15, baited: 35, baits: ["meat", "fish", ...fruit], mend: { stick: 4, leaf: 4 }, preys: { beach: ["monitor"], jungle: ["wildBoar", "wildBoar", "capybara"], swamp: ["crocodile", "capybara"], savanna: ["wildBoar", "capybara"], hills: ["wildBoar", "capybara"], mountains: ["jaguar", "monitor"], volcano: ["monitor"] } },
   cage: { sea: true, uses: 6, chance: 20, baited: 55, baits: ["fish", "meat"], mend: { bamboo: 1, twine: 1 }, preys: everywhere(["lobster"]) },
   net: { sea: true, uses: 6, chance: 35, baited: 35, baits: [], mend: { twine: 2 }, preys: everywhere(["shoal"]) },
 };

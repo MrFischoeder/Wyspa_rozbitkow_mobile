@@ -1,16 +1,9 @@
-import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, OctahedronGeometry, SphereGeometry, type BufferGeometry } from "three";
+import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, OctahedronGeometry, type BufferGeometry } from "three";
 import { createRng } from "../game/rng";
 import { palette } from "../world/palette";
 import { merge, part, roughen } from "./mesh";
 
 // Rośliny i skały terenów innych niż plaża i dżungla. Wysokość modelu to około 2-3 metry, resztę robi skala rzeczy.
-
-/** Jaśniej niż zwykle, żeby kolor było widać także w nocy. */
-function shine(geometry: BufferGeometry, by: number): BufferGeometry {
-  const colors = geometry.getAttribute("color");
-  for (let i = 0; i < colors.count; i++) colors.setXYZ(i, colors.getX(i) * by, colors.getY(i) * by, colors.getZ(i) * by);
-  return geometry;
-}
 
 /** Kępa pałek wodnych: długie, płowe liście i trzy brązowe kolby. */
 export function createBulrush({ seed }: { seed: number }): BufferGeometry {
@@ -108,40 +101,6 @@ export function createFarDeadTree(): BufferGeometry {
     part(new ConeGeometry(0.13, 2.1, 3, 1, true), palette.ashDark, { at: [0, 1, 0] }),
     part(new ConeGeometry(0.05, 0.9, 3, 1, true), palette.ashDark, { at: [0.28, 1.4, 0], rotate: [0, 0, -0.9] }),
   ]);
-}
-
-/** Olbrzymi grzyb: blady trzon i kapelusz w świecące kropki. */
-export function createGiantMushroom({ seed, look }: { seed: number; look: number }): BufferGeometry {
-  const rng = createRng(seed), parts = [
-    part(new CylinderGeometry(0.12, 0.24, 1.7, 7, 1, true), palette.mushroomStem, { at: [0, 0.82, 0] }),
-    part(new CylinderGeometry(0.3, 0.17, 0.1, 7), palette.mushroomStem, { at: [0, 1.2, 0] }),
-    shine(part(new SphereGeometry(0.95, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2), look ? palette.mushroomCapBlue : palette.mushroomCap, { at: [0, 1.6, 0], scale: [1, look ? 1.05 : 0.6, 1] }), 1.4),
-    shine(part(new CylinderGeometry(0.94, 0.2, 0.14, 9), palette.glowDot, { at: [0, 1.54, 0] }), 1.3),
-  ];
-  for (let i = 0; i < 6; i++) {
-    const a = i * 1.05 + rng() * 0.5, up = 0.35 + rng() * 0.75, r = Math.cos(up) * 0.95;
-    parts.push(shine(part(new OctahedronGeometry(0.09 + rng() * 0.06), palette.glowDot, { at: [Math.cos(a) * r, 1.6 + Math.sin(up) * 0.95 * (look ? 1.05 : 0.6), Math.sin(a) * r] }), 3));
-  }
-  return merge(parts);
-}
-
-export function createFarMushroom(look: number): BufferGeometry {
-  return merge([
-    part(new CylinderGeometry(0.13, 0.22, 1.7, 3, 1, true), palette.mushroomStem, { at: [0, 0.82, 0] }),
-    shine(part(new ConeGeometry(1, look ? 1.1 : 0.7, 6), look ? palette.mushroomCapBlue : palette.mushroomCap, { at: [0, look ? 2.1 : 1.9, 0] }), 1.4),
-  ]);
-}
-
-/** Kępka świecących grzybków. */
-export function createGlowcap({ seed }: { seed: number }): BufferGeometry {
-  const rng = createRng(seed);
-  return merge(Array.from({ length: 6 }, (_, i) => {
-    const x = (rng() - 0.5) * 0.7, z = (rng() - 0.5) * 0.7, high = 0.2 + rng() * 0.25;
-    return merge([
-      part(new CylinderGeometry(0.025, 0.035, high, 4, 1, true), palette.mushroomStem, { at: [x, high / 2, z] }),
-      part(new ConeGeometry(0.12, 0.13, 6), i % 3 ? palette.glowDot : palette.mushroomCapBlue, { at: [x, high + 0.03, z] }),
-    ]);
-  }));
 }
 
 /** Czarne, szkliste odłamki. */

@@ -1,6 +1,6 @@
 import { isEnglish } from "../../i18n/lang";
 
-export type BiomeId = "beach" | "jungle" | "swamp" | "savanna" | "hills" | "mountains" | "volcano" | "glowwood";
+export type BiomeId = "beach" | "jungle" | "swamp" | "savanna" | "hills" | "mountains" | "volcano";
 
 /** Heks na mapie świata. Położenie w układzie osiowym: q na wschód, r na południowy wschód. */
 export interface Zone {
@@ -27,7 +27,7 @@ export const islands: readonly { name: string; about: string }[] = [
   { name: "Wyspa Fortów", about: "Hiszpańskie twierdze z płótnem na żagle. Tylko na jej suchych zboczach rośnie agawa." },
   { name: "Wyspa Bunkrów", about: "Daleka i zaminowana. Wojskowe zapasy." },
   { name: "Wyspa Żółwia", about: "Najbliższa. Tylko tu jest glina na piec, garnki i cegły, a do tego dużo kokosów." },
-  { name: "Wyspa Ognia", about: "Wulkan z obsydianem, źródła ropy i las świecących grzybów." },
+  { name: "Wyspa Ognia", about: "Zielona wyspa tubylców z osadą i wielkim wulkanem. Tylko tu jest obsydian." },
   { name: "Wyspa Pereł", about: "Ciepła laguna i namorzyny. Wokół są małże z perłami i wrak łodzi poławiaczy." },
   { name: "Wyspa Mgieł", about: "Wzgórza i góry daleko od domu. Dużo zwierzyny i jedyne żyły rudy żelaza." },
 ];
@@ -51,9 +51,9 @@ export const everyZone: readonly Zone[] = [
   { name: "Betonowy Brzeg", biome: "beach", island: 4, statues: "tiki", q: 4, r: -5 },
   { name: "Las Min", biome: "jungle", island: 4, q: 4, r: -4 },
   { name: "Żółwia Plaża", biome: "beach", island: 5, rich: "food", spring: true, statues: "moai", q: 1, r: 2 },
-  { name: "Wulkan Popielny", biome: "volcano", island: 6, q: 0, r: -4 },
+  { name: "Wielki Wulkan", biome: "volcano", island: 6, q: 0, r: -4 },
   { name: "Szare Szczyty", biome: "mountains", island: 6, statues: "tiki", q: 1, r: -4 },
-  { name: "Świecący Las", biome: "glowwood", island: 6, q: 0, r: -3 },
+  { name: "Las Tubylców", biome: "jungle", island: 6, q: 0, r: -3 },
   { name: "Perłowa Laguna", biome: "beach", island: 7, spring: true, statues: "tiki", q: 3, r: 2 },
   { name: "Namorzyny", biome: "swamp", island: 7, q: 2, r: 3 },
   { name: "Mgliste Wzgórza", biome: "hills", island: 8, statues: "tiki", q: -2, r: -3 },
@@ -77,8 +77,8 @@ export const everyZone: readonly Zone[] = [
   { name: "Zardzewiała Plaża", biome: "beach", island: 4, spring: true, q: 5, r: -4 },
   { name: "Żółwi Gaj", biome: "jungle", island: 5, q: 2, r: 2 },
   { name: "Zatoka Żółwi", biome: "beach", island: 5, rich: "food", q: 1, r: 3 },
-  { name: "Czarna Plaża", biome: "beach", island: 6, spring: true, q: -1, r: -3 },
-  { name: "Dżungla Popiołów", biome: "jungle", island: 6, q: 1, r: -3 },
+  { name: "Plaża Czółen", biome: "beach", island: 6, spring: true, q: -1, r: -3 },
+  { name: "Dżungla pod Wulkanem", biome: "jungle", island: 6, q: 1, r: -3 },
   { name: "Gaj Poławiaczy", biome: "jungle", island: 7, q: 3, r: 3 },
   { name: "Różowa Plaża", biome: "beach", island: 7, spring: true, q: 2, r: 2 },
   { name: "Słona Sawanna", biome: "savanna", island: 7, q: 4, r: 2 },
@@ -101,7 +101,6 @@ export const biomes: Record<BiomeId, { name: string; freshWater: boolean; lush: 
   mountains: { name: "góry", freshWater: true, lush: true },
   // To samo słowo jest w adresach i odsyłaczach poradnika, więc nie może być w słowniku.
   volcano: { name: isEnglish() ? "volcano" : "wulkan", freshWater: false, lush: true },
-  glowwood: { name: "świecący las", freshWater: true, lush: true },
 };
 
 /** Boki heksu po kolei, zgodnie z ruchem wskazówek zegara od wschodu. */

@@ -9,7 +9,7 @@ export const AGAVE = { spots: 50, stand: 15, back: [1, 2] } as const;
 /** Od tego numeru zaczynają się na heksach miejsca na agawę. */
 export const AGAVE_IDS = 16_500;
 /** Lubi słońce, więc omija dżunglę i bagna. */
-const shady: ReadonlySet<BiomeId> = new Set(["jungle", "swamp", "glowwood"]);
+const shady: ReadonlySet<BiomeId> = new Set(["jungle", "swamp"]);
 export const agaveZones: readonly number[] = everyZone.flatMap(({ island, biome }, id) => (island === SPECIAL.agave && !shady.has(biome) ? [id] : []));
 const spots = Array.from({ length: AGAVE.spots }, (_, i) => ({ zone: agaveZones[i % agaveZones.length]!, id: AGAVE_IDS + i, kind: "agavePlant" as const }));
 export const isAgaveSpot = (id: number): boolean => id >= AGAVE_IDS && id < AGAVE_IDS + AGAVE.spots;

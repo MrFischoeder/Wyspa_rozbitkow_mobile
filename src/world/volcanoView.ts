@@ -54,7 +54,7 @@ export function createVolcanoView() {
         smoke.emissive.copy(glow).multiplyScalar(phase === "erupting" ? 1 : 0);
         for (let i = 0; i < PUFFS; i++) {
           const t = (time * wanted.pace + i / PUFFS) % 1, wide = look.size * (0.35 + t * 1.1) * Math.min(1, (1 - t) * 5) * Math.min(1, 0.4 + t * 6);
-          at.set(crater.x + t * t * look.high * 0.55 + Math.sin(i * 2.4) * look.size * 0.35 * t, VOLCANO.height - 8 + t * look.high, crater.z + Math.cos(i * 2.4) * look.size * 0.4 * t);
+          at.set(crater.x + t * t * look.high * 0.55 + Math.sin(i * 2.4) * look.size * 0.35 * t, VOLCANO.height - 4 + t * look.high, crater.z + Math.cos(i * 2.4) * look.size * 0.4 * t);
           plume.setMatrixAt(i, matrix.compose(at, spin.setFromAxisAngle(up, i * 1.7 + t * 2), size.set(wide, wide * 0.85, wide)));
         }
         plume.instanceMatrix.needsUpdate = true;

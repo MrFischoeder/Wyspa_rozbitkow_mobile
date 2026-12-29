@@ -66,8 +66,7 @@ const flora: Record<BiomeId, Flora> = {
   swamp: { trees: 0.24, palms: 0.4, bushes: 0.8, grass: 0.8, rocks: 0.4, own: { kind: "mangrove", count: 620, gap: 4.6, radius: 0.5, scale: [2, 3.3], shore: 24 } },
   hills: { trees: 0.3, palms: 0.8, bushes: 0.5, grass: 1.1, rocks: 0.9, own: { kind: "copal", count: 150, gap: 5.5, radius: 0.35, scale: [2, 3.2], shore: 55 } },
   mountains: { trees: 0.14, palms: 0.6, bushes: 0.35, grass: 0.55, rocks: 1.9, own: { kind: "copal", count: 520, gap: 4.6, radius: 0.35, scale: [1.9, 3.4], shore: 30, below: 27 } },
-  volcano: { trees: 0.13, palms: 0.7, bushes: 0.25, grass: 0.3, rocks: 1.8, own: { kind: "deadTree", count: 170, gap: 6, radius: 0.3, scale: [1.8, 2.9], shore: 40, below: 30 } },
-  glowwood: { trees: 0.16, palms: 0.6, bushes: 0.7, grass: 0.8, rocks: 0.5, own: { kind: "giantMushroom", count: 430, gap: 5.2, radius: 0.5, scale: [1.4, 3.3], shore: 26 } },
+  volcano: { trees: 0.08, palms: 0.4, bushes: 0.4, grass: 0.45, rocks: 0.8, own: { kind: "copal", count: 105, gap: 8, radius: 0.35, scale: [1.9, 3.1], shore: 40, below: 24 } },
 };
 
 /** Rozstawia wszystko, co stoi na heksie. Numery rzeczy są stałe dla danego seeda. */
@@ -162,7 +161,7 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
     place("leafPlant", { count: 5, gap: 1.4, apart: 14, radius: 0, scale: [1, 1.4], fits: (p) => open(p) && shore(p) > 60 && grove(p) > 0 });
     // Na końcu to, co może rosnąć w pozostałych miejscach.
     place("bush", { count: 520 * plants.bushes, gap: 2.6, radius: 0, scale: [1, 2.2], fits: (p) => open(p) && shore(p) > 30 && grove(p) > -0.1 });
-    place("grass", { count: 9000 * plants.grass, gap: 1, radius: 0, scale: field.biome === "savanna" ? [1.3, 2.5] : [0.9, 1.7], fits: (p) => shore(p) > 24 + rng() * 25 });
+    place("grass", { count: 9000 * plants.grass, gap: 1, radius: 0, scale: field.biome === "savanna" ? [1.3, 2.5] : [0.9, 1.7], fits: (p) => shore(p) > 24 + rng() * 25 && (field.biome !== "volcano" || field.heightAt(p.x, p.z) < 40) });
   } else {
     if (hardwood) place("mahogany", { count: 46, gap: 6, apart: 22, radius: 0.55, scale: [2.6, 3.6], fits: (p) => open(p) && shore(p) > 28 });
     place("tree", { count: 1450 * plants.trees, gap: 4, radius: 0.4, scale: [2.2, 3.9], fits: (p) => open(p) && shore(p) > 22 && (grove(p) > -0.22 || rng() < 0.12) });
@@ -230,7 +229,7 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
   for (const hulk of hulks) if (hulk.zone === zone) strand(hulk, lots, false);
   // Patyki i włóknista trawa. Przy miejscu startu zawsze leży ich dość na pierwsze narzędzia.
   const loose = createRng(field.seed * 53 + 29);
-  const litter = (kind: "obsidianRock" | "oreVein" | "glowcap" | "vent" | "stickPile" | "fiberPlant" | "stone" | "bambooClump" | "reedBed" | "fallenLog" | "resinStump" | "clayPit" | "boulder" | "bananaPlant" | "mangoTree" | "pineapplePlant" | "wildPotato" | "wildCorn", count: number, apart: number, spot: () => Point, fits = (_: Point) => true, radius = 0) => {
+  const litter = (kind: "obsidianRock" | "oreVein" | "vent" | "stickPile" | "fiberPlant" | "stone" | "bambooClump" | "reedBed" | "fallenLog" | "resinStump" | "clayPit" | "boulder" | "bananaPlant" | "mangoTree" | "pineapplePlant" | "wildPotato" | "wildCorn", count: number, apart: number, spot: () => Point, fits = (_: Point) => true, radius = 0) => {
     for (let attempt = 0, placed = 0; attempt < 6000 && placed < count; attempt++) {
       const p = spot();
       if (!insideHex(p, 2) || !(kind === "reedBed" || dry(p)) || wrecked.some((o) => !far(p, o.at, hulkShapes[o.kind].room)) || !clear(p, false) || shore(p) < (kind === "reedBed" ? 3 : 9) || !fits(p) || near(p, 1.6 + radius).some((o) => o.kind !== "grass" && o.kind !== "flowers") || near(p, 4).some((o) => o.radius > 0 && Math.hypot(o.x - p.x, o.z - p.z) < o.radius + 0.9 + radius) || near(p, apart).some((o) => o.kind === kind)) continue;
@@ -265,10 +264,10 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
   if (field.biome === "volcano") {
     const high = (p: Point) => field.heightAt(p.x, p.z) > 14;
     litter("obsidianRock", 8, 24, anywhere, high, 0.7);
-    litter("vent", 26, 13, anywhere, high);
+    // Gorące szczeliny są tylko wysoko, już na gołej skale.
+    litter("vent", 16, 13, anywhere, (p) => field.heightAt(p.x, p.z) > 40);
   }
   if (field.biome === "mountains" && yields("ore", zone)) litter("oreVein", 10, 26, anywhere, (p) => field.heightAt(p.x, p.z) > 12, 0.7);
-  if (field.biome === "glowwood") litter("glowcap", 14, 20, anywhere, (p) => shore(p) > 30);
   // Odzysk z wraków: tuż przy kadłubie, na samym końcu, żeby nie zmienić numerów reszty. Skrzynka z narzędziami jest przy każdym wraku.
   const salvage = createRng(field.seed * 71 + 11);
   const beside = (rng: () => number, kind: HulkKind, at: Point & { turn: number }, one: NodeKind, radius: number) => {
@@ -523,7 +522,7 @@ const RUBBER: Partial<Record<BiomeId, number>> = { jungle: 12, swamp: 4 };
 /** Ile razy na plaży leżą deski wyrzucone przez morze (po jednej albo dwie). */
 const PLANKS = { start: 3, beach: 1 } as const;
 /** Żyły rudy poza szczytami gór. Każda wyspa ma dzięki nim własny metal. */
-const ORE: Partial<Record<BiomeId, number>> = { jungle: 3, savanna: 3, hills: 7, swamp: 2, mountains: 8, volcano: 5, glowwood: 3 };
+const ORE: Partial<Record<BiomeId, number>> = { jungle: 3, savanna: 3, hills: 7, swamp: 2, mountains: 8, volcano: 5 };
 
 /**
  * Na przetrwanie wystarcza pas wzdłuż plaży: patyki, kamienie i włókno na pierwsze narzędzia, ogień i szałas oraz trochę jedzenia.
@@ -543,7 +542,6 @@ const FORAGE: Partial<Record<BiomeId, readonly (readonly ["redBerryBush" | "wolf
   swamp: [["mintPatch", 5], ["amanitaRing", 5], ["wolfBerryBush", 4]],
   hills: [["plantainPatch", 4], ["mintPatch", 3], ["boleteRing", 4]],
   mountains: [["boleteRing", 4], ["amanitaRing", 4], ["plantainPatch", 3]],
-  glowwood: [["amanitaRing", 6], ["boleteRing", 5], ["wolfBerryBush", 4]],
 };
 
 /** Jak często, co kilka metrów rzeki, trafia się kamień w nurcie i roślina na każdym z brzegów. */
@@ -586,7 +584,7 @@ export function hostOf(vine: Point, among: readonly FieldItem[]): FieldItem | nu
 }
 
 const kinds: readonly ItemKind[] = [
-  "palm", "tree", "mahogany", "acacia", "mangrove", "copal", "deadTree", "giantMushroom", "obsidianRock", "oreVein", "glowcap", "vent", "lava", "bush", "grass", "flowers", "rock", "spire", "wreck", "water", "cave", "temple", "fort", "bunker", "chest", "driftwood", "shell", "stone",
+  "palm", "tree", "mahogany", "acacia", "mangrove", "copal", "deadTree", "obsidianRock", "oreVein", "vent", "lava", "bush", "grass", "flowers", "rock", "spire", "wreck", "water", "cave", "temple", "fort", "bunker", "chest", "driftwood", "shell", "stone",
   "coconut", "fish", "leafPlant", "berryBush", "vine", "snake", "urn", "barrel", "crate",
   "plane", "ship", "freighter", "container", "hull", "suitcase", "shipBox", "sailRoll", "stickPile", "fallenFrond", "fiberPlant", "bambooClump", "reedBed", "fallenLog", "resinStump", "clayPit", "boulder", "bananaPlant", "mangoTree", "pineapplePlant", "wildPotato", "wildCorn", "toolbox", "scrapPile", "plating", "tiki", "moai", "helenaCase", "fieldNotes", "station", "seismograph", "stationLog", "village", "villageFire", "treeSnake", "fallenObsidian", "agavePlant", "aloePlant", "guacoPlant", "firstAidBox", "oldSack", "vestCase", "armourStand", "washedPlank", "rubberTree",
   "redBerryBush", "wolfBerryBush", "mintPatch", "plantainPatch", "boleteRing", "amanitaRing", "bulrush", "lilyPads", "sewingBox",

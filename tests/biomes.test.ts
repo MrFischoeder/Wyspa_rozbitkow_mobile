@@ -6,7 +6,7 @@ import { VILLAGE_ZONE } from "../src/game/data/tribe";
 import { DRINKERS } from "../src/game/data/creatures";
 import { spawnLand } from "../src/world/creatures";
 import { packItems, STRAND, unpackItems } from "../src/world/fieldItems";
-import { VOLCANO } from "../src/world/field";
+import { coneAt, VOLCANO } from "../src/world/volcano";
 import { WALK_SPEED } from "../src/world/walker";
 import { game } from "./helpers";
 import { worldOf } from "./world";
@@ -14,11 +14,11 @@ import { worldOf } from "./world";
 const { land, itemsOf, walkerOn } = worldOf(7);
 const zoneOf = (biome: BiomeId) => zones.findIndex((zone) => zone.biome === biome);
 
-it("jest osiem typów terenu i każdy leży gdzieś na mapie", () => {
-  expect(Object.keys(biomes)).toHaveLength(8);
+it("jest siedem typów terenu i każdy leży gdzieś na mapie", () => {
+  expect(Object.keys(biomes)).toHaveLength(7);
   for (const biome of Object.keys(biomes) as BiomeId[]) expect(zoneOf(biome), biome).toBeGreaterThanOrEqual(0);
 });
-it.each([["savanna", "acacia"], ["swamp", "mangrove"], ["hills", "copal"], ["mountains", "copal"], ["volcano", "deadTree"], ["glowwood", "giantMushroom"]] as const)("%s ma własne drzewa: %s", (biome, kind) => {
+it.each([["savanna", "acacia"], ["swamp", "mangrove"], ["hills", "copal"], ["mountains", "copal"], ["volcano", "copal"]] as const)("%s ma własne drzewa: %s", (biome, kind) => {
   expect(itemsOf(zoneOf(biome)).filter((o) => o.kind === kind).length).toBeGreaterThan(100);
 });
 it("góry i wulkan są najwyższe, a bagna płytko zalane", () => {
@@ -42,6 +42,17 @@ it("na krawędź krateru da się wejść, ale do lawy już nie", () => {
   expect(WALK_SPEED).toBeGreaterThan(0);
   expect(best).toBeGreaterThan(VOLCANO.level);
   expect(nearest).toBeGreaterThan(VOLCANO.lava);
+});
+it("zbocze wulkanu ma kształt modelu z Meshy i nigdzie nie jest za strome do wejścia", () => {
+  for (let i = 0; i < 64; i++) {
+    const a = (i * Math.PI) / 32, at = (d: number) => coneAt(Math.cos(a) * d, Math.sin(a) * d);
+    expect(at(VOLCANO.rim).high).toBeGreaterThan(0.9);
+    expect(at(VOLCANO.foot).high).toBeLessThan(0.02);
+    for (let d = VOLCANO.rim; d < VOLCANO.foot; d += 3) expect((at(d).high - at(d + 3).high) * VOLCANO.height).toBeLessThan(3.3);
+    // U podnóża zieleń, wyżej skała.
+    expect(at(185).g).toBeGreaterThan(at(185).r);
+    expect(at(60).r).toBeGreaterThan(at(60).g);
+  }
 });
 it("obsydian i ruda wymagają kilofa, a gorąca szczelina parzy", () => {
   const zone = zoneOf("volcano"), rock = itemsOf(zone).find((o) => o.kind === "obsidianRock")!;

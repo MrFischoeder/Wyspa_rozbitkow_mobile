@@ -19,6 +19,7 @@ import { insideKey, sites } from "./data/sites";
 import { weathers } from "./data/weather";
 import { isDiveSpot, wreckKey, wrecks } from "./data/wrecks";
 import { everyZone, OLD_ZONES } from "./data/zones";
+import { TRIBE_ISLAND } from "./data/tribe";
 import { cargoSlots, COLS, raftPieces, raftProblem, ROWS, seaworthy, tidyRaft, topKinds, traitsOf } from "./raftPlan";
 import { allEdges, GRID, piecesOf, planProblem, tidy } from "./plan";
 import { isPin, PINS } from "./explore";
@@ -72,6 +73,13 @@ function withoutDrafting(state: unknown): unknown {
   return { ...state, buildings: state.buildings.filter((one) => !isRecord(one) || one.id !== "drafting"), mastered: state.mastered.filter((id) => id !== "drafting") };
 }
 
+/** Do 0.11 na wyspie tubylców rósł las grzybów. W zapisie z tamtych czasów jej rzeczy leżą na nowo, bo dawne numery znaczą dziś co innego. */
+function withGreenIsle(state: unknown): unknown {
+  if (!isRecord(state) || state.green || !isRecord(state.gathered) || !isRecord(state.hunted) || !Array.isArray(state.regrowing)) return state;
+  const elsewhere = (zone: unknown) => everyZone[Number(zone)]?.island !== TRIBE_ISLAND, kept = (list: Record<string, unknown>) => Object.fromEntries(Object.entries(list).filter(([zone]) => elsewhere(zone)));
+  return { ...state, green: true, gathered: kept(state.gathered), hunted: kept(state.hunted), regrowing: state.regrowing.filter((one) => !isRecord(one) || elsewhere(one.zone)) };
+}
+
 /** Wczytuje zapis. Brak, uszkodzenie albo inna wersja dają null zamiast błędu. */
 export function loadGame(store: SaveStore, key = SAVE_KEY): GameState | null {
   try {
@@ -79,7 +87,7 @@ export function loadGame(store: SaveStore, key = SAVE_KEY): GameState | null {
     if (!isRecord(data)) return null;
     const { version } = data;
     const { state: raw } = data;
-    const state = version === SAVE_VERSION ? withoutDrafting(withoutTrinkets(raw)) : null;
+    const state = version === SAVE_VERSION ? withGreenIsle(withoutDrafting(withoutTrinkets(raw))) : null;
     return isPlayableState(state) ? state : null;
   } catch {
     return null;
