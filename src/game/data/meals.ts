@@ -2,6 +2,10 @@ import { items, isMedicine, type ItemId } from "./items";
 
 /** Jak się coś je: gryzie z ręki, garściami, łyżką z miski, pije, trzyma oburącz, rozbija kokos albo opatruje ranę. */
 export type MealMove = "bite" | "munch" | "spoon" | "sip" | "gnaw" | "crackNut" | "dress";
+/** Ruch samych rąk przy wytwarzaniu: struganie nożem, łupanie, nabijanie na patyk, skręcanie, składanie i pokazanie gotowej rzeczy. */
+export const handMoves = ["carve", "knap", "skewer", "twist", "join", "show"] as const;
+export type HandMove = (typeof handMoves)[number];
+export const isHandMove = (id: string): id is HandMove => (handMoves as readonly string[]).includes(id);
 /** Ile sekund to trwa. Kokos najpierw się rozbija, a potem z niego pije. */
 export const mealSeconds: Readonly<Record<MealMove, number>> = { bite: 2.4, munch: 2.19, spoon: 2.8, sip: 2, gnaw: 2.61, crackNut: 3.6, dress: 2.19 };
 const ways: Partial<Record<ItemId, MealMove>> = {
@@ -19,4 +23,5 @@ export const openers = ["stone", "hammer", "knife"] as const satisfies readonly 
 export const needsOpening = (id: ItemId) => id === "coconut";
 export const mealName = (id: ItemId) => items[id].name.toLowerCase();
 /** Co postać je i czym otwiera kokosa. */
-export interface Meal { id: ItemId; opener?: ItemId }
+/** Przy wytwarzaniu `id` to rzecz w lewej dłoni, `opener` w prawej, a `made` to gotowa rzecz, którą postać pokazuje po `until` sekundach. */
+export interface Meal { id: ItemId; opener?: ItemId; made?: ItemId; until?: number }

@@ -2394,6 +2394,14 @@ test("jeden przycisk: nóż powstaje z kamieni, patyka i włókien, a strona Ter
   await row("knife").locator(".about").click();
   await expect(row("knife")).toContainText("Po drodze powstanie samo: 🔻 kamienne ostrze 1, 🪀 sznurek 1.");
   await page.locator('#panel [data-key="knife"]').click();
+  // Najpierw powstaje ostrze i sznurek, każde osobno, a dopiero z nich nóż.
+  const doing = page.locator("#work-text");
+  await expect(doing).toHaveText("Krok 1 z 3: Kamienne ostrze", { timeout: 20_000 });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `test-results/krok-ostrze-${info.project.name}.png` });
+  await expect(doing).toHaveText("Krok 2 z 3: Sznurek", { timeout: 20_000 });
+  await carries(page, "blade", 1);
+  await expect(doing).toHaveText("Krok 3 z 3: Nóż", { timeout: 20_000 });
   await expect(page.locator("#log")).toContainText("Krok milowy!", { timeout: 45_000 });
   await carries(page, "knife", 1);
   expect(errors).toEqual([]);
@@ -2937,6 +2945,20 @@ test("pieczenie na patyku: postać kuca, a przegapiona ryba się spala", async (
   await expect(action).toContainText("Ryba");
   await action.click();
   await expect(page.locator("#log")).toContainText("Spalone na węgiel", { timeout: 90_000 });
+  expect(errors).toEqual([]);
+});
+
+test("mięso: najpierw struganie patyka, potem jeden kawałek na patyk, a na końcu ogień", async ({ page }, info) => {
+  const errors = collectErrors(page), doing = page.locator("#work-text");
+  await page.goto("?heks=1&x=95&z=128&kat=0&godzina=11&spokoj&ogniska=campfire&mam=meat");
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true", { timeout: 60_000 });
+  await page.locator("#action").click();
+  await page.locator('#panel [data-recipe="roastMeat"] button').first().click();
+  await expect(doing).toHaveText("Krok 1 z 2: Struganie patyka", { timeout: 20_000 });
+  await page.screenshot({ path: `test-results/struganie-${info.project.name}.png` });
+  await expect(doing).toHaveText("Krok 2 z 2: Mięso na patyku", { timeout: 20_000 });
+  await page.screenshot({ path: `test-results/nabijanie-${info.project.name}.png` });
+  await expect(page.locator("#stove-text")).toContainText("surowe", { timeout: 20_000 });
   expect(errors).toEqual([]);
 });
 

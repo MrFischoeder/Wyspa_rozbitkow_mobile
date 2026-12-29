@@ -9,7 +9,7 @@ import { isPack, stores } from "../game/data/stores";
 import { shelfAt, SHELVES } from "../game/shelving";
 import { boxFits } from "../world/hauling";
 import type { ItemId } from "../game/data/items";
-import { isDrink, mealMove, mealName, mealSeconds } from "../game/data/meals";
+import { isDrink, isHandMove, mealMove, mealName, mealSeconds } from "../game/data/meals";
 import type { Meal } from "../game/data/meals";
 import { boatBills, boatPlans, hutBills, hutPlan, moduleBills, raiseBoat, raiseHut } from "../game/raising";
 import { addModule, raftNearby } from "../game/modules";
@@ -37,6 +37,7 @@ import { COOKING } from "../game/data/balance";
 import { inPot, tendPot } from "../game/kettle";
 import { bakeProblem, isStuck, roast, roastProblem, lightStove, rawOf, roastFire, roastLook, roastOf, roastSeconds, stoveOn, verdict, type Stove } from "../game/cooking";
 import { planCraft } from "../game/crafting";
+import { craftSteps, handworkOf, recipeName, type CraftStep } from "../game/steps";
 import { choreWork, doChore } from "../game/chores";
 import { WELL } from "../game/data/crops";
 import { SIZE } from "../game/data/sizes";
@@ -96,7 +97,7 @@ const said = (key: string, ...names: string[]): Said => {
   const fill = (form: string, list: string[]) => form.replace(/\{(\d)\}/g, (_, i: string) => list[Number(i)]!);
   return { text: fill(key, names), en: fill(words[key] ?? key, names.map((name) => words[name] ?? name)) };
 };
-interface Task { text: Said; job: Job | null; /** Co je. */ food?: Meal; at: { x: number; z: number }; left: number; run: () => TurnResult; roast?: { raw: ItemId; done: ItemId; high: boolean; now: Stove; rng: () => number; told: number }; /** Sen, a przy drzemce tyle minut do końca. */ sleep?: { lie: Lie; nap?: number }; angling?: { now: Angling; rng: () => number; pulling: boolean; told: number; sent: string } }
+interface Task { text: Said; job: Job | null; /** Co je. */ food?: Meal; at: { x: number; z: number }; left: number; run: () => TurnResult; /** Co robi zaraz potem: następny krok wytwarzania. */ next?: () => void; roast?: { raw: ItemId; done: ItemId; high: boolean; now: Stove; rng: () => number; told: number }; /** Sen, a przy drzemce tyle minut do końca. */ sleep?: { lie: Lie; nap?: number }; angling?: { now: Angling; rng: () => number; pulling: boolean; told: number; sent: string } }
 /** Walka jednego gracza: od kiedy może znów uderzyć i odskoczyć, do kiedy nic go nie rani, czy się skrada, jak szybko idzie i co telefon wie o zwierzętach. */
 interface Duel { ready: number; again: number; safe: number; low: boolean; step: number; pace: number; blow: { n: number; x: number; z: number } | null; told: Map<number, string>; fresh: boolean; /** Od kiedy może znów strzelić i w którą stronę celuje. */ loaded: number; aim: number | null }
 const calm = (): Duel => ({ ready: 0, again: 0, safe: 0, low: false, step: 0, pace: 0, blow: null, told: new Map(), fresh: true, loaded: 0, aim: null });
@@ -302,19 +303,27 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
   const reject = (result: TurnResult): GameEvent | undefined => result.events.find((e) => e.type === "actionRejected");
   /** Miejsce pod nogami, na które spada to, czego nie zmieści plecak. */
   const underfoot = (one: Player) => { const { x, z } = one.own.position!; return { x, y: isle.walker.footing(one.own.position!), z }; };
-  const begin = (one: Player, text: Said, work: number, job: Job | null, at: { x: number; z: number }, run: () => TurnResult, seconds = jobSeconds(work), food?: Meal): void => {
+  const begin = (one: Player, text: Said, work: number, job: Job | null, at: { x: number; z: number }, run: () => TurnResult, seconds = jobSeconds(work), food?: Meal, next?: () => void): void => {
     // Czego nie da się zrobić, to widać od razu, a nie dopiero po pracy.
     const first = run(), problem = reject(first);
     if (problem) return void one.send?.({ t: "events", list: [problem] });
-    one.work = { text, job, at: { x: at.x, z: at.z }, left: seconds, run, ...(food && { food }) };
+    one.work = { text, job, at: { x: at.x, z: at.z }, left: seconds, run, ...(food && { food }), ...(next && { next }) };
     one.send?.({ t: "work", ...text, seconds, job, ...(food && { food }), x: at.x, z: at.z });
+  };
+  /** Robi po kolei brakujące półprodukty, każdy na oczach obu graczy, a potem woła `then`. */
+  const craftParts = (one: Player, steps: readonly CraftStep[], all: number, then: () => void, i = 0): void => {
+    const step = steps[i];
+    if (!step) return then();
+    const { job, food } = handworkOf(view(one), step.id, step.set, step.seconds), { x, z } = one.own.position!, feet = underfoot(one);
+    // Telefon sam obraca swojego gracza bokiem do kamery, żeby było widać, co powstaje.
+    begin(one, all > 1 ? said("Krok {0} z {1}: {2}", `${i + 1}`, `${all}`, recipeName(step.id)) : said(recipeName(step.id)), 0, job, { x, z }, () => craft(view(one), step.id, undefined, step.times, step.set, feet), step.seconds, food, () => craftParts(one, steps, all, then, i + 1));
   };
   const instant = (one: Player, result: TurnResult): void => accept(one, result);
 
   /** Kuca przy ognisku. Kiedy zdjąć pieczeń, decyduje gracz, a jak bardzo jest upieczona, liczy serwer. */
   const startRoast = (one: Player, raw: ItemId): void => {
     // Jedzenie nabija się na patyk samo.
-    if (isStuck(raw) && countItem(view(one), raw) < 1 && !bakeProblem(view(one), raw)) accept(one, craft(view(one), raw as RecipeId));
+    if (isStuck(raw) && countItem(view(one), raw) < 1 && !bakeProblem(view(one), raw)) { const steps = craftSteps(view(one), raw as RecipeId, 1, undefined, undefined, underfoot(one)); return craftParts(one, steps, steps.length, () => { if (countItem(view(one), raw) > 0) startRoast(one, raw); }); }
     const state = view(one), dish = roastOf(raw), fire = roastFire(state, REACH_SLACK);
     if (!dish) return;
     const problem = roastProblem(state, raw) ?? (fire ? null : "needsCampfire");
@@ -724,7 +733,10 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
         // Zbyt blisko morza woda w dołku byłaby słona.
         if (recipe === "waterHole" && at && isle.land.shoreAt(at.x, at.z) < WELL.inland) return void one.send?.({ t: "cramped", salty: true });
         if (at === null) return void one.send?.({ t: "cramped", ...(recipe === "pier" && { pier: true as const }) });
-        return begin(one, said(result.kind === "item" ? "Pracujesz…" : "Budujesz…"), planCraft(now(), recipe, 1, set).work, result.kind === "item" ? null : "hammer", at ?? { x: here().x + way.x, z: here().z + way.z }, () => craft(now(), recipe, place() ?? undefined, 1, set, { ...here(), y: walker.footing(here()) }));
+        const steps = craftSteps(now(), recipe, 1, set, at, underfoot(one)), last = steps.at(-1)!, all = steps.length;
+        // Najpierw półprodukty, każdy osobno, a dopiero z nich zlecona rzecz.
+        const finish = () => { const { job, food } = handworkOf(now(), recipe, set, last.seconds); begin(one, all > 1 ? said("Krok {0} z {1}: {2}", `${all}`, `${all}`, recipeName(recipe)) : said(result.kind === "item" ? "Pracujesz…" : "Budujesz…"), planCraft(now(), recipe, 1, set).work, job, food && isHandMove(job) ? here() : at ?? { x: here().x + way.x, z: here().z + way.z }, () => craft(now(), recipe, place() ?? undefined, 1, set, { ...here(), y: walker.footing(here()) }), last.seconds, food); };
+        return craftParts(one, steps.slice(0, -1), all, finish);
       }
       case "fold": case "raze": case "place": {
         const thing = common().buildings[wish.index];
@@ -795,7 +807,12 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
       }
       case "sleep": return lieDown(one, wish.nap);
       case "feed": return instant(one, feedHearth(now(), wish.index, wish.log, wish.count));
-      case "pot": { const { x, z } = here(); return instant(one, tendPot(now(), wish.index, wish.job, { x, y: isle.walker.footing(here()), z })); }
+      case "pot": {
+        const { index, job } = wish, tend = () => tendPot(now(), index, job, underfoot(one));
+        // Czego brakuje do pieca albo kuźni, to też powstaje najpierw na oczach graczy.
+        const parts = job.do === "cook" && inSlots(job.dish) && !reject(tend()) ? craftSteps(now(), job.dish, job.times, undefined, undefined, underfoot(one)).slice(0, -1) : [];
+        return parts.length ? craftParts(one, parts, parts.length, () => instant(one, tend())) : instant(one, tend());
+      }
       case "roast": return startRoast(one, wish.item);
       case "eat": {
         const { item, apart } = wish, eat = () => consume(now(), item, apart), move = mealMove(item), opener = openerOf(now());
@@ -1032,9 +1049,10 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
         }
         one.work.left -= seconds;
         if (one.work.left > 0) continue;
-        const { run } = one.work;
+        const { run, next } = one.work, result = run();
         stopWork(one);
-        accept(one, run());
+        accept(one, result);
+        if (next && !reject(result)) next();
       }
       fleet.update(seconds, clock);
       for (const one of live()) if (one.own.sailing != null && Math.hypot(one.own.position!.x - one.sailed.x, one.own.position!.z - one.sailed.z) > 6) { one.sailed = { ...one.own.position! }; settle(one.sailed); chart(one); }

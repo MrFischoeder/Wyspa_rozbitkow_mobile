@@ -56,6 +56,7 @@ import { createScape } from "../audio/scape";
 import { cueOf, surfaceOf, voiceOf } from "../audio/mix";
 import { createVolumeRows } from "../ui/volumeRow";
 import { jobTime, type Job } from "../models/moves";
+import { isHandMove } from "../game/data/meals";
 import { isWet } from "../game/data/weather";
 import { lightning } from "../world/weatherView";
 import { isYoung } from "../game/tides";
@@ -337,6 +338,8 @@ function play(first: ToPhone & { t: "room" }): void {
   void view.setLook(state.look ?? "bearded");
   view.populate(sea.items, []);
   const inFront = () => view.toWorld(0, -1);
+  /** Robota w rękach: bokiem do kamery, żeby było widać, co powstaje. */
+  const facingUs = () => { const way = inFront(), turn = 2.3; return { x: player.x + way.x * Math.cos(turn) + way.z * Math.sin(turn), z: player.z + way.z * Math.cos(turn) - way.x * Math.sin(turn) }; };
   const invite = () => {
     const link = `${location.origin}${location.pathname}?wyspa=${first.code}`;
     if (navigator.share) void navigator.share({ title: "Wyspa Rozbitków", text: `Dołącz do mojej wyspy. Kod: ${first.code}`, url: link }).catch(() => { /* Gracz zamknął okno wysyłania. */ });
@@ -692,7 +695,7 @@ function play(first: ToPhone & { t: "room" }): void {
         document.body.dataset.mates = mates.map(({ look: who, x, z, away }) => `${who}:${x.toFixed(1)},${z.toFixed(1)}${away ? ":śpi" : ""}`).join(" "); return view.setMates(mates.filter(together));
       }
       case "events": for (const event of message.list) { if (event.type === "boxOpened") opened = true; if (event.type === "actionRejected") then = null; if (event.type === "stalked") continue; const text = describe(event, tells(state)); if (text) hud.say(text); if (event.type === "damaged") hud.flash(); const cue = cueOf(event, { armed: state.hand !== null, shielded: state.offhand !== null && items[state.offhand].block !== undefined }); if (cue) scape.play(cue); if (event.type === "buildingFolded" && folding) { startPlacing(folding.id, null, folding); folding = null; } if (event.type === "torchLit" && !event.source) view.swapTorch(); } return;
-      case "work": job = { text: isEnglish() ? message.en : message.text, seconds: message.seconds, time: 0, tool: message.job }; bag.close(); return view.setWork({ at: message, job: message.job, ...(message.food && { food: message.food }) }, player);
+      case "work": job = { text: isEnglish() ? message.en : message.text, seconds: message.seconds, time: 0, tool: message.job }; bag.close(); return view.setWork({ at: message.food && message.job && isHandMove(message.job) ? facingUs() : message, job: message.job, ...(message.food && { food: message.food }) }, player);
       case "roast": bag.close(); document.body.classList.add("fishing"); roast = { item: message.item, at: { x: message.x, z: message.z }, high: message.high, now: { done: message.done, gust: 1, left: 1, pace: message.pace } }; return;
       case "angling": {
         if (!angling) { bag.close(); document.body.classList.add("fishing"); const dx = message.x - player.x, dz = message.z - player.z; view.lookAt(player, { x: player.x + dx * 0.94 + dz * 0.34, z: player.z + dz * 0.94 - dx * 0.34 }); }

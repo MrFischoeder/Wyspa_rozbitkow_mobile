@@ -47,7 +47,7 @@ export interface Move extends Pose {
   beside?: { shaft: V3; face: V3 };
 }
 
-import { mealSeconds, type MealMove } from "../game/data/meals";
+import { mealSeconds, type HandMove, type Meal, type MealMove } from "../game/data/meals";
 
 const mixed = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const eased = (t: number) => t * t * (3 - 2 * t);
@@ -414,14 +414,46 @@ const dressing: Track = [0, 0.5, 1].map((at) => {
   const far = at === 0.5 ? 1 : 0;
   return [at, { grip: [0.1 - far * 0.07, 1.17 + far * 0.02, 0.3 + far * 0.14], shaft: [0.8, 0, 0.5], face: [0, -1, 0], free: [0.05, 1.12, 0.5], elbow: [0.6, -0.4, 0], twist: -0.1, lean: 0.16, feet: STAND, head: [-0.3, 0.1] }] as const;
 });
+// Wytwarzanie w rękach: lewa dłoń trzyma to, co się obrabia, a prawa narzędzie albo drugą część.
+const WORKED: V3 = [0.17, 1.13, 0.33], ALONG: V3 = [-0.56, 0.14, 0.82];
+const onWork = (s: number, off: V3 = [0, 0, 0]): V3 => [WORKED[0] + ALONG[0] * s + off[0], WORKED[1] + ALONG[1] * s + off[1], WORKED[2] + ALONG[2] * s + off[2]];
+const PIECE: Pose["left"] = { grip: WORKED, shaft: ALONG, face: [0, -1, 0.17], sway: 0 };
+const bent: Pose = { left: PIECE, lean: 0.16, feet: STAND, head: [-0.3, 0.06] };
+/** Struganie: ostrze ześlizguje się po patyku do jego końca i wraca łukiem nad nim. */
+const carving: Track = ([[0, 0.14, 0], [0.45, 0.5, 0, "fast"], [0.62, 0.52, 0.09], [0.85, 0.2, 0.09], [1, 0.14, 0]] as const).map(([at, s, up, fast]) => {
+  const pose: Pose = { ...bent, grip: onWork(s, [-0.16, 0.05 + up, -0.1]), shaft: [0.82, -0.1, 0.56], face: ALONG, twist: (s - 0.3) * 0.25 };
+  return fast ? [at, pose, "fast"] as const : [at, pose] as const;
+});
+/** Łupanie: kamień uderza z góry w kamień trzymany w lewej dłoni. */
+const chip: Pose = { grip: [-0.02, 1.27, 0.42], shaft: [0.35, -0.35, 0.8], face: [0.2, -0.9, -0.35], left: { grip: [0.12, 1.06, 0.34], shaft: [-0.45, 0, 0.9], face: [0, -1, 0], sway: 0 }, lean: 0.24, feet: READY, drop: 0.08, head: [-0.24, 0] };
+const knapping: Track = [[0, chip], [0.55, { ...chip, grip: [-0.22, 1.5, 0.32], shaft: [0.1, 0.6, 0.6], face: [0, -0.6, 0.75], twist: -0.1, lean: 0.14 }], [1, chip, "fast"]];
+/** Nabijanie: jedzenie zsuwa się z końca zaostrzonego patyka aż na swoje miejsce. */
+const HELD: Pose["left"] = { ...PIECE!, grip: [WORKED[0] + 0.02, WORKED[1] - 0.03, WORKED[2] - 0.14] };
+const skewering: Track = ([[0, 0.7, 0], [0.3, 0.6, 0], [0.5, 0.56, 0.35], [0.7, 0.52, -0.35], [1, 0.47, 0]] as const).map(([at, s, turn]) => [at, { ...bent, left: HELD, grip: onWork(s, [0.02, -0.03, -0.14]), shaft: [-ALONG[0], -ALONG[1], -ALONG[2]], face: [turn, -1, 0], lean: 0.14 - (s - 0.47) * 0.1 }] as const);
+/** Skręcanie sznurka i plecenie: dłonie krążą przed piersią na zmianę. */
+const twisting: Track = Array.from({ length: 9 }, (_, i) => {
+  const a = Math.sin((i / 8) * Math.PI * 2) * 0.055, b = Math.cos((i / 8) * Math.PI * 2) * 0.055;
+  return [i / 8, { grip: [-0.1 - b * 0.5, 1.17 + a, 0.38 + b], shaft: [0.85, 0, 0.5], face: [0, -1, 0], left: { grip: [0.1 + b * 0.5, 1.17 - a, 0.38 - b], shaft: [-0.85, 0, 0.5], face: [0, -1, 0], sway: 0 }, lean: 0.12, feet: STAND, head: [-0.3, a] }] as const;
+});
+/** Składanie: druga część dochodzi do pierwszej, dociska się i obraca. */
+const joining: Track = ([[0, 0.4, 0.14, 0], [0.4, 0.33, 0.02, 0], [0.55, 0.33, 0.02, 0.4], [0.7, 0.33, 0.02, -0.4], [1, 0.4, 0.14, 0]] as const).map(([at, s, up, turn]) => [at, { ...bent, grip: onWork(s, [-0.1, 0.04 + up, -0.02]), shaft: [0.75, -0.2, 0.6], face: [turn, -1, 0.1] }] as const);
+/** Gotowa rzecz uniesiona przed sobą, żeby było widać, co powstało. */
+const showing: Track = ([[0, 0], [0.5, 1], [1, 0]] as const).map(([at, up]) => [at, { grip: [-0.1, 1.38 + up * 0.03, 0.42], shaft: [0.55, 0.55, 0.62], face: [0.1, -0.75, 0.66], free: [0.27, 0.95, 0.1], feet: STAND, head: [-0.06, 0.1] }] as const);
 const meals = {
   bite: { track: biting, seconds: 1.2 }, munch: { track: munching, seconds: 0.73 }, spoon: { track: spooning, seconds: 1.4 }, sip: { track: sipping, seconds: mealSeconds.sip }, gnaw: { track: gnawing, seconds: 0.87 },
   crackNut: { track: cracking, seconds: mealSeconds.crackNut }, dress: { track: dressing, seconds: 0.73 },
-} satisfies Record<MealMove, { track: Track; seconds: number }>;
-export const isMeal = (id: string): id is MealMove => Object.hasOwn(meals, id);
-export type Job = keyof typeof jobs | MealMove;
+  carve: { track: carving, seconds: 0.55 }, knap: { track: knapping, seconds: 0.6 }, skewer: { track: skewering, seconds: 0.85 }, twist: { track: twisting, seconds: 0.7 }, join: { track: joining, seconds: 0.8 }, show: { track: showing, seconds: 1.5 },
+} satisfies Record<MealMove | HandMove, { track: Track; seconds: number }>;
+/** Ruch, przy którym w dłoniach widać rzeczy, a nie narzędzie z `tools.ts`: jedzenie i wytwarzanie w rękach. */
+export const isMeal = (id: string): id is MealMove | HandMove => Object.hasOwn(meals, id);
+export type Job = keyof typeof jobs | MealMove | HandMove;
 export const isJob = (id: string): id is keyof typeof jobs => Object.hasOwn(jobs, id);
 export const jobTime = (job: Job): number => (isMeal(job) ? meals[job] : jobs[job]).seconds;
+/** Która część pracy trwa po `time` sekundach: na końcu postać pokazuje to, co zrobiła. */
+export function stageOf(time: number, job: Job, food?: Meal): { progress: number; job: Job; food?: Meal } {
+  if (food?.made && food.until !== undefined && time >= food.until) return { progress: Math.min(1, (time - food.until) / jobTime("show")), job: "show", food: { id: food.made } };
+  return { progress: (time / jobTime(job)) % 1, job, ...(food && { food }) };
+}
 export const working = (job: Job, progress: number): Move => isMeal(job) ? { ...along(meals[job].track, progress), hand: 0, firm: true, sway: 0 } : ({ ...along(jobs[job].track, progress), hand: 0, firm: true, sway: 0, ...((job === "haul" || job === "crank") && { fist: true as const }) });
 
 /** Wędka czeka w obu rękach. */

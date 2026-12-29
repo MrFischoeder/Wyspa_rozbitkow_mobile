@@ -1,3 +1,4 @@
+import { recipeName } from "../game/steps";
 import { raftParts } from "../game/raftPlan";
 import { moduleBills } from "../game/raising";
 import { tells } from "../game/mode";
@@ -312,7 +313,7 @@ export function describeRisk({ animal, atSea, chance, shelter, campfire, weapon,
 /** Jak nazwać użycie rzeczy, która coś przywraca. */
 /** Nazwa i ikona tego, co powstaje z receptury. */
 export const madeBy = (id: RecipeId) => { const { result } = recipes[id]; return result.kind === "item" ? lookOf(result.id, makeOf(result.id, recipes[id].wear)) : result.kind === "store" ? stores[result.id] : buildings[result.id]; };
-export const recipeName = (id: RecipeId) => recipes[id].name ?? madeBy(id).name;
+export { recipeName };
 export const useVerb = (id: ItemId) => (items[id].restores?.hunger ? "Zjedz" : items[id].restores?.thirst ? "Wypij" : "Użyj");
 
 /** Od tej wartości głód, pragnienie i stamina świecą na czerwono. */

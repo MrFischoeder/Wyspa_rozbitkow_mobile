@@ -5,7 +5,7 @@ import { recipes, type BuildingId, type RecipeId } from "./data/recipes";
 import { burns, isHearth, isNear, standsIn } from "./effects";
 import { handOver, type Feet } from "./shooting";
 import type { Building, GameState } from "./state";
-import { addItem, atStation, bagRoom, chance, countItem, spend, takeTurn, type Rejection, type TurnResult } from "./turn";
+import { atStation, countItem, spend, takeTurn, type Rejection, type TurnResult } from "./turn";
 
 // Pieczenie na patyku: gracz trzyma w ręce patyk z nabitym jedzeniem, kuca przy ogniu i zdejmuje je w dobrej chwili. Ruch ognia to czyste liczenie, bez rysowania.
 // Dania z garnka gotują się same i są w `kettle.ts`.
@@ -64,11 +64,12 @@ export function roast(state: GameState, raw: ItemId, quality: Quality, feet?: Fe
     if (problem || !recipe) return problem ?? "needsSkewer";
     if (!spend(turn, raw, 1)) return "missingMaterials";
     if (!handOver(turn, "sharpStick", 1, feet)) return "inventoryFull";
-    const made = quality === "burnt" ? "burntMeal" : (recipe.result.id as ItemId), count = quality === "burnt" ? 1 : recipe.count ?? 1;
+    const made = quality === "burnt" ? "burntMeal" : (recipe.result.id as ItemId), count = recipe.count ?? 1;
     if (!handOver(turn, made, count, feet)) return "inventoryFull";
-    const extra = quality === "best" && (count > 1 || chance(turn, COOKING.luck)) && bagRoom(turn.state, made) > 0 && addItem(turn, made, 1);
+    // Z jednego kawałka na patyku jest zawsze jedna porcja, a idealna pieczeń dodaje sił.
+    if (quality === "best") turn.state.hearty = Math.max(turn.state.hearty ?? 0, COOKING.treat);
     turn.state.stats.itemsCrafted++;
-    turn.events.push({ type: "cooked", itemId: made, quantity: count + (extra ? 1 : 0), quality });
+    turn.events.push({ type: "cooked", itemId: made, quantity: count, quality });
   });
 }
 

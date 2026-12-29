@@ -1,3 +1,4 @@
+import { COOKING } from "../src/game/data/balance";
 import { describe, expect, it } from "vitest";
 import { consume, craft, wait } from "../src/game/actions";
 import { bakeProblem, lightStove, onStick, rawOf, roast, roastFire, roastOf, roastProblem, roastSeconds, stoveOn, verdict } from "../src/game/cooking";
@@ -135,16 +136,17 @@ describe("pieczenie na patyku", () => {
     expect([roastOf("fish"), roastOf("water"), rawOf("fishSoup")]).toEqual([null, null, null]);
     expect(rejection(roast(game({ inventory: [slot("fishOnStick")], hand: "fishOnStick" }), "fishOnStick", "good"))).toBe("needsCampfire");
   });
-  it("szaszłyki wymagają rusztu i dają dwie sztuki", () => {
+  it("szaszłyki wymagają rusztu", () => {
     expect(roastProblem(holding("rawSkewer"), "rawSkewer")).toBe("needsSpit");
-    expect(countItem(roast(holding("rawSkewer", "spit"), "rawSkewer", "good").state, "skewers")).toBe(2);
-    expect(countItem(roast(holding("rawSkewer", "spit"), "rawSkewer", "best").state, "skewers")).toBe(3);
+    expect(countItem(roast(holding("rawSkewer", "spit"), "rawSkewer", "good").state, "skewers")).toBe(1);
   });
-  it("pojedyncza rzecz tylko czasem wychodzi podwójnie", () => {
-    let lucky = 0;
-    for (let rng = 0; rng < 200; rng++) lucky += countItem(roast({ ...holding("fishOnStick"), rng }, "fishOnStick", "best").state, "cookedFish") - 1;
-    expect(lucky).toBeGreaterThan(30);
-    expect(lucky).toBeLessThan(95);
+  it("z jednego kawałka jest zawsze jedna porcja, a idealna pieczeń dodaje sił", () => {
+    for (const raw of Object.keys(onStick) as ItemId[]) for (let rng = 0; rng < 20; rng++) {
+      const { state } = roast({ ...holding(raw, "spit"), rng }, raw, "best");
+      expect(countItem(state, recipes[roastOf(raw)!].result.id as ItemId), raw).toBe(1);
+      expect(state.hearty).toBe(COOKING.treat);
+    }
+    expect(roast(holding("fishOnStick"), "fishOnStick", "good").state.hearty).toBeUndefined();
   });
   it("spalonego nie da się zjeść, a patyk zostaje", () => {
     const burnt = roast(holding("fishOnStick"), "fishOnStick", "burnt").state;

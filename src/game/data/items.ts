@@ -79,7 +79,7 @@ export const items: Record<ItemId, Item> = {
   water: { name: "Woda pitna", icon: "💧", category: "food", stack: 5, restores: { thirst: 50 } },
   meat: { name: "Surowe mięso", icon: "🥩", category: "food", stack: 6, restores: { hunger: 18 }, spoils: true },
   roastMeat: { name: "Pieczone mięso", icon: "🍖", category: "food", stack: 8, restores: { hunger: 40, health: 5 } },
-  skewers: { name: "Szaszłyki", icon: "🍢", category: "food", stack: 8, restores: { hunger: 34, health: 6 }, hearty: 120 },
+  skewers: { name: "Szaszłyki", icon: "🍢", category: "food", stack: 8, restores: { hunger: 65, health: 10 }, hearty: 180 },
   cookedFish: { name: "Gotowana ryba", icon: "🍗", category: "food", stack: 8, restores: { hunger: 60, health: 5 } },
   cookedLobster: { name: "Pieczony homar", icon: "🍤", category: "food", stack: 6, restores: { hunger: 72, health: 8 } },
   cannedFood: { name: "Konserwa", icon: "🥫", category: "food", stack: 8, restores: { hunger: 50 } },

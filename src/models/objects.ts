@@ -3,7 +3,7 @@ import { belts, caps, gloves, shoes, trousers, vests } from "./armour";
 import { packs } from "./packs";
 import type { WornIds } from "../game/armour";
 import { items, type ItemId } from "../game/data/items";
-import type { Meal, MealMove } from "../game/data/meals";
+import { isHandMove, type HandMove, type Meal, type MealMove } from "../game/data/meals";
 import { createHandheld } from "./handheld";
 import { isCarcass } from "../game/data/carcasses";
 import { createLoad } from "./carcass";
@@ -230,7 +230,8 @@ function createString(mesh: (geometry: BufferGeometry) => Mesh) {
 export const thrown = new Set<string>(["spear", "stickSpear", "bambooSpear", "harpoon", "stone", "stick", "torch"]);
 type Weapon = keyof typeof weapons;
 /** Co postać trzyma tylko na czas pracy. */
-type Prop = Exclude<Job, MealMove> | "paddle" | "fishingRod" | "castNet" | "roast";
+type HeldMove = MealMove | HandMove;
+type Prop = Exclude<Job, HeldMove> | "paddle" | "fishingRod" | "castNet" | "roast";
 const isWeapon = (id: string): id is Weapon => Object.hasOwn(weapons, id);
 /** Każda rzecz ma w dłoni swój kształt: broń i narzędzia powyżej, a reszta w `handheld.ts`. */
 export const inPalm = (id: ItemId) => (isWeapon(id) ? weapons[id]() : createHandheld(id, items[id].category === "food"));
@@ -380,14 +381,23 @@ export function createCastaway(): Castaway {
   wear({});
   // Narzędzie do pracy powstaje dopiero wtedy, gdy jest potrzebne.
   const makers = { paddle: createPaddle, axe: createHatchet, split: createHatchet, hammer: createMallet, saw: createSaw, pickaxe: createPick, crowbar: createCrowbar, sledge: () => createMallet(1.05), shovel: createSpade, drill: () => part(new CylinderGeometry(0.014, 0.024, 0.72, 5), palette.trunk, { at: [0, -0.64, 0.2], rotate: [Math.PI / 2, 0, 0] }), haul: () => part(new CylinderGeometry(0.02, 0.02, 0.2, 4), palette.hat, { at: [0, -0.64, 0], rotate: [Math.PI / 2, 0, 0] }), crank: () => part(new CylinderGeometry(0.022, 0.022, 0.18, 5), palette.trunk, { at: [0, -0.64, 0], rotate: [Math.PI / 2, 0, 0] }), fishingRod: createRod, castNet: createNetBundle, roast: () => part(new CylinderGeometry(0.018, 0.026, 1, 5), palette.trunk, { at: [0, 0, 0.42], rotate: [Math.PI / 2, 0, 0] }) } satisfies Record<Prop, () => BufferGeometry>, tools: Partial<Record<Prop, Mesh>> = {};
-  let busyWith: Prop | MealMove | null = null;
+  let busyWith: Prop | HeldMove | null = null;
   /** Jedzenie w dłoniach: siatki prawej i lewej ręki, pokazywane zależnie od chwili. */
-  let meal: { key: string; job: MealMove; right: Mesh[]; left: Mesh[] } | null = null;
+  let meal: { key: string; job: HeldMove; right: Mesh[]; left: Mesh[] } | null = null;
   const clearMeal = () => { for (const one of [...(meal?.right ?? []), ...(meal?.left ?? [])]) { one.removeFromParent(); one.geometry.dispose(); } meal = null; };
-  const serve = (job: MealMove, { id, opener = "stone" }: Meal) => {
-    const key = `${job} ${id} ${opener}`;
+  const serve = (job: HeldMove, { id, opener: other }: Meal) => {
+    const opener = other ?? "stone";
+    const key = `${job} ${id} ${other}`;
     if (meal?.key === key) return;
     take(null);
+    if (isHandMove(job)) {
+      // Przy wytwarzaniu w lewej dłoni jest to, co się obrabia, a w prawej narzędzie albo druga część.
+      meal = { key, job, right: job === "show" ? [mesh(inPalm(id))] : other ? [mesh(inPalm(other))] : [], left: job === "show" ? [] : [mesh(inPalm(id))] };
+      for (const one of meal.right) inHand.add(one);
+      for (const one of meal.left) inLight.add(one);
+      busyWith = job;
+      return;
+    }
     const food = () => mesh(createHandheld(id === "water" || id === "dirtyWater" ? "bottle" : id, items[id].category === "food" && id !== "water" && id !== "dirtyWater")), nut = job === "crackNut";
     meal = { key, job, right: nut ? [mesh(inPalm(opener)), mesh(createHandheld("coconutCup", false))] : job === "spoon" ? [mesh(createSpoon())] : job === "munch" ? [] : [food()], left: nut || job === "spoon" || job === "munch" ? [food()] : [] };
     for (const one of meal.right) inHand.add(one);

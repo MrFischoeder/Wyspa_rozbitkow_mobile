@@ -437,6 +437,32 @@ describe("wspólna wyspa", () => {
     expect([have(1, "rope"), stored("rope")]).toEqual([2, 0]);
   });
 
+  it("nóż i pieczeń powstają krok po kroku, a druga osoba widzi, co jest w dłoniach", () => {
+    const { room, heard } = island(), have = (id: string) => room.view(0).inventory.filter((one) => one.id === id).reduce((sum, one) => sum + one.quantity, 0);
+    room.view(0).inventory.push({ id: "stone", quantity: 2 }, { id: "stick", quantity: 2 }, { id: "fiber", quantity: 3 }, { id: "meat", quantity: 2 });
+    const works = () => heard[0]!.flatMap((m) => (m.t === "work" ? [m] : []));
+    room.wish(0, { t: "craft", recipe: "knife", turn: 0 });
+    expect(works().at(-1)).toMatchObject({ job: "knap", text: "Krok 1 z 3: Kamienne ostrze", en: "Step 1 of 3: Stone blade" });
+    run(room, works().at(-1)!.seconds + 0.3);
+    expect([have("blade"), have("knife"), works().at(-1)!.job]).toEqual([1, 0, "twist"]);
+    expect(heard[1]!.filter((m) => m.t === "mates").at(-1)).toMatchObject({ list: [{ work: { job: "twist", food: { made: "twine" } } }] });
+    // Przerwana robota zostawia to, co już powstało.
+    room.wish(0, { t: "stop" });
+    run(room, 20);
+    expect([have("blade"), have("twine"), have("knife")]).toEqual([1, 0, 0]);
+    room.wish(0, { t: "craft", recipe: "knife", turn: 0 });
+    run(room, 20);
+    expect([have("blade"), have("knife")]).toEqual([0, 1]);
+    const { x, z } = where(room, 0);
+    room.view(0).buildings.push({ id: "campfire", zone: 0, x: x + 1.5, z, turn: 0 });
+    room.wish(0, { t: "roast", item: "meatOnStick" });
+    expect(works().at(-1)!.job).toBe("carve");
+    run(room, works().at(-1)!.seconds + 0.3);
+    expect(works().at(-1)!.job).toBe("skewer");
+    run(room, works().at(-1)!.seconds + 0.8);
+    expect([have("meat"), have("meatOnStick"), heard[0]!.some((m) => m.t === "roast")]).toEqual([1, 1, true]);
+  });
+
   it("życzenie trafia do właściwej skrzyni, choć druga osoba zabrała tę, która stała na liście wcześniej", () => {
     const { room, isle, box, have, stored } = chestBetween([{ id: "stone", quantity: 1 }]), { x, z } = where(room, 0), spot = isle.walker.storeSpot({ x, z }, { x: 1, z: 0 }, 0.45)!;
     room.view(0).stores.push({ kind: "basket", items: [{ id: "rope", quantity: 1 }], x: spot.x, z: spot.z, turn: 0, zone: 0 });

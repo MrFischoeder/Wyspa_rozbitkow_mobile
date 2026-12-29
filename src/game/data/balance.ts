@@ -47,8 +47,8 @@ export const ROAST = { seconds: { campfire: 30, fireRing: 21, spit: 14, tripod: 
 export const COOKING = {
   gust: [0.55, 1.75], change: [0.5, 1.2],
   ready: 0.6, best: [0.74, 0.85], burnt: 0.97,
-  /** Szansa na drugą sztukę, gdy pieczeń wyszła najlepiej. */
-  luck: 30,
+  /** Tyle minut szybciej wraca stamina, gdy pieczeń wyszła najlepiej. */
+  treat: 60,
   /** Koniec paska: wtedy spalone jedzenie samo schodzi z ognia. */
   end: 1.15,
 } as const;

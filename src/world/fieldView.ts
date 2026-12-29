@@ -6,7 +6,7 @@ import type { LookId } from "../game/data/looks";
 import { loadBody } from "./bodies";
 import { createMateView, type MateLook, type OnDeck } from "./mateView";
 import type { Meal } from "../game/data/meals";
-import { BOW, jobTime, PUSH_GAP, RELEASE, type Job } from "../models/moves";
+import { BOW, jobTime, PUSH_GAP, RELEASE, stageOf, type Job } from "../models/moves";
 import { type Bench, createBenchView } from "./benchView";
 import { createCastaway, thrown, type DivingGear, type LightSource } from "../models/objects";
 import type { Block, Walker } from "./walker";
@@ -550,7 +550,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
   const stepWork = (dt: number) => {
     if (work) {
       work.time += dt;
-      if (work.job) castaway.swing((work.time / jobTime(work.job)) % 1, work.job, work.food);
+      if (work.job) { const now = stageOf(work.time, work.job, work.food); castaway.swing(now.progress, now.job, now.food); }
       else castaway.tinker(work.time);
     }
     if (!falling) return;

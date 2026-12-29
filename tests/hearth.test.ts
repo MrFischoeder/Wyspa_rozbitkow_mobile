@@ -55,7 +55,7 @@ describe("ognisko, do którego się dokłada", () => {
     expect(ring.buildings).toEqual([{ ...bare.buildings[0], id: "fireRing" }]);
     expect(rejection(craft(ring, "skewers"))).toBe("needsSpit");
     const spit = craft(ring, "spit").state;
-    expect(craft(spit, "skewers").state.inventory).toContainEqual({ id: "skewers", quantity: 2 });
+    expect(craft(spit, "skewers").state.inventory).toContainEqual({ id: "skewers", quantity: 1 });
   });
   it("zapis pamięta drewno w ognisku, a zepsutej liczby nie przyjmuje", () => {
     const store = memoryStore(), old = game({ buildings: [lit("campfire")] });

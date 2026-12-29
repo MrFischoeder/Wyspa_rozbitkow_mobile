@@ -38,7 +38,7 @@ import { gaugeOf, GIFT_STONE } from "./world/ruins";
 import { HEART_WORK, isAtRest, returnHeart, truth } from "./game/journal";
 import { hasHint, hasKey, isUnlocked, unlock, UNLOCK_WORK } from "./game/locks";
 import { locks, type LockId } from "./game/data/locks";
-import { isDrink, mealMove, mealName, mealSeconds } from "./game/data/meals";
+import { isDrink, isHandMove, mealMove, mealName, mealSeconds } from "./game/data/meals";
 import type { Meal } from "./game/data/meals";
 import { isJob, jobTime, type Job } from "./models/moves";
 import { lightning } from "./world/weatherView";
@@ -46,6 +46,8 @@ import { climbAboard, dive, emerge, holdBreath, swim } from "./game/diving";
 import { berthOf, BERTHS, claimBed, doze, nightRisk, wakesUp } from "./game/night";
 import { items, type ItemId } from "./game/data/items";
 import { planCraft } from "./game/crafting";
+import { craftSteps, handworkOf, recipeName, type CraftStep } from "./game/steps";
+import { inSlots } from "./game/furnace";
 import { buildings, recipes, type BuildingId, isCrossing, onRiver, type RecipeId } from "./game/data/recipes";
 import { SIZE } from "./game/data/sizes";
 import { createBedside } from "./ui/bed";
@@ -59,7 +61,7 @@ import { boatBills, boatPlans, boatProblem, finishedHut, hutBills, hutMaterials,
 import { addModule } from "./game/modules";
 import { edgeEnds, fromPlan, toPlan, STOREY, wallsOf, type HouseMaterial } from "./game/plan";
 import { newGame, placeKey, type Building, type GameState, type HousePlan, type Place, type Position, type Raft, type RaftPlan, type Store } from "./game/state";
-import { containersNearby, countItem, countOwned, hasTool, wornPack, hasLight, houseCover, burns, hasSlots, isHearth, isHot, takesWood, isNight, craftSeconds, jobSeconds, fullness, waterRoom, type Rejection, type TurnResult } from "./game/turn";
+import { containersNearby, countItem, countOwned, hasTool, wornPack, hasLight, houseCover, burns, hasSlots, isHearth, isHot, takesWood, isNight, jobSeconds, fullness, waterRoom, type Rejection, type TurnResult } from "./game/turn";
 import { outlineIsland } from "./world/outline";
 import { createChart } from "./ui/chart";
 import { createControls } from "./ui/controls";
@@ -353,7 +355,7 @@ function start(): void {
     const center = zoneCenter(state.zone), x = center.x + number("x", 0), z = center.z + number("z", 0), all = ["campfire", "fireRing", "spit", "tripod", "kitchen"] as const, only = all.find((id) => id === params.get("ogniska"));
     // &ogniska=tripod stawia jedno palenisko, tuż przed graczem.
     const hearths = only ? [{ id: only, zone: state.zone, x, z: z - 1.7, turn: 0, fuel: 120 }] : all.map((id, i) => ({ id, zone: state.zone, x: x + (i - 1) * 2.6, z: z - 3.5, turn: 0, ...(i > 2 && { pot: { inside: [] } }) }));
-    state = { ...state, buildings: [...state.buildings, ...hearths], inventory: [...state.inventory, { id: "stick", quantity: 8 }, { id: "charcoal", quantity: 3 }, { id: "sharpStick", quantity: 1 }, { id: "fish", quantity: 2 }, { id: "corn", quantity: 2 }, { id: "bottle", quantity: 1 }, { id: "water", quantity: 2 }, { id: "pot", quantity: 1 }, { id: "knife", quantity: 1 }] };
+    state = { ...state, buildings: [...state.buildings, ...hearths], inventory: [...state.inventory, { id: "stick", quantity: 8 }, { id: "charcoal", quantity: 3 }, { id: "fish", quantity: 2 }, { id: "corn", quantity: 2 }, { id: "bottle", quantity: 1 }, { id: "water", quantity: 2 }, { id: "pot", quantity: 1 }, { id: "knife", quantity: 1 }] };
   }
   // &mielerz stawia trzy mielerze: ułożony, tlący się i gotowy.
   if (testing && params.has("mielerz")) {
@@ -905,12 +907,6 @@ function start(): void {
     const { needs: tool, orNeeds: other } = gatherNodes[kind], used = tool && countItem(state, tool) === 0 && other ? other : tool;
     return isTree(kind) ? "axe" : used && isJob(used) && used !== "axe" ? used : null;
   };
-  const craftJob = (id: RecipeId): Job | null => {
-    const { tools: used = [], requirements } = recipes[id], timber = "trunk" in requirements || "wood" in requirements;
-    if (id === "crankedFiber") return "crank";
-    if (recipes[id].dig) return "shovel";
-    return timber && used.includes("saw") ? "saw" : timber && used.includes("axe") ? "split" : used.includes("hammer") || recipes[id].result.kind !== "item" ? "hammer" : null;
-  };
   /** Co słychać przy pracy: narzędzie, woda albo null, gdy to same ręce. */
   let chore: string | null = null, /** Metal w kuźni kuje się na kowadle. */ forging = false;
   /** Postać pracuje przez kilka sekund, a wynik przychodzi na końcu. Null oznacza, że nic z tego nie wyszło. */
@@ -949,13 +945,29 @@ function start(): void {
   /** Czy most da się w ogóle zrobić, sprawdza się na próbnej długości: prawdziwą zna dopiero brzeg rzeki. */
   const someSpan = (id: RecipeId) => (onRiver(id) ? { deck: 1, ...(isCrossing(id) && { span: 9 }) } : {});
 
+  /** Robota w rękach: postać obraca się bokiem do kamery, żeby było widać, co robi. Z oczu patrzy tam, gdzie gracz. */
+  const facingUs = (): Point => { const way = inFront(), turn = ownEyes ? 0 : 2.3; return { x: player.x + way.x * Math.cos(turn) + way.z * Math.sin(turn), z: player.z + way.z * Math.cos(turn) - way.x * Math.sin(turn) }; };
+  /** Jeden krok wytwarzania: ruch, a na końcu gotowa rzecz w dłoni. `null`, gdy nic z tego nie wyszło. */
+  async function craftStep({ id, times, set, seconds }: CraftStep, text: string, at?: Point, spot?: Omit<Place, "zone">): Promise<TurnResult | null> {
+    const { job, food } = handworkOf(state, id, set, seconds), crank = job === "crank" ? state.buildings.filter((one) => one.id === "decorticator").sort((a, b) => distanceTo(a) - distanceTo(b))[0] : undefined, way = inFront();
+    return toil(text, planCraft(state, id, times, set).work, () => craft(state, id, spot, times, set, dropSpot()), at ?? crank ?? (food && isHandMove(job) ? facingUs() : { x: player.x + way.x, z: player.z + way.z }), job, undefined, seconds, food);
+  }
+  /** Po kolei robi półprodukty, których brakuje, każdy osobno. Fałsz, gdy coś przerwało. */
+  async function craftParts(steps: readonly CraftStep[], all = steps.length): Promise<boolean> {
+    for (const [i, step] of steps.entries()) {
+      const result = await craftStep(step, all > 1 ? `Krok ${i + 1} z ${all}: ${recipeName(step.id)}` : recipeName(step.id));
+      if (!result || !apply(result)) return false;
+    }
+    return true;
+  }
+
   /** Robi rzecz z receptury. Budowlę najpierw ustawia się cieniem, chyba że jej miejsce jest już znane (`known`). */
   async function make(id: RecipeId, times = 1, set?: number, known?: Omit<Place, "zone">): Promise<void> {
     if (busy || (placing && !known)) return;
     // Pieczeni trzeba dopilnować, nie robi się sama.
     const raw = rawOf(id);
     if (raw) return bake(raw);
-    const { result: made, category } = recipes[id], { work: effort } = planCraft(state, id, times, set);
+    const { result: made, category } = recipes[id], { work: effort } = planCraft(state, id, times, set), wasOpen = panel.isOpen();
     let spot = known;
     const base = recipes[id].upgrades ? state.buildings.find((one) => one.id === recipes[id].upgrades && distanceTo(one) <= CAMP_RANGE) : undefined;
     if (base) { panel.close(); spot = { x: base.x, z: base.z, turn: base.turn }; }
@@ -972,7 +984,9 @@ function start(): void {
       if (!found) return hud.say(onRiver(made.id) ? "Stań na brzegu rzeki, przodem do wody. Gdy drzewo albo skała stoi na drodze, przejdź kawałek dalej." : "Stań na plaży, blisko wody, albo na końcu pomostu.");
       spot = found;
     }
-    const wasOpen = panel.isOpen(), way = inFront(), result = await toil(recipes[id].dig ? "Kopiesz…" : made.kind !== "item" ? "Budujesz…" : category === "food" ? "Gotujesz…" : "Pracujesz…", effort, () => craft(state, id, spot, times, set, dropSpot()), spot ?? (id === "crankedFiber" ? state.buildings.filter((one) => one.id === "decorticator").sort((a, b) => distanceTo(a) - distanceTo(b))[0] : undefined) ?? { x: player.x + way.x, z: player.z + way.z }, craftJob(id), undefined, craftSeconds(id, effort));
+    const steps = craftSteps(state, id, times, set, spot, dropSpot()), last = steps.at(-1)!, all = steps.length;
+    if (!(await craftParts(steps.slice(0, -1), all))) return;
+    const doing = recipes[id].dig ? "Kopiesz…" : made.kind !== "item" ? "Budujesz…" : category === "food" ? "Gotujesz…" : "Pracujesz…", result = await craftStep(last, all > 1 ? `Krok ${all} z ${all}: ${recipeName(id)}` : doing, spot, spot);
     if (!result) return;
     apply(result);
     // Nowe narzędzie albo broń od razu ląduje w pustej ręce.
@@ -1001,7 +1015,13 @@ function start(): void {
   const stationNear = () => state.buildings.map((one, index) => ({ index, away: distanceTo(one) - SIZE[one.id], ok: isStation(one.id) })).filter(({ ok, away }) => ok && away <= OPENING).sort((a, b) => a.away - b.away)[0]?.index ?? -1;
   /** Garnek i okienka pieca, kuźni i suszarni. W kuźni słychać przy tym młot. */
   async function tendFire(index: number, job: PotJob): Promise<void> {
+    if (busy) return;
     const run = () => tendPot(state, index, job, dropSpot());
+    // Czego brakuje do wsadu, to też powstaje najpierw na oczach gracza.
+    if (job.do === "cook" && inSlots(job.dish) && problemOf(run()) === null) {
+      const parts = craftSteps(state, job.dish, job.times, undefined, undefined, dropSpot()).slice(0, -1);
+      if (parts.length && !(await craftParts(parts))) return;
+    }
     if (job.do === "cook" && state.buildings[index]?.id === "forge" && problemOf(run()) === null) {
       panel.close();
       forging = true;
@@ -1756,7 +1776,7 @@ function start(): void {
     addModule: (kind) => { if (busy) return; panel.close(); void build("Rozbudowujesz tratwę", moduleBills[kind].work, () => addModule(state, kind)); },
     raftProblem: () => (state.sailing !== null ? "atSea" : state.site !== null ? "insideSite" : null),
     embark: () => { panel.close(); void putToSea(); },
-    bake: (raw) => bake(raw),
+    bake: (raw) => void bake(raw),
     pot: (index, job) => { if (!busy) void tendFire(index, job); },
     stationHere: stationNear,
     feedAt: (index, log, count) => { feed(index, log, count); panel.update(state); },
@@ -1913,12 +1933,13 @@ function start(): void {
     document.body.classList.remove("fishing");
   };
   /** Pieczenie jednym przyciskiem: gdy patyk z jedzeniem nie jest gotowy, nabija go samo. */
-  function bake(raw: Stuck): void {
+  async function bake(raw: Stuck): Promise<void> {
     if (busy) return;
     if (rival()) return hud.say(BRAWL);
     const problem = bakeProblem({ ...state, position: player }, raw);
     if (problem) return hud.say(rejections[problem] ?? "");
-    if (countItem(state, raw) < 1 && !apply(craft(state, raw as RecipeId, undefined, 1, undefined, dropSpot()))) return;
+    // Najpierw widać struganie patyka, potem nabijanie jednego kawałka, a dopiero na końcu pieczenie.
+    if (countItem(state, raw) < 1 && !(await craftParts(craftSteps(state, raw as RecipeId, 1, undefined, undefined, dropSpot())))) return;
     startRoast(raw);
   }
   function startRoast(raw: Stuck): void {
