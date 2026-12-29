@@ -1,4 +1,4 @@
-import { lidded } from "./lid";
+import { lidded, meshyChest, type ChestShape } from "./lid";
 import { BoxGeometry, BufferGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
 import { createRng } from "../game/rng";
 import { palette as c } from "../world/palette";
@@ -25,9 +25,8 @@ export const createSuitcase = (open = false): BufferGeometry => lidded(
   [box(0.7, 0.24, 0.5, c.mahogany, [0, 0.13, 0]), box(0.2, 0.05, 0.05, c.iron, [0, 0.16, 0.27]), ...(open ? [box(0.55, 0.08, 0.38, c.flag, [0, 0.27, 0]), box(0.25, 0.09, 0.2, c.sail, [0.12, 0.3, 0.08])] : [box(0.14, 0.03, 0.1, c.sail, [0.2, 0.25, 0.27])])],
   [box(0.7, 0.08, 0.5, c.mahogany, [0, 0.29, 0]), ...[-0.22, 0.22].map((x) => box(0.06, 0.1, 0.52, c.trunkDark, [x, 0.29, 0]))], open, { y: 0.25, z: -0.25, wide: 0.62, deep: 0.42 });
 /** Drewniana skrzynia ładunkowa. */
-export const createShipBox = (open = false): BufferGeometry => lidded(
-  [box(1, 0.8, 0.8, c.plankLight, [0, 0.42, 0]), ...[-0.42, 0.42].flatMap((x) => [-0.4, 0.4].map((z) => box(0.12, 0.8, 0.05, c.plankDark, [x, 0.42, z * 1.03]))), box(1.04, 0.1, 0.05, c.plankDark, [0, 0.42, 0.42], [0, 0, 0.65])],
-  [box(1.06, 0.07, 0.86, c.plank, [0, 0.86, 0]), ...[-0.3, 0.3].map((x) => box(0.1, 0.04, 0.88, c.plankDark, [x, 0.91, 0]))], open, { y: 0.825, z: -0.42, wide: 0.88, deep: 0.68 });
+export const cargo: ChestShape = ["chestCargo", [1.04, 0.84, 0.86], 0.915, c.plankLight];
+export const createShipBox = (open = false): BufferGeometry => meshyChest(...cargo, open);
 
 /** Czerwona skrzynka z narzędziami. */
 export const createToolbox = (open = false): BufferGeometry => lidded(

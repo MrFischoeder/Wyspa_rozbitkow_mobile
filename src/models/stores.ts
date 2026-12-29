@@ -4,20 +4,15 @@ import { createDiveBag, createLaidPack, createSack } from "./packs";
 import type { StoreKind } from "../game/data/stores";
 import { palette as c } from "../world/palette";
 import { createFirstAidBox } from "./armour";
-import { createShipBox, createSuitcase, createToolbox } from "./hulks";
-import { lidded } from "./lid";
+import { cargo, createShipBox, createSuitcase, createToolbox } from "./hulks";
+import { meshyChest, plainChest, type ChestShape } from "./lid";
 import { merge, part } from "./mesh";
-import { createChest } from "./objects";
-import { createCrate, createStrongbox } from "./sites";
+import { createChest, oldShape } from "./objects";
+import { army, captain, createCrate, createStrongbox } from "./sites";
 
 /** Skrzynia z desek z płaskim wiekiem. Przód jest od strony +z. */
-export function createStoreChest(open = false): BufferGeometry {
-  const parts = [part(new BoxGeometry(1, 0.52, 0.62), c.plank, { at: [0, 0.3, 0] })], lid = [part(new BoxGeometry(1.08, 0.1, 0.7), c.plankLight, { at: [0, 0.61, 0] })];
-  for (const x of [-0.36, 0.36]) { parts.push(part(new BoxGeometry(0.1, 0.54, 0.68), c.plankDark, { at: [x, 0.28, 0] })); lid.push(part(new BoxGeometry(0.1, 0.05, 0.74), c.plankDark, { at: [x, 0.67, 0] })); }
-  for (const side of [-1, 1]) parts.push(part(new TorusGeometry(0.1, 0.022, 4, 7), c.vine, { at: [side * 0.52, 0.36, 0], rotate: [0, Math.PI / 2, 0] }));
-  lid.push(part(new BoxGeometry(0.14, 0.14, 0.05), c.trunkDark, { at: [0, 0.54, 0.36] }));
-  return lidded(parts, lid, open, { y: 0.56, z: -0.33, wide: 0.9, deep: 0.52 });
-}
+const planks: ChestShape = ["chestPlank", [1.08, 1.18, 0.98], 0.79, c.plank];
+export const createStoreChest = (open = false): BufferGeometry => meshyChest(...planks, open);
 
 /** Kosz pleciony z liści, z ciemniejszymi pasami. */
 export function createBasket(): BufferGeometry {
@@ -48,12 +43,8 @@ export function createMetalBarrel(level?: number, color: number = c.pond): Buffe
 export const barrelModels: Partial<Record<StoreKind, (level: number, dirty: boolean) => BufferGeometry>> = { woodBarrel: (level, dirty) => createWoodBarrel(level, dirty ? c.bogPond : c.pond), metalBarrel: (level, dirty) => createMetalBarrel(level, dirty ? c.bogPond : c.pond) };
 
 /** Większa skrzynia okuta blachą. */
-export function createStrongChest(open = false): BufferGeometry {
-  const parts = [part(new BoxGeometry(1.2, 0.62, 0.74), c.plankDark, { at: [0, 0.35, 0] })], lid = [part(new BoxGeometry(1.28, 0.12, 0.82), c.plank, { at: [0, 0.72, 0] }), part(new BoxGeometry(0.2, 0.2, 0.06), c.gold, { at: [0, 0.6, 0.43] })];
-  for (const x of [-0.55, 0, 0.55]) { parts.push(part(new BoxGeometry(0.12, 0.65, 0.8), c.wreckSteel, { at: [x, 0.335, 0] })); lid.push(part(new BoxGeometry(0.12, 0.05, 0.86), c.wreckSteel, { at: [x, 0.79, 0] })); }
-  parts.push(part(new BoxGeometry(1.24, 0.06, 0.78), c.wreckSteelDark, { at: [0, 0.07, 0] }));
-  return lidded(parts, lid, open, { y: 0.67, z: -0.39, wide: 1.08, deep: 0.62 });
-}
+const steel: ChestShape = ["chestSteel", [1.26, 1.3, 1.2], 0.757, c.maroon];
+export const createStrongChest = (open = false): BufferGeometry => meshyChest(...steel, open);
 
 /** Plecak, który został po poprzednim rozbitku, z kapeluszem na wierzchu. */
 export function createBundle(): BufferGeometry {
@@ -154,3 +145,7 @@ export const storeModels: Record<StoreKind, () => BufferGeometry> = { basket: cr
 export const openModels: Partial<Record<StoreKind, () => BufferGeometry>> = { chest: () => createStoreChest(true), strongChest: () => createStrongChest(true), oldChest: () => createChest(true), suitcase: () => createSuitcase(true), shipBox: () => createShipBox(true), crate: () => createCrate(true),
   strongbox: () => createStrongbox(true), toolbox: () => createToolbox(true) };
 export const closedModels: Partial<Record<StoreKind, () => BufferGeometry>> = Object.fromEntries(Object.keys(openModels).map((kind) => [kind, storeModels[kind as StoreKind]]));
+/** Te same skrzynie z mniejszą liczbą ścianek. Rysuje się nimi wszystkie poza najbliższymi. */
+export const plainModels: Partial<Record<StoreKind, () => BufferGeometry>> = {
+  chest: () => plainChest(...planks), strongChest: () => plainChest(...steel), oldChest: () => plainChest(...oldShape), strongbox: () => plainChest(...captain), crate: () => plainChest(...army), shipBox: () => plainChest(...cargo),
+};

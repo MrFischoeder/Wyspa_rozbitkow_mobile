@@ -24,7 +24,7 @@ import type { TrapState } from "../game/state";
 import { createBuoy, createTrap, SUNK, trapModels, type TrapLook } from "../models/traps";
 import type { StoreKind } from "../game/data/stores";
 import { heightOf } from "../game/shelving";
-import { barrelModels, openModels, shelfScale, storeModels } from "../models/stores";
+import { barrelModels, openModels, plainModels, shelfScale, storeModels } from "../models/stores";
 import { merge, part } from "../models/mesh";
 import { createBridge, createPier, createDam } from "../models/pier";
 import { HEARTH } from "../game/data/balance";
@@ -60,8 +60,8 @@ export const lookOf = ({ prey, left, bait }: TrapState): TrapLook => prey ?? (le
 /** Kształt każdej budowli. Tym samym rysuje się jej cień, zanim stanie. */
 export const buildingModels: Record<BuildingId, () => BufferGeometry> = { shelter: createShelter, campfire: () => createCampfire(0), fireRing: () => createCampfire(1), spit: () => createCampfire(2), pier: createPier, bridge: () => createBridge(9), dam: () => createDam(9), ...stationModels, ...trapModels, ...defenceModels };
 
-/** Tyle najbliższych pojemników rysuje się dokładnie. */
-const CLOSE = 90;
+/** Tyle najbliższych pojemników rysuje się dokładnie, następne prościej, a najdalsze jako zwykłe pudełka. */
+const CLOSE = 12, PLAIN = 90;
 /** Pudełko w miejsce dalekiego pojemnika: ta sama wielkość i główny kolor. */
 function crateOf(shape: BufferGeometry): BufferGeometry {
   shape.computeBoundingBox();
@@ -113,7 +113,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   const steady = hearths.map(({ x, y, z }) => { const spot = new Object3D(); spot.position.set(x, y, z); return spot; });
   /** Siatki łodzi zależą od gry, więc powstają na nowo przy każdej zmianie. */
   const hulls: BufferGeometry[] = [];
-  /** Wszystkie pojemniki to dwie siatki: najbliższe `CLOSE` dokładne, a reszta jako zwykłe pudełka, żeby setki skrzyń nie spowalniały gry. */
+  /** Wszystkie pojemniki to najwyżej trzy siatki: najbliższe `CLOSE` dokładne, następne prostsze, a reszta jako zwykłe pudełka, żeby setki skrzyń nie spowalniały gry. */
   let boxed: { stores: (Store & { y: number; open?: true })[]; at: Point | null } = { stores: [], at: null }, piles: { mesh: Mesh; ground: number }[] = [], above = true;
   /** Na półce skrzynia jest odrobinę mniejsza, żeby się zmieściła. */
   const shrink = ({ kind, shelf }: Store): [number, number, number] => { const k = shelf === undefined ? 1 : shelfScale(kind); return [k, k, k]; };
@@ -122,10 +122,10 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
     piles = [];
     boxed.at = { x: player.x, z: player.z };
     const away = ({ x, z }: Point) => Math.hypot(x - player.x, z - player.z), sorted = [...boxed.stores].sort((a, b) => away(a) - away(b));
-    for (const [list, fine] of [[sorted.slice(0, CLOSE), true], [sorted.slice(CLOSE), false]] as const) {
+    for (const [list, fine, look] of [[sorted.slice(0, CLOSE), true, boxes], [sorted.slice(CLOSE, PLAIN), true, plain], [sorted.slice(PLAIN), false, crude]] as const) {
       if (!list.length) continue;
       // Te z piętra są na końcu, więc wystarczy ich nie dorysować.
-      const parts = [...list].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).map((store) => ({ level: store.level ?? 0, shape: ((fine && (barrel(store) || (store.open && (ajar[store.kind] ??= openModels[store.kind]?.())))) || (fine ? boxes : crude)[store.kind]).clone().scale(...shrink(store)).rotateY(store.turn).translate(store.x, store.y, store.z) }));
+      const parts = [...list].sort((a, b) => (a.level ?? 0) - (b.level ?? 0)).map((store) => ({ level: store.level ?? 0, shape: ((fine && (barrel(store) || (store.open && (ajar[store.kind] ??= openModels[store.kind]?.())))) || look[store.kind]).clone().scale(...shrink(store)).rotateY(store.turn).translate(store.x, store.y, store.z) }));
       const size = (some: typeof parts) => some.reduce((sum, { shape }) => sum + (shape.index?.count ?? shape.getAttribute("position").count), 0);
       const mesh = new Mesh(merge(parts.map(({ shape }) => shape)), material), ground = size(parts.filter(({ level }) => level === 0));
       for (const { shape } of parts) shape.dispose();
@@ -140,6 +140,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   const ajar: Partial<Record<StoreKind, BufferGeometry>> = {};
   /** Beczka stoi otwarta, więc widać, ile w niej zostało. */
   const barrel = (store: Store) => { const model = barrelModels[store.kind]; if (!model) return null; const { level, dirty } = barrelLevel(store); return (rows[`${store.kind}-${level}-${dirty}`] ??= model(level, dirty)); };
+  const plain = Object.fromEntries(Object.entries(boxes).map(([kind, shape]) => [kind, plainModels[kind as StoreKind]?.() ?? shape])) as typeof boxes;
   const crude = Object.fromEntries(Object.entries(boxes).map(([kind, shape]) => [kind, crateOf(shape)])) as typeof boxes;
 
   /** Na jakiej wysokości woda wypływa z budowli albo do niej wpada. */

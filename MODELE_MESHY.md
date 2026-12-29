@@ -107,6 +107,7 @@ Postać rozbitka to jedyny model na szkielecie i z teksturą. Jego limity są w 
 | Roślina jadalna albo użytkowa (kępa, krzak, rozeta) | 280 |
 | Owoc, warzywo | 40-170 |
 | Cała grządka (12 roślin) | 7000 |
+| Skrzynia, plecak (dalsze skrzynie 130) | 800 |
 | Krzak (z bliska; dalej 40) | 150 |
 | Drzewo widziane z daleka | 20, a na horyzoncie 12 |
 

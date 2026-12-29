@@ -1,11 +1,11 @@
 import { BoxGeometry, CylinderGeometry, IcosahedronGeometry, type BufferGeometry } from "three";
 import { palette } from "../world/palette";
 import { merge, part } from "./mesh";
+import { meshy } from "./meshy";
 
 // Plecaki na plecach figurki. `front` to odległość szelek od pleców, bo model z Meshy jest szczuplejszy.
 
 const straps = (front: number, color: number) => [-0.15, 0.15].map((x) => part(new BoxGeometry(0.06, 0.62, 0.05), color, { at: [x, 1.08, front], rotate: [-0.08, 0, 0] }));
-const roll = (y: number, color: number) => part(new CylinderGeometry(0.075, 0.075, 0.54, 6), color, { at: [0, y, -0.38], rotate: [0, 0, Math.PI / 2] });
 /** Worek związany u góry, z jedną szelką na skos. */
 const bundle = (front: number, size: number) => [
   part(new IcosahedronGeometry(0.24, 1), palette.hat, { at: [0, 1.02, -0.36], scale: [size, 1.15 * size, 0.8 * size] }),
@@ -35,22 +35,8 @@ export const packs = {
     part(new CylinderGeometry(0.22, 0.22, 0.02, 8), palette.trunkDark, { at: [0, 1.32, -0.44] }),
     ...straps(front, palette.thatchDark),
   ],
-  backpack: (front = 0.27) => [
-    part(new BoxGeometry(0.46, 0.5, 0.24), palette.thatch, { at: [0, 1.06, -0.38] }),
-    part(new BoxGeometry(0.5, 0.16, 0.29), palette.thatchDark, { at: [0, 1.29, -0.38] }),
-    part(new BoxGeometry(0.3, 0.2, 0.08), palette.thatchDark, { at: [0, 0.98, -0.53] }),
-    roll(1.44, palette.hat),
-    ...straps(front, palette.trunkDark),
-  ],
-  hidePack: (front = 0.27) => [
-    part(new BoxGeometry(0.52, 0.64, 0.3), palette.hide, { at: [0, 1.06, -0.41] }),
-    part(new BoxGeometry(0.56, 0.2, 0.35), palette.hideDark, { at: [0, 1.35, -0.41] }),
-    ...[-0.32, 0.32].map((x) => part(new BoxGeometry(0.14, 0.3, 0.22), palette.hideDark, { at: [x, 0.95, -0.4] })),
-    part(new BoxGeometry(0.34, 0.26, 0.09), palette.hideDark, { at: [0, 0.95, -0.59] }),
-    ...[-0.13, 0.13].map((x) => part(new BoxGeometry(0.04, 0.4, 0.02), palette.thatch, { at: [x, 1.16, -0.6] })),
-    roll(1.53, palette.hat), roll(0.68, palette.thatchDark),
-    ...straps(front, palette.hideDark),
-  ],
+  backpack: (front = 0.27) => [meshy("packWoven", { at: [0, 0.7, -0.46], rotate: [0, Math.PI, 0], scale: [0.82, 0.86, 0.68] }), ...straps(front, palette.trunkDark)],
+  hidePack: (front = 0.27) => [meshy("packHide", { at: [0, 0.6, -0.48], rotate: [0, Math.PI, 0], scale: [0.95, 1, 0.74] }), ...straps(front, palette.hideDark)],
 };
 /** Plecak zdjęty z pleców: ten sam kształt, tylko stoi na ziemi, klapą do gracza. */
 export function createLaidPack(id: Exclude<keyof typeof packs, "sack" | "diveBag">): BufferGeometry {

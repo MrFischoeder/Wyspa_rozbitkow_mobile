@@ -93,5 +93,19 @@
   "seaSlab": {"file": "skala2", "triangles": 90, "size": ["x", 1]},
   "mussels": {"file": "malze", "triangles": 150, "size": ["x", 1]},
   "tuna": {"file": "tunczyk", "triangles": 150, "size": ["x", 1]},
-  "dolphinBody": {"file": "delfin", "triangles": 200, "size": ["x", 1]}
+  "dolphinBody": {"file": "delfin", "triangles": 200, "size": ["x", 1]},
+  "packHide": {"file": "skorzany", "triangles": 700, "size": ["y", 1]},
+  "packWoven": {"file": "plecak", "triangles": 700, "size": ["y", 1]},
+  "chestPlank": {"file": "skrzynia", "triangles": 700, "size": ["x", 1], "slice": [["y", 0.79]]},
+  "chestSteel": {"file": "wzmocniona", "triangles": 700, "size": ["x", 1], "slice": [["y", 0.757]]},
+  "chestOld": {"file": "stara", "triangles": 700, "size": ["x", 1], "slice": [["y", 0.58]]},
+  "chestCargo": {"file": "ladunkowa", "triangles": 700, "size": ["x", 1], "slice": [["y", 0.915]]},
+  "chestArmy": {"file": "wojskowa", "triangles": 700, "size": ["x", 1], "slice": [["y", 0.87]]},
+  "chestCaptain": {"file": "kapitana", "triangles": 700, "size": ["x", 1], "slice": [["y", 0.59]]},
+  "chestPlankLow": {"file": "skrzynia", "triangles": 130, "size": ["x", 1]},
+  "chestSteelLow": {"file": "wzmocniona", "triangles": 130, "size": ["x", 1]},
+  "chestOldLow": {"file": "stara", "triangles": 130, "size": ["x", 1]},
+  "chestCargoLow": {"file": "ladunkowa", "triangles": 130, "size": ["x", 1]},
+  "chestArmyLow": {"file": "wojskowa", "triangles": 130, "size": ["x", 1]},
+  "chestCaptainLow": {"file": "kapitana", "triangles": 130, "size": ["x", 1]}
 }

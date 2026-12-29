@@ -8,7 +8,7 @@ import { createHandheld } from "./handheld";
 import { isCarcass } from "../game/data/carcasses";
 import { createLoad } from "./carcass";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { lidded } from "./lid";
+import { meshyChest, type ChestShape } from "./lid";
 import { storeModels } from "./stores";
 import type { StoreKind } from "../game/data/stores";
 import { BOW, oaring, aimingWith, carrying, roasting, fishingWith, withLeft, RELEASE, LUGGING, hauling, type Haft, sleeping, SORE, STROKE, striking, swimming, tinkering, working, isMeal, NUT_OPEN, type Job, type Move, type V3 } from "./moves";
@@ -70,15 +70,8 @@ export function createCoconut(): BufferGeometry {
 }
 
 /** Stara skrzynia z desek: kufer z półokrągłym wiekiem wzdłuż dłuższego boku, okuty na końcach i pośrodku. */
-export function createChest(open = false): BufferGeometry {
-  const arch = (radius: number, long: number, x: number, color: number) => part(new CylinderGeometry(radius, radius, long, 10, 1, false, 0, Math.PI), color, { at: [x, 0.55, 0], rotate: [0, 0, Math.PI / 2] });
-  const planks = [0.13, 0.3, 0.46].map((y, i) => part(new BoxGeometry(1.08 + (i % 2) * 0.02, 0.155, 0.68 + (i % 2) * 0.02), i % 2 ? palette.plank : palette.plankDark, { at: [0, y, 0] }));
-  return lidded(
-    [part(new BoxGeometry(1.14, 0.07, 0.74), palette.trunkDark, { at: [0, 0.035, 0] }), ...planks, ...[-0.4, 0.4].map((x) => part(new BoxGeometry(0.11, 0.5, 0.75), palette.iron, { at: [x, 0.29, 0] })),
-      ...[-0.58, 0.58].map((x) => part(new BoxGeometry(0.05, 0.06, 0.26), palette.iron, { at: [x, 0.36, 0] }))],
-    [part(new BoxGeometry(1.14, 0.05, 0.75), palette.trunkDark, { at: [0, 0.555, 0] }), arch(0.35, 1.08, 0, palette.plank), ...[-0.4, 0.4].map((x) => arch(0.38, 0.11, x, palette.iron)), part(new BoxGeometry(0.17, 0.2, 0.07), palette.gold, { at: [0, 0.52, 0.38] }), part(new BoxGeometry(0.04, 0.08, 0.02), palette.darkness, { at: [0, 0.5, 0.42] })],
-    open, { y: 0.54, z: -0.36, wide: 0.98, deep: 0.58 });
-}
+export const oldShape: ChestShape = ["chestOld", [1.14, 1.12, 1.05], 0.58, palette.trunkDark];
+export const createChest = (open = false): BufferGeometry => meshyChest(...oldShape, open);
 
 /** Kilka ryb tuż pod powierzchnią, z płetwami nad wodą. */
 export function createFishSchool({ seed }: { seed: number }): BufferGeometry {
