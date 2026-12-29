@@ -30,7 +30,7 @@ type P3 = readonly [number, number, number];
 /** Kawałek ubrania z Meshy naciągnięty na kość: jego dół (y = 0) trafia w `a`, a góra (y = 1) w `b`. */
 function pull(geometry: BufferGeometry, from: P3, to: P3, a: number, b: number, wide: number, back = 0): BufferGeometry {
   const at = (t: number) => new Vector3(...from).lerp(new Vector3(...to), t), start = at(a), way = at(b).sub(start);
-  return geometry.scale(wide, way.length(), wide).applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, way.y < 0 ? -1 : 1, 0), way.clone().normalize())).translate(start.x, start.y, start.z - back);
+  return geometry.scale(wide, way.length(), wide).applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), way.clone().normalize())).translate(start.x, start.y, start.z - back);
 }
 /** Szerokość modelu na trzech wysokościach (dół, środek, góra), żeby ubranie przylegało do ręki i nogi. `off` prostuje jego oś. */
 const tailored = (id: MeshyId, [low, middle, high]: P3, off: (y: number) => readonly [number, number]) => meshy(id, {}, (point) => {
@@ -42,9 +42,9 @@ const slice = (geometry: BufferGeometry, low: number, high: number): BufferGeome
 const leg = () => tailored("legHide", [1.06, 1.27, 0.93], (y) => [0.02 * (1 - y), y < 0.5 ? 0.035 * (1 - 2 * y) : 0]);
 /** Kawałek ubrania na jednej kończynie: jej początek i koniec, numer (2 i 3 to uda, 4 i 5 łydki) i tęgość postaci. */
 type Sleeve = (from: P3, to: P3, at: number, wide: number) => BufferGeometry[];
-/** Rękawice bez palców: mankiet na przedramieniu i dłoń. Odcinek to łokieć i nadgarstek. */
+/** Rękawice bez palców: mankiet na przedramieniu i dłoń. Odcinek to łokieć i nadgarstek, a kciuk wskazuje do przodu przy obu dłoniach. */
 export const gloves: Record<"hideGloves", Sleeve> = {
-  hideGloves: (from, to, _, wide) => [pull(tailored("gloveHide", [0.58, 0.8, 0.82], () => [0.03, 0]), from, to, 0.4, 1.5, wide)],
+  hideGloves: (from, to, _, wide) => [pull(tailored("gloveHide", [0.58, 0.8, 0.82], () => [0.03, 0]).rotateY(-Math.PI / 2), from, to, 0.4, 1.5, wide)],
 };
 export const trousers: Record<"hidePants", Sleeve> = {
   hidePants: (from, to, at, wide) => at < 4 ? [pull(slice(leg(), 0.45, 1), to, from, -0.06, 0.96, wide, 0.03)] : [pull(slice(leg(), 0, 0.47), to, from, 0.1, 1.05, wide, 0.03)],

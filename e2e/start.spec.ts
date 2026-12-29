@@ -3558,7 +3558,8 @@ test("na pokładzie wraku skrzynię da się podnieść, położyć i zejść z n
       const yaw = Number(await body.getAttribute("data-yaw")), front = -dx * Math.sin(yaw) - dz * Math.cos(yaw), side = dx * Math.cos(yaw) - dz * Math.sin(yaw), far = Math.hypot(dx, dz);
       const keys = [...(front > far * 0.38 ? ["KeyW"] : front < -far * 0.38 ? ["KeyS"] : []), ...(side > far * 0.38 ? ["KeyD"] : side < -far * 0.38 ? ["KeyA"] : [])];
       for (const key of keys) await page.keyboard.down(key);
-      await page.waitForTimeout(250);
+      // Tuż przy celu krótsze kroki, żeby przy kilku klatkach na sekundę nie krążyć wokół niego.
+      await page.waitForTimeout(far < 1 ? 90 : 250);
       for (const key of keys) await page.keyboard.up(key);
     }
     throw new Error(`nie dochodzi do celu, stoi w ${await position(page)}`);

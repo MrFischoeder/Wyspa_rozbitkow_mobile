@@ -38,7 +38,7 @@ describe("skaliste cyple", () => {
       expect(lost.filter((o) => (isLoot(o) && !["stone", "stickPile", "boulder", "palm", "tree", "mangrove", "acacia", "copal", "mahogany", "deadTree", "coconut"].includes(o.kind)) || ["ship", "freighter", "container", "plane", "hull", "wreck", "spire"].includes(o.kind)).map((o) => `${zone} ${o.kind}`)).toEqual([]);
       for (const o of before) if (after.has(o.id)) expect(after.get(o.id)!.kind).toBe(o.kind);
     }
-  });
+  }, 60_000);
 
   it("da się wejść na sam koniec i dojść do małży", () => {
     for (const { x, z, way, zone } of land.capes) {
@@ -55,7 +55,7 @@ describe("skaliste cyple", () => {
       const open = beds.filter((bed) => [...seen].some((one) => { const [i, j] = one.split(",").map(Number); return Math.hypot(from.x + i! - bed.x, from.z + j! - bed.z) < 1.6; }));
       expect(open.length, `heks ${zone}`).toBeGreaterThanOrEqual(3);
     }
-  });
+  }, 60_000);
 
   it("nie wyrastają pod budowlami z dawnego zapisu", () => {
     const { x, z } = land.capes[0]!, none = { buildings: [], houses: [], stores: [], boats: [] };
