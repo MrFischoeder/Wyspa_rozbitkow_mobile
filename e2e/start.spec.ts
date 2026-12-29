@@ -216,10 +216,10 @@ test("woda i wąż w dżungli", async ({ page }) => {
   await expect(page.locator("#action")).toContainText("Pij");
   await page.locator("#action").click();
   await expect(page.locator("#log")).toContainText("Napojenie +", { timeout: 45_000 });
-  // Kto stoi przy syczącym wężu i nic nie robi, ten w końcu zostanie ukąszony.
+  // Kto stoi przy syczącym wężu i nic nie robi, ten w końcu zostanie ukąszony. Przy wolnym komputerze napisy znikają, zanim test spojrzy, więc czytamy zapisane.
+  const said = await recordLog(page);
   await open(page, `${at(1, { x: pond.x + 22, z: pond.z })}&stwor=snake&dalej=1.3&spokoj`);
-  await expect(page.locator("#log")).toContainText("Wąż syczy", { timeout: 30_000 });
-  await expect(page.locator("#log")).toContainText(/Ukąsił cię wąż|Jad krąży/);
+  await expect.poll(said, { timeout: 45_000 }).toMatch(/Wąż syczy[^]*Ukąsił cię wąż/);
   await expect(page.locator("#health")).not.toContainText("100");
   expect(errors).toEqual([]);
 });
