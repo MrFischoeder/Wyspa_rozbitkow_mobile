@@ -8,7 +8,7 @@ import { countIn, razer, pileSize, wornPack, type Wet } from "../game/effects";
 import { stowed } from "../game/bins";
 import { tanksIn } from "../game/air";
 import { airOf, stateText } from "./pack";
-import { heldWater, kindsIn, lookOf, pileKey, pileName, piles, type Pile } from "./piles";
+import { heldWater, iconOf, kindsIn, pileKey, pileName, piles, type Pile } from "./piles";
 
 // Zaglądanie do skrzyń, koszy i beczek: to samo okno w zwykłej grze i na wspólnej wyspie.
 
@@ -70,7 +70,7 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
       });
       seen.set(key, n + 1);
       tile.className = "tile";
-      tile.append(make("span", "icon", lookOf(id, slot?.make).icon), make("b", "", count > 1 ? String(count) : ""), make("small", "", name));
+      tile.append(make("span", "icon", iconOf({ id, inside, slot })), make("b", "", count > 1 ? String(count) : ""), make("small", "", name));
       if (slot && stateOf(slot)) tile.append(make("em", "", stateOf(slot)));
       tile.setAttribute("aria-label", `${from === "in" ? "Schowaj" : "Wyjmij"}: ${name}, sztuk: ${count}`);
       return tile;
@@ -93,7 +93,7 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
       ...(pour ? [spoils ? careful("pour-held", `Wlej (${pour.count})`, pour.kind === "water" ? "Zrobi się brudna! Wlać?" : "Zepsuje pitną! Wlać?", () => actions.pourHeld(ref)) : button("pour-held", `Wlej (${pour.count})`, () => actions.pourHeld(ref))] : []),
       ...(fill ? [button("fill-held", `Napełnij (${fill.count})`, () => actions.fillHeld(ref))] : [])];
     if (box.holds?.water && !vessel && !box.items.some(({ id }) => !waters.includes(id))) body.push(make("p", "note", "Przynieś naczynie na wodę: pełne wlejesz do beczki, a puste z niej napełnisz."));
-    else if (vessel) body.push(make("p", "lead", `${items[vessel].icon} ${pileName({ id: vessel, inside: heldWater(s, vessel) })}`));
+    else if (vessel) body.push(make("p", "lead", `${iconOf({ id: vessel, inside: heldWater(s, vessel) })} ${pileName({ id: vessel, inside: heldWater(s, vessel) })}`));
     const end = make("div", "ends", ...(box.holds ? [...pours, gulp] : [everything]));
     if (!raft && box.items.length === 0 && !isPack(s.stores[ref.index]!.kind) && (razer(s) || s.stores[ref.index]!.kind === "bundle")) end.append(careful("store-raze", "Rozbierz", "Na pewno?", () => actions.dismantleStore(ref.index)));
     if (!raft && isPack(s.stores[ref.index]!.kind)) end.append(button("pack-on", wornPack(s) ? "🎒 Zamień z tym na plecach" : "🎒 Załóż na plecy", () => actions.packOn(ref.index)), ...(box.items.length === 0 && wornPack(s) ? [button("pack-tuck", "Schowaj do plecaka", () => actions.packTuck(ref.index))] : []));

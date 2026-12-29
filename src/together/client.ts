@@ -48,6 +48,7 @@ import { createControls } from "../ui/controls";
 import { goFullscreen } from "../ui/fullscreen";
 import { ignores } from "../game/hands";
 import { createSound } from "../audio/sound";
+import { createPresses } from "../ui/press";
 import { createMusic } from "../audio/music";
 import { songOf } from "../audio/songs";
 import { createScape } from "../audio/scape";
@@ -188,6 +189,7 @@ let handing = false, look: LookId = "bearded", code: string | null = null, key: 
 const early: ToPhone[] = [];
 const send = (message: ToServer) => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); };
 const sound = createSound(), music = createMusic(), scape = createScape(sound), volume = createVolumeRows(sound, music);
+createPresses(sound);
 music.wish("theme");
 const lobby = element("lobby"), note = element("lobby-note"), codeField = element<HTMLInputElement>("code"), start = element<HTMLButtonElement>("new-isle"), enter = element<HTMLButtonElement>("join-isle");
 const waiting = (on: boolean, text = "") => { for (const one of element("lobby-saves").querySelectorAll("button")) one.disabled = on; start.disabled = enter.disabled = on; note.textContent = text; };

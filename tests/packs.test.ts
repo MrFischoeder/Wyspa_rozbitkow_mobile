@@ -18,19 +18,19 @@ const packs = (Object.keys(items) as ItemId[]).filter((id) => items[id].carry &&
 
 describe("plecaki", () => {
   it("każda nowa postać ma największy plecak, a każdy kolejny mieści więcej", () => {
-    expect([wornPack(newGame(1)), bagSlots(newGame(1))]).toEqual(["hidePack", SLOTS.pockets + 14]);
+    expect([wornPack(newGame(1)), bagSlots(newGame(1))]).toEqual(["hidePack", SLOTS.pockets + 30]);
     expect(Math.max(...packs.map((id) => items[id].carry!))).toBe(items.hidePack.carry);
     expect(wornPack(nextCastaway(newGame(1), { zone: 0, x: 0, z: 0, turn: 0 }))).toBe("hidePack");
     const sizes = packs.map((id) => bagSlots(game({ inventory: [slot(id)] })) - SLOTS.pockets);
-    expect(sizes).toEqual([4, 6, 8, 10, 14]);
+    expect(sizes).toEqual([8, 12, 16, 20, 30]);
     for (const id of packs) expect([wornPack(game({ inventory: [slot(id)] })), bagUsed(game({ inventory: [slot(id)] }))]).toEqual([id, 0]);
   });
   it("liczy się tylko największy plecak, a mniejszy zajmuje miejsce jak zwykła rzecz", () => {
     const state = game({ inventory: [slot("sack"), slot("hidePack"), slot("palmBasket")] });
-    expect([wornPack(state), bagSlots(state), bagUsed(state)]).toEqual(["hidePack", SLOTS.pockets + 14, 2]);
+    expect([wornPack(state), bagSlots(state), bagUsed(state)]).toEqual(["hidePack", SLOTS.pockets + 30, 2]);
   });
   it("większy plecak da się wziąć przy pełnych rękach, a mniejszego już nie", () => {
-    const full = game({ inventory: [slot("palmBasket"), ...axes(SLOTS.pockets + 6)] });
+    const full = game({ inventory: [slot("palmBasket"), ...axes(SLOTS.pockets + 12)] });
     expect([bagRoom(full, "axe"), bagRoom(full, "sack"), bagRoom(full, "hidePack")]).toEqual([0, 0, 1]);
     expect(bagRoom(game({ inventory: axes(SLOTS.pockets) }), "sack")).toBe(1);
   });
@@ -43,7 +43,7 @@ describe("plecaki", () => {
     expect(rejection(tuckPack({ ...state, stores: [{ ...sack, x: 40 }] }, 0))).toBe("farFromStore");
   });
   it("noszony plecak można odłożyć, gdy rzeczy zmieszczą się w mniejszym", () => {
-    const over = game({ inventory: [slot("sack"), slot("hidePack"), ...axes(SLOTS.pockets + 5)] }), fits = game({ inventory: [slot("sack"), slot("hidePack"), ...axes(SLOTS.pockets + 4)] });
+    const over = game({ inventory: [slot("sack"), slot("hidePack"), ...axes(SLOTS.pockets + 9)] }), fits = game({ inventory: [slot("sack"), slot("hidePack"), ...axes(SLOTS.pockets + 8)] });
     expect(rejection(drop(over, "hidePack"))).toBe("backpackInUse");
     expect(wornPack(drop(fits, "hidePack").state)).toBe("sack");
   });
@@ -90,9 +90,9 @@ describe("zdejmowanie i zamiana plecaków", () => {
     expect(off.hand).toBe("knife");
     expect(off.inventory.map(({ id }) => id).sort()).toEqual(["bottle", "knife", "water"]);
     expect(off.stores[0]!.items).toEqual([{ id: "stone", quantity: 1, apart: 1 }, slot("stone", 2)]);
-    const crowded = takeOffPack(game({ inventory: [slot("hidePack"), ...Array.from({ length: SLOTS.pockets + 10 }, () => slot("axe")), slot("bottle"), slot("water")] }), spot).state;
+    const crowded = takeOffPack(game({ inventory: [slot("hidePack"), ...Array.from({ length: SLOTS.pockets + 26 }, () => slot("axe")), slot("bottle"), slot("water")] }), spot).state;
     expect(bagUsed(crowded)).toBeLessThanOrEqual(bagSlots(crowded));
-    expect(crowded.stores[0]!.items).toHaveLength(14);
+    expect(crowded.stores[0]!.items).toHaveLength(30);
     expect(countItem(crowded, "bottle") + crowded.stores[0]!.items.filter(({ id }) => id === "bottle").length).toBe(1);
   });
   it("pełny plecak niesie się w rękach, nie rozbiera się go i nie zdejmuje na morzu ani w jaskini", () => {
@@ -104,10 +104,10 @@ describe("zdejmowanie i zamiana plecaków", () => {
     expect(rejection(putOnPack(game({ stores: [{ kind: "chest", zone: 0, ...spot, items: [] }] }), 0))).toBe("farFromStore");
   });
   it("mniejszy plecak nie pomieści reszty rzeczy, więc zamiana się nie uda, a nic nie zginie", () => {
-    const state = game({ inventory: [slot("palmBasket"), ...axes(SLOTS.pockets + 6)], stores: [{ kind: "sack", zone: 0, ...spot, items: axes(4) }] });
+    const state = game({ inventory: [slot("palmBasket"), ...axes(SLOTS.pockets + 12)], stores: [{ kind: "sack", zone: 0, ...spot, items: axes(4) }] });
     const done = putOnPack(state, 0);
     // Rzeczy z kosza zostają w koszu, a w worku i w kieszeniach jest dość miejsca.
-    expect(countItem(done.state, "axe") + done.state.stores.reduce((sum, one) => sum + one.items.length, 0)).toBe(SLOTS.pockets + 10);
+    expect(countItem(done.state, "axe") + done.state.stores.reduce((sum, one) => sum + one.items.length, 0)).toBe(SLOTS.pockets + 16);
     expect(bagUsed(done.state)).toBeLessThanOrEqual(bagSlots(done.state));
   });
 });

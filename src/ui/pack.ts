@@ -16,7 +16,7 @@ import { canHold, countItem } from "../game/turn";
 import { conditionOf, honeProblem, mendNeeds, mendProblem, wearsOut, worthMending } from "../game/upkeep";
 import { make, need } from "./chips";
 import { useVerb } from "./hud";
-import { kindsIn, level, lookOf, pileKey, pileName, piles, type Pile } from "./piles";
+import { iconOf, kindsIn, level, lookOf, pileKey, pileName, piles, type Pile } from "./piles";
 
 // Plecak: kafelki z rzeczami i karta wybranej rzeczy. To samo okno widać w zwykłej grze i na wspólnej wyspie, więc każda zmiana działa w obu.
 
@@ -112,7 +112,7 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
       if (tossing && (tossing.id !== id || !many)) tossing = null;
       if (!many) ends.push(careful(`drop-${id}`, "Wyrzuć", "Na pewno?", () => actions.drop(id, 1, wet)));
       else if (!tossing) { const start = button(`drop-${id}`, "Wyrzuć", () => { tossing = { id, count: 1 }; draw(); }); start.classList.add("plain"); ends.push(start); }
-      const one = row(icon, `${pileName(pile)}${count > 1 ? ` × ${count}` : ""}`, wet ? `W środku: ${level(pile)}. ${kinds.includes("dirtyWater") ? items.dirtyWater.purpose : tells(s) ? `${kinds.map((kind) => `Porcja: napojenie +${items[kind].restores!.thirst}`).join(", ")}.` : ""}` : `Puste. Mieści porcji wody: ${vessels[id]}.`, [], []);
+      const one = row(iconOf(pile), `${pileName(pile)}${count > 1 ? ` × ${count}` : ""}`, wet ? `W środku: ${level(pile)}. ${kinds.includes("dirtyWater") ? items.dirtyWater.purpose : tells(s) ? `${kinds.map((kind) => `Porcja: napojenie +${items[kind].restores!.thirst}`).join(", ")}.` : ""}` : `Puste. Mieści porcji wody: ${vessels[id]}.`, [], []);
       one.querySelector(".side")!.replaceWith(button("unpick", "✕", () => { taken = null; draw(); }));
       card.append(one, make("div", "ends", ...ends));
       if (tossing) card.append(tossRow(id, Math.min(tossing.count, count), count));
@@ -169,11 +169,13 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
     for (const pouch of ["pack", ...bins] as const) {
       if (!slots[pouch]) continue;
       found.push(make("h3", "", heading(pouch)));
+      // Skąd biorą się miejsca, żeby liczba zgadzała się z tą w zakładce „Ubranie”.
+      if (pouch === "pack" && pack) found.push(make("p", "room", `Kieszenie ${slots.pack - items[pack].carry!} + plecak ${items[pack].carry}`));
       // Zapalonej pochodni nie ma już na liście rzeczy.
       const rest: Pile[] = [...piles(lists[pouch]), ...(pouch === "pack" && s.light > 0 && !packed(s).some(({ id }) => id === "torch") ? [{ id: "torch" as const, count: 0, wet: false, inside: {} }] : [])].sort((a, b) => rank(a.id) - rank(b.id));
       if (rest.length) found.push(make("div", "tiles picks", ...rest.map((pile) => {
         const { id, count, wet } = pile, key = pileKey(pile), name = pileName(pile), on = taken === id && takenApart === pile.apart && (!vessels[id] || takenWet === wet);
-        const tile = tileOf(`pick-${pouch === "pack" ? "" : `${pouch}-`}${key}`, id, count, `${name}, sztuk: ${count}`, () => { taken = on ? null : id; takenWet = wet; takenApart = pile.apart; draw(); }, name, lookOf(id, pile.slot?.make).icon);
+        const tile = tileOf(`pick-${pouch === "pack" ? "" : `${pouch}-`}${key}`, id, count, `${name}, sztuk: ${count}`, () => { taken = on ? null : id; takenWet = wet; takenApart = pile.apart; draw(); }, name, iconOf(pile));
         if (pile.slot && stateText(s, pile.slot)) tile.append(make("em", "", stateText(s, pile.slot)));
         tile.setAttribute("aria-pressed", String(on));
         // To, czego postać teraz używa.

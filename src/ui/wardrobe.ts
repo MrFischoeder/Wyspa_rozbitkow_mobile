@@ -42,7 +42,7 @@ function about(state: GameState, id: ItemId): string {
 export function drawWardrobe(state: GameState, { button, row, stateOf, putOn, takeOff, packs, redraw }: Wardrobe): HTMLElement[] {
   const tanks = tanksOn(state), pack = wornPack(state);
   const inSpot = (spot: Spot): { icon: string; name: string; note: string } | null => {
-    if (spot === "back") return tanks.length ? { icon: items.airTank.icon, name: tanks.length > 1 ? "Dwie butle" : items.airTank.name, note: tanks.map(stateOf).join(" i ") } : pack ? { icon: items[pack].icon, name: items[pack].name, note: `miejsc: ${items[pack].carry}` } : null;
+    if (spot === "back") return tanks.length ? { icon: items.airTank.icon, name: tanks.length > 1 ? "Dwie butle" : items.airTank.name, note: tanks.map(stateOf).join(" i ") } : pack ? { icon: items[pack].icon, name: items[pack].name, note: `+${items[pack].carry} miejsc` } : null;
     const one = state.worn?.[spot];
     return one ? { icon: items[one.id].icon, name: items[one.id].name, note: stateOf(one) } : null;
   };
@@ -66,7 +66,7 @@ export function drawWardrobe(state: GameState, { button, row, stateOf, putOn, ta
     const one = state.worn?.[slot];
     if (one && shown(slot === "spare" ? "back" : slot)) on.push(row(items[one.id].icon, title(one), about(state, one.id), [button(`off-${slot}`, "Zdejmij", () => takeOff(slot))]));
   }
-  if (pack && shown("back")) on.push(row(items[pack].icon, items[pack].name, `Miejsc: ${items[pack].carry}. Zdejmiesz go razem z rzeczami.`, packs.own));
+  if (pack && shown("back")) on.push(row(items[pack].icon, items[pack].name, `Dodaje ${items[pack].carry} miejsc. Zdejmiesz go razem z rzeczami.`, packs.own));
   for (const { slot, index, spot } of waiting) if (shown(spot)) {
     off.push(row(items[slot.id].icon, title(slot), about(state, slot.id), [button(`on-${index}`, "Załóż", () => putOn(index))]));
   }

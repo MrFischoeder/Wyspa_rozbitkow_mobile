@@ -55,7 +55,7 @@ describe("ubranie", () => {
   });
   it("kieszenie kurtki to osobny schowek, a rzeczy z niego zostają przy graczu", () => {
     const start = game({ inventory: [slot("hidePack"), slot("pocketJacket"), slot("bandage", 2), slot("stick", 5), slot("airTank")] }), dressed = wear(start, "pocketJacket").state;
-    expect(pouches(dressed).slots).toMatchObject({ body: 6, pack: SLOTS.pockets + 14 });
+    expect(pouches(dressed).slots).toMatchObject({ body: 6, pack: SLOTS.pockets + 30 });
     const kept = stash(dressed, "bandage", "body").state;
     expect(pouches(kept).lists.body).toMatchObject([{ id: "bandage", quantity: 2 }]);
     expect(pouches(stash(kept, "bandage", null, { apart: pouches(kept).lists.body[0]!.apart! }).state).lists.body).toEqual([]);

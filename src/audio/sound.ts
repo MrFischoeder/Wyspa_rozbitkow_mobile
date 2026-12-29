@@ -1,5 +1,6 @@
 import { VOLUMES, readVolume, writeVolume } from "./volume";
 import { busOf, dolphinVoices, layers, loops, type Bus, type Cue, type LoopId, type SoundId } from "./mix";
+import { KNOCK, knockWave } from "./knock";
 import pack from "./pack.json";
 
 const files = import.meta.glob<string>("../assets/sounds/*.mp3", { eager: true, query: "?url", import: "default" });
@@ -11,6 +12,8 @@ const buses = ["steps", "body", "nature"] as const satisfies readonly Bus[];
 export interface Sound {
   /** Puszcza jeden dźwięk. `pan` od -1 (lewo) do 1 (prawo), a `skip` to sekundy, od których zacząć. */
   play(cue: Cue, where?: { gain?: number; pan?: number; skip?: number }): void;
+  /** Stuka w drewno pod naciśniętym przyciskiem. */
+  knock(): void;
   /** Ustawia głośność tła. Zmiany są płynne. */
   ambient(levels: Record<LoopId, number>): void;
   volume(bus: Bus): number;
@@ -53,7 +56,22 @@ export function createSound(): Sound {
   for (const type of ["pointerup", "touchend", "click", "keydown"]) window.addEventListener(type, wake, { capture: true, passive: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden) void context?.suspend(); else if (context) wake(); });
 
+  let knocks: AudioBuffer[] = [], knocked = 0;
   return {
+    knock() {
+      document.body.dataset.knocks = String(++knocked);
+      wake();
+      if (!context || volumes.body === 0) return;
+      const at = context;
+      if (!knocks.length) knocks = Array.from({ length: KNOCK.kinds }, (_, kind) => { const one = at.createBuffer(1, Math.round(KNOCK.length * at.sampleRate), at.sampleRate); one.copyToChannel(knockWave(at.sampleRate, kind), 0); return one; });
+      const source = at.createBufferSource(), level = at.createGain();
+      source.buffer = knocks[knocked % knocks.length]!;
+      level.gain.value = 0.55;
+      source.connect(level).connect(gates.get("body")!);
+      source.addEventListener("ended", () => level.disconnect());
+      // Przy pierwszym dotknięciu dźwięk dopiero się budzi i puknie, gdy tylko wstanie.
+      source.start();
+    },
     play({ id, gain = 1, rate = 1, after = 0 }, { gain: near = 1, pan = 0, skip = 0 } = {}) {
       const loud = gain * near;
       if (loud < 0.02) return;

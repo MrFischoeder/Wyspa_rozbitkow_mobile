@@ -503,11 +503,11 @@ test("plecak, skrzynia i przekładanie rzeczy", async ({ page }, info) => {
   const errors = collectErrors(page), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
   await resume(page, { position: slipway, inventory: [{ id: "wood", quantity: 20 }, { id: "plank", quantity: 20 }, { id: "leaf", quantity: 16 }, { id: "rope", quantity: 8 }, { id: "coconut", quantity: 2 }, { id: "axe", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "hammer", quantity: 1 }] });
   const room = page.locator("#bag-room"), action = page.locator("#action"), log = page.locator("#log"), panel = page.locator("#panel");
-  await expect(room).toContainText("8/24");
+  await expect(room).toContainText("8/8");
   await book(page);
   await page.getByRole("button", { name: "Skrzynie i meble" }).click();
   await page.locator('#panel [data-key="backpack"]').click();
-  await expect(room).toContainText("7/32", { timeout: 60_000 });
+  await expect(room).toContainText("7/24", { timeout: 60_000 });
   if (!(await panel.isVisible())) await book(page);
   await page.locator('#panel [data-key="chest"]').click();
   await stepUntilFree(page);
@@ -518,15 +518,15 @@ test("plecak, skrzynia i przekładanie rzeczy", async ({ page }, info) => {
   await shot("skrzynia");
   await action.click();
   await page.locator("#box-open").click();
-  await expect(panel).toContainText("Plecak 7/32");
+  await expect(panel).toContainText("Plecak 7/24");
   // Dotknięcie przekłada stos, a przycisk wszystkie materiały.
   await page.getByRole("button", { name: "Schowaj: Kokos, sztuk: 2" }).click();
   await expect(panel).toContainText("Skrzynia 1/16");
   await page.getByRole("button", { name: "Schowaj materiały" }).click();
   await expect(panel).toContainText("Skrzynia 4/16");
-  await expect(room).toContainText("3/32");
+  await expect(room).toContainText("3/24");
   await page.getByRole("button", { name: "Wyjmij: Kokos, sztuk: 2" }).click();
-  await expect(panel).toContainText("Plecak 4/32");
+  await expect(panel).toContainText("Plecak 4/24");
   for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await shot("skrzynia-otwarta");
@@ -536,7 +536,7 @@ test("plecak, skrzynia i przekładanie rzeczy", async ({ page }, info) => {
   await page.reload();
   await expect(page.locator("body")).toHaveAttribute("data-ready", "true", { timeout: 45_000 });
   await expect(action).toContainText("Skrzynia 3/16");
-  await expect(room).toContainText("4/32");
+  await expect(room).toContainText("4/24");
   expect(errors).toEqual([]);
 });
 
@@ -2147,6 +2147,15 @@ test("intro: za pierwszym razem film z podpisami, potem menu", async ({ page }, 
   await page.reload();
   await expect(start).toBeVisible({ timeout: 45_000 });
   await expect(menu).not.toHaveClass(/film/);
+  // Przycisk wciska się pod palcem i stuka.
+  const knocks = () => page.evaluate(() => Number(document.body.dataset.knocks ?? 0)), sound = page.locator('#menu [data-key="sound"]'), before = await knocks(), box = (await sound.boundingBox())!;
+  await page.mouse.move(box.x + 60, box.y + 30);
+  await page.mouse.down();
+  await expect.poll(() => sound.evaluate((one) => getComputedStyle(one).scale)).toBe("0.94");
+  await page.screenshot({ path: `test-results/przycisk-wcisniety-${info.project.name}.png` });
+  await page.mouse.up();
+  await page.locator('#menu [data-key="back"]').click();
+  expect(await knocks()).toBe(before + 2);
   await page.locator('#menu [data-key="film"]').click();
   await expect(menu).toHaveClass(/film/);
   expect(errors).toEqual([]);
@@ -2759,13 +2768,14 @@ test("plecaki: zdejmowanie z rzeczami, drugi w rękach i zamiana", async ({ page
   await resume(page, { inventory: [{ id: "hidePack", quantity: 1 }, { id: "bottle", quantity: 1 }, { id: "stone", quantity: 5 }, { id: "stick", quantity: 3 }], hand: null, buildings: [], stores: [] });
   await page.locator("#bag-open").click();
   await expect(page.locator("#panel")).toContainText("Plecak 3/38");
+  await expect(page.locator("#panel")).toContainText("Kieszenie 8 + plecak 30");
   await page.screenshot({ path: `test-results/plecak-na-plecach-${info.project.name}.png` });
   // Zdejmuje się go w „Ubraniu”, bo w plecaku mają być widoczne od razu rzeczy.
   await page.locator("#tab-clothes").click();
   await key("spot-back").click();
   await key("pack-off").click();
   await page.locator("#tab-bag").click();
-  await expect(page.locator("#panel")).toContainText("Kieszenie 1/24");
+  await expect(page.locator("#panel")).toContainText("Kieszenie 1/8");
   await expect.poll(stores).toEqual(["hidePack:stone+stick"]);
   await page.locator("#panel-close").click();
   await page.waitForTimeout(600);

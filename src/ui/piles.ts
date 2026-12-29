@@ -27,6 +27,8 @@ const filled: Partial<Record<ItemId, string>> = { coconutCup: "Kokos", gourdFlas
 export const kindsIn = (inside: Filling) => (["water", "dirtyWater"] as const).filter((kind) => (inside[kind] ?? 0) > 0);
 /** „Butelka: woda”. */
 export const pileName = ({ id, inside, slot }: Pick<Pile, "id" | "inside" | "slot">) => (portions(inside) ? `${filled[id] ?? items[id].name}: ${kindsIn(inside).map((kind) => short[kind]).join(" i ")}` : lookOf(id, slot?.make).name);
+/** Przez szkło widać, czy butelka jest pusta i jaka woda w niej stoi (życzenie właściciela). */
+export const iconOf = ({ id, inside, slot }: Pick<Pile, "id" | "inside" | "slot">): string => (id !== "bottle" || !portions(inside) ? lookOf(id, slot?.make).icon : inside.dirtyWater ? "🥃" : "🥤");
 /** „woda 1 z 2”: ile jest w środku, a ile się mieści. */
 export const level = ({ id, count, inside }: Pile) => `${kindsIn(inside).map((kind) => `${short[kind]} ${inside[kind]}`).join(", ")} z ${count * vessels[id]!}`;
 /** Napis przy bagnie. Brudnej wody nie da się pić, więc bez pustego naczynia nie ma tu nic do zrobienia. */

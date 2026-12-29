@@ -51,7 +51,7 @@ describe("grządki", () => {
     }
   });
   it("z dzikich roślin wypadają nasiona, samego owocu nie da się posadzić, a przy pełnym plecaku nasiona spadają pod nogi", () => {
-    const corn = gather(game({ inventory: [] }), { id: 3, kind: "wildCorn" }).state, old = gather(game({ inventory: [] }), { id: 4, kind: "wildGarden" }).state;
+    const corn = gather(game({ inventory: [] }), { id: 3, kind: "wildCorn" }).state, old = gather(game({ inventory: [slot("hidePack")] }), { id: 4, kind: "wildGarden" }).state;
     expect(countItem(gather(game({ inventory: [slot("knife")] }), { id: 5, kind: "bambooClump" }).state, "bambooShoot")).toBeGreaterThanOrEqual(SEEDS.bamboo[0]);
     expect(countItem(corn, "cornSeed")).toBeGreaterThanOrEqual(1);
     expect(["strawberryRunner", "tomatoSeed", "pumpkinSeed", "watermelonSeed", "sunflowerSeed"].map((id) => countItem(old, id as ItemId))).toEqual([1, 1, 1, 1, 1]);

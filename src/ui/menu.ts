@@ -1,3 +1,4 @@
+import { PRESS } from "./press";
 import { locale } from "../i18n/lang";
 import { otherLanguage, switchLanguage } from "./language";
 import { looks } from "../game/data/looks";
@@ -48,10 +49,11 @@ export function createMenu({ store, current, onContinue, onNew, onLoad, onQuit, 
     const one = make("button", "entry", make("i", "", icon), make("b", "", name), ...(about ? [make("span", "", about)] : []));
     one.type = "button";
     one.dataset.key = key;
-    one.addEventListener("click", run);
+    // Chwila, żeby było widać i słychać naciśnięcie.
+    one.addEventListener("click", () => setTimeout(run, PRESS));
     return one;
   };
-  const link = (icon: string, name: string, about: string, href: string) => { const one = make("a", "entry", make("i", "", icon), make("b", "", name), make("span", "", about)); one.href = href; return one; };
+  const link = (icon: string, name: string, about: string, href: string) => { const one = make("a", "entry", make("i", "", icon), make("b", "", name), make("span", "", about)); one.href = href; one.addEventListener("click", (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); setTimeout(() => location.assign(one.href), PRESS); }); return one; };
   /** Pyta drugim dotknięciem, zanim coś przepadnie. */
   const careful = (key: string, needed: boolean, run: () => void) => () => {
     if (needed && sure !== key) { sure = key; draw(); return; }

@@ -2,10 +2,9 @@ import type { ItemId } from "./items";
 
 /** Liczby do balansu, które nie należą do konkretnego przedmiotu, strefy ani pogody. */
 export const MAX_STAT = 100;
-/** Ile miejsc na rzeczy ma gracz: w kieszeniach i dodatkowo w plecaku. */
-/** `belt`: tyle miejsc przy pasie zostaje, gdy na plecach zamiast plecaka są butle. */
-export const SLOTS = { pockets: 24 };
-/** Na czas testów gry każda rzecz układa się co najmniej po tyle sztuk (życzenie właściciela), a `SLOTS.pockets` to 24 zamiast 12. Zero przywraca `stack` z `items.ts`, które później trzeba zbalansować według wielkości rzeczy. */
+/** Ile miejsc na rzeczy ma gracz w kieszeniach. Większość daje plecak (`carry` w `items.ts`, życzenie właściciela). */
+export const SLOTS = { pockets: 8 };
+/** Na czas testów gry każda rzecz układa się co najmniej po tyle sztuk (życzenie właściciela). Zero przywraca `stack` z `items.ts`, które później trzeba zbalansować według wielkości rzeczy. */
 export const TRIAL = { stack: 20 };
 
 export const START = {

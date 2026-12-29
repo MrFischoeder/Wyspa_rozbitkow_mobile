@@ -397,11 +397,12 @@ describe("cała rozgrywka", () => {
   it("ten sam seed i te same ruchy dają ten sam wynik", () => {
     expect(playToEnd(11, true)).toEqual(playToEnd(11, true));
   });
+  // Plecak ze skóry dostaje każdy rozbitek, więc ma go i ten bez łodzi: same kieszenie mają 8 miejsc.
   it.each(islands.map(({ name }, island) => [name, island] as const))("rozbitek bez łodzi zbuduje nową: %s", (_, island) => {
     const zone = zones.findIndex((one, id) => one.island === island && isCoastal(id));
     let mauled = 0;
     for (const seed of seeds(10)) {
-      let state: GameState = freeze({ ...newGame(seed), zone, position: SHORES[zone]!, health: 75, milestones: ["knife", "axe"], inventory: [{ id: "axe", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "tar", quantity: 6 }] });
+      let state: GameState = freeze({ ...newGame(seed), zone, position: SHORES[zone]!, health: 75, milestones: ["knife", "axe"], inventory: [{ id: "axe", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "tar", quantity: 6 }, { id: "hidePack", quantity: 1 }] });
       for (let turn = 0; turn < 600 && state.status === "playing" && !state.boats.some(seaworthy); turn++) {
         const tried = play(state, false, newTally()), result = rejection(tried) === "tooTired" ? sleep(state) : tried;
         expect(rejection(result)).toBeUndefined();

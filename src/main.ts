@@ -116,6 +116,7 @@ import { createStarName } from "./ui/starName";
 import { canLight, causes, rejections, createHud, describe, hoursOf, describeRisk, describeSleep, duration, timed, sapling, tideNotice } from "./ui/hud";
 import { goFullscreen } from "./ui/fullscreen";
 import { createSound } from "./audio/sound";
+import { createPresses } from "./ui/press";
 import { createMusic } from "./audio/music";
 import { songOf } from "./audio/songs";
 import { createScape } from "./audio/scape";
@@ -759,6 +760,7 @@ function start(): void {
   /** Kto budzi się po śmierci obecnego rozbitka. */
   let heir: GameState | null = null;
   const sound = createSound(), music = createMusic(), scape = createScape(sound);
+  createPresses(sound);
   view.onCry((at, gain) => scape.at(at, { id: "gull", gain }, GULLS.hears));
   view.onDoor(({ kind, middle }, opens) => scape.at(middle, doorCue(kind, opens)));
   /** Czy postać była w wodzie przy ostatnim rysowaniu. */
