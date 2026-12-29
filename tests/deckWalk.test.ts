@@ -1,4 +1,4 @@
-import { canoePlan } from "../src/game/raftPlan";
+import { canoePlan, finished, fullRaft } from "../src/game/raftPlan";
 import { describe, expect, it } from "vitest";
 import { walkable, walkDeck } from "../src/game/deckWalk";
 import type { ItemId } from "../src/game/data/items";
@@ -36,6 +36,17 @@ describe("chodzenie po pokładzie", () => {
     }
     // Obejść da się większą część pokładu.
     expect(seen.size).toBeGreaterThan(deck.length / 2);
+  });
+});
+
+describe("pełna tratwa z modułów", () => {
+  it("prawą burtą przechodzi się od steru do dziobu obok kabiny i skrzyń", () => {
+    const raft = { ...raftOf("small", base), ...finished(fullRaft) };
+    let p = deckCenter(raft.plan, helmCell(raft.plan));
+    // Ku dziobowi z jest coraz większe, a prawa burta to malejące x.
+    const goal = deckCenter(raft.plan, deckAt(3, 2)), side = deckCenter(raft.plan, deckAt(3, 5));
+    for (const to of [side, goal]) for (let i = 0; i < 200 && Math.hypot(to.x - p.x, to.z - p.z) > 0.1; i++) { const away = Math.hypot(to.x - p.x, to.z - p.z); p = walkDeck(raft, p, ((to.x - p.x) / away) * 0.08, ((to.z - p.z) / away) * 0.08); }
+    expect(cellUnderDeck(raft.plan, p)).toBe(deckAt(3, 2));
   });
 });
 

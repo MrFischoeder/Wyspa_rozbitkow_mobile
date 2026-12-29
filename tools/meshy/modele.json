@@ -61,5 +61,10 @@
   "planeYokes": {"file": "pulpit", "triangles": 420, "size": ["x", 1], "base": "center"},
   "shipHelm": {"file": "ster", "triangles": 460, "size": ["y", 1], "base": "center"},
   "shipEngine": {"file": "maszyna", "triangles": 700, "size": ["x", 1], "base": "center"},
-  "shipBunk": {"file": "prycza", "triangles": 320, "size": ["x", 1], "base": "center"}
+  "shipBunk": {"file": "prycza", "triangles": 320, "size": ["x", 1], "base": "center"},
+  "raftDeck": {"file": "poklad", "triangles": 330, "size": ["z", 1], "base": "center"},
+  "raftCabin": {"file": "kabina", "triangles": 900, "size": ["y", 1]},
+  "raftRudder": {"file": "ster", "triangles": 300, "size": ["y", 1], "base": "center"},
+  "raftSail": {"file": "zagiel", "triangles": 330, "size": ["y", 1], "slice": [["x", 0.4], ["x", 0.595]]},
+  "raftOar": {"file": "wioslo", "triangles": 150, "size": ["x", 1], "base": "center"}
 }

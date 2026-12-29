@@ -45,3 +45,5 @@ export const isPack = (kind: StoreKind | ItemId): kind is PackKind => packKinds.
 export const isBed = (kind: StoreKind) => kind === "bunk" || kind === "cot";
 /** Tyle miejsc daje jedna skrzynia na tratwie. */
 export const RAFT_CHEST = 12;
+/** A tyle duża skrzynia na tratwie z modułów, tak jak wzmocniona. */
+export const BIG_CHEST = 28;

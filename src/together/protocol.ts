@@ -14,7 +14,8 @@ import type { Wet } from "../game/effects";
 import type { PotJob } from "../game/kettle";
 import { bins } from "../game/bins";
 import { RAID } from "../game/data/raid";
-import { boatPlans, type BoatKind } from "../game/raising";
+import { boatPlans, moduleBills, type BoatKind } from "../game/raising";
+import type { RaftModule } from "../game/raftPlan";
 import { houseMaterials, LEVELS, type HouseMaterial, type Level } from "../game/plan";
 import { choreIds, type Chore } from "../game/chores";
 import type { Berth } from "../game/night";
@@ -91,6 +92,7 @@ export type Wish =
   /** Łodzie. Stojącą poznaje się po miejscu, tak jak dom. */
   | { t: "raft"; do: "place"; kind: BoatKind; x: number; z: number; turn: number }
   | { t: "raft"; do: "raze" | "mend"; x: number; z: number }
+  | { t: "raft"; do: "add"; part: RaftModule; x: number; z: number }
   /** Wsiada do łodzi obok, z brzegu, z pomostu albo z wody. */
   | { t: "embark" }
   /** Sternik: w którą stronę płynąć. Zero oznacza, że puścił ster. */
@@ -276,9 +278,10 @@ export function readWish(text: string): ToServer | null {
     case "steer": return isNumber(x, 2) && isNumber(z, 2) ? { t, x, z } : null;
     case "hop": return isNumber(turn, 100) ? { t, turn } : null;
     case "raft": {
-      const { do: what, kind } = raw as Record<string, unknown>;
+      const { do: what, kind, part } = raw as Record<string, unknown>;
       if (!isNumber(x, 1e5) || !isNumber(z, 1e5)) return null;
       if (what === "raze" || what === "mend") return { t, do: what, x, z };
+      if (what === "add") return isKeyOf(moduleBills, part) ? { t, do: what, part, x, z } : null;
       return what === "place" && isNumber(turn, 100) && isKeyOf(boatPlans, kind) ? { t, do: what, kind, x, z, turn } : null;
     }
     case "mendWall": return isIndex(index) ? { t, index } : null;

@@ -50,10 +50,11 @@ import { createBedside } from "./ui/bed";
 import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, filterOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
 import { loadGame, saveGame, startNewGame, type SaveStore } from "./game/save";
 import { boatNearby, dismantleRaft, embark, hitRock, land, packFood, repairBoat, sail, sailHome } from "./game/sailing";
-import { boatName, isCanoe, cellUnderDeck, DECK, deckCenter, deckSpots, helmCell, builtPlan, builtTraits, finished, seaworthy } from "./game/raftPlan";
+import { bigRaft, fullRaft, boatName, isCanoe, cellUnderDeck, DECK, deckCenter, deckSpots, helmCell, builtPlan, builtTraits, finished, seaworthy } from "./game/raftPlan";
 import { joinPile, splitPile, moveBetween, dismantleStore, putAway, putMaterials, pourHeld, fillHeld, barrelWork, heldVessel, sip, takeOut } from "./game/storage";
 import { buildHouse, demolishHouse, houseNearby } from "./game/house";
-import { boatBills, boatPlans, boatProblem, finishedHut, hutBills, hutMaterials, hutPlan, hutProblem, raiseBoat, raiseHut, type BoatKind } from "./game/raising";
+import { boatBills, boatPlans, boatProblem, finishedHut, hutBills, hutMaterials, hutPlan, hutProblem, moduleBills, raiseBoat, raiseHut, type BoatKind } from "./game/raising";
+import { addModule } from "./game/modules";
 import { edgeEnds, fromPlan, toPlan, STOREY, wallsOf, type HouseMaterial } from "./game/plan";
 import { newGame, placeKey, type Building, type GameState, type HousePlan, type Place, type Position, type Raft, type RaftPlan, type Store } from "./game/state";
 import { containersNearby, countItem, countOwned, hasTool, wornPack, hasLight, houseCover, burns, isHearth, isHot, takesWood, isNight, craftSeconds, jobSeconds, fullness, waterRoom, type Rejection, type TurnResult } from "./game/turn";
@@ -279,7 +280,8 @@ function start(): void {
   // Skały po erupcji, która była tyle dni temu.
   if (params.has("poerupcji")) { const age = Number(params.get("poerupcji")) || 0; state = { ...state, day: 30, eruptions: [{ id: 0, day: 30 - age }] }; }
   const testBoat = params.get("morze");
-  if (testBoat === "raft" || testBoat === "canoe") state = { ...state, sailing: 0, boats: [{ ...finished(boatPlans[testBoat]), zone: state.zone, x: 0, z: 0, turn: 0 }] };
+  const testPlans = { ...boatPlans, home: fullRaft, old: bigRaft };
+  if (testBoat && Object.hasOwn(testPlans, testBoat)) state = { ...state, sailing: 0, boats: [{ ...finished(testPlans[testBoat as keyof typeof testPlans]), zone: state.zone, x: 0, z: 0, turn: 0 }] };
 
   const settle = (rivers: boolean) => { placeIslands(state.scattered ? rollLayout(state.seed, state.wide === true, state.split === true, state.deep === true, rivers) : null); return createLand(state.seed); };
   let isles = settle(true);
@@ -1678,6 +1680,7 @@ function start(): void {
     craftProblem: (id, set) => problemOf(craft(state, id, id === "bridge" ? { x: player.x, z: player.z, turn: 0, ...someSpan(id) } : undefined, 1, set)),
     craft: (id, times, set) => void make(id, times, set),
     dismantleRaft: () => { panel.close(); void build("Rozbierasz łódź", razing(state, WORK.demolish), () => dismantleRaft(state, dropSpot()), undefined, razer(state) ?? "hammer"); },
+    addModule: (kind) => { if (busy) return; panel.close(); void build("Rozbudowujesz tratwę", moduleBills[kind].work, () => addModule(state, kind)); },
     raftProblem: () => (state.sailing !== null ? "atSea" : state.site !== null ? "insideSite" : null),
     embark: () => { panel.close(); void putToSea(); },
     roast: () => { const raw = toRoast(state); if (raw) startRoast(raw); },

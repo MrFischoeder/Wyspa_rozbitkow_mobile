@@ -5,14 +5,17 @@ import { SLOTS, SEA, VOYAGE } from "../src/game/data/balance";
 import type { ItemId } from "../src/game/data/items";
 import { hasCleanWater, isCoastal, islands, neighborOf, sides, zones } from "../src/game/data/zones";
 import { nightRisk, sleepQuality } from "../src/game/night";
-import { bigRaft, cargoSlots, deckAt, finished, helmCell, MAX_SPEED, oceanGoing, raftProblem, tidyRaft, traitsOf } from "../src/game/raftPlan";
+import { addModule, moduleProblem } from "../src/game/modules";
+import { BIG_CHEST } from "../src/game/data/stores";
+import { baseRaft, bigRaft, cargoSlots, fullRaft, canoePlan, moduleCells, raftModules, type RaftModule, deckAt, finished, helmCell, MAX_SPEED, oceanGoing, raftProblem, tidyRaft, traitsOf } from "../src/game/raftPlan";
 import { boatNearby, dismantleRaft, embark, hitRock, land, packFood, provisionsNeeded, repairBoat, sail, sailHome } from "../src/game/sailing";
 import type { GameState } from "../src/game/state";
 import { isSheltered } from "../src/game/turn";
 import { RAFT_CHEST } from "../src/game/data/stores";
 import { walkable } from "../src/game/deckWalk";
-import { boatBills, raiseBoat, type BoatKind } from "../src/game/raising";
+import { boatBills, boatParts, moduleBills, raiseBoat, type BoatKind } from "../src/game/raising";
 import { countItem } from "../src/game/turn";
+import { loadGame, SAVE_KEY, saveGame } from "../src/game/save";
 import { emptyRaft, raftTemplates, setDeck, setStrong, toggleTop } from "./fixtures";
 import { eventsOf, game, nearby, raftOf, rejection, sleep, tools } from "./helpers";
 
@@ -80,19 +83,62 @@ describe("plan tratwy", () => {
   });
 });
 
+/** Ta sama gra po zapisaniu i wczytaniu. */
+const reloaded = (state: GameState): GameState => {
+  const kept: Record<string, string> = {}, store = { getItem: (key: string) => kept[key] ?? null, setItem: (key: string, value: string) => { kept[key] = value; }, removeItem: (key: string) => { delete kept[key]; } };
+  saveGame(store, state);
+  expect(kept[SAVE_KEY]).toBeDefined();
+  return loadGame(store)!;
+};
 describe("budowa tratwy", () => {
   const goods = (kind: BoatKind) => Object.entries(boatBills[kind].needs).map(([id, quantity]) => ({ id: id as ItemId, quantity: quantity! }));
-  it("staje od razu cała, a potem da się nią wrócić do domu", () => {
+  it("na początek staje pokład z jednym wiosłem, którym da się wypłynąć", () => {
     const built = raiseBoat(game({ inventory: [...tools, ...goods("raft")] }), "raft", { x: 4, z: 1, turn: 1 }), [raft] = built.state.boats;
     expect(eventsOf(built, "boatBuilt")).toEqual([{ type: "boatBuilt", canoe: false }]);
-    expect(raft).toEqual({ zone: 0, x: 4, z: 1, turn: 1, ...finished(bigRaft) });
-    expect(raftProblem(bigRaft)).toBeNull();
-    expect(tidyRaft(bigRaft)).toEqual(bigRaft);
-    expect(oceanGoing(raft!)).toBe(true);
-    expect(walkable(raft!)).toBe(true);
-    expect(cargoSlots(raft!)).toBe(2 * RAFT_CHEST);
+    expect(raft).toEqual({ zone: 0, x: 4, z: 1, turn: 1, ...finished(baseRaft) });
+    expect(raftProblem(baseRaft)).toBeNull();
+    expect([oceanGoing(raft!), walkable(raft!), cargoSlots(raft!)]).toEqual([false, true, 0]);
     expect(goods("raft").map(({ id }) => countItem(built.state, id))).toEqual(goods("raft").map(() => 0));
     expect(rejection(embark(built.state, { x: 0, z: 0 }))).toBeUndefined();
+  });
+  it("żagiel, ster, kabinę i cztery duże skrzynie dokłada się po kolei, a z całą tratwą wraca się do domu", () => {
+    const kit = (kind: RaftModule) => needsList(moduleBills[kind].needs).map(([id, quantity]) => ({ id, quantity }));
+    let state = game({ inventory: tools, boats: [{ ...raftOf(), ...finished(baseRaft), food: 40 }] });
+    expect(moduleProblem(state, "rudder")).toBe("needsSail");
+    expect(moduleProblem(state, "sail")).toBe("missingMaterials");
+    expect(moduleProblem({ ...state, inventory: kit("sail") }, "sail")).toBe("needsHammer");
+    expect(moduleProblem({ ...state, position: { x: 200, z: 200 } }, "sail")).toBe("farFromBoat");
+    const oar = traitsOf(baseRaft);
+    for (const kind of ["sail", "rudder", "cabin", "bigChest", "bigChest", "bigChest", "bigChest"] as const) {
+      const done = addModule({ ...state, inventory: [...tools, ...kit(kind)] }, kind);
+      expect(eventsOf(done, "moduleAdded")).toEqual([{ type: "moduleAdded", module: kind }]);
+      expect(raftProblem(done.state.boats[0]!.plan)).toBeNull();
+      state = done.state;
+      // Tratwa po każdym kroku przechodzi przez zapis.
+      expect(reloaded(state).boats).toEqual(state.boats);
+    }
+    const raft = state.boats[0]!;
+    expect(raft).toEqual({ ...raftOf(), ...finished(fullRaft), food: 40 });
+    // Dłubanka stojąca bliżej nie zasłania tratwy.
+    const beside = { ...state, position: { x: 3, z: 0 }, inventory: [...tools, ...kit("sail")], boats: [{ ...raftOf(), ...finished(canoePlan), x: 3 }, { ...raftOf(), ...finished(baseRaft) }] };
+    expect(addModule(beside, "sail").state.boats.map(({ plan }) => Object.values(plan.tops).includes("sail"))).toEqual([false, true]);
+    expect([oceanGoing(raft), walkable(raft), cargoSlots(raft)]).toEqual([true, true, 4 * BIG_CHEST]);
+    expect(traitsOf(fullRaft).speed).toBeGreaterThan(oar.speed * 1.5);
+    for (const kind of raftModules) expect(moduleProblem({ ...state, inventory: [...tools, ...kit(kind)] }, kind)).toBe("alreadyBuilt");
+    // Prawa burta za dziobem zostaje wolna, żeby przejść od steru do dziobu.
+    for (const row of [2, 3, 4, 5]) expect(fullRaft.tops[deckAt(3, row)]).toBeUndefined();
+  });
+  it("nie da się podrobić planu: moduły stoją tylko na swoich miejscach", () => {
+    expect(tidyRaft({ ...fullRaft, tops: { ...fullRaft.tops, [deckAt(3, 4)]: "bigChest" } })).toEqual(fullRaft);
+    expect(moduleCells.bigChest).toHaveLength(4);
+  });
+  it("dawna tratwa ze starego zapisu działa dalej, razem z ładunkiem", () => {
+    const old = { ...raftOf(), ...finished(bigRaft), cargo: [{ id: "wood" as const, quantity: 3 }] }, state = game({ boats: [old] });
+    expect(raftProblem(bigRaft)).toBeNull();
+    expect(tidyRaft(bigRaft)).toEqual(bigRaft);
+    expect(reloaded(state).boats).toEqual([old]);
+    expect([oceanGoing(old), cargoSlots(old)]).toEqual([true, 2 * RAFT_CHEST]);
+    expect(moduleProblem(state, "sail")).toBe("farFromBoat");
   });
   it("tylko nad morzem, z młotkiem i materiałami", () => {
     const rich = game({ inventory: [...tools, ...goods("raft")] });
@@ -102,7 +148,9 @@ describe("budowa tratwy", () => {
     expect(rejection(raiseBoat(game({ inventory: tools }), "raft"))).toBe("missingMaterials");
   });
   it("z rozbiórki wracają wszystkie materiały, a nadmiar leży pod nogami", () => {
-    const state = game({ inventory: tools, boats: [{ ...raftOf("small"), ...finished(bigRaft) }] }), apart = dismantleRaft(state).state, needs = boatBills.raft.needs;
+    const state = game({ inventory: tools, boats: [{ ...raftOf("small"), ...finished(fullRaft) }] }), apart = dismantleRaft(state).state, needs = boatParts({ plan: fullRaft });
+    expect(needs.sailcloth).toBe(1);
+    expect(needs.plank).toBe(needsList(boatBills.raft.needs).find(([id]) => id === "plank")![1] + moduleBills.rudder.needs.plank! + 4 * moduleBills.bigChest.needs.plank!);
     expect(apart.boats).toEqual([]);
     for (const [id, count] of needsList(needs)) expect(countItem(apart, id) + apart.dropped.reduce((sum, one) => sum + (one.itemId === id ? one.quantity ?? 1 : 0), 0), id).toBe(count);
     const crowded = dismantleRaft({ ...state, inventory: Array.from({ length: SLOTS.pockets }, () => ({ id: "axe" as const, quantity: 1 })) }).state;

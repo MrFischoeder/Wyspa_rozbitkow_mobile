@@ -20,9 +20,9 @@ const ids = Object.keys(meshyData) as MeshyId[];
 it.each(ids)("%s: model z Meshy jest mały, pokolorowany i bez błędnych liczb", (id) => {
   const geometry = meshy(id), position = geometry.getAttribute("position"), color = geometry.getAttribute("color");
   // Chaty i wrak widać z bliska po jednej sztuce, więc mogą być dokładniejsze.
-  const large = ["hutBody", "chiefHutBody", "shipwreckBody"].includes(id);
+  const large = ["hutBody", "chiefHutBody", "shipwreckBody", "raftCabin"].includes(id);
   // Do wraków na lądzie wchodzi się pieszo, a w okolicy stoi najwyżej jeden. Ich wyposażenie widać tylko w środku.
-  const wreck = id.startsWith("wreck"), fitting = ["planeSeats", "planeYokes", "shipHelm", "shipEngine", "shipBunk", "hatchDoor"].includes(id);
+  const wreck = id.startsWith("wreck"), fitting = ["raftDeck", "raftRudder", "raftSail", "planeSeats", "planeYokes", "shipHelm", "shipEngine", "shipBunk", "hatchDoor"].includes(id);
   expect(trianglesOf(id)).toBeLessThanOrEqual(wreck ? 2500 : fitting ? 700 : large ? 1400 : id.endsWith("Body") ? 800 : 400);
   expect(meshyData[id].length).toBeLessThan(wreck ? 45_000 : fitting ? 13_000 : large ? 25_000 : id.endsWith("Body") ? 14_000 : 8000);
   expect(position.count).toBe(trianglesOf(id) * 3);
@@ -33,7 +33,7 @@ it.each(ids)("%s: model z Meshy jest mały, pokolorowany i bez błędnych liczb"
   // Jeden wybrany wymiar ma długość 1, a pozostałe są podobne albo mniejsze. Ludzie, zwierzęta i chaty są od razu w metrach.
   const longest = Math.max(size.x, size.y, size.z);
   expect(longest).toBeGreaterThan(0.95);
-  expect(longest).toBeLessThan(large ? 9.1 : id.endsWith("Body") || id === "longSpear" ? 4.3 : 1.2);
+  expect(longest).toBeLessThan(large ? 9.1 : id.endsWith("Body") || id === "longSpear" || id === "raftRudder" ? 4.3 : 1.2);
 });
 it("palmy mieszczą się w budżecie, a pień kończy się tam, gdzie wiszą kokosy", () => {
   const triangles = (one: ReturnType<typeof createPalm>) => one.getAttribute("position").count / 3;

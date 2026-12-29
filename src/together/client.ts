@@ -1,3 +1,4 @@
+import { raftNearby } from "../game/modules";
 import { windAhead } from "../game/mills";
 import type { HouseMaterial } from "../game/plan";
 import { boatPlans, hutPlan, type BoatKind } from "../game/raising";
@@ -395,6 +396,7 @@ function play(first: ToPhone & { t: "room" }): void {
   }, {
     place(kind) { bag.close(); if (!job && !arms) startPlacing("shelter", null, undefined, undefined, kind); },
     repair: () => atBoat("mend"), dismantle: () => atBoat("raze"),
+    add(part) { const near = raftNearby({ ...state, position: player }); bag.close(); if (near) ask({ t: "raft", do: "add", part, x: near.boat.x, z: near.boat.z }); },
   });
   /** Łódź poznaje się po miejscu, tak jak dom. */
   const atBoat = (what: "mend" | "raze") => { const near = boatNearby({ ...state, position: player }); bag.close(); if (near) ask({ t: "raft", do: what, x: near.boat.x, z: near.boat.z }); };

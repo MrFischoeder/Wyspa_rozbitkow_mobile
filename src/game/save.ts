@@ -134,10 +134,10 @@ function isPlayableState(value: unknown): value is GameState {
   /** Tak samo jak dom: plan po `tidyRaft`, gotowe części z tego planu i kadłub nie mocniejszy, niż pozwala pokład. */
   const isRaft = (b: unknown) => {
     if (!isRecord(b) || !isPlace(b) || !isRecord(b.plan) || !Array.isArray(b.built)) return false;
-    const { deck, strong, tops, bamboo, shell, canoe } = b.plan, isCell = (cell: unknown) => isInt(cell, 0, COLS * ROWS - 1);
+    const { deck, strong, tops, bamboo, shell, canoe, modular } = b.plan, isCell = (cell: unknown) => isInt(cell, 0, COLS * ROWS - 1);
     if (!Array.isArray(deck) || !deck.every(isCell) || !Array.isArray(strong) || !strong.every(isCell) || ![bamboo, shell].every((cells) => cells === undefined || (Array.isArray(cells) && cells.every(isCell))) || !isRecord(tops) || !Object.entries(tops).every(([cell, kind]) => isCell(Number(cell)) && topKinds.includes(kind as (typeof topKinds)[number]))) return false;
     const raft = b as unknown as Raft, ids = new Set(raftPieces(raft.plan).map(({ id }) => id));
-    return !raftProblem(raft.plan) && JSON.stringify(tidyRaft(raft.plan)) === JSON.stringify({ deck, strong, tops, bamboo, shell, canoe }) &&
+    return !raftProblem(raft.plan) && JSON.stringify(tidyRaft(raft.plan)) === JSON.stringify({ deck, strong, tops, bamboo, shell, canoe, modular }) &&
       new Set(raft.built).size === raft.built.length && raft.built.every((id) => ids.has(id)) && isNumber(b.hull, 0, traitsOf(raft.plan).hull) && isInt(b.food, 0, 360) && isItems(b.cargo, cargoSlots(raft)) && (b.packs === undefined || (Array.isArray(b.packs) && b.packs.length > 0 && b.packs.length <= 20 && b.packs.every((one) => isRecord(one) && typeof one.kind === "string" && isPack(one.kind as StoreKind) && isItems(one.items, storeTypes[one.kind as StoreKind].slots + DECK_PACK))));
   };
   return (

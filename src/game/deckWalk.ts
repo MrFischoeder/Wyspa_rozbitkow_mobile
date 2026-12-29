@@ -4,7 +4,7 @@ import type { Position, Raft } from "./state";
 
 // Chodzenie po pokładzie dużej tratwy na morzu.
 
-const EDGE = 0.3, ROOMY: Partial<Record<TopKind, number>> = { sail: 0.5, palmSail: 0.5, cabin: 1.02, chest: 0.8 };
+const EDGE = 0.3, ROOMY: Partial<Record<TopKind, number>> = { sail: 0.5, palmSail: 0.5, cabin: 1.02, chest: 0.8, bigChest: 0.9 };
 
 /** Czy gotowy pokład jest na tyle duży, że jest po czym chodzić. */
 export function walkable(raft: Pick<Raft, "plan" | "built">): boolean {

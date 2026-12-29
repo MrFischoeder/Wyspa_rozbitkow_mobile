@@ -9,7 +9,8 @@ import { isPack, stores } from "../game/data/stores";
 import { boxFits } from "../world/hauling";
 import { slungOf } from "../game/effects";
 import type { ItemId } from "../game/data/items";
-import { boatBills, boatPlans, hutBills, hutPlan, raiseBoat, raiseHut } from "../game/raising";
+import { boatBills, boatPlans, hutBills, hutPlan, moduleBills, raiseBoat, raiseHut } from "../game/raising";
+import { addModule, raftNearby } from "../game/modules";
 import { buildHouse, demolishHouse, houseCost, nextPieces } from "../game/house";
 import { type Level } from "../game/plan";
 import { ladderAt } from "../game/joining";
@@ -553,6 +554,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
     const mine = (run: () => TurnResult) => (): TurnResult => (boatNearby(now())?.index === same() ? run() : { state: now(), events: [{ type: "actionRejected", reason: "farFromBoat" }] });
     switch (wish.do) {
       case "raze": return razer(now()) ? begin(one, said("Rozbierasz łódź"), razing(now(), WORK.demolish), razer(now()), raft, mine(() => dismantleRaft(now(), underfoot(one)))) : undefined;
+      case "add": return begin(one, said("Rozbudowujesz tratwę"), moduleBills[wish.part].work, "hammer", raft, () => (raftNearby(now())?.index === same() ? addModule(now(), wish.part) : { state: now(), events: [{ type: "actionRejected", reason: "farFromBoat" }] }));
       case "mend": return begin(one, said("Naprawiasz tratwę"), WORK.repair, "hammer", raft, mine(() => repairBoat(now())));
     }
   };

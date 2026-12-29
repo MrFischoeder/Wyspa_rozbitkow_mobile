@@ -35,7 +35,7 @@ import { gatherNodes, type NodeKind } from "../game/data/nodes";
 import { shooters } from "../game/data/ranged";
 import { buildings, recipes, type BuildingId, type RecipeId } from "../game/data/recipes";
 import { siteAt, sites, type SiteKind } from "../game/data/sites";
-import { isFound, RAFT_CHEST, stores, type StoreKind } from "../game/data/stores";
+import { BIG_CHEST, isFound, stores, type StoreKind } from "../game/data/stores";
 import { chapters, HEART, pageIds, pages, type ChapterId } from "../game/data/story";
 import { edged, makeOf, makes, mends, UPKEEP } from "../game/data/upkeep";
 import { weathers } from "../game/data/weather";
@@ -45,9 +45,9 @@ import { MARKET, wanted, wares } from "../game/data/market";
 import { amends, gifts, TRIBE, VILLAGE_ZONE } from "../game/data/tribe";
 import { CRATER_ZONE } from "../game/eruption";
 import { needsList, type Needs } from "../game/parts";
-import { boatBills, hutBills, hutMaterials } from "../game/raising";
+import { boatBills, hutBills, hutMaterials, moduleBills, boatParts } from "../game/raising";
 import { houseMaterials, materialIds } from "../game/plan";
-import { bigRaft, traitsOf } from "../game/raftPlan";
+import { baseRaft, fullRaft, moduleCells, traitsOf } from "../game/raftPlan";
 import { jobSeconds } from "../game/turn";
 import { pileSize } from "../game/effects";
 import { TILE } from "../world/interior";
@@ -126,17 +126,17 @@ function zoneCard(id: number, atlas: Atlas): string {
 
 /** Droga do domu: kroki i koszt łodzi. */
 function wayHome(): string {
-  const { needs } = boatBills.raft;
+  const needs = boatParts({ plan: fullRaft });
   const steps: [string, string][] = [
     ["Zrób pierwsze narzędzia", `Zbierz patyki, włókna i kamienie. Najpierw zrób ${recipeLink("knife", "nóż")}, potem ${recipeLink("axe", "siekierę")} i ${recipeLink("hammer", "młotek")}.${TECH_TREE.on ? " Każde z nich odkrywa następne receptury." : " Wszystkie receptury znasz od początku: liczą się tylko materiały, narzędzia i stanowiska."}`],
     ["Urządź się przy plaży", `Ognisko, schronienie i woda blisko brzegu wystarczą na początek. Łódź i tak zbudujesz na plaży.`],
     ["Odwiedź inne wyspy", `Zrób dłubankę: wystarczą dwa pnie, siekiera i spokojna pogoda. Glina, ruda, agawa i płótno są na innych wyspach, a z nich zrobisz mocniejsze narzędzia i lepsze jedzenie na drogę.`],
-    ["Zbuduj tratwę", `Jest w księdze receptur, w dziale „Obóz”. Gdy masz wszystko przy sobie i młotek, wybierz miejsce przy wodzie, a stanie od razu cała: z kabiną, żaglem i skrzyniami.`],
+    ["Zbuduj tratwę", `Jest w księdze receptur, w dziale „Obóz”. Najpierw postaw pokład z wiosłem, a potem przy tratwie dołóż żagiel, ster, kabinę i skrzynie: każde jednym dotknięciem.`],
     ["Spakuj trwałe jedzenie", `Wędzone, suszone i ze słoika. Potrzeba ${VOYAGE.food} punktów sytości.`],
     ["Wypłyń do domu", "Stań przy gotowej tratwie, otwórz „Łodzie” i dotknij „Wróć do domu”."],
   ];
   return `<ol class="steps">${each(steps, ([title, text]) => `<li><h3>${title}</h3><p>${text}</p></li>`)}</ol>
-<h3>Materiały na taką tratwę</h3><p class="chips">${chips(rawNeeds(needs))}</p>`;
+<h3>Materiały na całą tratwę z czterema skrzyniami</h3><p class="chips">${chips(rawNeeds(needs))}</p>`;
 }
 
 /** Układ receptury na siatce craftingu, z zamiennikami, które leżą inaczej. */
@@ -162,7 +162,7 @@ ${TECH_TREE.on ? `<h3>Kroki, które odkrywają receptury</h3>${table(["Krok", "N
 
 function resources(atlas: Atlas): string {
   const row = (id: ItemId) => {
-    const { name, icon, purpose } = items[id], from = sourcesOf(id, atlas), made = makersOf(id), used = usedIn(id), kits = [...hutMaterials.map((one) => hutBills[one]), boatBills.canoe, boatBills.raft].filter(({ needs }) => needs[id]);
+    const { name, icon, purpose } = items[id], from = sourcesOf(id, atlas), made = makersOf(id), used = usedIn(id), kits = [...hutMaterials.map((one) => hutBills[one]), boatBills.canoe, boatBills.raft, ...Object.values(moduleBills)].filter(({ needs }) => needs[id]);
     return `<article class="thing" id="rzecz-${id}"><h4><i>${icon}</i>${safe(name)}</h4>${purpose ? `<p>${safe(purpose)}</p>` : ""}<dl>${
       from.length ? `<dt>Skąd</dt><dd>${each(from, ({ text, where }) => `<span class="line">${safe(text)}${where ? ` <em>${where}</em>` : ""}</span>`)}</dd>` : ""}${
       made.length ? `<dt>Zrobisz</dt><dd>${made.map((one) => recipeLink(one)).join(", ")}</dd>` : ""}${
@@ -197,10 +197,10 @@ function structures(): string {
 }
 
 function rafts(): string {
-  const { speed, hull } = traitsOf(bigRaft);
-  return `<h3>Dłubanka</h3><p>Najprostsza i szybka łódka na początek: wydłubany pień, a obok drugi pień jako pływak na kijach. Potrzebna tylko siekiera i ${chips(boatBills.canoe.needs)}. Znajdziesz ją w księdze receptur, w dziale „Obóz”. Wybierz dla niej miejsce przy wodzie, mając pnie obok siebie. Płynie ${number(CANOE.traits.speed)} m/s, ale nie ma skrzyni, więc zabierasz tylko to, co masz przy sobie. <strong>W burzę łatwo z niej wypaść</strong>, a w wodzie krążą rekiny. Przez wodę widać dno, ryby i rekiny, więc zanim wejdziesz, popatrz z pomostu albo z tratwy. Rekin, który cię wyczuje na głębokiej wodzie, przypływa z daleka i krąży coraz bliżej: masz około ${HUNT.patience} sekund, żeby zawrócić na płyciznę. Łódka czeka wtedy obok i można na nią wrócić.</p><h3>Tratwa</h3><p>Tratwa jest jedna: duża, z kabiną, żaglem, wiosłami, sterem i dwiema skrzyniami. Potrzeba młotka i ${chips(boatBills.raft.needs)}. Staje na brzegu od razu cała, a potem spychasz ją na wodę. Płynie ${number(speed)} m/s, a jej kadłub ma ${hull} punktów. W kabinie śpi się bezpiecznie, a po pokładzie można chodzić. Łódź, przy której stoisz, naprawisz pod przyciskiem „Łódź”, a mapa morza jest pod mapą wyspy.</p>
-<ul><li><strong>Skrzynia na pokładzie</strong> daje ${RAFT_CHEST} miejsc. Tonie razem z tratwą.</li><li><strong>Naprawa.</strong> Jedna kłoda przywraca ${SEA.repairPerWood} punktów kadłuba.</li></ul>
-<h3>Tratwa na powrót do domu</h3><p>Do domu dopłyniesz tylko dużą tratwą. Kadłub musi być sprawny co najmniej w połowie, a zapas jedzenia wart ${VOYAGE.food} punktów sytości. To ${Math.ceil(VOYAGE.food / items.cookedFish.restores!.hunger!)} gotowanych ryb.</p>`;
+  const slow = traitsOf(baseRaft), { speed, hull } = traitsOf(fullRaft);
+  return `<h3>Dłubanka</h3><p>Najprostsza i szybka łódka na początek: wydłubany pień, a obok drugi pień jako pływak na kijach. Potrzebna tylko siekiera i ${chips(boatBills.canoe.needs)}. Znajdziesz ją w księdze receptur, w dziale „Obóz”. Wybierz dla niej miejsce przy wodzie, mając pnie obok siebie. Płynie ${number(CANOE.traits.speed)} m/s, ale nie ma skrzyni, więc zabierasz tylko to, co masz przy sobie. <strong>W burzę łatwo z niej wypaść</strong>, a w wodzie krążą rekiny. Przez wodę widać dno, ryby i rekiny, więc zanim wejdziesz, popatrz z pomostu albo z tratwy. Rekin, który cię wyczuje na głębokiej wodzie, przypływa z daleka i krąży coraz bliżej: masz około ${HUNT.patience} sekund, żeby zawrócić na płyciznę. Łódka czeka wtedy obok i można na nią wrócić.</p><h3>Tratwa</h3><p>Zaczynasz od dużego pokładu i jednego długiego wiosła na rufie, którym steruje jedna osoba. Potrzeba młotka i ${chips(boatBills.raft.needs)}. Tratwa staje na brzegu, a potem spychasz ją na wodę. Z samym wiosłem płynie ${number(slow.speed)} m/s, a z żaglem ${number(speed)} m/s. Jej kadłub ma ${hull} punktów, a po pokładzie można chodzić. Gdy staniesz obok, przycisk „Łódź” pokazuje, co da się dołożyć: każda część to jedno dotknięcie i młotek w plecaku. W tym samym miejscu łódź naprawisz, a mapa morza jest pod mapą wyspy.</p>
+<ul><li><strong>Żagiel</strong> niesie tratwę szybciej. ${chips(moduleBills.sail.needs)}</li><li><strong>Ster</strong> zastępuje wiosło i ułatwia skręcanie, dlatego najpierw potrzebny jest żagiel. ${chips(moduleBills.rudder.needs)}</li><li><strong>Kabina</strong> to bezpieczne miejsce do spania. ${chips(moduleBills.cabin.needs)}</li><li><strong>Duża skrzynia</strong> daje ${BIG_CHEST} miejsc, a na tratwie staną ${moduleCells.bigChest!.length}. Toną razem z nią. ${chips(moduleBills.bigChest.needs)}</li><li><strong>Naprawa.</strong> Jedna kłoda przywraca ${SEA.repairPerWood} punktów kadłuba.</li></ul>
+<h3>Tratwa na powrót do domu</h3><p>Do domu dopłyniesz tylko tratwą z żaglem, sterem i kabiną. Kadłub musi być sprawny co najmniej w połowie, a zapas jedzenia wart ${VOYAGE.food} punktów sytości. To ${Math.ceil(VOYAGE.food / items.cookedFish.restores!.hunger!)} gotowanych ryb.</p>`;
 }
 
 /** Leki od najsłabszego do najmocniejszego i to, na co pomagają. */

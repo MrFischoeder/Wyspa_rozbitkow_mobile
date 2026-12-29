@@ -4,8 +4,8 @@ import { isCoastal } from "./data/zones";
 import { isTribal } from "./data/tribe";
 import { needsList, type PartType } from "./parts";
 import { hut, materialIds, piecesOf, pieceType, withMaterial, type HouseMaterial } from "./plan";
-import { bigRaft, canoePlan, finished, raftCost, raftPieces } from "./raftPlan";
-import type { GameState, House, Place } from "./state";
+import { baseRaft, canoePlan, finished, isCanoe, moduleCount, raftCost, raftModules, raftPieces, type RaftModule } from "./raftPlan";
+import type { GameState, House, Place, Raft } from "./state";
 import { countOwned, spend, takeTurn, useTool, type Rejection, type TurnResult } from "./turn";
 
 // Chatka i łodzie: wybiera się miejsce, a budowla staje od razu cała, za jednym razem.
@@ -17,12 +17,29 @@ export const hutBills: Record<HouseMaterial, PartType> = {
   brick: { name: "Chatka z cegły", work: 110, needs: { brick: 20, clay: 4, plank: 6, leaf: 12 } },
 };
 export type BoatKind = "raft" | "canoe";
-export const boatPlans = { raft: bigRaft, canoe: canoePlan } as const;
+export const boatPlans = { raft: baseRaft, canoe: canoePlan } as const;
 export const boatBills: Record<BoatKind, PartType> = {
-  raft: { name: "Tratwa z kabiną i żaglem", work: 120, needs: { wood: 10, plank: 12, leaf: 12, rope: 4, sailcloth: 1 } },
+  raft: { name: "Tratwa z wiosłem", work: 80, needs: { wood: 8, plank: 2, stick: 2, rope: 2 } },
   canoe: { name: "Dłubanka z pływakiem", ...raftCost(raftPieces(canoePlan)) },
 };
-const TOOL_USE = 4, boatTool = { raft: "hammer", canoe: "axe" } as const;
+/** Moduły dokładane do gotowej tratwy, każdy jednym dotknięciem. */
+export const moduleBills: Record<RaftModule, PartType> = {
+  sail: { name: "Żagiel", work: 40, needs: { wood: 2, rope: 1, sailcloth: 1 } },
+  rudder: { name: "Ster", work: 25, needs: { plank: 4, stick: 2, rope: 1 } },
+  cabin: { name: "Kabina", work: 50, needs: { stick: 6, leaf: 12, rope: 1 } },
+  bigChest: { name: "Duża skrzynia", work: 30, needs: { plank: 8, rope: 2 } },
+};
+/** Z dawnej tratwy, postawionej od razu w całości, wraca tyle. */
+const oldRaft: PartType["needs"] = { wood: 10, plank: 12, leaf: 12, rope: 4, sailcloth: 1 };
+/** Co wraca z rozbiórki łodzi: wszystko, z czego ją zrobiono. */
+export function boatParts(boat: Pick<Raft, "plan">): PartType["needs"] {
+  if (isCanoe(boat)) return boatBills.canoe.needs;
+  if (!boat.plan.modular) return oldRaft;
+  const all: PartType["needs"] = { ...boatBills.raft.needs };
+  for (const kind of raftModules) for (const [id, count] of needsList(moduleBills[kind].needs)) { const { have } = moduleCount(boat.plan, kind); if (have) all[id] = (all[id] ?? 0) + count * have; }
+  return all;
+}
+export const TOOL_USE = 4, boatTool = { raft: "hammer", canoe: "axe" } as const;
 
 export const hutPlan = (material: HouseMaterial) => withMaterial(hut, material);
 /** Gotowa chatka z wybranego materiału. */

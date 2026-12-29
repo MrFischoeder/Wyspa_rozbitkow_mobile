@@ -18,7 +18,7 @@ export type Ware =
   | { type: "building"; id: BuildingId }
   | { type: "store"; id: StoreKind }
   | { type: "house"; material: HouseMaterial }
-  | { type: "raft"; id: "raft" | "canoe" }
+  | { type: "raft"; id: "raft" | "fullRaft" | "canoe" }
   | { type: "item"; id: ItemId }
   /** Skrzynia ze składnikami i narzędziami do jednej receptury, a obok potrzebne stanowisko. */
   | { type: "kit"; id: RecipeId }
@@ -59,7 +59,7 @@ export const shelves: readonly Shelf[] = [
     ...keys(buildings).map((id): Listed => ({ icon: buildings[id].icon, name: buildings[id].name, ware: { type: "building", id } })),
     ...keys(stores).filter((id) => id !== "bundle").map((id): Listed => ({ icon: stores[id].icon, name: stores[id].name, ware: { type: "store", id } })),
     ...materialIds.map((material): Listed => ({ icon: "🏠", name: `Chatka: ${houseMaterials[material].name.toLowerCase()}`, ware: { type: "house", material } })),
-    { icon: "🛶", name: "Tratwa", ware: { type: "raft", id: "raft" } }, { icon: "🛶", name: "Dłubanka", ware: { type: "raft", id: "canoe" } },
+    { icon: "🛶", name: "Tratwa z wiosłem", ware: { type: "raft", id: "raft" } }, { icon: "🛶", name: "Tratwa ze wszystkim", ware: { type: "raft", id: "fullRaft" } }, { icon: "🛶", name: "Dłubanka", ware: { type: "raft", id: "canoe" } },
   ] },
   { id: "tools", icon: "🪓", name: "Narzędzia i broń", all: true, wares: keys(items).filter((id) => items[id].category === "tool").map(item) },
   { id: "materials", icon: "🧱", name: "Materiały", all: true, wares: keys(items).filter((id) => items[id].category === "material").map(item) },

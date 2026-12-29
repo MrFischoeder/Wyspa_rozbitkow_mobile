@@ -5,7 +5,7 @@ import { stores } from "./data/stores";
 import { isTrap, traps } from "./data/traps";
 import { kitOf, type Ware } from "./data/workshop";
 import { boatPlans, finishedHut } from "./raising";
-import { finished } from "./raftPlan";
+import { finished, fullRaft } from "./raftPlan";
 import type { GameState, Place, Position } from "./state";
 
 // Wersja deweloperska: od razu gotowe rzeczy, bez kosztów i bez pracy.
@@ -40,7 +40,7 @@ export function putReady(state: GameState, ware: Ware, at: Place & { y: number }
     }
     case "store": return { ...state, stores: [...state.stores, { kind: ware.id, items: [], ...place }] };
     case "house": return { ...state, houses: [...state.houses, finishedHut(ware.material, place)] };
-    case "raft": return { ...state, boats: [...state.boats, { ...finished(boatPlans[ware.id]), ...place }] };
+    case "raft": return { ...state, boats: [...state.boats, { ...finished(ware.id === "fullRaft" ? fullRaft : boatPlans[ware.id]), ...place }] };
     case "item": return lay(state, ware.id, portion(ware.id), at, place.turn);
     case "trove": return { ...state, stores: [...state.stores, { kind: "strongChest", items: ware.ids.map((id) => ({ id, quantity: portion(id) })), ...place }] };
     case "kit": {

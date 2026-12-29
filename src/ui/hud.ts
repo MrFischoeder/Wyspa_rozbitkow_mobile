@@ -1,3 +1,5 @@
+import { raftParts } from "../game/raftPlan";
+import { moduleBills } from "../game/raising";
 import { tells } from "../game/mode";
 import { crateAround } from "../game/crates";
 import { airIn, nextTank, tanksOn } from "../game/air";
@@ -38,6 +40,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   tooMuchLying: "Na wyspach leży już za dużo twoich rzeczy. Podnieś coś albo schowaj do skrzyni.",
   backpackInUse: "Najpierw opróżnij plecak. Bez niego tyle nie uniesiesz.",
   missingMaterials: "Brakuje materiałów.",
+  needsSail: "Najpierw dołóż żagiel, bo ster zajmie miejsce wiosła.",
   needsCoop: "Zbuduj kurnik albo powiększ hodowlę: nie ma wolnego miejsca dla kury.",
   needsGoatPen: "Zbuduj zagrodę: nie ma wolnego miejsca dla kozy.",
   needsTreat: "Koza przyjdzie do liścia palmowego albo warzywa.",
@@ -266,6 +269,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "housePiecesTaken": return `Rozebrane części: ${event.count}.${event.returned.length ? ` Wraca: ${event.returned.map(({ id, quantity }) => `${items[id].icon} ${quantity}`).join(" ")}` : ""}`;
     case "boatSupplied": return `Na tratwę: ${items[event.itemId].icon} ${event.quantity}`;
     case "boatBuilt": return event.canoe ? "🛶 Dłubanka gotowa! Zepchnij ją na wodę. Tylko nie w burzę." : "🛶 Tratwa gotowa! Zepchnij ją na wodę i wypłyń.";
+    case "moduleAdded": return `${raftParts[event.module].icon} ${moduleBills[event.module].name}: dołożone do tratwy.`;
     case "raftPiecesTaken": return `Rozebrane części: ${event.count}.${event.returned.length ? ` Wraca: ${event.returned.map(({ id, quantity }) => `${items[id].icon} ${quantity}`).join(" ")}` : ""}`;
     case "boatRepaired": return `🔧 Kadłub: ${Math.ceil(event.hull)}`;
     case "boatHit": return `💥 Uderzasz w skałę! Kadłub −${event.amount}`;

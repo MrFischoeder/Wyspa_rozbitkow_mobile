@@ -31,8 +31,8 @@ import { CRATER_ZONE } from "../src/game/eruption";
 import { gaugeOf } from "../src/world/ruins";
 import { placeMurals } from "../src/world/murals";
 
-import { bigRaft, finished, traitsOf } from "../src/game/raftPlan";
-import { boatBills, finishedHut, hutBills, hutPlan } from "../src/game/raising";
+import { baseRaft, finished, fullRaft, traitsOf } from "../src/game/raftPlan";
+import { boatBills, moduleBills, finishedHut, hutBills, hutPlan } from "../src/game/raising";
 import { templates } from "../tests/fixtures";
 import { wetSpot, shoreProblem } from "../src/world/shore";
 import { raftOf, sleep as sleepThrough } from "../tests/helpers";
@@ -417,7 +417,7 @@ test("narzędzia, obóz i powrót do zapisanej gry", async ({ page }, info) => {
 
 /** Stawia gracza na plaży, z której miejsce na małą tratwę wypada dokładnie przed nim. */
 const slipway = (() => {
-  const plan = bigRaft, walker = createWalker(field, items), reach = traitsOf(plan).radius + 4;
+  const plan = baseRaft, walker = createWalker(field, items), reach = traitsOf(plan).radius + 4;
   for (let x = zoneCenter(0).x - 280; x < zoneCenter(0).x; x += 3) for (let z = -60; z < 60; z += 3) {
     // Po wczytaniu kamera patrzy pod kątem 200 stopni, więc gracz też.
     const yaw = (200 * Math.PI) / 180, p = { x, z }, spot = { x: x - Math.sin(yaw) * reach, z: z - Math.cos(yaw) * reach }, place = { ...spot, turn: seaward(ocean, spot) };
@@ -445,7 +445,7 @@ test("dłubanka: miejsce, budowa i pierwszy rejs", async ({ page }, info) => {
   await expect(page.locator("#notice")).toContainText("Kadłub 40/40");
   expect(errors).toEqual([]);
 });
-test("tratwa z kabiną i żaglem: wybór, miejsce i gotowa łódź", async ({ page }, info) => {
+test("tratwa z wiosłem: wybór, miejsce i gotowa łódź", async ({ page }, info) => {
   const errors = collectErrors(page), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` }), action = page.locator("#action"), panel = page.locator("#panel");
   await resume(page, { position: slipway, inventory: [...Object.entries(boatBills.raft.needs).map(([id, quantity]) => ({ id: id as ItemId, quantity: quantity! })), { id: "hammer", quantity: 1 }] });
   await book(page);
@@ -466,6 +466,40 @@ test("tratwa z kabiną i żaglem: wybór, miejsce i gotowa łódź", async ({ pa
   await expect(action).toContainText("Zepchnij", { timeout: 45_000 });
   await page.waitForTimeout(800);
   await shot("tratwa");
+  expect(errors).toEqual([]);
+});
+
+test("do tratwy dokłada się części jednym dotknięciem", async ({ page }, info) => {
+  const errors = collectErrors(page), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` }), panel = page.locator("#panel"), log = page.locator("#log");
+  const spot = createWalker(field, items).clearSpot(beach, { x: -1, z: 0 }, 2.3)!, needs = [moduleBills.sail.needs, moduleBills.rudder.needs, moduleBills.cabin.needs, ...Array.from({ length: 4 }, () => moduleBills.bigChest.needs)];
+  const goods = new Map<ItemId, number>();
+  for (const one of needs) for (const [id, count] of Object.entries(one) as [ItemId, number][]) goods.set(id, (goods.get(id) ?? 0) + count);
+  await resume(page, { boats: [{ ...raftOf(), ...finished(baseRaft), ...spot, turn: -1.5 }], inventory: [...[...goods].map(([id, quantity]) => ({ id, quantity })), { id: "hammer", quantity: 1 }] });
+  await shot("tratwa-wioslo");
+  await page.locator("#boat-open").click();
+  await expect(panel).toContainText("Dołóż do tratwy");
+  // Ster zajmie miejsce wiosła, więc najpierw musi być żagiel.
+  await expect(page.locator('[data-key="module-rudder"]')).toBeDisabled();
+  for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.locator('[data-key="module-sail"]').scrollIntoViewIfNeeded();
+  await shot("tratwa-czesci");
+  const add = async (kind: string, name: string) => {
+    if (!(await panel.isVisible())) await page.locator("#boat-open").click();
+    await page.locator(`[data-key="module-${kind}"]`).click();
+    await expect(log).toContainText(`${name}: dołożone`, { timeout: 60_000 });
+  };
+  await add("sail", "Żagiel");
+  await add("rudder", "Ster");
+  await add("cabin", "Kabina");
+  await add("bigChest", "Duża skrzynia");
+  await page.locator("#boat-open").click();
+  await expect(panel).toContainText("Duża skrzynia 1/4");
+  await expect(page.locator('[data-key="module-cabin"]')).toHaveCount(0);
+  await expect(panel).toContainText("Zapas na powrót");
+  await shot("tratwa-gotowa-panel");
+  await page.keyboard.press("Escape");
+  await shot("tratwa-gotowa");
   expect(errors).toEqual([]);
 });
 
@@ -2447,7 +2481,7 @@ test("po pokładzie tratwy chodzi się na morzu", async ({ page }, info) => {
   const errors = collectErrors(page), body = page.locator("body"), action = page.locator("#action"), stroll = page.locator("#stroll");
   const shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
   // Na morzu można zejść od steru, przejść się po pokładzie i łowić przy burcie.
-  const shore = launchPoint(ocean, { x: zoneCenter(16).x - 130, z: zoneCenter(16).z + 30 }), big = { ...raftOf("home", { turn: 0 }), ...finished(bigRaft) };
+  const shore = launchPoint(ocean, { x: zoneCenter(16).x - 130, z: zoneCenter(16).z + 30 }), big = { ...raftOf("home", { turn: 0 }), ...finished(fullRaft) };
   await resume(page, { sailing: 0, position: shore, inventory: [{ id: "spear", quantity: 1 }], hand: "spear", boats: [big] });
   await expect(stroll).toBeVisible({ timeout: 45_000 });
   await stroll.click();

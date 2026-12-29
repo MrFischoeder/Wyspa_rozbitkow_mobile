@@ -41,7 +41,7 @@ Rzeczy, których jest dużo, składają się losowo z kilku części, a nie z dz
 ## 4. Droga modelu do gry
 
 1. Pobierz `.glb` poza repozytorium.
-2. Dopisz go do `tools/meshy/modele.json`: plik, liczba trójkątów, wymiar, punkt oparcia i ewentualnie `tint`.
+2. Dopisz go do `tools/meshy/modele.json`: plik, liczba trójkątów, wymiar, punkt oparcia i ewentualnie `tint`. `slice` tnie ścianki w wybranym miejscu, żeby pas innego koloru (jak na żaglu) miał równy brzeg.
 3. `tools/meshy/bake.py` robi z tego `src/models/meshyData.ts`. Tego pliku nie poprawia się ręcznie.
 4. W kodzie bierze go `meshy(nazwa, ustawienie, wygięcie)` i skleja z resztą przez `merge`.
 5. Obejrzyj model z kilku stron, a potem w grze na ekranie telefonu.
@@ -101,6 +101,8 @@ Postać rozbitka to jedyny model na szkielecie i z teksturą. Jego limity są w 
 | Chatka | 700 |
 | Długi dom wodza | 1000 |
 | Wrak statku ze startu | 1400 |
+| Kabina na tratwie | 900 |
+| Żagiel, ster, kawałek pokładu | 600 |
 | Drzewo widziane z daleka | 20, a na horyzoncie 12 |
 
 - Cała scena: do 150 tys. trójkątów i 100 draw calls na każdym heksie. Mierz po każdej zmianie, bo rzeczy na horyzoncie są tysiące i nawet kilka trójkątów więcej robi dużą różnicę.

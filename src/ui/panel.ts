@@ -23,7 +23,7 @@ import { needsList } from "../game/parts";
 import { cropOf } from "../game/data/crops";
 import { emptyBed } from "../game/garden";
 import { zoneAt, zoneCenter } from "../game/data/zones";
-import { isCanoe, builtTraits, homeNeeds, MAX_SPEED, oceanGoing, raftParts, seaworthy } from "../game/raftPlan";
+import { isCanoe, builtTraits, homeNeeds, MAX_SPEED, oceanGoing, raftParts, seaworthy, type RaftModule } from "../game/raftPlan";
 import type { Log } from "../game/hearth";
 import { inPot, type PotJob } from "../game/kettle";
 import { isPack, stores } from "../game/data/stores";
@@ -92,6 +92,8 @@ export interface PanelActions extends PackActions, Omit<ShelfActions, "hold" | "
   /** Rysowanie po ziemi, którędy ma biec palisada. */
   drawFence(): void;
   dismantleRaft(): void;
+  /** Dokłada część do tratwy obok. */
+  addModule(kind: RaftModule): void;
   raftProblem(): Rejection | null;
   /** Wypłynięcie, także niedokończoną tratwą. */
   embark(): void;
@@ -332,7 +334,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     const caves = visited.length ? [make("h3", "", "Podziemia"), make("p", "lead", "Dotknij wejścia na mapie albo nazwy, żeby otworzyć plan."), make("div", "groups", ...visited.map((site) => button(`cave-${site}`, siteAt(site).name, () => openCave(site))))] : [];
     body.append(...mapPage.draw(s, [make("div", "groups", button("sea-map", "🌊 Mapa morza i łodzie", () => show("boats")))], caves));
   };
-  const rafts = createRaftRows({ button, careful, row, problem: (_, kind) => actions.boatProblem(kind), place: actions.raiseBoat, repair: actions.repair, dismantle: actions.dismantleRaft });
+  const rafts = createRaftRows({ button, careful, row, problem: (_, kind) => actions.boatProblem(kind), place: actions.raiseBoat, repair: actions.repair, dismantle: actions.dismantleRaft, add: actions.addModule });
   const drawRafts = (s: GameState) => shelf.append(...rafts.book(s));
   const drawBoats = (s: GameState) => {
     const near = boatNearby(s), problem = actions.raftProblem();
@@ -345,6 +347,8 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
       if (floats) made.querySelector(".about")!.append(make("div", "traits", trait("Wytrzymałość", hull, 400), trait("Szybkość", speed, MAX_SPEED), trait("Zwrotność", turning, 2)));
       body.append(made);
     });
+    const more = rafts.modules(s);
+    if (more.length) body.append(make("h3", "", "Dołóż do tratwy"), ...more);
     if (!s.boats.length) body.append(make("p", "lead", "Nie masz jeszcze łodzi. Dłubankę i tratwę znajdziesz w księdze receptur, w dziale „Obóz”."));
     drawHome(s);
     const { x, z } = s.position && !s.dive ? s.position : zoneCenter(s.zone);
@@ -356,9 +360,9 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
   const drawHome = (s: GameState) => {
     const ship = boatNearby(s, true) ?? boatNearby(s);
     body.append(make("h3", "", "Powrót do domu"));
-    const list = homeNeeds(ship?.boat ?? { plan: { deck: [], strong: [], tops: {} }, built: [] }).map(({ kind, have, wanted }) => make("span", have >= wanted ? "need ok" : "need", `${raftParts[kind].icon} ${kind === "strong" ? "Mocny pokład" : raftParts[kind].name} ${Math.min(have, wanted)}/${wanted}`));
+    const list = homeNeeds(ship?.boat ?? { plan: { deck: [], strong: [], tops: {}, modular: true as const }, built: [] }).map(({ kind, have, wanted }) => make("span", have >= wanted ? "need ok" : "need", `${raftParts[kind].icon} ${kind === "strong" ? "Mocny pokład" : raftParts[kind].name} ${Math.min(have, wanted)}/${wanted}`));
     if (!ship || !oceanGoing(ship.boat)) {
-      body.append(row("🏠", "Tratwa na ocean", "Mocny pokład albo kadłub łodzi wymaga twardego drewna z Wyspy Mahoniowej i smoły z jaskiń. Płótno na żagiel leży w hiszpańskich fortach i we wrakach.", list, []));
+      body.append(row("🏠", "Tratwa na ocean", "Stań przy tratwie i dołóż do niej żagiel, ster i kabinę. Płótno na żagiel leży w hiszpańskich fortach i we wrakach. Możesz je też uszyć.", list, []));
       return;
     }
     const { food } = ship.boat;

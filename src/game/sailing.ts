@@ -3,7 +3,7 @@ import { CANOE, WORK, SEA, VOYAGE } from "./data/balance";
 import { items, type ItemId } from "./data/items";
 import { weathers } from "./data/weather";
 import { isCoastal, zoneAt, zones } from "./data/zones";
-import { boatBills } from "./raising";
+import { boatParts } from "./raising";
 import { needsList } from "./parts";
 import { isCanoe, builtTraits, oceanGoing, seaworthy } from "./raftPlan";
 import type { GameState, Raft } from "./state";
@@ -28,7 +28,7 @@ export function dismantleRaft(state: GameState, feet?: Feet): TurnResult {
     if (near.boat.cargo.length > 0 || near.boat.packs) return "storeNotEmpty";
     turn.state.boats.splice(near.index, 1);
     // Wracają wszystkie materiały i kokosy z zapasu.
-    const returned = giveBack(turn, needsList(boatBills[isCanoe(near.boat) ? "canoe" : "raft"].needs), feet);
+    const returned = giveBack(turn, needsList(boatParts(near.boat)), feet);
     const coconuts = Math.floor(near.boat.food / items.coconut.restores!.hunger!);
     if (!returned || !giveBack(turn, [["coconut", coconuts]], feet)) return "inventoryFull";
     turn.events.push({ type: "raftPiecesTaken", count: near.boat.built.length, returned });

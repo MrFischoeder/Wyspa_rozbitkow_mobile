@@ -1,9 +1,10 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry } from "three";
-import { builtPlan, cellUnderDeck, column, COLS, DECK, deckAt, deckCenter, helmCell, openSides, raftPieces, rowOf, ROWS, type RaftPiece } from "../game/raftPlan";
+import { builtPlan, fullRaft, cellUnderDeck, column, COLS, DECK, deckAt, deckCenter, helmCell, openSides, raftPieces, rowOf, ROWS, type RaftPiece } from "../game/raftPlan";
 import type { Position, Raft } from "../game/state";
 import { palette as c } from "../world/palette";
 import { merge, part } from "./mesh";
-import { createStoreChest } from "./stores";
+import { meshy } from "./meshy";
+import { createStoreChest, createStrongChest } from "./stores";
 import { createPaddle } from "./tools";
 import { roofShape, roofTriangles } from "./roof";
 
@@ -61,9 +62,39 @@ function createCanoe(built: readonly string[], stakes: boolean): BufferGeometry[
   return parts;
 }
 
+/** Tratwa z modułów: pokład z czterech kawałków z Meshy, a na nim to, co gracz już dołożył. */
+function createModular({ tops }: Raft["plan"]): BufferGeometry {
+  const parts: BufferGeometry[] = [], at = (cell: number) => deckCenter(fullRaft, cell), stern = -2.5 * DECK;
+  // Widełki z boku pokładu spłaszczamy, bo wystawałyby pod nogami.
+  const flat = (p: { y: number }) => { p.y = Math.min(p.y, 0.005); };
+  for (const x of [-1.2, 1.2]) for (const z of [-2.02, 2.02]) parts.push(meshy("raftDeck", { at: [x, LOG_TOP + 0.03, z], rotate: [0, z > 0 ? 0 : Math.PI, 0], scale: [2.74, 2.74, 4.25] }, flat));
+  for (const z of [-3.2, -0.9, 0.9, 3.2]) parts.push(box(4.7, 0.05, 0.12, c.plankLight, [0, LOG_TOP + 0.02, z]), pole(0.1, 4.9, c.trunkDark, [0, 0.02, z], [0, 0, Math.PI / 2]));
+  for (const [key, kind] of Object.entries(tops)) {
+    const { x, z } = at(Number(key)), y = LOG_TOP;
+    if (kind === "scull") {
+      parts.push(meshy("raftOar", { at: [0, 0.58, stern - 0.95], rotate: [-0.42, Math.PI / 2, 0], scale: [4, 2.6, 3.6] }));
+      for (const side of [-1, 1]) parts.push(pole(0.05, 0.8, c.trunkDark, [side * 0.16, y + 0.33, stern + 0.12], [0, 0, -side * 0.16]));
+      parts.push(pole(0.06, 0.8, c.trunk, [0, y + 0.06, stern + 0.12], [0, 0, Math.PI / 2]));
+    }
+    if (kind === "rudder") parts.push(meshy("raftRudder", { at: [0, 0.5, stern - 0.42], rotate: [0, -Math.PI / 2, 0], scale: 1.9 }));
+    if (kind === "sail") parts.push(meshy("raftSail", { at: [x, y, z], scale: [4.5, 5.1, 4.5] }), box(0.03, 0.26, 0.6, c.flag, [x, y + 4.95, z - 0.3]));
+    if (kind === "bigChest") parts.push(createStrongChest().rotateY(x > 0 ? -Math.PI / 2 : Math.PI / 2).scale(1.12, 1.12, 1.12).translate(x, y, z));
+  }
+  const inside = Object.keys(tops).filter((key) => tops[Number(key)] === "cabin").map((key) => at(Number(key)).z);
+  if (inside.length) {
+    const z = inside.reduce((sum, one) => sum + one, 0) / inside.length;
+    parts.push(meshy("raftCabin", { at: [0, LOG_TOP - 0.04, z], rotate: [0, Math.PI, 0], scale: [2, 2.35, 2.95] }));
+    // Plecione ściany z boków i od dziobu. Od rufy zostaje wejście.
+    for (const side of [-1, 1]) parts.push(box(0.05, 0.95, 2.4, c.thatch, [side * 0.72, LOG_TOP + 0.68, z]));
+    parts.push(box(1.4, 0.95, 0.05, c.thatch, [0, LOG_TOP + 0.68, z + 1.2]));
+  }
+  return merge(parts);
+}
+
 /** Tratwa z gotowych części. Z `stakes` widać też paliki tam, gdzie brakuje pokładu. */
 export function createRaft({ plan, built }: Pick<Raft, "plan" | "built">, stakes = false): BufferGeometry {
   if (plan.canoe) { const parts = createCanoe(built, stakes); return parts.length ? merge(parts) : new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(0), 3)); }
+  if (plan.modular) return createModular(plan);
   const parts: BufferGeometry[] = [], done = builtPlan({ plan, built }), { deck, strong, tops, bamboo = [], shell = [] } = done;
   // Pola liczymy od środka całego planu, żeby tratwa nie przesuwała się w trakcie budowy.
   const at = (cell: number) => deckCenter(plan, cell), floor = (cell: number) => (strong.includes(cell) || shell.includes(cell) ? BOARDS : LOG_TOP);
@@ -177,12 +208,12 @@ export function createRaft({ plan, built }: Pick<Raft, "plan" | "built">, stakes
 /** Cała tratwa według planu, do podglądu miejsca. */
 export const wholeRaft = (plan: Raft["plan"]): BufferGeometry => createRaft({ plan, built: raftPieces(plan).map(({ id }: RaftPiece) => id) });
 
-/** Gdzie na tratwie stoi sternik: wysokość pokładu oraz odległość od środka w stronę dziobu i w bok. */
+/** Gdzie na tratwie stoi sternik: wysokość pokładu oraz odległość od środka w stronę dziobu i w bok. Przy długim wiośle stoi się z boku. */
 export function helmOf(raft: Pick<Raft, "plan" | "built">): { deck: number; along: number; aside: number } {
   // Wioślarz siedzi na tylnej ławce, dlatego stopy ma na dnie łodzi.
   if (raft.plan.canoe) return { deck: 0.04, along: SEATS[0]!, aside: 0 };
   const done = builtPlan(raft), cell = helmCell(done), { x, z } = deckCenter(raft.plan, cell);
-  return { deck: done.strong.includes(cell) ? BOARDS : LOG_TOP, along: z + (done.tops[cell] === "rudder" ? 0.25 : 0), aside: x };
+  return { deck: done.strong.includes(cell) ? BOARDS : LOG_TOP, along: z + (done.tops[cell] === "rudder" ? 0.25 : 0), aside: x + (done.tops[cell] === "scull" ? 0.42 : 0) };
 }
 
 /** Wysokość gotowego pokładu pod postacią. */

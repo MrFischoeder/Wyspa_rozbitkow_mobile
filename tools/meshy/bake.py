@@ -69,6 +69,18 @@ def bake(name, spec, folder, lib):
     corners = solid[welded]
     facing = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
     facing /= np.linalg.norm(facing, axis=1, keepdims=True) + 1e-12
+    # "slice": [[oś, miejsce], ...] tnie ścianki w poprzek, żeby pas innego koloru miał równy brzeg. Miejsce to ułamek wymiaru, od 0 do 1.
+    for axis, share in spec.get("slice", []):
+        k = "xyz".index(axis); level = solid[welded][:, :, k].min() + share * np.ptp(solid[welded][:, :, k]); cut = []; more = list(solid)
+        for face in welded.tolist():
+            side = [more[i][k] > level for i in face]
+            if all(side) or not any(side): cut.append(face); continue
+            lone = side.index(True) if sum(side) == 1 else side.index(False)
+            a, b, c = face[lone], face[(lone + 1) % 3], face[(lone + 2) % 3]; mids = []
+            for other in (b, c): t = (level - more[a][k]) / (more[other][k] - more[a][k]); more.append(more[a] + (more[other] - more[a]) * t); mids.append(len(more) - 1)
+            cut += [[a, mids[0], mids[1]], [mids[0], b, c], [mids[0], c, mids[1]]]
+        solid, welded = np.array(more), np.array(cut)
+    corners = solid[welded]; facing = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]); facing /= np.linalg.norm(facing, axis=1, keepdims=True) + 1e-12
     tint, paint = np.array(spec.get("tint", [1, 1, 1])), []
     size = np.ptp(points, axis=0).max()
     for face, normal in zip(corners, facing):

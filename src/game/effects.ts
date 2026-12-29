@@ -21,7 +21,7 @@ import { stores, type StoreKind } from "./data/stores";
 import type { WeatherId } from "./data/weather";
 import { coverAt, type Cover } from "./joining";
 import { cellUnder, madeOf } from "./plan";
-import { cargoSlots, hasCabin } from "./raftPlan";
+import { cargoSlots, hasCabin, type RaftModule } from "./raftPlan";
 import { nextRandom } from "./rng";
 import type { LockId } from "./data/locks";
 import type { Bin, GameState, InventorySlot, Place } from "./state";
@@ -31,7 +31,7 @@ import type { Bin, GameState, InventorySlot, Place } from "./state";
 export type Rejection =
   | "tribalLand" | "tribeAngry" | "giftToday" | "fedToday" | "noTrust" | "tooPoor" | "soldOut" | "emptyPurse"
   | "gameOver" | "notWorn" | "tooHungry" | "tooThirsty" | "tooTired" | "noFreshWater" | "missingItem" | "notFood"
-  | "missingMaterials" | "needsCoop" | "needsGoatPen" | "needsTreat" | "furnaceCold" | "stillBurning" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "needsDirtyWater" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsPot" | "needsVessel" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "needsSeaWater" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
+  | "missingMaterials" | "needsSail" | "needsCoop" | "needsGoatPen" | "needsTreat" | "furnaceCold" | "stillBurning" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "needsDirtyWater" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsPot" | "needsVessel" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "needsSeaWater" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
   | "foodWouldSpoil" | "notOnBeach" | "farFromBoat" | "alreadyGathered" | "boatHasEnough"
   | "needsFire" | "needsKindling" | "tooWetForFire"
   | "needsCup" | "sapSlow" | "missingTools" | "needsAxe" | "needsKnife" | "needsShovel" | "needsPickaxe" | "needsHammer" | "raftUnfinished" | "notOceanGoing" | "needsProvisions" | "boatDamaged" | "atSea" | "notAtSea"
@@ -144,6 +144,7 @@ export type GameEvent =
   | { type: "boatSupplied"; itemId: ItemId; quantity: number }
   /** `floats`: od teraz da się nią pływać. */
   | { type: "boatBuilt"; canoe: boolean }
+  | { type: "moduleAdded"; module: RaftModule }
   | { type: "canoeWobbles" }
   | { type: "capsized" }
   | { type: "raftPiecesTaken"; count: number; returned: { id: ItemId; quantity: number }[] }

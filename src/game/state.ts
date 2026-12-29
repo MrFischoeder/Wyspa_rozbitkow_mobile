@@ -176,6 +176,8 @@ export interface RaftPlan {
   tops: Record<number, TopKind>;
   /** Dłubanka z pływakiem, a nie tratwa z pól. */
   canoe?: true;
+  /** Tratwa z modułów: stały pokład i to, co gracz do niego dołożył. */
+  modular?: true;
 }
 
 /** Tratwa, także niedokończona. Podczas żeglugi jej miejsce na brzegu jest nieaktualne. */

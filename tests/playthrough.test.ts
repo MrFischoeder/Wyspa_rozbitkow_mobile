@@ -1,6 +1,7 @@
 import { materialIds } from "../src/game/plan";
 import { countOwned } from "../src/game/effects";
-import { boatBills, raiseBoat, raiseHut } from "../src/game/raising";
+import { addModule, moduleProblem, raftNearby } from "../src/game/modules";
+import { boatBills, moduleBills, raiseBoat, raiseHut } from "../src/game/raising";
 import { fuelIn } from "../src/game/hearth";
 import { feedHearth, canKindle, fireSource, isCold, kindlingOf, lightHearth, lightTorch } from "../src/game/fire";
 import { describe, expect, it } from "vitest";
@@ -51,6 +52,14 @@ const lying = (zone: number, { storms, day, sprouts }: GameState) => {
 const doors = fields.flatMap((field) => field.entrances);
 const mazes = sites.slice(0, OLD_SITES).map((_, site) => { const maze = createInterior(7, site); return { maze, loot: furnish(maze).filter((o): o is FieldItem & { kind: NodeKind } => isNode(o)) }; });
 
+/** Bez tych części nie da się wrócić do domu. Skrzynie bot sobie daruje. */
+const crossing = ["sail", "rudder", "cabin"] as const;
+const raftBill = (started: boolean): Needs => {
+  const all: Needs = started ? {} : { ...boatBills.raft.needs };
+  // Materiały zbiera od razu na całość, a części dokłada jedna po drugiej.
+  if (!started) for (const kind of crossing) for (const [id, count] of needsList(moduleBills[kind].needs)) all[id] = (all[id] ?? 0) + count;
+  return all;
+};
 interface Tally { full: number; metres: number; hardwood: number; hungryNights: number; seaMinutes: number; built: number[] }
 const newTally = (): Tally => ({ full: 0, metres: 0, hardwood: 0, hungryNights: 0, seaMinutes: 0, built: [] });
 const islandOf = (zone: number) => zones[zone]!.island;
@@ -133,7 +142,7 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
   }
   const mine = boatOn(state), ship = state.boats.find(oceanGoing), afloat = mine !== undefined;
   /** Ile jeszcze trzeba zebrać: najpierw na dłubankę, potem na tratwę. Pnie na dłubankę ścina się na miejscu. */
-  const bill: Needs = !mine ? boatBills.canoe.needs : ship ? {} : boatBills.raft.needs, { trunk: _, ...left } = bill, rest: Needs = left;
+  const bill: Needs = !mine ? boatBills.canoe.needs : ship ? {} : raftBill(state.boats.some(({ plan }) => plan.modular)), { trunk: _, ...left } = bill, rest: Needs = left;
   const missing = (id: ItemId) => (rest[id] ?? 0) - has(id);
 
   if (state.site !== null) {
@@ -250,7 +259,9 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
     const way = toShore() ?? (distance(SHORES[state.zone]!) > 1 ? goTo(SHORES[state.zone]!) : null);
     if (way) return way;
     tally.built.push(state.day);
-    return toil(raiseBoat(state, "raft"), boatBills.raft.work);
+    let made = toil(raiseBoat(state, "raft"), boatBills.raft.work);
+    for (const kind of crossing) if (raftNearby(made.state)) { const more = toil(addModule({ ...made.state, stamina: STAMINA.most }, kind), moduleBills[kind].work); expect(rejection(more)).toBeUndefined(); made = { state: more.state, events: [...made.events, ...more.events] }; }
+    return made;
   }
   const home = ship;
   if (home.food < provisionsNeeded(state)) {
@@ -431,6 +442,7 @@ it("przypadkowe klikanie nigdy nie psuje stanu", () => {
         () => paddle(state, random() * 20, random() < 0.5),
         () => consume(state, pick(Object.keys(items) as ItemId[])),
         () => craft(state, pick(Object.keys(recipes) as RecipeId[])),
+        () => { const kind = pick(["sail", "rudder", "cabin", "bigChest"] as const); return moduleProblem(state, kind) ? wait(state, 1) : addModule(state, kind); },
         () => (state.boats.length > 1 ? wait(state, 1) : raiseBoat(state, pick(["raft", "canoe"] as const))),
         ...[putAway, takeOut].map((move) => () => { const box = containersNearby(state)[0], id = pick([...state.inventory, ...(box?.items ?? [])])?.id; return box && id ? move(state, box.ref, id, 1 + Math.floor(random() * 30)) : wait(state, 1); }),
         () => { const box = containersNearby(state)[0]; return box ? putMaterials(state, box.ref) : wait(state, 1); },
