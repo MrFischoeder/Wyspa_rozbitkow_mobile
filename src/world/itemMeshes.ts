@@ -7,7 +7,7 @@ import { createCamp, createHeartSafe, createLetter, createOldBook, createReport,
 import { createKeyStand, createNest } from "../models/machines";
 import { BufferAttribute, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, Vector3, type BufferGeometry } from "three";
 import { createBoulder, createChest, createClayPit, createCoconut, createStickPile, createFishSchool, createRock, createFarRock, createFarSpire, createClam, createShell, createSpire, createStone, createWreck } from "../models/objects";
-import { createBamboo, createAgave, createAloe, createForageBush, createMint, createMushrooms, createPlantain, createGourdVine, createGuaco, createCornPlant, createPotatoPlant, createBananaPlant, createMangoTree, createPineapple, createBerryBush, createBush, createFarBush, createFallenPalm, createReeds, createResinStump, createRubberTree, createFarRubberTree, createFarPalm, createFarTree, createMidTree, createFlowers, createGrass, createJungleTree, createFiberPlant, createLeafPlant, createMahogany, createPalm, createStump, createVine } from "../models/plants";
+import { createBamboo, createAgave, createAloe, createForageBush, createMint, createMushrooms, createPlantain, createGourdVine, createGuaco, createCornPlant, createPotatoPlant, createBananaPlant, createMangoTree, createPineapple, createBerryBush, createBush, createFarBush, createFallenPalm, createReeds, createResinStump, createRubberTree, createFarRubberTree, createFarPalm, createFarTree, createMidPalm, createMidTree, createFlowers, createGrass, createJungleTree, createFiberPlant, createLeafPlant, createMahogany, createPalm, createStump, createVine } from "../models/plants";
 import { createAltar, createBarrel, createBones, createBrokenFloor, createCannon, createCaveMouth, createCrate, createDartTrap, createLocker, createMine, createPipes, createSpider, createStalagmite, createStalactite, createCaveRock, createStatue, createStrongbox, createTar, createUrn } from "../models/sites";
 import { createScrapPile, createToolbox, createContainer, createShipBox, createSuitcase } from "../models/hulks";
 import { createRuinModel } from "../models/ruins";
@@ -44,12 +44,12 @@ export const shadowless: ReadonlySet<ItemKind> = new Set(["grass", "bulrush", "l
 
 /** Modele powstają dopiero, gdy na mapie jest dana rzecz. */
 export const itemModels: Record<ItemKind, () => Model[]> = {
-  palm: () => PALMS.map((p) => ({ near: createPalm(p), far: createFarPalm(p), distant: createFarPalm(p, 4), range: Infinity, close: 34 })),
-  // Oba rodzaje mają wspólny model średni i daleki, więc rysują się razem.
-  tree: () => { const mid = createMidTree({ height: TRUNK }), far = createFarTree({ height: TRUNK }), distant = createFarTree({ height: TRUNK }, true); return ([0, 1] as const).map((kind) => ({ near: createJungleTree({ height: TRUNK, kind }), mid, middle: 90, far, distant, range: Infinity, close: 36 })); },
-  acacia: () => [{ near: raised(createAcacia({ seed: 41 }), 1, 0.75), far: raised(createFarAcacia(), 1, 0.75), range: Infinity }],
-  mangrove: () => [{ near: raised(createMangrove({ seed: 42 }), 1.5, 0.7), far: raised(createFarMangrove(), 1.5, 0.7), range: Infinity }],
-  copal: () => [{ near: raised(createCopal({ seed: 43 }), 1, 0.4), far: raised(createFarCopal(), 1, 0.4), range: Infinity }],
+  palm: () => PALMS.map((p) => ({ near: createPalm(p), mid: createMidPalm(p), middle: 130, far: createFarPalm(p), distant: createFarPalm(p, 4), range: Infinity, close: 34 })),
+  // Oba rodzaje mają wspólny model daleki, więc rysują się razem.
+  tree: () => { const far = createFarTree({ height: TRUNK }), distant = createFarTree({ height: TRUNK }, true); return ([0, 1] as const).map((kind) => ({ near: createJungleTree({ height: TRUNK, kind }), mid: createMidTree({ height: TRUNK, kind }), middle: 130, far, distant, range: Infinity, close: 45 })); },
+  acacia: () => [{ near: raised(createAcacia({ seed: 41 }), 1, 0.75), far: raised(createFarAcacia(), 1, 0.75), range: Infinity, close: 85 }],
+  mangrove: () => [{ near: raised(createMangrove({ seed: 42 }), 1.5, 0.7), far: raised(createFarMangrove(), 1.5, 0.7), range: Infinity, close: 85 }],
+  copal: () => [{ near: raised(createCopal({ seed: 43 }), 1, 0.4), far: raised(createFarCopal(), 1, 0.4), range: Infinity, close: 85 }],
   deadTree: () => [{ near: createDeadTree({ seed: 44 }), far: createFarDeadTree(), range: 500 }],
   fallenObsidian: () => [{ near: createFallenObsidian(), range: 90 }],
   obsidianRock: () => [{ near: createObsidianRock({ seed: 47 }), range: 160 }],
@@ -62,7 +62,7 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   grass: () => ([0, 1, 2] as const).map((kind) => ({ near: createGrass({ kind }), range: 48 })),
   rock: () => { const far = createFarRock(); return ([0, 1] as const).map((kind) => ({ near: createRock({ kind }), far, range: Infinity })); },
   spire: () => [{ near: createSpire({ height: 2.6 }), far: createFarSpire({ height: 2.6 }), range: Infinity, close: 50 }],
-  rubberTree: () => [{ near: createRubberTree({ height: TRUNK }), far: createFarRubberTree({ height: TRUNK }), range: 260 }],
+  rubberTree: () => [{ near: createRubberTree({ height: TRUNK }), far: createFarRubberTree({ height: TRUNK }), range: 260, close: 70 }],
   // Na mapie każda sztuka drewna z morza ma własny kształt (`looseView.ts`), a ten jest do pokazania poza nią.
   washedPlank: () => [{ near: createDrift("washedPlank", 3), range: 110 }],
   driftLog: () => [{ near: createDrift("driftLog", 5), range: 110 }],

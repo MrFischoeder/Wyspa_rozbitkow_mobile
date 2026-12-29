@@ -29,17 +29,32 @@ function palmFrond({ length, wide, fall, pairs, turn, tilt, at = [0, 0, 0], shad
   };
   return merge([...sheets.map((points, i) => made(points, frondColors[i]!)), made(spine, 0xb9b04a)].filter((one) => one.getAttribute("position").count > 0));
 }
+/** Ten sam liść ze średniej odległości: cztery trójkąty, z tym samym łukiem, kierunkiem i długością. */
+const plainFrond: typeof palmFrond = ({ length, wide, fall, turn, tilt, shade = 0 }) => {
+  const half = [0.6, -fall * 0.36 + 0.02, 0], tip = [1, -fall, 0], points: number[] = [];
+  for (const side of [-1, 1]) {
+    const edge = [0.42, -fall * 0.18 - 0.1, side * wide * 0.56];
+    points.push(...(side > 0 ? [[0, 0, 0], edge, half, half, edge, tip] : [[0, 0, 0], half, edge, half, tip, edge]).flat());
+  }
+  const leaf = new BufferGeometry();
+  leaf.setAttribute("position", new BufferAttribute(new Float32Array(points), 3));
+  return part(leaf, new Color(frondColors[shade % frondColors.length]!).multiplyScalar(0.82).getHex(), { rotate: [0, turn, tilt], scale: length });
+};
 /** Korona: dolne liście zwisają, a górne sterczą. */
-function palmCrown(rng: () => number, count: number, size: number, droop: number): BufferGeometry[] {
+function palmCrown(rng: () => number, count: number, size: number, droop: number, frond = palmFrond): BufferGeometry[] {
   return Array.from({ length: count }, (_, i) => {
     const upper = i % 3 === 2, length = size * (upper ? 0.82 : 0.95 + rng() * 0.2), fall = droop * (upper ? 0.35 : 0.8 + rng() * 0.5);
-    return palmFrond({ length, wide: 0.42, fall, pairs: 5, turn: (i / count) * Math.PI * 2 + rng() * 0.35, tilt: upper ? 0.75 : 0.35, shade: i });
+    return frond({ length, wide: 0.42, fall, pairs: 5, turn: (i / count) * Math.PI * 2 + rng() * 0.35, tilt: upper ? 0.75 : 0.35, shade: i });
   });
 }
 export function createPalm({ seed, height, bend }: { seed: number; height: number; bend: number }): BufferGeometry {
   return merge([palmStem(height, bend), ...palmCrown(createRng(seed), 8, 1.95, 0.6).map((leaf) => leaf.translate(bend, height - 0.03, 0))]);
 }
 
+/** Palma w średniej odległości: te same liście w tych samych miejscach, tylko prostsze. */
+export function createMidPalm({ seed, height, bend }: { seed: number; height: number; bend: number }): BufferGeometry {
+  return merge([part(new CylinderGeometry(0.1, 0.17, Math.hypot(height, bend), 4, 1, true), 0xa06a45, { at: [bend / 2, height / 2, 0], rotate: [0, 0, -Math.atan2(bend, height)] }), ...palmCrown(createRng(seed), 8, 1.95, 0.6, plainFrond).map((leaf) => leaf.translate(bend, height - 0.03, 0))]);
+}
 /** Powalona palma: pień leży wzdłuż x, a korona się rozłożyła. */
 export function createFallenPalm({ seed }: { seed: number }): BufferGeometry {
   const rng = createRng(seed);
@@ -81,9 +96,12 @@ const rooted = (deep: number) => (point: Vector3) => { point.y = (point.y - deep
 export function createJungleTree({ kind, height }: { kind: 0 | 1; height: number }): BufferGeometry {
   // Kapok ma gładki pień z przyporami, a figowiec gruby, spleciony. Konary dokłada `createBough`, każdemu drzewu inaczej.
   const trunk = kind ? meshy("trunkFig", { scale: [0.95, height + 0.2, 0.95] }, rooted(0.2)) : meshy("trunkKapok", { scale: [2, height + 0.2, 2] }, rooted(0.12));
-  const crown = [[0.4, 0.2, 0.2, 2.4], [-0.45, 0.65, -0.25, 2]] as const;
-  return merge([trunk, ...crown.map(([x, y, z, size], i) => meshy("clumpLow", { at: [kind ? z : x, height + y, kind ? -x : z], rotate: [0.25, i * 2.1 + kind, 0], scale: [size, size * 0.62, size * 0.95] }))]);
+  return merge([trunk, ...crownOf(kind, height)]);
 }
+/** Korona jest ta sama z bliska i ze średniej odległości, żeby drzewo nie zmieniało się w oczach. */
+const crownOf = (kind: 0 | 1, height: number) => ([[0.4, 0.2, 0.2, 2.4], [-0.45, 0.65, -0.25, 2]] as const).map(([x, y, z, size], i) => meshy("clumpLow", { at: [kind ? z : x, height + y, kind ? -x : z], rotate: [0.25, i * 2.1 + kind, 0], scale: [size, size * 0.62, size * 0.95] }));
+/** Ten sam konar z większej odległości: sama kępa liści w tym samym miejscu, z ośmiu trójkątów. */
+export const createFarBough = (): BufferGeometry => part(roughen(new OctahedronGeometry(0.56), 0.1, 3), 0x538a43, { at: [0.04, 1.02, 0], rotate: [0.5, 0, 0.3], scale: [1, 0.8, 1.05] });
 
 /** Konar o długości 1, który rośnie w górę od punktu zaczepienia i kończy się kępą liści. */
 export function createBough(): BufferGeometry {
@@ -175,15 +193,15 @@ export function createFarPalm({ height, bend }: { height: number; bend: number }
 }
 
 const farTrunk = (height: number) => part(new CylinderGeometry(0.13, 0.24, height, 3, 1, true), 0x7b5a3c, { at: [0, height / 2, 0] });
-/** Drzewo w średniej odległości: te same poszarpane kępy liści co z bliska, tylko na prostym pniu i bez konarów. */
-export function createMidTree({ height }: { height: number }): BufferGeometry {
-  return merge([farTrunk(height), ...([[0.4, 0.2, 0.2, 2.6], [-0.5, 0.75, -0.3, 2.2]] as const).map(([x, y, z, size], i) => meshy("clumpLow", { at: [x, height + y, z], rotate: [0.25, i * 2.1, 0], scale: [size, size * 0.62, size * 0.95] }))]);
+/** Drzewo w średniej odległości: ta sama korona co z bliska, tylko na prostszym pniu. Konary dokłada `createFarBough`. */
+export function createMidTree({ kind, height }: { kind: 0 | 1; height: number }): BufferGeometry {
+  return merge([part(new CylinderGeometry(0.2, kind ? 0.42 : 0.36, height, 4, 1, true), kind ? 0x6d4d33 : 0x7b5a3c, { at: [0, height / 2, 0] }), ...crownOf(kind, height)]);
 }
 /** Uproszczone drzewo na dużą odległość: nierówna, płaska od spodu korona, żeby nie wyglądała jak romb. */
 export function createFarTree({ height }: { height: number }, horizon = false): BufferGeometry {
   // Na horyzoncie wystarczy pięć rogów i pień z trzech trójkątów.
-  const rim = ([[1.5, 0.05], [1.05, 0.5], [1.4, 0.2], [1.6, 0.55], [1, 0.1], [1.35, 0.45]] as const).slice(horizon ? 1 : 0).map(([out, up], i, { length }) => { const a = (i / length) * Math.PI * 2; return [Math.cos(a) * out, up, Math.sin(a) * out]; });
-  const top = [0.25, 1.35, -0.2], low = [0, -0.2, 0], points: number[] = [];
+  const rim = ([[1.5, 0.05], [1.05, 0.5], [1.4, 0.2], [1.6, 0.55], [1, 0.1], [1.35, 0.45]] as const).slice(horizon ? 1 : 0).map(([out, up], i, { length }) => { const a = (i / length) * Math.PI * 2; return [Math.cos(a) * out * 1.2, up * 1.1, Math.sin(a) * out * 1.2]; });
+  const top = [0.25, 1.4, -0.2], low = [0.1, -0.85, 0], points: number[] = [];
   rim.forEach((one, i) => { const next = rim[(i + 1) % rim.length]!; points.push(...one, ...top, ...next, ...one, ...next, ...low); });
   const crown = new BufferGeometry();
   crown.setAttribute("position", new BufferAttribute(new Float32Array(points), 3));

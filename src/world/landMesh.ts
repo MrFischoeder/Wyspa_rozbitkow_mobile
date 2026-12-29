@@ -7,7 +7,7 @@ import { DoubleSide, BufferAttribute, BufferGeometry, type Color, Color as Paint
 import { coneAt, VOLCANO } from "./volcano";
 import { createRng } from "../game/rng";
 import { createClayPit } from "../models/objects";
-import { createBough, createSprig, createStump, createSapCup } from "../models/plants";
+import { createBough, createFarBough, createSprig, createStump, createSapCup } from "../models/plants";
 import { createLump } from "../models/objects";
 import { boughsOf, lumpsOf, MEADOW, sprigsOf, stretchOf } from "./boughs";
 import { carvable } from "./carve";
@@ -256,7 +256,7 @@ export function createLandView(land: Land): LandView {
     return batch;
   };
   // Cień korony wystarcza, a konary jest drogo liczyć dwa razy.
-  const stumps = roomy(createStump(), 600, true), cups = roomy(createSapCup(), 60, false), dug = roomy(createClayPit({ seed: 29, dug: true }), 40, false), boughs = roomy(bend(createBough(), "bough"), 3000, false), lumps = roomy(createLump(), 1200, false), sprigs = roomy(bend(createSprig(), "sprig"), 3000, false);
+  const stumps = roomy(createStump(), 600, true), cups = roomy(createSapCup(), 60, false), dug = roomy(createClayPit({ seed: 29, dug: true }), 40, false), boughs = roomy(bend(createBough(), "bough"), 3000, false), farBoughs = roomy(bend(createFarBough(), "bough"), 5000, false), lumps = roomy(createLump(), 1200, false), sprigs = roomy(bend(createSprig(), "sprig"), 3000, false);
   const place = (item: FieldItem, grow = 1) => {
     helper.position.set(item.x, item.y - 0.05, item.z);
     helper.rotation.set(0, item.turn, 0);
@@ -441,8 +441,8 @@ export function createLandView(land: Land): LandView {
     mesh.instanceMatrix.array.set(chunk.matrices!.subarray(i * 16, i * 16 + 16), to * 16);
     mesh.instanceColor!.array.set(chunk.tints!.subarray(i * 3, i * 3 + 3), to * 3);
   };
-  const pushBoughs = (chunk: Chunk, i: number) => {
-    const { kind } = chunk.items[i]!, mesh = kind === "rock" ? lumps : kind === "grass" ? sprigs : boughs, start = chunk.boughAt![i]!, end = chunk.boughAt![i + 1]!, room = mesh.instanceMatrix.count - mesh.count;
+  const pushBoughs = (chunk: Chunk, i: number, low = false) => {
+    const { kind } = chunk.items[i]!, mesh = kind === "rock" ? lumps : kind === "grass" ? sprigs : low ? farBoughs : boughs, start = chunk.boughAt![i]!, end = chunk.boughAt![i + 1]!, room = mesh.instanceMatrix.count - mesh.count;
     if (end === start || room < end - start) return;
     mesh.instanceMatrix.array.set(chunk.boughs!.subarray(start * 16, end * 16), mesh.count * 16);
     for (let n = start; n < end; n++) mesh.instanceColor!.array.set(chunk.tints!.subarray(i * 3, i * 3 + 3), mesh.count++ * 3);
@@ -501,7 +501,7 @@ export function createLandView(land: Land): LandView {
       const flat = Math.hypot(forward.x, forward.z) || 1, fx = forward.x / flat, fz = forward.z / flat, limit = Math.cos(Math.min(Math.PI, halfAngle));
       for (const { near } of batches.values()) near.count = 0;
       for (const mesh of shared.values()) mesh.count = 0;
-      stumps.count = cups.count = dug.count = boughs.count = lumps.count = sprigs.count = 0;
+      stumps.count = cups.count = dug.count = boughs.count = farBoughs.count = lumps.count = sprigs.count = 0;
       const far: { tile: Tile; share: number; rocks: boolean }[] = [];
       let shape = "";
       for (const [id, tile] of tiles) {
@@ -541,10 +541,10 @@ export function createLandView(land: Land): LandView {
           // To, co rzuca cień w kadr, rysujemy zawsze, nawet za plecami. Konary cienia nie rzucają.
           if (tapped.has(item.id) && distance < 60 && seen) push(cups, chunk, i);
           if (distance < batch.close) { if (seen || distance < SHADED) push(batch.near, chunk, i); if (seen && (item.kind !== "grass" || distance < SPRIGS)) pushBoughs(chunk, i); }
-          else if (seen) push((distance < batch.middle ? batch.mid : null) ?? batch.far ?? batch.near, chunk, i);
+          else if (seen) { const middle = batch.mid && distance < batch.middle; push((middle ? batch.mid : null) ?? batch.far ?? batch.near, chunk, i); if (middle) pushBoughs(chunk, i, true); }
         });
       }
-      for (const mesh of [stumps, cups, dug, boughs, lumps, sprigs, ...[...batches.values()].map(({ near }) => near), ...shared.values()]) {
+      for (const mesh of [stumps, cups, dug, boughs, farBoughs, lumps, sprigs, ...[...batches.values()].map(({ near }) => near), ...shared.values()]) {
         mesh.visible = mesh.count > 0;
         // Do karty wysyłamy tylko użytą część bufora.
         for (const [attribute, size] of [[mesh.instanceMatrix, 16], [mesh.instanceColor!, 3]] as const) {
