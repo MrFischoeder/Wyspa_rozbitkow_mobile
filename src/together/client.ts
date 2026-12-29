@@ -1,3 +1,4 @@
+import { windAhead } from "../game/mills";
 import type { HouseMaterial } from "../game/plan";
 import { boatPlans, hutPlan, type BoatKind } from "../game/raising";
 import { tells } from "../game/mode";
@@ -99,7 +100,7 @@ import { keyOf } from "./key";
 import { SIZE } from "../game/data/sizes";
 import { isTribal } from "../game/data/tribe";
 import { WELL } from "../game/data/crops";
-import { digOffer, gardenOffer, rackOffer, rainOffer, trapOffer, wellOffer, type Offer } from "../game/chores";
+import { digOffer, gardenOffer, millOffer, rackOffer, rainOffer, trapOffer, wellOffer, type Offer } from "../game/chores";
 import { berthOf, BERTHS } from "../game/night";
 import { createBedside } from "../ui/bed";
 import { createDepths } from "./depths";
@@ -582,6 +583,7 @@ function play(first: ToPhone & { t: "room" }): void {
     hud.update(state);
     view.setTime(state.minute, state.day);
     view.setWeather(state.weather, roofed = isRoofed());
+    view.setBreeze(windAhead(state));
     view.setHand(state.hand, state.offhand, !asleep && (cellar !== null || isNight(state) || state.dive !== null || state.offhand === "torch") && hasLight(state), state.light);
     document.body.classList.toggle("in-tunnel", state.tunnel !== null);
     view.setSlung(slungOf(state)?.id ?? null);
@@ -1089,7 +1091,7 @@ function play(first: ToPhone & { t: "room" }): void {
     if (ladder) { view.setTarget(null); return offer(ladder.verb, ladder.detail, { t: "climb" }); }
     const berth = berthOf(here);
     if (berth) { view.setTarget(null); hud.setAction({ verb: isNight(state) || state.minute >= SLEEP.evening ? "Śpij" : "Połóż się", detail: berth.kind === "shelter" ? "W szałasie" : BERTHS[berth.kind].title }); errand = () => bedside.ask(here); return; }
-    const chore = gardenOffer(here) ?? rackOffer(here) ?? trapOffer(here) ?? rainOffer(here) ?? wellOffer(here);
+    const chore = millOffer(here) ?? gardenOffer(here) ?? rackOffer(here) ?? trapOffer(here) ?? rainOffer(here) ?? wellOffer(here);
     if (chore) return propose(chore);
     if (bench && !nearer(bench)) { view.setTarget(null); hud.setAction({ verb: "Użyj", detail: `${buildings[bench.id].name}${bench.pot?.dish && !bench.pot.left ? ` · gotowe: ${items[bench.pot.dish.id].name.toLowerCase()}` : isCold(bench) ? " · trzeba rozpalić" : takesWood(bench.id) ? ` · pali się ${hoursOf(burnsFor(bench))}` : ""}` }); errand = () => bag.atWork(); return; }
     if (target?.kind === "water") return offer(atSpring(state).verb, atSpring(state).detail, { t: "gather", id: target.id });

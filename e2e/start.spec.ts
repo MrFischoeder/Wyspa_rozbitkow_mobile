@@ -1989,6 +1989,32 @@ test("hodowla: kura trafia do kurnika, karmienie i zbieranie jednym przyciskiem"
   expect(errors).toEqual([]);
 });
 
+test("wiatraki: mąka, wsad i zwijanie skrzydeł jednym przyciskiem", async ({ page }, info) => {
+  const errors = collectErrors(page), action = page.locator("#action"), look = "heks=1&x=95&z=128&kat=0&godzina=10&spokoj&wiatraki";
+  await page.goto(`./?${look}&wiatr=2`);
+  await expect(action).toContainText("Zbierz", { timeout: 45_000 });
+  await expect(page.locator("#notice")).toContainText("Dobry wiatr");
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true", { timeout: 45_000 });
+  await page.screenshot({ path: `test-results/wiatraki-${info.project.name}.png` });
+  await action.click();
+  await expect(action).toContainText("Kukurydza × 6", { timeout: 30_000 });
+  await action.click();
+  await expect(page.locator("#notice")).toContainText("kukurydza × ", { timeout: 30_000 });
+  // W wichurę ten sam przycisk zwija skrzydła, a połamane naprawia.
+  await page.goto(`./?${look}&wiatr=3`);
+  await expect(action).toContainText("Zwiń", { timeout: 45_000 });
+  await action.click();
+  await expect(action).not.toContainText("Zwiń", { timeout: 30_000 });
+  await page.goto(`./?${look}=polamane&wiatr=2`);
+  await expect(action).toContainText("Napraw", { timeout: 45_000 });
+  await action.click();
+  await expect(action).toContainText("Zbierz", { timeout: 30_000 });
+  await page.goto(`./?${look}=akwedukt&wiatr=2`);
+  await expect(page.locator("body")).toHaveAttribute("data-ready", "true", { timeout: 45_000 });
+  await page.screenshot({ path: `test-results/akwedukt-${info.project.name}.png` });
+  expect(errors).toEqual([]);
+});
+
 test("piec: główny przycisk otwiera okno, piec trzeba rozpalić, a glinę się do niego wkłada", async ({ page }, info) => {
   const errors = collectErrors(page), panel = page.locator("#panel"), action = page.locator("#action"), key = (name: string) => page.locator(`#panel [data-key="${name}"]`), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
   await resume(page, { position: slipway, mastered: [], inventory: [{ id: "clay", quantity: 9 }, { id: "stick", quantity: 6 }, { id: "leaf", quantity: 2 }], buildings: [{ id: "kiln", zone: 0, x: slipway.x, z: slipway.z + 2, turn: Math.PI, cold: true, fuel: 0 }] });

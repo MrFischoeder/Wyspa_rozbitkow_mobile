@@ -1,3 +1,4 @@
+import { isMill } from "./data/mills";
 import { FARM, farms, isHome, type HomeId } from "./data/farm";
 import { isFence } from "./data/raid";
 import { burns, chance, type TurnResult } from "./effects";
@@ -31,6 +32,6 @@ export function farmMorning(turn: TurnResult): void {
 /** Zapis: czy domek ma sens. */
 export function isGoodHome({ id, herd, goods, fed }: { id: string; herd?: unknown; goods?: unknown; fed?: unknown }): boolean {
   const upTo = (value: unknown, most: number) => value === undefined || (Number.isInteger(value) && (value as number) >= 1 && (value as number) <= most);
-  if (!isHome(id)) return herd === undefined && goods === undefined && fed === undefined;
+  if (!isHome(id)) return herd === undefined && (goods === undefined || isMill(id)) && fed === undefined;
   return upTo(herd, farms[id as HomeId].holds) && upTo(goods, farms[id as HomeId].room) && (fed === undefined || (fed === true && herd !== undefined));
 }

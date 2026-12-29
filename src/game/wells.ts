@@ -1,7 +1,7 @@
 import { WELL, WELLS, type WellKind } from "./data/crops";
 import type { Building } from "./state";
 
-// Trzy studnie: dołek, głębsza studzienka i studnia z wiadrem. Każda kiedyś wysycha i powoli napełnia się od nowa. Bez akcji gracza, bo woła je upływ czasu.
+// Trzy studnie: dołek, głębsza studzienka i studnia z wiadrem, a do tego zbiornik pompy wiatrowej i kamienny zbiornik. Każda kiedyś wysycha i powoli napełnia się od nowa. Bez akcji gracza, bo woła je upływ czasu.
 
 export const isWell = (id: string): id is WellKind => Object.hasOwn(WELLS, id);
 /** Ile porcji da się teraz wziąć. */
@@ -20,6 +20,7 @@ export function seep(buildings: Building[], minutes: number, rainy: boolean): vo
 /** Za ile godzin będzie następna porcja, gdy nie pada. */
 export function hoursToDrink({ id, water = 0 }: Building): number {
   if (!isWell(id)) return 0;
+  if (WELLS[id].fills === Infinity) return Infinity;
   const { holds, fills } = WELLS[id];
   return Math.max(0, ((1 - water) * fills) / holds / 60);
 }

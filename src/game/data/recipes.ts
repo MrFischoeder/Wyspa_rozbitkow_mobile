@@ -4,7 +4,7 @@ import type { TrapId } from "./traps";
 import type { DefenceId } from "./raid";
 
 /** Stanowiska pracy. Trzeba stać obok, żeby z nich korzystać. */
-export type StationId = "workshop" | "loom" | "tailor" | "kiln" | "collector" | "kitchen" | "dryer" | "rack" | "tripod" | "oven" | "bed" | "coop" | "goatPen" | "hive" | "waterHole" | "dugWell" | "well" | "composter" | "forge" | "decorticator";
+export type StationId = "workshop" | "loom" | "tailor" | "kiln" | "collector" | "kitchen" | "dryer" | "rack" | "tripod" | "oven" | "bed" | "coop" | "goatPen" | "hive" | "waterHole" | "dugWell" | "well" | "windPump" | "windQuern" | "windSaw" | "aqueduct" | "basin" | "composter" | "forge" | "decorticator";
 export type BuildingId = "shelter" | "campfire" | "fireRing" | "spit" | "pier" | StationId | TrapId | DefenceId;
 export type MaterialRecipe = "rawRubber" | "rubber" | "agaveFiber" | "crankedFiber" | "scrapedHide" | "thread" | "stick" | "chopSticks" | "splitLog" | "trunkPlank" | "fiber" | "twine" | "rope" | "blade" | "obsidianBlade" | "weave" | "plank" | "canvas" | "sailcloth" | "sealant" | "brick" | "charcoal" | "compost" | "sawnPlank" | "metal" | "nails" | "sheet" | "metalKnife" | "metalAxe" | "metalPickaxe" | "metalShovel" | "metalSpear" | "strongChest" | "bunk" | "salt" | "jar" | "saw" | "pliers" | "wrench";
 export type RecipeId = "ropeBelt" | "belt" | "knifeBelt" | "pouchBelt" | "pouchKnifeBelt" | "bigBelt" | "bigKnifeBelt" | "sheath" | "beltPouch" | "hideGloves" | "hidePants" | "pocketJacket" | "crowbar" | "waterskin" | "sealedSkin" | "fins" | "hideFins" | "woodShield" | "stickSpear" | "bambooSpear" | "skewers" | "compass" | MaterialRecipe | "shellBlade" | "carveStick" | "fireSteel" | "tinder" | "bandage" | "poultice" | "salve" | "antidote" | "herbBandage" | "mintTea" | "toadDrops" | "strongBrew" | "nightSalve" | "elixir" | "strongAntidote" | "moonElixir" | "sledge" | "cot" | "hideJacket" | "pocketVest" | "sandals" | "hideBoots" | "palmBasket" | "bigSack" | "hidePack" | "cookedLobster" | "bucket" | "woodBarrel" | "metalBarrel" | "castNet" | "axe" | "obsidianKnife" | "obsidianAxe" | "obsidianClub" | "obsidianArrow" | "hammer" | "fishingRod" | "knife" | "torch" | "resinTorch" | "spear" | "bow" | "arrow" | "crossbow" | "bolt" | "harpoon" | "speargun" | "snorkel" | "backpack" | "shovel" | "pickaxe" | "needle" | "pot" | "coat" | "barkArmor" | "hideArmor" | "plateArmor" | "hideCap" | "helmet" | "medkit" | "map" | "cookedFish" | "fishOnStick" | "lobsterOnStick" | "meatOnStick" | "potatoOnStick" | "cornOnStick" | "rawSkewer" | "roastMeat" | "driedFruit" | "smokedFish" | "smokedMeat" | "cornBread" | "roast" | "fruitSalad" | "stew" | "compote" | "bakedPotato" | "roastedCorn" | "soup" | "saltedFish" | "saltedMeat" | "jam" | "pickles" | "fishSoup" | "hunterStew" | "pottedMeal" | "omelette" | "cheese" | "pancakes" | BuildingId | Exclude<StoreKind, "girder" | "bundle" | FoundBox>;
@@ -65,6 +65,11 @@ export const buildings: Record<BuildingId, { name: string; icon: string; /** Ile
   waterHole: { name: "Dołek na wodę", icon: "💧" },
   dugWell: { name: "Studzienka", icon: "💧" },
   well: { name: "Studnia z wiadrem", icon: "⛲" },
+  windPump: { name: "Wiatrak z pompą", icon: "🪁", many: 2 },
+  windQuern: { name: "Wiatrak z młynkiem", icon: "🌾" },
+  windSaw: { name: "Wiatrak z tartakiem", icon: "🪚" },
+  aqueduct: { name: "Słup akweduktu", icon: "🎋", many: 12 },
+  basin: { name: "Zbiornik na wodę", icon: "🛁", many: 2 },
   composter: { name: "Kompostownik", icon: "♻️" },
   forge: { name: "Kuźnia", icon: "⚒️" },
   decorticator: { name: "Skrobak na korbę", icon: "⚙️" },
@@ -215,6 +220,11 @@ export const recipes: Record<RecipeId, Recipe> = {
   composter: { category: "stations", purpose: "Zamienia liście, korę i trawę w kompost.", work: 45, requirements: { plank: 6, rope: 2 }, tools: ["axe", "hammer"], result: { kind: "building", id: "composter" } },
   waterHole: { category: "stations", purpose: "Mieści 2 porcje i napełnia się od nowa przez 8 godzin. Kop z dala od morza, bo blisko brzegu woda jest słona.", work: 70, dig: true, requirements: { stone: 3 }, tools: ["shovel"], result: { kind: "building", id: "waterHole" } },
   dugWell: { category: "stations", purpose: "Pogłębiony i obłożony kamieniami dołek. Mieści 5 porcji i napełnia się przez 12 godzin.", work: 110, dig: true, requirements: { stone: 10 }, upgrades: "waterHole", tools: ["shovel"], result: { kind: "building", id: "dugWell" } },
+  windPump: { category: "stations", purpose: "Gdy wieje, sam ciągnie wodę spod ziemi. Mieści 20 porcji i zasila rynienki.", work: 60, requirements: { plank: 6, bamboo: 4, weave: 4, rope: 2 }, tools: ["hammer"], result: { kind: "building", id: "windPump" } },
+  windQuern: { category: "stations", purpose: "Gdy wieje, miele kukurydzę na mąkę. Z mąki jest dwa razy więcej chleba i placków.", work: 60, requirements: { plank: 6, stone: 4, weave: 4, rope: 2 }, tools: ["hammer"], result: { kind: "building", id: "windQuern" } },
+  windSaw: { category: "stations", purpose: "Gdy wieje, tnie kłody na deski. Z jednej kłody robi ich 4, a siekiera tylko 2.", work: 70, requirements: { plank: 8, blade: 4, weave: 4, rope: 2 }, tools: ["hammer"], result: { kind: "building", id: "windSaw" } },
+  aqueduct: { category: "stations", purpose: "Wysokie korytko z bambusa. Stawiaj słupy co 20 m, a woda popłynie daleko od studni.", work: 22, requirements: { bamboo: 4, stick: 2 }, tools: ["hammer"], result: { kind: "building", id: "aqueduct" } },
+  basin: { category: "stations", purpose: "Mieści 24 porcje wody. Napełnia go akwedukt albo rynienka z bliskiej studni.", work: 50, requirements: { stone: 10, plank: 2 }, tools: ["hammer"], result: { kind: "building", id: "basin" } },
   well: { category: "stations", purpose: "Głęboka studnia. Mieści 14 porcji i napełnia się przez 14 godzin.", work: 140, dig: true, requirements: { stone: 8, plank: 6, wood: 3, rope: 3, bucket: 1 }, upgrades: "dugWell", tools: ["shovel", "hammer"], result: { kind: "building", id: "well" } },
   forge: { category: "stations", purpose: "Tu powstają metalowe narzędzia i blacha.", work: 90, requirements: { brick: 12, stone: 8, metal: 2 }, tools: ["hammer"], fire: true, result: { kind: "building", id: "forge" } },
   decorticator: { category: "stations", purpose: "Z liści agawy robi dużo włókna na nić, sznurek i płótno. Kręci się nim ręcznie, bez prądu.", work: 63, requirements: { plank: 4, blade: 3, stick: 3, stone: 2 }, tools: ["hammer"], result: { kind: "building", id: "decorticator" } },
@@ -254,7 +264,7 @@ export const recipes: Record<RecipeId, Recipe> = {
   skewers: { category: "food", purpose: "Mięso z warzywem albo owocem. Z jednego kawałka mięsa są dwie porcje.", work: 24, requirements: { rawSkewer: 1 }, also: { sharpStick: 1 }, count: 2, station: "spit", result: { kind: "item", id: "skewers" } },
   smokedFish: { category: "food", purpose: "Syci najbardziej i się nie psuje.", work: 27, requirements: { fish: 1, stick: 1 }, tools: ["knife"], station: "oven", result: { kind: "item", id: "smokedFish" } },
   smokedMeat: { category: "food", purpose: "Mięso na długą drogę. Nie psuje się.", work: 40, requirements: { meat: 2, stick: 2 }, count: 2, tools: ["knife"], station: "oven", result: { kind: "item", id: "smokedMeat" } },
-  cornBread: { category: "food", purpose: "Chleb z kukurydzy, który się nie psuje.", work: 36, requirements: { corn: 2, water: 1 }, count: 3, station: "oven", result: { kind: "item", id: "cornBread" } },
+  cornBread: { category: "food", purpose: "Chleb z kukurydzy, który się nie psuje.", work: 36, requirements: { corn: 2, water: 1 }, or: [{ flour: 2, water: 1 }], count: 3, station: "oven", result: { kind: "item", id: "cornBread" } },
   roast: { category: "food", purpose: "Duża pieczeń na kilka ciepłych posiłków.", work: 54, requirements: { meat: 2, sweetPotato: 2 }, count: 4, tools: ["knife"], station: "oven", result: { kind: "item", id: "roast" } },
   driedFruit: { category: "food", purpose: "Świeże owoce psują się po dwóch nocach, a suszone nigdy.", work: 18, requirements: { banana: 2 }, or: [{ mango: 2 }, { pineapple: 2 }, { berries: 2 }], count: 2, tools: ["knife"], station: "dryer", result: { kind: "item", id: "driedFruit" } },
   fruitSalad: { category: "food", purpose: "Syci i poi.", work: 18, requirements: { banana: 1, mango: 1, pineapple: 1 }, count: 2, tools: ["knife"], station: "kitchen", result: { kind: "item", id: "fruitSalad" } },
@@ -271,6 +281,6 @@ export const recipes: Record<RecipeId, Recipe> = {
   pickles: { category: "food", purpose: "Warzywa z grządki na długą drogę.", work: 20, requirements: { corn: 2, salt: 1, jar: 1 }, or: [{ sweetPotato: 2, salt: 1, jar: 1 }], count: 2, tools: ["knife"], result: { kind: "item", id: "pickles" } },
   omelette: { category: "food", purpose: "Dwa jajka i gotowe.", work: 16, requirements: { egg: 2 }, station: "tripod", result: { kind: "item", id: "omelette" } },
   cheese: { category: "food", purpose: "Mleko na zapas. Ser się nie psuje.", work: 27, requirements: { milk: 3, salt: 1 }, count: 2, station: "tripod", result: { kind: "item", id: "cheese" } },
-  pancakes: { category: "food", purpose: "Wszystko z własnego gospodarstwa. Rozgrzewają na długo.", work: 27, requirements: { corn: 1, egg: 1, milk: 1, honey: 1 }, count: 3, station: "kitchen", result: { kind: "item", id: "pancakes" } },
+  pancakes: { category: "food", purpose: "Wszystko z własnego gospodarstwa. Rozgrzewają na długo.", work: 27, requirements: { corn: 1, egg: 1, milk: 1, honey: 1 }, or: [{ flour: 1, egg: 1, milk: 1, honey: 1 }], count: 3, station: "kitchen", result: { kind: "item", id: "pancakes" } },
   pottedMeal: { category: "food", purpose: "Zupa albo gulasz zamknięte w słoiku się nie psują.", work: 14, requirements: { stew: 1, jar: 1 }, or: [{ hunterStew: 1, jar: 1 }, { fishSoup: 1, jar: 1 }, { soup: 1, jar: 1 }], station: "kitchen", result: { kind: "item", id: "pottedMeal" } },
 };

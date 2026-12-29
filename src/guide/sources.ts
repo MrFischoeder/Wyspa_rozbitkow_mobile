@@ -1,3 +1,4 @@
+import { mills, type MillId } from "../game/data/mills";
 import { wares } from "../game/data/market";
 import { carcasses, carcassIds } from "../game/data/carcasses";
 import { AGAVE } from "../game/agave";
@@ -55,13 +56,14 @@ export function sourcesOf(id: ItemId, atlas: Atlas): Source[] {
   const grown = isSown(id) ? [{ text: `Grządka: ${crops[id].yields} szt. po ${crops[id].days} dniach podlewania`, where: "w obozie" }] : [];
   const crop = cropOf(id), seeded = crop ? [...nodeIds.filter((kind) => gatherNodes[kind].seeds && gatherNodes[kind].gives.includes(crop)).map((kind) => ({ text: `${gatherNodes[kind].name}: wypada przy zbieraniu`, where: placesOf(kind, atlas) })), { text: `Grządka: ${SEEDS.bed} szt. przy każdych zbiorach`, where: "w obozie" }] : [];
   const farmed = (Object.keys(farms) as HomeId[]).filter((home) => farms[home].gives === id).map((home) => ({ text: `${buildings[home].icon} ${buildings[home].name}`, where: "w obozie" }));
+  const milled = (Object.keys(mills) as MillId[]).filter((mill) => mills[mill].gives === id).map((mill) => ({ text: `${buildings[mill].icon} ${buildings[mill].name}`, where: "w obozie" }));
   const trapped = trapIds.flatMap((trap) => {
     const homes = Object.entries(traps[trap].preys).filter(([, list]) => list.some((prey) => preys[prey].gives.some((one) => one.id === id))).map(([biome]) => biomes[biome as BiomeId].name.toLowerCase());
     return homes.length ? [{ text: `Pułapka: ${buildings[trap].name.toLowerCase()}`, where: traps[trap].sea ? "płytka woda przy brzegu" : homes.join(", ") }] : [];
   });
   const left = id === "dirtyWater" ? [{ text: "Nabierana pustym naczyniem z rozlewiska", where: biomes.swamp.name.toLowerCase() }] : id === "coconutCup" ? [{ text: "Zostaje po zjedzonym kokosie", where: "w plecaku" }] : id === "gourdFlask" ? [{ text: "Zostaje po zjedzonej tykwie", where: "w plecaku" }] : id === "oldHide" ? [{ text: "Surowa skóra po jednej nocy", where: "w plecaku i skrzyniach" }] : id === "hide" ? [{ text: "Oczyszczona skóra po dwóch suchych dniach na stojaku", where: "w obozie" }] : [];
   const ware = wares.find((one) => one.id === id), sold = ware ? [{ text: `Osada tubylców: ${ware.price} monet za ${ware.count} szt.`, where: "Wyspa Ognia" }] : [];
-  return [...from, ...beasts, ...cut, ...grown, ...farmed, ...seeded, ...trapped, ...sold, ...left];
+  return [...from, ...beasts, ...cut, ...grown, ...farmed, ...milled, ...seeded, ...trapped, ...sold, ...left];
 }
 /** Gdzie spotyka się stworzenie. */
 export function haunts(kind: CreatureId, atlas: Atlas): string {

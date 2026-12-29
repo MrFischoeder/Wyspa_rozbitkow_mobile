@@ -21,7 +21,7 @@ Ustalenia właściciela z 28.12.2026. Pracujemy tylko nad tą grą. Duża wersja
 4. **Hodowla (0.4).** Zrobione. Dzikie kury łapane jednym dotknięciem i kurnik z jajkami, kozy i mleko, ul z miodem przy kwitnących grządkach.
 5. **Chatka i tratwa (0.5).** Zrobione. Jedna chatka z czterech materiałów i jedna duża tratwa z kabiną i żaglem. Stawia się je z księgi jednym dotknięciem i stoją od razu całe. Sadzonki i nasiona wypadają z roślin (0.4.1).
 6. **Wraki do zwiedzania (0.6).** Zrobione. Kutry, frachtowce i samoloty z Meshy z pokojami, drzwiami w grodziach, schodami, drabinami i pokładem, na który się wchodzi.
-7. **Wiatraczki i akwedukty (0.7).** Wiatr ma siłę i zmienia się w ciągu dnia. Wiatrak napędza pompę wody, młynek i tartak. Przy wichurze trzeba zwinąć skrzydła, bo się połamią, a w ciszy maszyny stoją. Dłuższe akwedukty z bambusowych korytek.
+7. **Wiatraczki i akwedukty (0.7).** Zrobione. Wiatr ma siłę i zmienia się w ciągu dnia. Wiatrak napędza pompę wody, młynek i tartak. Przy wichurze trzeba zwinąć skrzydła, bo się połamią, a w ciszy maszyny stoją. Dłuższe akwedukty z bambusowych korytek.
 8. **Proste receptury (0.8).** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.
 9. **Tubylcy (0.9).** Napady dopasowane do jednej osoby i proste sposoby obrony.
 10. **Szlif na telefon (0.10).** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.

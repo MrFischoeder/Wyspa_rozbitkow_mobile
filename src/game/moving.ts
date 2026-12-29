@@ -10,7 +10,7 @@ import { takeTurn, type TurnResult } from "./turn";
 // Dopóki rzecz nie stanie na nowo, w stanie gry jest na dawnym miejscu, więc zapis nigdy jej nie gubi.
 
 /** Tego nie da się złożyć: dziury w ziemi, murowane piece, wieże i pomost. */
-const rooted: ReadonlySet<BuildingId> = new Set(["pier", "waterHole", "dugWell", "well", "pit", "bed", "coop", "goatPen", "kiln", "oven", "kitchen", "forge", "watchtower"]);
+const rooted: ReadonlySet<BuildingId> = new Set(["pier", "waterHole", "dugWell", "well", "pit", "bed", "coop", "goatPen", "kiln", "oven", "kitchen", "forge", "watchtower", "windPump", "windQuern", "windSaw", "basin"]);
 export const canFold = (id: BuildingId) => !rooted.has(id);
 /** Składa się młotkiem. Bez niego nie ma nawet przycisku. */
 export const canFoldNow = (state: GameState, id: BuildingId) => canFold(id) && holdsHammer(state);
@@ -42,7 +42,7 @@ export function breakDown(state: GameState, index: number): TurnResult {
     if (state.site !== null) return "insideSite";
     if (isHot(thing)) return "stillBurning";
     if (!canBreak(state, thing.id)) return "missingTools";
-    if (thing.hides?.count || thing.trap?.prey || thing.pot?.dish || thing.pot?.inside.length) return "storeNotEmpty";
+    if (thing.load || thing.goods || thing.sails === "broken" || thing.hides?.count || thing.trap?.prey || thing.pot?.dish || thing.pot?.inside.length) return "storeNotEmpty";
     turn.state.buildings.splice(index, 1);
     const returned = (Object.entries(recipes[thing.id].requirements) as [ItemId, number][]).map(([id, count]) => ({ id, quantity: stow(turn, id, Math.floor(count / 2)) })).filter(({ quantity }) => quantity > 0);
     // Garnek wraca cały, a nie w połowie.

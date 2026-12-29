@@ -1,3 +1,6 @@
+import { isMill, type MillId } from "./game/data/mills";
+import { windAhead } from "./game/mills";
+import { millNews } from "./game/milling";
 import { waterLook } from "./world/levels";
 import { yardOf } from "./world/yard";
 import { FARM, homeOf, isFarmAnimal, type FarmAnimal } from "./game/data/farm";
@@ -44,7 +47,7 @@ import { planCraft } from "./game/crafting";
 import { buildings, recipes, type BuildingId, type RecipeId } from "./game/data/recipes";
 import { SIZE } from "./game/data/sizes";
 import { createBedside } from "./ui/bed";
-import { digOffer, choreWork, doChore, farmOffer, gardenOffer, rackOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
+import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
 import { loadGame, saveGame, startNewGame, type SaveStore } from "./game/save";
 import { boatNearby, dismantleRaft, embark, hitRock, land, packFood, repairBoat, sail, sailHome } from "./game/sailing";
 import { boatName, isCanoe, cellUnderDeck, DECK, deckCenter, deckSpots, helmCell, builtPlan, builtTraits, finished, seaworthy } from "./game/raftPlan";
@@ -364,6 +367,16 @@ function start(): void {
     const center = zoneCenter(state.zone), at = (dx: number, dz: number) => ({ zone: state.zone, x: center.x + number("x", 0) + dx, z: center.z + number("z", 0) + dz, turn: 0 }), goods = number("hodowla", 5), ready = goods ? { goods } : {};
     state = { ...state, inventory: [...state.inventory, { id: "corn", quantity: 6 }, { id: "leaf", quantity: 6 }, { id: "hammer", quantity: 1 }],
       buildings: [...state.buildings, { id: "coop", ...at(-3.6, -5), herd: 3, ...ready }, { id: "goatPen", ...at(3.2, -6.5), herd: 2, ...ready }, { id: "hive", ...at(-0.4, -4.2), ...ready }, ...[-2, 2].map((dx) => ({ id: "bed" as const, ...at(dx, -11.5), crop: { kind: "sunflower" as const, grown: 9, watered: true, compost: false } }))] };
+  }
+  // &wiatraki stawia przed graczem trzy wiatraki, zbiornik, akwedukt i grządkę (`=akwedukt` samą pompę z akweduktem, `=polamane`, `=zwiniete`, `=zaciete`), a &wiatr=0..3 wybiera najbliższą godzinę dnia z takim wiatrem.
+  if (testing && params.has("wiatraki")) {
+    const center = zoneCenter(state.zone), at = (dx: number, dz: number, turn = 0) => ({ zone: state.zone, x: center.x + number("x", 0) + dx, z: center.z + number("z", 0) + dz, turn }), how = params.get("wiatraki"), trouble = how === "polamane" ? { sails: "broken" as const } : how === "zwiniete" ? { sails: "furled" as const } : how === "zaciete" ? { jammed: true as const } : {};
+    state = { ...state, inventory: [...state.inventory, { id: "corn", quantity: 6 }, { id: "wood", quantity: 5 }, { id: "stick", quantity: 6 }, { id: "leaf", quantity: 8 }, { id: "hammer", quantity: 1 }],
+      buildings: how === "akwedukt" ? [...state.buildings, { id: "windPump", ...at(8, -7), water: 14 }, { id: "aqueduct", ...at(3.5, -12) }, { id: "aqueduct", ...at(-4.5, -10) }, { id: "basin", ...at(-1.6, -4.5), water: 12 }] : [...state.buildings, { id: "windQuern", ...at(0, -2.8), goods: 6, ...trouble }, { id: "windSaw", ...at(-5.5, -7), load: 4, goods: 8, ...trouble }, { id: "windPump", ...at(5.5, -8), water: 14, ...trouble }, { id: "aqueduct", ...at(3, -18) }, { id: "aqueduct", ...at(-8, -22) }, { id: "basin", ...at(-9, -13), water: 12 }, { id: "bed", ...at(-3, -12), gutter: true, crop: { kind: "corn", grown: 4, watered: true, compost: false } }] };
+  }
+  if (testing && params.has("wiatr")) {
+    const wanted = number("wiatr", 2);
+    for (let i = 0; i < 24 * 60; i++) { const day = state.day + Math.floor(i / 24), minute = (i % 24) * 60 + state.minute % 60, then = { ...state, day, minute, stormDay: day + 5 }; if (minute >= 8 * 60 && minute <= 17 * 60 && windAhead(then) === wanted) { state = then; break; } }
   }
   // &rany daje krwawienie, jad i po jednym z każdego leku.
   // &ranne rani stworzenie z ?stwor, żeby było widać ślady krwi.
@@ -775,6 +788,7 @@ function start(): void {
     view.setClothes(wornIds(state));
     view.setTime(state.minute, state.day);
     view.setWeather(state.weather, houseCover(state) !== null);
+    view.setBreeze(windAhead(state));
     view.setHand(state.hand, state.offhand, !dozing && (state.site !== null || isNight(state) || state.dive !== null || state.offhand === "torch") && hasLight(state), state.light);
     const diving = state.dive !== null;
     // Plecak otwiera się też w wodzie, żeby dało się zmienić butlę albo ją założyć.
@@ -1526,7 +1540,7 @@ function start(): void {
         if (!stands) return sea ? "farFromSea" : "building";
         const blocked = sea || fence ? null : made.kind === "store" ? world.walker.storeProblem(player, place, radius) : world.walker.spotProblem(place, radius);
         if (blocked) return blocked;
-        if (made.id === "waterHole" && isles.shoreAt(place.x, place.z) < WELL.inland) return "salty";
+        if ((made.id === "waterHole" || made.id === "windPump") && isles.shoreAt(place.x, place.z) < WELL.inland) return "salty";
         return ready(place) ? null : "apart";
       },
       settle: (place) => settle(made.kind === "store" && player.level ? { ...place, level: player.level } : place),
@@ -2693,7 +2707,7 @@ function start(): void {
     if (byLadder) return byLadder;
     const berth = berthOf(state);
     if (berth) return { verb: isNight(state) || state.minute >= SLEEP.evening ? "Śpij" : "Połóż się", detail: berth.kind === "shelter" ? "W szałasie" : berth.mine ? "Twoje łóżko" : BERTHS[berth.kind].title, run: askSleep };
-    const chore = offered(farmOffer(here()) ?? gardenOffer(here()) ?? rackOffer(here()) ?? trapOffer(here()));
+    const chore = offered(farmOffer(here()) ?? millOffer(here()) ?? gardenOffer(here()) ?? rackOffer(here()) ?? trapOffer(here()));
     if (chore) return chore;
     const fencing = fenceJob();
     if (fencing) return fencing;
@@ -2713,6 +2727,8 @@ function start(): void {
   const lacking = (): string | null => {
     const bed = state.buildings.find((o) => o.id === "bed" && distanceTo(o) < SIZE.bed + OPENING);
     if (bed) return bed.crop ? `🌱 ${crops[bed.crop.kind].name}: ${isRipe(bed.crop) ? "można zbierać" : `${bed.crop.watered ? "podlane" : "sucho"}${tells(state) ? `, zbiory za ${daysLeft(bed.crop)} dni` : ""}`}.` : plantable(state).length ? null : "🌱 Pusta grządka. Nasiona i sadzonki wypadają przy zbieraniu dzikich warzyw i starych ogródków.";
+    const mill = state.buildings.find((one) => isMill(one.id) && distanceTo(one) < SIZE[one.id as MillId] + OPENING);
+    if (mill) return millNews(state, mill);
     return houseLack(state);
   };
   const directionTo = (o: Point) => directions[(Math.round(Math.atan2(o.z - player.z, o.x - player.x) / (Math.PI / 4)) + 8) % 8]!;

@@ -201,6 +201,14 @@ export function describe(event: GameEvent, told = true): string | null {
     case "henStolen": return "🦎 W nocy waran porwał kurę. Odstraszy go ogień albo palisada przy kurniku.";
     case "stung": return "🐝 Pszczoły cię użądliły. Z zapaloną pochodnią w ręce dadzą ci spokój.";
     case "gutterCleared": return "💦 Rynienka oczyszczona, woda znowu płynie.";
+    case "millBroke": return `💥 Wichura połamała skrzydła: ${buildings[event.kind].name.toLowerCase()}. Naprawisz je patykami i liśćmi.`;
+    case "millJammed": return `⚙️ Coś się zacięło: ${buildings[event.kind].name.toLowerCase()}. Podejdź i odblokuj.`;
+    case "millFreed": return "⚙️ Wiatrak znowu się kręci.";
+    case "millMended": return "🪁 Skrzydła jak nowe.";
+    case "sailsSet": return event.open ? "🪁 Skrzydła rozwinięte." : "🪁 Skrzydła zwinięte. Wichura nic im nie zrobi.";
+    case "millLoaded": return `${items[event.itemId].icon} W wiatraku: ${items[event.itemId].name.toLowerCase()} × ${event.quantity}. Resztę zrobi wiatr.`;
+    case "galeComing": return "💨 Zrywa się wichura! Masz godzinę, żeby zwinąć skrzydła wiatraka.";
+    case "galeBlows": return "💨 Wichura! Zwiń skrzydła wiatraka, zanim się połamią.";
     case "guttersClogged": return "🍂 Burza naniosła liści do rynienek. Oczyść je przy grządce.";
     case "drank": return event.thirst >= 1 ? `💧 Napojenie +${Math.round(event.thirst)}` : "Nie chce ci się pić.";
     case "moved": return event.firstVisit ? `Nowe miejsce: ${zoneAt(event.to).name}` : null;

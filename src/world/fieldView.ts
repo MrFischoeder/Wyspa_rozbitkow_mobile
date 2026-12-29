@@ -1,3 +1,4 @@
+import { type WindLevel, winds } from "../game/data/mills";
 import { stirFlames } from "../models/flames";
 import type { LockId } from "../game/data/locks";
 import { AmbientLight, BackSide, BufferGeometry, CircleGeometry, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, type Material, PCFShadowMap, PerspectiveCamera, RingGeometry, Scene, InstancedMesh, Matrix4, Vector3, WebGLRenderer, BufferAttribute, Points, PointsMaterial } from "three";
@@ -188,6 +189,8 @@ export interface FieldView {
   setTime(minute: number, day: number): void;
   /** Pogoda. `covered` chowa deszcz, gdy gracz jest pod dachem. */
   setWeather(weather: WeatherId, covered: boolean): void;
+  /** Siła wiatru: porusza drzewami i skrzydłami wiatraków. */
+  setBreeze(level: WindLevel): void;
   /** Rzeczy po burzy i kokosy, które teraz leżą na wyspach. */
   setLoose(items: readonly FieldItem[]): void;
   /** Godzina widoczna teraz na ekranie. */
@@ -406,6 +409,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
   scene.add(crates.object);
   const wreckage = createWreckView();
   scene.add(wreckage.object);
+  let blows: WindLevel | null = null;
   const loose = createLooseView(), rain = createRain(), air = { ...looks.sunny };
   /** Poziom falującej wody w tym miejscu, z uwzględnieniem dna. */
   const swellAt = (x: number, z: number) => waveAt(x, z, waterTime.value, -field.heightAt(x, z));
@@ -790,6 +794,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
     },
     setLoose(items) { loose.set(items.filter(({ kind }) => !ofCrate.has(kind))); crates.set(items); },
     setMates(list) { others = list.filter(({ away }) => !away); mates.set(list); },
+    setBreeze(level) { if (blows === null) air.wind = winds[level].push; blows = level; camp.breeze(level); },
     setWeather(next, covered) { if (!weather) Object.assign(air, looks[next]); weather = next; roofed = covered; },
     restore(ids) { archipelago.restore(ids); drawn.x = Infinity; },
     setTaps(taps) {
@@ -827,7 +832,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       light.sky.multiply(haze.setRGB(1 - dimmed * 0.28, 1 - dimmed * 0.52, 1 - dimmed * 0.62));
       light.sunPower *= 1 - dimmed * 0.55;
       // Pogoda zmienia się powoli, tak jak naprawdę nadciągają chmury.
-      for (const key of ["grey", "rain", "wind", "sea"] as const) air[key] += (looks[weather ?? "sunny"][key] - air[key]) * (reducedMotion() ? 1 : Math.min(1, dt * 0.25));
+      for (const key of ["grey", "rain", "wind", "sea"] as const) air[key] += ((key === "wind" && blows !== null ? winds[blows].push : looks[weather ?? "sunny"][key]) - air[key]) * (reducedMotion() ? 1 : Math.min(1, dt * 0.25));
       const breeze = windAt(now, air.wind);
       setWind(breeze, reducedMotion() ? 0 : now);
       waterRough.value = reducedMotion() ? 0 : air.sea;

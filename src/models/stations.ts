@@ -4,6 +4,7 @@ import { palette as c } from "../world/palette";
 import { merge, part, roughen } from "./mesh";
 import { createRng } from "../game/rng";
 import { farmModels } from "./farm";
+import { createAqueduct, createBasin, millModels } from "./mills";
 
 // Stanowiska pracy. Przód jest od strony +z, tak jak w skrzyniach.
 
@@ -215,10 +216,10 @@ function createForge(): BufferGeometry {
 
 
 
-export const stationModels: Record<StationId, () => BufferGeometry> = { workshop: createWorkshop, loom: createLoom, decorticator: createDecorticator, tailor: createTailorTable, kiln: createKiln, collector: () => createCollector(), kitchen: createKitchen, dryer: createDryer, rack: () => createRack(), tripod: createTripod, oven: createOven, bed: createBed, waterHole: () => createHole(false), dugWell: () => createHole(true), well: () => createWell(), composter: createComposter, ...farmModels, forge: createForge, };
+export const stationModels: Record<StationId, () => BufferGeometry> = { workshop: createWorkshop, loom: createLoom, decorticator: createDecorticator, tailor: createTailorTable, kiln: createKiln, collector: () => createCollector(), kitchen: createKitchen, dryer: createDryer, rack: () => createRack(), tripod: createTripod, oven: createOven, bed: createBed, waterHole: () => createHole(false), dugWell: () => createHole(true), well: () => createWell(), composter: createComposter, ...farmModels, windPump: () => millModels.windPump(), windQuern: () => millModels.windQuern(), windSaw: () => millModels.windSaw(), aqueduct: createAqueduct, basin: () => createBasin(), forge: createForge, };
 
 /** Studnie i zbieracz z widocznym poziomem wody, od 0 do 1. */
-export const waterModels = { waterHole: (level: number) => createHole(false, level), dugWell: (level: number) => createHole(true, level), well: createWell, collector: createCollector } as const;
+export const waterModels = { waterHole: (level: number) => createHole(false, level), dugWell: (level: number) => createHole(true, level), well: createWell, collector: createCollector, basin: createBasin } as const;
 
 /** Zimny piec: te same bryły, tylko płomienie i żar są czarne. */
 export function quenched(geometry: BufferGeometry): BufferGeometry {

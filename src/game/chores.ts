@@ -20,11 +20,14 @@ import type { Building, GameState } from "./state";
 import { isSet } from "./trapping";
 import { baitFor, baitTrap, emptyTrap, mendTrap } from "./traps";
 import { countItem, countOwned, craftSeconds, waterRoom, type TurnResult } from "./turn";
+import { isMill, MILL, mills } from "./data/mills";
+import { emptyMill, loadMill, mendMill, roomForLoad, setSails, unjam } from "./milling";
+import { isRisky } from "./mills";
 import { hoursToDrink, isWell, portionsIn } from "./wells";
 
 // Codzienne prace przy budowlach obozu: co proponuje duży przycisk i co z tego wynika. To samo w zwykłej grze i na wspólnej wyspie.
 
-export const choreIds = ["sow", "water", "harvest", "well", "rain", "hang", "unhang", "haul", "mendTrap", "bait", "gutter", "unclog", "feed", "collect"] as const;
+export const choreIds = ["sow", "water", "harvest", "well", "rain", "hang", "unhang", "haul", "mendTrap", "bait", "gutter", "unclog", "feed", "collect", "sails", "unjam", "mendMill", "load", "unload"] as const;
 export interface Chore { what: (typeof choreIds)[number]; index: number; /** Co posadzić. */ kind?: ItemId }
 /** `dig` to kopanie studni, czyli zwykła receptura. Bez niczego gracz wybiera nasiona w plecaku. */
 export interface Offer { verb: string; detail: string; chore?: Chore; dig?: "waterHole" | "dugWell" | "well" }
@@ -39,7 +42,7 @@ const nearest = (state: GameState, fits: (one: Building) => boolean): { one: Bui
 
 /** Grządka, przy której stoi gracz: zbiory, podlewanie albo sadzenie. */
 export function gardenOffer(state: GameState): Offer | null {
-  const near = nearest(state, ({ id }) => id === "bed");
+  const near = nearest(state, ({ id, clogged }) => id === "bed" || (id === "aqueduct" && clogged === true));
   if (!near) return null;
   const { one: bed, index } = near, { crop } = bed;
   if (bed.clogged) return { verb: "Oczyść", detail: "Liście w rynience", chore: { what: "unclog", index } };
@@ -66,11 +69,11 @@ export function digOffer(state: GameState, id: "waterHole" | "dugWell" | "well")
 export function wellOffer(state: GameState): Offer | null {
   const near = nearest(state, ({ id }) => isWell(id));
   if (!near) return null;
-  const { one, index } = near, deeper = countItem(state, "shovel") > 0 && one.id !== "well" ? digOffer(state, one.id === "waterHole" ? "dugWell" : "well") : null, left = portionsIn(one);
+  const { one, index } = near, deeper = countItem(state, "shovel") > 0 && (one.id === "waterHole" || one.id === "dugWell") ? digOffer(state, one.id === "waterHole" ? "dugWell" : "well") : null, left = portionsIn(one);
   // Najpierw picie i nabieranie. Pogłębia ten, kto nie potrzebuje wody, a sam dołek także ten, kto wziął łopatę do ręki.
   const drinks = state.thirst < 95 || waterRoom(state) > 0;
   if (deeper && ((one.id === "waterHole" && state.hand === "shovel") || !(left > 0 && drinks))) return deeper;
-  return { verb: waterRoom(state) ? "Nabierz" : "Pij", detail: `${buildings[one.id].name}${left ? ` ${left}/${WELLS[one.id as "well"].holds}` : `: pusto, woda za ${Math.max(1, Math.ceil(hoursToDrink(one)))} godz.`}`, chore: { what: "well", index } };
+  return { verb: waterRoom(state) ? "Nabierz" : "Pij", detail: `${buildings[one.id].name}${left ? ` ${left}/${WELLS[one.id as "well"].holds}` : one.id === "windPump" ? ": pusto, czeka na wiatr" : one.id === "basin" ? ": pusto, doprowadź wodę akweduktem" : `: pusto, woda za ${Math.max(1, Math.ceil(hoursToDrink(one)))} godz.`}`, chore: { what: "well", index } };
 }
 /** Zbieracz, w którym jest deszczówka. */
 export function rainOffer(state: GameState): Offer | null {
@@ -94,6 +97,20 @@ export function farmOffer(state: GameState): Offer | null {
   const { one, index } = near, { gives, room } = farms[near.one.id], food = foodFor(state, one.id);
   if (one.goods) return { verb: "Zbierz", detail: `${items[gives].icon} ${items[gives].name} ${one.goods}/${room}`, chore: { what: "collect", index } };
   return one.herd && !one.fed && food ? { verb: "Nakarm", detail: `${items[food].icon} ${items[food].name}`, chore: { what: "feed", index } } : null;
+}
+
+/** Wiatrak: najpierw naprawa, potem skrzydła, gdy idzie wichura, a na końcu mielenie i cięcie. */
+export function millOffer(state: GameState): Offer | null {
+  const near = nearest(state, ({ id }) => isMill(id));
+  if (!near || !isMill(near.one.id)) return null;
+  const { one, index } = near, { takes, gives } = mills[near.one.id], risky = isRisky(state), name = buildings[one.id].name;
+  if (one.sails === "broken") return { verb: "Napraw", detail: `Skrzydła: ${needsList(MILL.needs).map(([id, count]) => `${items[id].icon} ${items[id].name.toLowerCase()} ${Math.min(countOwned(state, id), count)}/${count}`).join(", ")}`, chore: { what: "mendMill", index } };
+  if (one.jammed) return { verb: "Odblokuj", detail: name, chore: { what: "unjam", index } };
+  if (risky && !one.sails) return { verb: "Zwiń", detail: "Skrzydła, idzie wichura", chore: { what: "sails", index } };
+  if (!risky && one.sails) return { verb: "Rozwiń", detail: "Skrzydła wiatraka", chore: { what: "sails", index } };
+  if (one.goods && gives) return { verb: "Zbierz", detail: `${items[gives].icon} ${items[gives].name} × ${one.goods}`, chore: { what: "unload", index } };
+  const count = roomForLoad(state, one);
+  return count > 0 && takes ? { verb: "Włóż", detail: `${items[takes].icon} ${items[takes].name} × ${count}`, chore: { what: "load", index } } : null;
 }
 
 /** Pułapka, przy której stoi gracz: zdobycz, naprawa albo przynęta. */
@@ -124,6 +141,11 @@ export function choreWork(state: GameState, { what, index }: Chore): { text: str
     case "unclog": return { text: "Wyjmujesz liście", work: GUTTER.clear };
     case "feed": return { text: "Karmisz", work: FARM.feed };
     case "collect": return { text: "Zbierasz", work: FARM.collect };
+    case "sails": return { text: state.buildings[index]?.sails ? "Rozwijasz skrzydła" : "Zwijasz skrzydła", work: MILL.sails };
+    case "unjam": return { text: "Odblokowujesz wiatrak", work: MILL.unjam };
+    case "mendMill": return { text: "Naprawiasz skrzydła", work: MILL.mend };
+    case "load": return { text: "Wkładasz do wiatraka", work: MILL.load };
+    case "unload": return { text: "Zbierasz", work: MILL.load };
   }
 }
 export function doChore(state: GameState, { what, index, kind }: Chore, feet?: Feet): TurnResult {
@@ -142,5 +164,10 @@ export function doChore(state: GameState, { what, index, kind }: Chore, feet?: F
     case "unclog": return clearGutter(state, index);
     case "feed": return feedHerd(state, index);
     case "collect": return collectGoods(state, index);
+    case "sails": return setSails(state, index);
+    case "unjam": return unjam(state, index);
+    case "mendMill": return mendMill(state, index);
+    case "load": return loadMill(state, index);
+    case "unload": return emptyMill(state, index);
   }
 }

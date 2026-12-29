@@ -1,3 +1,4 @@
+import type { WindLevel } from "../game/data/mills";
 import { holdsPot } from "../game/kettle";
 import { createKettle } from "../models/stations";
 import { BoxGeometry, type BufferGeometry, Color, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PointLight, Vector3 } from "three";
@@ -9,7 +10,10 @@ import { createGate, createPalisade, defenceModels, fenceMarks } from "../models
 import { createCropRows, createGutter } from "../models/garden";
 import { createRack, quenched, stationModels, waterModels } from "../models/stations";
 import { runsOf } from "../game/gutters";
-import { farmStage, barrelLevel, waterLevel } from "./levels";
+import { farmStage, barrelLevel, millStage, waterLevel } from "./levels";
+import { isMill } from "../game/data/mills";
+import { spinOf } from "../game/mills";
+import { createSails, HUB, millModels, POST } from "../models/mills";
 import { isHome } from "../game/data/farm";
 import { farmModels } from "../models/farm";
 import { isDry } from "../game/rot";
@@ -41,6 +45,8 @@ export interface CampView {
   light: PointLight;
   /** Ustawia budowle i łodzie z całej mapy. */
   show(field: Ground, state: GameState, footing: (p: Position) => number, ajar: (store: Store) => boolean): void;
+  /** Siła wiatru, z którą kręcą się skrzydła. */
+  breeze(level: WindLevel): void;
   /** Rzeczy z piętra znikają, gdy gracz jest pod nim. */
   upstairs(visible: boolean): void;
   /** Ogień migocze i po zmierzchu oświetla okolicę. */
@@ -80,6 +86,11 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   buoys.frustumCulled = false;
   buoys.count = 0;
   object.add(buoys);
+  /** Skrzydła wiatraków: po jednej siatce na każdy wygląd, a każde kręcą się w swoim tempie. */
+  const MILLS = 12, sails = (["open", "furled", "broken"] as const).map((look) => ({ look, mesh: new InstancedMesh(createSails(look), material, MILLS), at: [] as { x: number; y: number; z: number; turn: number; jammed?: true }[] })), hub = new Object3D();
+  hub.rotation.order = "YXZ";
+  let wind: WindLevel = 1, spin = 0, pace = 0, spun = 0;
+  for (const { mesh } of sails) { mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.castShadow = true; object.add(mesh); }
   let fires: Object3D[] = [], outdoors = true;
   /** Ogniska, które palą się zawsze, na przykład w osadzie. Rysuje je mapa, a stąd biorą tylko światło. */
   const steady = hearths.map(({ x, y, z }) => { const spot = new Object3D(); spot.position.set(x, y, z); return spot; });
@@ -112,17 +123,20 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   const barrel = (store: Store) => { const model = barrelModels[store.kind]; if (!model) return null; const { level, dirty } = barrelLevel(store); return (rows[`${store.kind}-${level}-${dirty}`] ??= model(level, dirty)); };
   const crude = Object.fromEntries(Object.entries(boxes).map(([kind, shape]) => [kind, crateOf(shape)])) as typeof boxes;
 
+  /** Na jakiej wysokości woda wypływa z budowli albo do niej wpada. */
+  const tops = (id: BuildingId) => (id === "windPump" ? 2.6 : id === "aqueduct" ? POST : id === "basin" ? 0.85 : id === "well" ? 0.92 : id === "bed" ? 0.52 : 0.62);
   /** Rynienki idą od brzegu studni albo grządki do brzegu następnej grządki. */
   const gutters = (buildings: GameState["buildings"], ground: (x: number, z: number) => number): BufferGeometry[] => {
     const dry = new Set<number>();
     return runsOf(buildings).map(({ bed, from, well }) => {
-      const a = buildings[from]!, b = buildings[bed]!, away = Math.hypot(b.x - a.x, b.z - a.z) || 1, way = { x: (b.x - a.x) / away, z: (b.z - a.z) / away }, rim = (id: typeof a.id) => Math.min(id === "bed" ? 1.45 : 0.7, away * 0.4);
-      if (b.clogged || dry.has(from)) dry.add(bed);
-      const start = { x: a.x + way.x * rim(a.id), z: a.z + way.z * rim(a.id) }, end = { x: b.x - way.x * rim("bed"), z: b.z - way.z * rim("bed") };
-      const low = ground(b.x, b.z) + 0.52, high = Math.max(ground(a.x, a.z) + (a.id === "well" ? 0.92 : a.id === "bed" ? 0.52 : 0.62), low + 0.1);
+      const a = buildings[from]!, b = buildings[bed]!, away = Math.hypot(b.x - a.x, b.z - a.z) || 1, way = { x: (b.x - a.x) / away, z: (b.z - a.z) / away }, rim = (id: typeof a.id) => Math.min(id === "bed" ? 1.45 : id === "aqueduct" ? 0.05 : id === "basin" ? 0.8 : 0.7, away * 0.4);
+      const blocked = b.clogged === true || dry.has(from);
+      if (blocked && b.id !== "basin") dry.add(bed);
+      const start = { x: a.x + way.x * rim(a.id), z: a.z + way.z * rim(a.id) }, end = { x: b.x - way.x * rim(b.id), z: b.z - way.z * rim(b.id) };
+      const low = ground(b.x, b.z) + tops(b.id), high = Math.max(ground(a.x, a.z) + tops(a.id), low + 0.1);
       // Nad garbem terenu cała rynienka idzie wyżej.
       const lift = Math.max(0, ...[0.25, 0.5, 0.75].map((t) => ground(start.x + (end.x - start.x) * t, start.z + (end.z - start.z) * t) + 0.25 - (high + (low - high) * t)));
-      return createGutter({ ...start, y: high + lift }, { ...end, y: low + lift }, !dry.has(bed) && (buildings[well]!.water ?? 0) >= 1, b.clogged === true, ground);
+      return createGutter({ ...start, y: high + lift }, { ...end, y: low + lift }, !blocked && (buildings[well]!.water ?? 0) >= 1, b.clogged === true, ground);
     });
   };
   const put = (geometry: BufferGeometry, place: Place, field: Ground, look: MeshLambertMaterial | MeshBasicMaterial = material) => {
@@ -135,7 +149,8 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
   };
   return {
     object,
-    reveal(on) { standing.visible = buoys.visible = on; },
+    reveal(on) { standing.visible = buoys.visible = on; for (const { mesh } of sails) mesh.visible = on && mesh.count > 0; },
+    breeze(level) { wind = level; },
     light,
     upstairs(visible) {
       above = visible;
@@ -154,6 +169,11 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
         return { x, z, turn: one.turn, depth: -field.heightAt(x, z), tugged: !!one.trap?.prey };
       }) : [];
       buoys.count = floats.length;
+      for (const one of sails) {
+        one.at = outdoors ? state.buildings.filter(({ id, sails: set }) => isMill(id) && (set ?? "open") === one.look).slice(0, MILLS).map(({ x, z, turn, jammed }) => ({ x: x + Math.sin(turn) * HUB.z, y: Math.max(0, field.heightAt(x, z)) + HUB.y, z: z + Math.cos(turn) * HUB.z, turn, ...(jammed && { jammed }) })) : [];
+        one.mesh.count = one.at.length;
+        one.mesh.visible = standing.visible && one.at.length > 0;
+      }
       if (!outdoors) return;
       // Wszystkie budowle to jedna siatka, bo rozbudowany obóz ma ich kilkanaście. Osobno są tylko płomienie, bo się ruszają.
       if (state.fencePlan?.length) {
@@ -174,7 +194,7 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
             if (building.pot && id !== "tripod") fire.userData.flat = 0.55;
             fires.push(fire);
           }
-          const look = isSet(building) ? lookOf(building.trap) : null, parts = [placed(id === "gate" ? (rows[`gate-${!!building.hurt}`] ??= createGate(!!building.hurt, false)) : building.hurt && id === "palisade" ? (rows["palisade-broken"] ??= createPalisade(true)) : look && isTrap(id) ? (rows[`${id}-${look}`] ??= createTrap(id, look)) : id === "rack" && building.hides ? (rows[`rack-${building.hides.count}-${isDry(building)}`] ??= createRack(building.hides.count, isDry(building))) : id in waterModels ? (rows[`${id}-${waterLevel(building)}`] ??= waterModels[id as "well"](waterLevel(building))) : isHome(id) ? (rows[`${id}-${farmStage(building.goods)}`] ??= farmModels[id](farmStage(building.goods))) : building.cold && isFurnace(id) ? (rows[`${id}-cold`] ??= quenched(buildingModels[id]())) : (shapes[id] ??= buildingModels[id]()), building, id === "pier" ? PIER.deck : id === "cage" && look !== "broken" ? -SUNK : undefined)];
+          const look = isSet(building) ? lookOf(building.trap) : null, parts = [placed(id === "gate" ? (rows[`gate-${!!building.hurt}`] ??= createGate(!!building.hurt, false)) : building.hurt && id === "palisade" ? (rows["palisade-broken"] ??= createPalisade(true)) : look && isTrap(id) ? (rows[`${id}-${look}`] ??= createTrap(id, look)) : id === "rack" && building.hides ? (rows[`rack-${building.hides.count}-${isDry(building)}`] ??= createRack(building.hides.count, isDry(building))) : id in waterModels ? (rows[`${id}-${waterLevel(building)}`] ??= waterModels[id as "well"](waterLevel(building))) : isMill(id) ? (rows[`${id}-${millStage(building)}-${building.sails === "broken"}`] ??= millModels[id](millStage(building), building.sails === "broken")) : isHome(id) ? (rows[`${id}-${farmStage(building.goods)}`] ??= farmModels[id](farmStage(building.goods))) : building.cold && isFurnace(id) ? (rows[`${id}-cold`] ??= quenched(buildingModels[id]())) : (shapes[id] ??= buildingModels[id]()), building, id === "pier" ? PIER.deck : id === "cage" && look !== "broken" ? -SUNK : undefined)];
           if (building.pot && holdsPot(id)) { const full = Boolean(building.pot.dish || building.pot.inside.length); parts.push(placed(rows[`kettle-${id}-${full}`] ??= createKettle(id as "tripod", full), building)); }
           if (crop) parts.push(placed(rows[`${crop.kind}${stageOf(crop)}`] ??= createCropRows(crop.kind, stageOf(crop)), building));
           return parts;
@@ -204,6 +224,16 @@ export function createCampView(hearths: readonly { x: number; y: number; z: numb
         buoys.setMatrixAt(i, bob.matrix);
       }
       if (floats.length) buoys.instanceMatrix.needsUpdate = true;
+      const past = Math.min(0.1, Math.max(0, now - spun));
+      spun = now;
+      pace += (spinOf({}, wind) - pace) * Math.min(1, past * 0.6);
+      if (!still) spin += past * pace * 2.4;
+      for (const { look, mesh, at } of sails) {
+        if (!at.length) continue;
+        // Zwinięte i zacięte stoją skosem, a zacięte jeszcze szarpią.
+        for (const [i, { x, y, z, turn, jammed }] of at.entries()) { hub.position.set(x, y, z); hub.rotation.set(0, turn, look === "open" && !jammed ? -spin - i * 0.7 : 0.78 + (jammed && !still ? Math.sin(now * 9) * 0.05 * pace : 0)); hub.updateMatrix(); mesh.setMatrixAt(i, hub.matrix); }
+        mesh.instanceMatrix.needsUpdate = true;
+      }
       const nearest = [...fires, ...(outdoors ? steady : [])].reduce<Object3D | null>((best, fire) => (!best || distance(fire) < distance(best) ? fire : best), null);
       const flicker = still ? 0 : Math.sin(now * 11) * 0.08 + Math.sin(now * 7.3) * 0.06;
       for (const fire of fires) fire.scale.set(1 - flicker * 0.5, (1 + flicker) * ((fire.userData.flat as number | undefined) ?? 1), 1 - flicker * 0.5).multiplyScalar((fire.userData.low as number | undefined) ?? 1);

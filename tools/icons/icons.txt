@@ -325,3 +325,6 @@
 🍈 apple-seeds bone
 🧅 sprout leaf
 🪻 ground-sprout leaf
+🍚 powder-bag bone
+🛁 water-tank stone
+🪁 windmill bone

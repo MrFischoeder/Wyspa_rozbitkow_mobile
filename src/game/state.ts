@@ -110,6 +110,11 @@ export interface Building extends Place {
   herd?: number;
   goods?: number;
   fed?: true;
+  /** Wiatrak (`mills.ts`): surowiec w środku, zrobiona część następnej sztuki, zwinięte albo połamane skrzydła i zacięta maszyna. Gotowe czeka w `goods`. */
+  load?: number;
+  part?: number;
+  sails?: "furled" | "broken";
+  jammed?: true;
   /** Ułożone, ale jeszcze nierozpalone ognisko, trójnóg albo kuchnia. */
   cold?: true;
   /** Ile drewna zostało w ognisku (`HEARTH`). Bez tej liczby jest pełne. */

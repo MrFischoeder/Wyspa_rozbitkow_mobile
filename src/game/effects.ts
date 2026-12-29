@@ -1,3 +1,4 @@
+import type { MillId } from "./data/mills";
 import { makeOf, type Make } from "./data/upkeep";
 import type { FireSource } from "./fire";
 import { tanksOn } from "./air";
@@ -107,6 +108,10 @@ export type GameEvent =
   | { type: "bedsWatered"; count: number }
   | { type: "gutterLaid" | "gutterCleared" }
   | { type: "guttersClogged"; count: number }
+  | { type: "millBroke" | "millJammed"; kind: MillId }
+  | { type: "galeComing" | "galeBlows" | "millFreed" | "millMended" }
+  | { type: "sailsSet"; open: boolean }
+  | { type: "millLoaded"; itemId: ItemId; quantity: number }
   | { type: "tamed" | "herdFed" | "youngBorn"; kind: FarmAnimal }
   | { type: "henStolen" | "stung" }
   | { type: "trapSprung"; trap: TrapId; prey: PreyId }
