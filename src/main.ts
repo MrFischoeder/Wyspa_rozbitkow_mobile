@@ -47,7 +47,7 @@ import { planCraft } from "./game/crafting";
 import { buildings, recipes, type BuildingId, isCrossing, onRiver, type RecipeId } from "./game/data/recipes";
 import { SIZE } from "./game/data/sizes";
 import { createBedside } from "./ui/bed";
-import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, filterOffer, rainOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
+import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, filterOffer, rainOffer, slingerOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
 import { loadGame, saveGame, startNewGame, type SaveStore } from "./game/save";
 import { boatNearby, dismantleRaft, embark, hitRock, land, packFood, repairBoat, sail, sailHome } from "./game/sailing";
 import { bigRaft, fullRaft, boatName, isCanoe, cellUnderDeck, DECK, deckCenter, deckSpots, helmCell, builtPlan, builtTraits, finished, seaworthy } from "./game/raftPlan";
@@ -89,10 +89,10 @@ import { createFencing, fenceOffer } from "./ui/fencing";
 import { lookOf } from "./world/campView";
 import type { TrapLook } from "./models/traps";
 import { bridgeBlocks, bridgeSpot, millBlocks, waterMillSpot, wheelOf, decksOf, mooring, offEdge, ontoPier, PIER, pierBlocks, pierEnds, pierSpot, piersOf, isPier, pierUnder } from "./world/pier";
-import { isFence, RAID } from "./game/data/raid";
+import { isFence, RAID, SLINGER } from "./game/data/raid";
 import { knows } from "./game/milestones";
 import { baseHeart, fallen, isWarned, raiderId } from "./game/raid";
-import { batter, endRaid, joinRaid, markFence, mendFence, pillage, wing } from "./game/defence";
+import { batter, endRaid, joinRaid, markFence, mendFence, pelt, pillage, sling as hurl, wing } from "./game/defence";
 import { buy, sell } from "./game/trade";
 import { amendsFor, apologize, feast, greet, isArmed, isFriend, lineOf, give } from "./game/tribe";
 import { isTribal, people, roles, TRIBE, VILLAGE_ZONE, welcome } from "./game/data/tribe";
@@ -303,7 +303,7 @@ function start(): void {
   // &najazd dokłada do obozu palisadę i wieżę, a za 12 sekund lądują kanibale. &najazd=0 pokazuje ich od razu na brzegu.
   if (testing && params.has("najazd") && baseHeart(state)) {
     const heart = baseHeart(state)!, late = number("najazd", 12), ring = Array.from({ length: 34 }, (_, i) => { const angle = (i / 34) * Math.PI * 2; return { id: i % 11 === 5 ? ("gate" as const) : ("palisade" as const), zone: state.zone, x: heart.x + Math.sin(angle) * 13, z: heart.z + 5 + Math.cos(angle) * 13, turn: angle }; });
-    const extra = [{ id: "watchtower" as const, zone: state.zone, x: heart.x - 7, z: heart.z - 1, turn: 0 }, { id: "bell" as const, zone: state.zone, x: heart.x + 3, z: heart.z + 5, turn: 0 }];
+    const extra = [{ id: "watchtower" as const, zone: state.zone, x: heart.x - 7, z: heart.z - 1, turn: 0 }, { id: "bell" as const, zone: state.zone, x: heart.x + 3, z: heart.z + 5, turn: 0 }, { id: "slinger" as const, zone: state.zone, x: heart.x + 6, z: heart.z + 2, turn: 0, load: SLINGER.room }, { id: "rattle" as const, zone: state.zone, x: heart.x - 3, z: heart.z + 6, turn: 0 }, ...[-1, 1].map((side) => ({ id: "scarecrow" as const, zone: state.zone, x: heart.x + side * 9, z: heart.z + 14, turn: 0 }))];
     state = { ...state, buildings: [...state.buildings, ...(params.has("mur") ? ring : []), ...extra], raid: { day: state.day, zone: heart.zone, phase: late > 0 ? "coming" : "ashore", left: late > 0 ? late * CLOCK.perSecond : RAID.stays, size: number("ilu", 5), loot: [] } };
   }
   // ?pomost=6 stawia na plaży heksu pomost z tylu odcinków, z tratwą przy końcu, a postać na jego końcu.
@@ -594,7 +594,7 @@ function start(): void {
     panel.open("tribe");
   }
   /** Najazd kanibali: łodzie, napastnicy i oszczepy w locie. */
-  const raiders = createRaiders(mainland.walker, isDry, createRoute(mainland.walker, isDry), state.seed), darts: (Flight)[] = [];
+  const raiders = createRaiders(mainland.walker, isDry, createRoute(mainland.walker, isDry), state.seed), darts: Flight[] = [], pebbles: Flight[] = [], nextSling = new Map<string, number>();
   let landing: { of: string; spot: Landing } | null = null, joinAt = 0;
   const landingNow = (heart: Position): Landing => { const of = `${heart.x},${heart.z}`; if (landing?.of !== of) landing = { of, spot: landingFor(isles, heart) }; return landing.spot; };
   /** Manty i żółwie przy najbliższym kawałku dna. */
@@ -2364,6 +2364,32 @@ function start(): void {
   }
 
   /** Najazd na oczach gracza. Zasady mówią, kiedy kanibale przypływają, a tu widać, co robią. */
+  let scaredAt = -Infinity;
+  /** Miotacze same rzucają kamieniami w najbliższego napastnika albo drapieżnika, który goni gracza. */
+  function stirSlingers(dt: number): void {
+    if (herd !== wildlife || state.status !== "playing") { pebbles.length = 0; return; }
+    const loaded = state.buildings.filter((one) => one.id === "slinger" && one.load && distanceTo(one) < 90);
+    if (!loaded.length && !pebbles.length) return;
+    const now = performance.now() / 1000;
+    const foes = wildlife.near().filter(({ spawn, hidden, mood }) => !hidden && mood !== "dead" && !spawn.tame && (spawn.raider !== undefined || (Boolean(creatures[spawn.kind].threat) && !creatures[spawn.kind].folk && (mood === "chase" || mood === "lunge"))));
+    const marks = foes.map((animal) => { const [up, r] = bodyOf(animal.spawn.kind); return { x: animal.x, y: mainland.walker.footing(animal) + up, z: animal.z, r, animal }; });
+    for (const one of loaded) {
+      const key = `${one.x},${one.z}`, away = (p: Point) => Math.hypot(p.x - one.x, p.z - one.z);
+      if (now < (nextSling.get(key) ?? 0)) continue;
+      const mark = marks.filter((p) => away(p) > SLINGER.near && away(p) < SLINGER.reach).sort((a, b) => away(a) - away(b))[0], index = state.buildings.indexOf(one);
+      if (!mark || !apply(hurl(state, index))) continue;
+      nextSling.set(key, now + SLINGER.every);
+      // Kamień leci chwilę, więc miotacz celuje tam, dokąd cel zdąży dobiec.
+      const { animal } = mark, from = { x: one.x, y: mainland.walker.footing(one) + 1.7, z: one.z }, late = away(mark) / 17;
+      pebbles.push({ ...from, ...launch(from, { x: mark.x + Math.sin(animal.heading) * animal.speed * late, y: mark.y, z: mark.z + Math.cos(animal.heading) * animal.speed * late }, 17, 9), itemId: "stone", gravity: 9, straight: 0, draw: 1, gone: 0, range: 50 });
+    }
+    for (const one of [...pebbles]) {
+      const struck = fly(one, dt, (x, y, z) => y < mainland.field.heightAt(x, z), marks);
+      if (!struck) continue;
+      pebbles.splice(pebbles.indexOf(one), 1);
+      if (struck !== "stop" && apply(pelt(state, beastOf(struck.animal)))) wildlife.stagger(struck.animal, one);
+    }
+  }
   function stirRaiders(dt: number): void {
     const heart = state.raid ? baseHeart(state) : null, { raid } = state;
     const boats = heart && herd === wildlife ? canoes(state, landingNow(heart)) : [];
@@ -2391,6 +2417,7 @@ function start(): void {
         if (performance.now() / 1000 < safeUntil) hud.say("💨 Unik!");
         else maul(event.one.spawn.kind);
       } else if (event.type === "spiked") { if (apply(wing(state, beastOf(event.one)))) view.quake(0.05); }
+      else if (event.type === "scared") { if (performance.now() / 1000 > scaredAt + 20) hud.say("🎭 Kanibal zobaczył stracha i stanął jak wryty!"); scaredAt = performance.now() / 1000; }
       else if (event.type === "batter") {
         const index = state.buildings.findIndex(({ x, z }) => x === event.at.x && z === event.at.z), before = state.buildings[index]?.hurt;
         if (index >= 0 && apply(batter(state, index)) && (before === undefined || !state.buildings.some(({ x, z }) => x === event.at.x && z === event.at.z))) showCamp();
@@ -2754,7 +2781,7 @@ function start(): void {
     if (byLadder) return byLadder;
     const berth = berthOf(state);
     if (berth) return { verb: isNight(state) || state.minute >= SLEEP.evening ? "Śpij" : "Połóż się", detail: berth.kind === "shelter" ? "W szałasie" : berth.mine ? "Twoje łóżko" : BERTHS[berth.kind].title, run: askSleep };
-    const chore = offered(farmOffer(here()) ?? millOffer(here()) ?? gardenOffer(here()) ?? rackOffer(here()) ?? trapOffer(here()));
+    const chore = offered(farmOffer(here()) ?? millOffer(here()) ?? gardenOffer(here()) ?? rackOffer(here()) ?? trapOffer(here()) ?? slingerOffer(here()));
     if (chore) return chore;
     const fencing = fenceJob();
     if (fencing) return fencing;
@@ -3312,12 +3339,12 @@ function start(): void {
     if (hauled && !inArms) view.setLoad(hauled.kind === "raft" ? { raft: state.boats[hauled.index]! } : { store: state.stores[hauled.index]! });
     if (aiming && (!free || busy || resting())) takeAim(false);
     if (!resting()) flyShots(dt);
-    if (!resting()) stirRaiders(dt);
+    if (!resting()) { stirRaiders(dt); stirSlingers(dt); }
     // Po burzy każda klatka układa rzeczy na jednym heksie, najpierw na tym, na którym jest gracz.
     if (overdue.size && !busy) { const zone = overdue.has(state.zone) ? state.zone : [...overdue][0]!; overdue.delete(zone); refind(zone); }
     const lying = free && !busy && !voyage ? lyingNear(state, under ? under.at.y : world.walker.footing(player)) : -1;
     if (lying >= 0) apply(pickUp(state, lying));
-    view.setShots(darts.length ? [...flights, ...darts] : flights, state.dropped, state.site, airborne.map(atFrame), new Set(airborne.map(({ path }) => `${path.at(-1)!.x},${path.at(-1)!.z}`)));
+    view.setShots(darts.length || pebbles.length ? [...flights, ...darts, ...pebbles] : flights, state.dropped, state.site, airborne.map(atFrame), new Set(airborne.map(({ path }) => `${path.at(-1)!.x},${path.at(-1)!.z}`)));
     bleed(dt, moved);
     callVisitors();
     view.setTaps(state.taps);

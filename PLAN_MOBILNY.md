@@ -30,7 +30,7 @@ Ustalenia właściciela z 28.12.2026. Pracujemy tylko nad tą grą. Duża wersja
 13. **Wyspa tubylców (0.12).** Zrobione. Wulkan z Meshy, po którym da się chodzić, a wokół normalna, zielona kraina ze zwykłą plażą, bez fioletowej ziemi i grzybów.
 14. **Owoce i rośliny z Meshy (0.13).** Zrobione. Dwadzieścia modeli najprostszych rzeczy do jedzenia i użycia.
 15. **Proste receptury (0.14).** Zrobione. Krótka księga ze stroną „Teraz”, każda rzecz jednym przyciskiem, bez układania na siatce. Danie z garnka i pieczeń na patyku też robi jeden przycisk.
-16. **Tubylcy.** Reszta prostych sposobów obrony.
+16. **Tubylcy (0.15).** Zrobione. Kołatki z muszli ostrzegają przed łodziami, strach zatrzymuje napastników, a miotacz sam rzuca kamieniami w kanibali i w drapieżniki.
 17. **Szlif na telefon.** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.
 
 ## Tratwa z modułów (życzenie właściciela)

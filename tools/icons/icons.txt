@@ -332,3 +332,6 @@
 🌉 rope-bridge wood
 🎡 water-mill wood
 🏞️ dam stone
+🪇 maracas wood
+🎭 scarecrow gold
+☄️ catapult wood

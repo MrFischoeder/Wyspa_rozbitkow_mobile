@@ -52,6 +52,8 @@ export type GameEvent =
   | { type: "raidLoot"; itemId: ItemId; quantity: number }
   | { type: "raidOver"; won: boolean; stolen: InventorySlot[] }
   | { type: "raidReport"; stolen: InventorySlot[] }
+  | { type: "slingerLoaded"; quantity: number }
+  | { type: "slingerEmpty" }
   | { type: "fenceBroken" | "fenceMended"; id: "palisade" | "gate" }
   | { type: "tribeFriend" | "tribeFed" | "tribeAngered" | "tribePeace" }
   /** Gracz przeszedł na inny heks. Nic to nie kosztuje. */

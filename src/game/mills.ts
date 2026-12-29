@@ -1,3 +1,4 @@
+import { SLINGER } from "./data/raid";
 import { CLOCK } from "./data/balance";
 import { WELLS } from "./data/crops";
 import { hasSails, isMill, MILL, mills, windChance, winds, type MillId, WHEEL, type WindLevel } from "./data/mills";
@@ -78,6 +79,7 @@ export const hoursLeft = ({ id, load = 0, part = 0 }: Building, pace = 1): numbe
 
 /** Zapis: czy wiatrak ma sens. */
 export function isGoodMill({ id, load, goods, part, sails, jammed }: { id: string; load?: unknown; goods?: unknown; part?: unknown; sails?: unknown; jammed?: unknown }): boolean {
+  if (id === "slinger") return (load === undefined || (Number.isInteger(load) && (load as number) >= 1 && (load as number) <= SLINGER.room)) && part === undefined && sails === undefined && jammed === undefined;
   if (!isMill(id)) return load === undefined && part === undefined && sails === undefined && jammed === undefined;
   const { room, each } = mills[id], upTo = (value: unknown, most: number) => value === undefined || (Number.isInteger(value) && (value as number) >= 1 && (value as number) <= most), raw = mills[id].takes !== undefined;
   return (raw ? upTo(load, room) && upTo(goods, room * each) : load === undefined && goods === undefined) && (part === undefined || (load !== undefined && typeof part === "number" && part >= 0 && part <= 1)) && (sails === undefined || (hasSails(id) && (sails === "furled" || sails === "broken"))) && (jammed === undefined || (hasSails(id) && jammed === true));

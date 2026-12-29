@@ -1,6 +1,6 @@
 import { WORK_BEAT } from "../models/folkMoves";
 import { creatures } from "../game/data/creatures";
-import { RAID } from "../game/data/raid";
+import { RAID, SCARE } from "../game/data/raid";
 import { baseHeart, fallen, isRouted, loot, raiderId, raiderKindOf } from "../game/raid";
 import { createRng } from "../game/rng";
 import type { Building, GameState, Position } from "../game/state";
@@ -15,14 +15,15 @@ import { WALK_SPEED, type Walker } from "./walker";
 
 const RUN = 4.4, FLEE = 4.9, THROW = 24, WIND = 0.75, FROM = 56, CLOSE = 5;
 type Act = "run" | "hide" | "peek" | "throw" | "charge" | "swing" | "back" | "loot" | "flee";
-interface Mind { act: Act; time: number; wait: number; cover: Point | null; goal: Point | null; throws: number; side: number; path: Point[]; sought: number; stuck: number; bash: number; spiked: Building[]; carries: boolean; tired: number; crouch: boolean }
+interface Mind { act: Act; time: number; wait: number; cover: Point | null; goal: Point | null; throws: number; side: number; path: Point[]; sought: number; stuck: number; bash: number; spiked: Building[]; feared: Building[]; stare: number; carries: boolean; tired: number; crouch: boolean }
 
 export type RaidEvent =
   | { type: "throw"; one: Animal }
   | { type: "strike"; one: Animal }
   | { type: "pillage"; at: Point }
   | { type: "batter"; at: Point }
-  | { type: "spiked"; one: Animal };
+  | { type: "spiked"; one: Animal }
+  | { type: "scared"; one: Animal };
 
 export interface RaidScene {
   state: GameState;
@@ -146,7 +147,7 @@ export function createRaiders(walker: Walker, dry: (p: Point) => boolean, route:
       rng = createRng(seed + raid.day * 31);
       minds.clear();
       const start = Math.min(FROM, from.away - 1), late = raid.left < RAID.stays - 40;
-      const calm = (): Mind => ({ act: "run", time: 0, wait: 0, cover: null, goal: null, throws: 0, side: 0, path: [], sought: 0, stuck: 0, bash: 0, spiked: [], carries: false, tired: 0, crouch: false });
+      const calm = (): Mind => ({ act: "run", time: 0, wait: 0, cover: null, goal: null, throws: 0, side: 0, path: [], sought: 0, stuck: 0, bash: 0, spiked: [], feared: [], stare: 0, carries: false, tired: 0, crouch: false });
       return Array.from({ length: raid.size }, (_, nth): Spawn => {
         // Im dalej od morza, tym szerzej obchodzą bazę.
         const id = raiderId(raid, nth), side = ((nth + 0.5) / raid.size - 0.5) * 2 * Math.min(1.5, from.away / 45), angle = Math.atan2(from.out.x, from.out.z) + side * (start / from.away < 0.9 ? 1 : 0.35);
@@ -167,6 +168,18 @@ export function createRaiders(walker: Walker, dry: (p: Point) => boolean, route:
       if ((routed || !heart) && mind.act !== "flee") enter(mind, "flee");
       const spike = state.buildings.find((o) => o.id === "spikes" && !mind.spiked.includes(o) && awayFrom(o, one) < 0.75);
       if (spike) { mind.spiked.push(spike); mind.tired = 2.4; one.hurt = 1; happened.push({ type: "spiked", one }); }
+      // Na widok stracha staje i gapi się na niego, dopóki ktoś go nie uderzy.
+      const scare = mind.act !== "flee" && mind.act !== "swing" && mind.feared.length < SCARE.most ? state.buildings.find((o) => o.id === "scarecrow" && !mind.feared.includes(o) && distance(o, one) < SCARE.reach) : undefined;
+      if (scare && mind.stare <= 0 && mind.time >= mind.wait) { mind.feared.push(scare); mind.stare = SCARE.seconds; happened.push({ type: "scared", one }); }
+      if (one.hurt === 1 || mind.act === "flee") mind.stare = 0;
+      if (mind.stare > 0) {
+        mind.stare -= dt;
+        mind.time -= dt;
+        one.mood = "calm";
+        one.aware = 0;
+        turnTo(one, mind.feared.at(-1)!, dt);
+        return;
+      }
       mind.tired = Math.max(0, mind.tired - dt);
       const slow = mind.tired > 0 ? 0.45 : 1;
       // Wrogiem jest gracz, a gdy go nie ma, najbliższy pojemnik.

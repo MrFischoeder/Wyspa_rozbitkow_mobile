@@ -2648,6 +2648,25 @@ test("najazd: kanibale lądują, a palisadę dostawia się przyciskiem", async (
 });
 
 
+test("miotacz: ładuje się jednym dotknięciem, a potem sam rzuca kamieniami w kanibali", async ({ page }, info) => {
+  const errors = collectErrors(page), at = { x: zoneCenter(3).x + 66, z: zoneCenter(3).z - 30 }, spot = (dx: number, dz: number, turn = 0) => ({ zone: 3, x: at.x + dx, z: at.z + dz, turn }), action = page.locator("#action");
+  await resume(page, {
+    zone: 3, position: at, day: 20, minute: 10 * 60, inventory: [{ id: "stone", quantity: 9 }], stores: [{ kind: "chest", items: [{ id: "smokedFish", quantity: 6 }], ...spot(8, 8) }],
+    buildings: [{ id: "slinger", ...spot(-0.8, 2.3) }, { id: "scarecrow", ...spot(1.9, 4.4) }, { id: "rattle", ...spot(-2.6, 5) }, { id: "shelter", ...spot(9, 12) }],
+    raid: { day: 20, zone: 3, phase: "coming", left: 30, size: 3, loot: [] },
+  });
+  const stones = () => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).buildings[0]!.load ?? 0, SAVE_KEY);
+  await expect(action).toContainText("Załaduj");
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `test-results/obrona-${info.project.name}.png` });
+  await action.click();
+  await carries(page, "stone", 0);
+  await expect.poll(stones, { timeout: 20_000 }).toBe(9);
+  await expect(page.locator("body")).toHaveAttribute("data-raid", /^ashore\|/, { timeout: 60_000 });
+  await expect.poll(stones, { timeout: 90_000 }).toBeLessThan(9);
+  expect(errors).toEqual([]);
+});
+
 test("kompas zawsze pokazuje się na ekranie i obraca z kamerą", async ({ page }, info) => {
   const errors = collectErrors(page), compass = page.locator("#compass");
   await page.goto("?heks=0&x=94.5&z=65&kat=0&godzina=11&spokoj");

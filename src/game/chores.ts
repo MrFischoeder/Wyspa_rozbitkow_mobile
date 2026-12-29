@@ -21,13 +21,15 @@ import { isSet } from "./trapping";
 import { baitFor, baitTrap, emptyTrap, mendTrap } from "./traps";
 import { countItem, countOwned, craftSeconds, waterRoom, type TurnResult } from "./turn";
 import { hasSails, isMill, MILL, mills } from "./data/mills";
+import { SLINGER } from "./data/raid";
+import { loadSlinger, roomForStones } from "./defence";
 import { emptyMill, loadMill, mendMill, roomForLoad, setSails, unjam } from "./milling";
 import { flowOf, isRisky } from "./mills";
 import { hoursToDrink, isWell, portionsIn } from "./wells";
 
 // Codzienne prace przy budowlach obozu: co proponuje duży przycisk i co z tego wynika. To samo w zwykłej grze i na wspólnej wyspie.
 
-export const choreIds = ["sow", "water", "harvest", "well", "rain", "filter", "hang", "unhang", "haul", "mendTrap", "bait", "gutter", "unclog", "feed", "collect", "sails", "unjam", "mendMill", "load", "unload"] as const;
+export const choreIds = ["sow", "water", "harvest", "well", "rain", "filter", "hang", "unhang", "haul", "mendTrap", "bait", "gutter", "unclog", "feed", "collect", "sails", "unjam", "mendMill", "load", "unload", "arm"] as const;
 export interface Chore { what: (typeof choreIds)[number]; index: number; /** Co posadzić. */ kind?: ItemId }
 /** `dig` to kopanie studni, czyli zwykła receptura. Bez niczego gracz wybiera nasiona w plecaku. */
 export interface Offer { verb: string; detail: string; chore?: Chore; dig?: "waterHole" | "dugWell" | "well" }
@@ -121,6 +123,12 @@ export function millOffer(state: GameState): Offer | null {
   return count > 0 && takes ? { verb: "Włóż", detail: `${items[takes].icon} ${items[takes].name} × ${count}`, chore: { what: "load", index } } : sails;
 }
 
+/** Miotacz, do którego da się dołożyć kamieni. */
+export function slingerOffer(state: GameState): Offer | null {
+  const near = nearest(state, ({ id }) => id === "slinger"), count = near ? roomForStones(state, near.one) : 0;
+  return near && count > 0 ? { verb: "Załaduj", detail: `${items.stone.icon} ${buildings.slinger.name} ${near.one.load ?? 0}/${SLINGER.room}`, chore: { what: "arm", index: near.index } } : null;
+}
+
 /** Pułapka, przy której stoi gracz: zdobycz, naprawa albo przynęta. */
 export function trapOffer(state: GameState): Offer | null {
   const near = nearest(state, ({ id }) => isTrap(id));
@@ -155,6 +163,7 @@ export function choreWork(state: GameState, { what, index }: Chore): { text: str
     case "mendMill": return { text: "Naprawiasz skrzydła", work: MILL.mend };
     case "load": return { text: "Wkładasz do wiatraka", work: MILL.load };
     case "unload": return { text: "Zbierasz", work: MILL.load };
+    case "arm": return { text: "Ładujesz miotacz", work: SLINGER.work };
   }
 }
 export function doChore(state: GameState, { what, index, kind }: Chore, feet?: Feet): TurnResult {
@@ -179,5 +188,6 @@ export function doChore(state: GameState, { what, index, kind }: Chore, feet?: F
     case "mendMill": return mendMill(state, index);
     case "load": return loadMill(state, index);
     case "unload": return emptyMill(state, index);
+    case "arm": return loadSlinger(state, index);
   }
 }

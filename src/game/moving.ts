@@ -52,9 +52,9 @@ export function breakDown(state: GameState, index: number, feet?: Feet): TurnRes
     if (isHot(thing)) return "stillBurning";
     const tool = razer(state);
     if (!tool) return "missingTools";
-    if (thing.load || thing.goods || thing.hides?.count || thing.trap?.prey || thing.pot?.dish || thing.pot?.inside.length) return "storeNotEmpty";
+    if ((thing.load && thing.id !== "slinger") || thing.goods || thing.hides?.count || thing.trap?.prey || thing.pot?.dish || thing.pot?.inside.length) return "storeNotEmpty";
     turn.state.buildings.splice(index, 1);
-    const returned = giveBack(turn, [...partsOf(thing), ...(thing.pot ? [["pot", 1] as [ItemId, number]] : [])], feet);
+    const returned = giveBack(turn, [...partsOf(thing), ...(thing.pot ? [["pot", 1] as [ItemId, number]] : []), ...(thing.load ? [["stone", thing.load] as [ItemId, number]] : [])], feet);
     if (!returned) return "inventoryFull";
     useTool(turn, tool, 2);
     turn.events.push({ type: "buildingTaken", buildingId: thing.id, returned });

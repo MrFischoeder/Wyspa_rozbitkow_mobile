@@ -86,6 +86,9 @@ export const buildings: Record<BuildingId, { name: string; icon: string; /** Ile
   spikes: { name: "Zaostrzone pale", icon: "🔺", many: 20 },
   watchtower: { name: "Wieża strażnicza", icon: "🗼" },
   bell: { name: "Dzwon alarmowy", icon: "🔔" },
+  rattle: { name: "Kołatki z muszli", icon: "🪇", many: 2 },
+  scarecrow: { name: "Strach na tubylców", icon: "🎭", many: 4 },
+  slinger: { name: "Miotacz kamieni", icon: "☄️", many: 4 },
 };
 
 export const recipes: Record<RecipeId, Recipe> = {
@@ -254,10 +257,13 @@ export const recipes: Record<RecipeId, Recipe> = {
   cage: { category: "traps", purpose: "Stoi w płytkiej wodzie i łapie homary. Przynętą jest ryba albo mięso.", work: 45, requirements: { bamboo: 4, twine: 3 }, tools: ["knife"], result: { kind: "building", id: "cage" } },
   net: { category: "traps", purpose: "Rozpięta w płytkiej wodzie łapie ryby bez przynęty, ale sztormy ją rwą.", work: 45, requirements: { twine: 6, stick: 3 }, tools: ["knife"], result: { kind: "building", id: "net" } },
   palisade: { category: "defence", purpose: "Odcinek muru z pali. Następne same się do niego dostawiają. Zatrzymuje ludzi, zwierzęta i oszczepy.", work: 36, requirements: { wood: 2, twine: 1 }, tools: ["axe"], result: { kind: "building", id: "palisade" } },
-  gate: { category: "defence", purpose: "Przejście w palisadzie. Ty i twoi ludzie przechodzicie, a obcy muszą ją wyważyć.", work: 54, requirements: { wood: 2, plank: 2, rope: 1 }, tools: ["axe", "hammer"], result: { kind: "building", id: "gate" } },
+  gate: { category: "defence", purpose: "Przejście w palisadzie. Otwiera się tylko przed tobą, a obcy muszą ją wyważyć.", work: 54, requirements: { wood: 2, plank: 2, rope: 1 }, tools: ["axe", "hammer"], result: { kind: "building", id: "gate" } },
   spikes: { category: "defence", purpose: "Kto na nie wbiegnie, ten się rani i zwalnia. Ty możesz przejść ostrożnie.", work: 36, requirements: { stick: 6, twine: 1 }, or: [{ sharpStick: 4, twine: 1 }], tools: ["knife"], result: { kind: "building", id: "spikes" } },
-  watchtower: { category: "defence", purpose: "Wejdziesz na nią po drabinie i postrzelasz z góry z łuku, a nikt cię tam nie dosięgnie. Łodzie widać z niej dwa razy wcześniej, a podczas najazdu ktoś z twoich ludzi strzela z niej z łuku.", work: 90, requirements: { trunk: 4, plank: 6, rope: 4 }, tools: ["axe", "hammer"], result: { kind: "building", id: "watchtower" } },
+  watchtower: { category: "defence", purpose: "Wejdziesz na nią po drabinie i postrzelasz z góry z łuku, a nikt cię tam nie dosięgnie. Łodzie widać z niej dwa razy wcześniej.", work: 90, requirements: { trunk: 4, plank: 6, rope: 4 }, tools: ["axe", "hammer"], result: { kind: "building", id: "watchtower" } },
   bell: { category: "defence", purpose: "Bije, gdy widać łodzie. Słychać go na całej wyspie, także przez sen.", work: 45, requirements: { metal: 2, wood: 2, rope: 1 }, tools: ["hammer"], result: { kind: "building", id: "bell" } },
+  rattle: { category: "defence", purpose: "Muszle na sznurku grzechoczą, gdy widać łodzie. Słychać je w okolicy bazy, także przez sen.", work: 18, requirements: { stick: 3, shell: 4, twine: 1 }, result: { kind: "building", id: "rattle" } },
+  scarecrow: { category: "defence", purpose: "Kto go zobaczy, ten staje jak wryty, a wtedy łatwo go trafić. Postaw go przed palisadą.", work: 27, requirements: { stick: 5, leaf: 4, twine: 2 }, tools: ["knife"], result: { kind: "building", id: "scarecrow" } },
+  slinger: { category: "defence", purpose: "Włóż do niego kamienie, a sam będzie rzucał w napastników i drapieżniki. Przerzuca nad palisadą.", work: 60, requirements: { bamboo: 4, wood: 2, rope: 2 }, tools: ["axe"], result: { kind: "building", id: "slinger" } },
   fishOnStick: { category: "food", purpose: "Nabij jedzenie na patyk i podejdź do ognia.", work: 4, requirements: { sharpStick: 1, fish: 1 }, result: { kind: "item", id: "fishOnStick" } },
   lobsterOnStick: { category: "food", purpose: "Nabij jedzenie na patyk i podejdź do ognia.", work: 4, requirements: { sharpStick: 1, lobster: 1 }, result: { kind: "item", id: "lobsterOnStick" } },
   meatOnStick: { category: "food", purpose: "Nabij jedzenie na patyk i podejdź do ognia.", work: 4, requirements: { sharpStick: 1, meat: 1 }, result: { kind: "item", id: "meatOnStick" } },

@@ -2,7 +2,9 @@ import type { CreatureId } from "./creatures";
 import type { ItemId } from "./items";
 
 /** Budowle, które chronią bazę. */
-export type DefenceId = "palisade" | "gate" | "spikes" | "watchtower" | "bell";
+export type DefenceId = "palisade" | "gate" | "spikes" | "watchtower" | "bell" | "rattle" | "scarecrow" | "slinger";
+/** Wszystko, co broni bazy. Tego nie liczy się do jej wartości. */
+export const isDefenceId = (id: string) => isFence(id) || ["watchtower", "bell", "rattle", "scarecrow", "slinger"].includes(id);
 /** Te stawia się odcinkami w jednej linii. */
 export const fences: readonly DefenceId[] = ["palisade", "gate", "spikes"];
 /** Tyle uderzeń wytrzyma odcinek i co jest potrzebne, żeby go naprawić. */
@@ -41,6 +43,15 @@ export const RAID = {
   /** Co zostaje w porzuconych łodziach po wygranej. */
   gold: [6, 14], pearl: 40,
 } as const;
+
+/** Kołatki słychać z tylu metrów od bazy. */
+export const RATTLE = 170;
+/** Strach: z jak bliska działa, ile sekund ktoś się go boi i ile strachów robi na nim wrażenie. */
+export const SCARE = { reach: 13, seconds: 5, most: 2 } as const;
+/** Miotacz: ile mieści kamieni, co ile sekund rzuca, jak daleko i jak mocno trafia, i wysiłek ładowania. */
+export const SLINGER = { room: 20, every: 3.2, reach: 24, near: 3, hurts: 20, work: 6 } as const;
+/** Ile dokładają do obrony, gdy gracza nie ma. Więcej niż dwa razy to samo już nie pomaga. */
+export const GUARD = { scarecrow: 5, slinger: 10, most: 2, spends: 4 } as const;
 
 /** Kto przypływa: co trzeci ma maczugę i idzie na wprost, a reszta rzuca oszczepami zza osłony. */
 export const raiderKind = (nth: number): Extract<CreatureId, "cannibal" | "cannibalBrute"> => (nth % 3 === 1 ? "cannibalBrute" : "cannibal");

@@ -1,5 +1,5 @@
 import { items, type ItemId } from "./data/items";
-import { isFence, RAID, raiderKind, tooHeavy, toughness } from "./data/raid";
+import { GUARD, isDefenceId, isFence, RAID, raiderKind, RATTLE, tooHeavy, toughness } from "./data/raid";
 import { zoneAt } from "./data/zones";
 import { creatures } from "./data/creatures";
 import { chance, countIn, put, randomInt, stow, takeFrom, type TurnResult } from "./effects";
@@ -16,7 +16,7 @@ export function baseHeart(state: Pick<GameState, "stores" | "houses" | "building
 }
 const around = (heart: Position, p: Position, reach: number) => Math.hypot(heart.x - p.x, heart.z - p.z) <= reach;
 const REACH = 40;
-export const isDefence = ({ id }: Building) => isFence(id) || id === "pier" || id === "watchtower" || id === "bell";
+export const isDefence = ({ id }: Building) => id === "pier" || isDefenceId(id);
 /** Ile jest warta baza. Obrona i pomost się nie liczą, żeby nikt nie bał się jej stawiać. */
 export function baseWorth(state: GameState): number {
   const heart = baseHeart(state);
@@ -65,7 +65,10 @@ function unseen(turn: TurnResult): void {
   const { state } = turn, raid = state.raid!, heart = baseHeart(state);
   if (heart) {
     const walls = state.buildings.filter((one) => isFence(one.id) && around(heart, one, REACH)).length, tower = standing(state, "watchtower", heart) > 0;
-    const guard = Math.min(40, walls * 2) + (tower ? 12 : 0) + (standing(state, "bell", heart) ? 8 : 0), share = Math.max(0, 1 - guard / (raid.size * 13));
+    // Miotacze rzucają same, dopóki mają kamienie.
+    const slingers = state.buildings.filter((one) => one.id === "slinger" && one.load && around(heart, one, REACH)).slice(0, GUARD.most);
+    for (const one of slingers) { one.load! -= GUARD.spends; if (one.load! <= 0) delete one.load; }
+    const guard = Math.min(40, walls * 2) + (tower ? 12 : 0) + (standing(state, "bell", heart) || standing(state, "rattle", heart) ? 8 : 0) + Math.min(GUARD.most, standing(state, "scarecrow", heart)) * GUARD.scarecrow + slingers.length * GUARD.slinger, share = Math.max(0, 1 - guard / (raid.size * 13));
     const stolen: InventorySlot[] = [];
     for (let n = Math.round(raid.size * share); n > 0; n--) { const boxes = loot(state), box = boxes[randomInt(turn, 0, Math.max(0, boxes.length - 1))], one = box && grab(turn, box); if (one) add(stolen, one); }
     // Czasem zostaje po nich wyrwa w palisadzie.
@@ -75,10 +78,10 @@ function unseen(turn: TurnResult): void {
   }
   closeRaid(turn);
 }
-/** Czy ktoś w porę zauważy łodzie: dzwon słychać na całej wyspie, a z bliska widać je samemu. */
+/** Czy ktoś w porę zauważy łodzie: dzwon słychać na całej wyspie, kołatki trochę bliżej, a z bliska widać je samemu. */
 export const isWarned = (state: GameState, heart: Position & { zone: number }): boolean => {
   const sameIsland = state.site === null && !state.dive && zoneAt(state.zone).island === zoneAt(heart.zone).island;
-  return sameIsland && (standing(state, "bell", heart) > 0 || (state.position !== null && around(heart, state.position, RAID.near * 1.6)));
+  return sameIsland && (standing(state, "bell", heart) > 0 || (state.position !== null && around(heart, state.position, standing(state, "rattle", heart) ? RATTLE : RAID.near * 1.6)));
 };
 
 /** Przesuwa odliczanie i przebieg najazdu. */

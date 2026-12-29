@@ -229,6 +229,8 @@ export function describe(event: GameEvent, told = true): string | null {
     case "raidOver": return event.won ? "🏆 Najazd odparty! Kanibale uciekli w popłochu i porzucili zdobycz. Następnym razem wrócą w większej sile." : event.stolen.length ? `🛶 Kanibale odpłynęli i zabrali: ${taken(event.stolen)}.` : "🛶 Kanibale odpłynęli z pustymi rękami.";
     case "raidReport": return event.stolen.length ? `🛶 Pod twoją nieobecność bazę napadli kanibale. Zabrali: ${taken(event.stolen)}.` : "🛶 Pod twoją nieobecność kanibale próbowali napaść na bazę, ale obrona wytrzymała.";
     case "fenceBroken": return `💥 ${buildings[event.id].name} nie wytrzymała!`;
+    case "slingerLoaded": return `🪨 Miotacz gotowy do obrony. Kamieni w środku: ${event.quantity}.`;
+    case "slingerEmpty": return "🪨 W miotaczu skończyły się kamienie.";
     case "fenceMended": return `🔨 ${buildings[event.id].name} jest znowu cała.`;
     case "tribeFed": return "🍲 Miska gulaszu z osadą. Od razu lepiej.";
     case "tribeAngered": return "⚔️ Napaść na osadę! Teraz wszyscy są przeciwko tobie.";

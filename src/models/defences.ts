@@ -53,7 +53,35 @@ function bell(): BufferGeometry {
     pole([0, 1.93, 0], 0.25, 0.02, c.vine), part(new SphereGeometry(0.2, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), c.gold, { at: [0, 1.62, 0] }), part(new CylinderGeometry(0.2, 0.29, 0.28, 8), c.gold, { at: [0, 1.49, 0] }), part(new SphereGeometry(0.06, 6, 4), c.iron, { at: [0, 1.32, 0] }), pole([0, 1.05, 0], 0.5, 0.012, c.vine),
   ]);
 }
-export const defenceModels: Record<DefenceId, () => BufferGeometry> = { palisade: () => createPalisade(), gate: () => createGate(), spikes, watchtower, bell };
+function rattle(): BufferGeometry {
+  return merge([
+    ...[-0.42, 0.42].map((x) => pole([x, 0.85, 0], 1.9, 0.045, c.trunk, [0, 0, x * -0.12])), pole([0, 1.72, 0], 1.15, 0.04, c.trunkDark, [0, 0, Math.PI / 2]),
+    // Muszle na sznurkach różnej długości.
+    ...[-0.32, -0.11, 0.1, 0.31].flatMap((x, i) => { const low = 1.32 - (i % 2) * 0.22; return [pole([x, (1.7 + low) / 2, 0], 1.7 - low, 0.01, c.sail), part(new ConeGeometry(0.085, 0.17, 6), i % 2 ? c.sail : c.shell, { at: [x, low, 0], rotate: [Math.PI, i, 0.15] }), part(new SphereGeometry(0.05, 5, 4), c.shirt, { at: [x, low + 0.18, 0] })]; }),
+  ]);
+}
+/** Strach: maska z rogami, spódnica z liści i ręce z patyków. */
+function scarecrow(): BufferGeometry {
+  return merge([
+    pole([0, 0.85, 0], 1.9, 0.06, c.trunkDark), pole([0, 1.3, 0], 1.5, 0.045, c.trunk, [0, 0, Math.PI / 2 + 0.08]),
+    part(new CylinderGeometry(0.17, 0.24, 0.55, 7), c.hide, { at: [0, 1.18, 0] }), part(new ConeGeometry(0.46, 0.75, 8), c.straw, { at: [0, 0.72, 0] }), part(new ConeGeometry(0.34, 0.4, 8), c.vine, { at: [0, 1.02, 0] }),
+    // Liście na końcach rąk trzepoczą jak palce.
+    ...[-1, 1].flatMap((side) => [0, 1, 2].map((i) => tip([side * (0.78 + i * 0.03), 1.2 + side * 0.05 + (i - 1) * 0.1, 0], 0.34, 0.05, i === 1 ? c.vine : c.straw, [0, 0, side * (-1.9 - i * 0.35)]))),
+    part(new SphereGeometry(0.27, 8, 6), c.sail, { at: [0, 1.78, 0], scale: [0.85, 1.1, 0.6] }), ...[-1, 1].flatMap((side) => [part(new SphereGeometry(0.075, 6, 4), c.eyeDark, { at: [side * 0.1, 1.84, 0.14], scale: [1, 1.2, 0.5] }), tip([side * 0.27, 2.06, 0], 0.4, 0.05, c.shell, [0, 0, side * -0.6])]),
+    beam([0, 1.62, 0.15], [0.24, 0.07, 0.05], c.eyeDark), ...[-0.08, 0, 0.08].map((x) => tip([x, 1.63, 0.18], 0.07, 0.022, c.shell, [Math.PI, 0, 0])), beam([0, 1.98, 0.13], [0.3, 0.05, 0.05], c.shirt), ...[-0.1, 0, 0.1].map((x) => tip([x, 2.2, -0.03], 0.36, 0.035, c.shirt, [0, 0, x * -2])),
+  ]);
+}
+/** Miotacz: rama z pali i wygięte ramię z bambusa z koszykiem na kamień. Rzuca w stronę dodatniego z. */
+function slinger(): BufferGeometry {
+  return merge([
+    ...[-0.5, 0.5].flatMap((x) => [pole([x, 0.12, 0], 1.9, 0.09, c.trunkDark, [Math.PI / 2, 0, 0]), pole([x, 0.6, 0.3], 1.1, 0.07, c.trunk, [-0.3, 0, 0]), pole([x, 0.55, -0.12], 1, 0.055, c.trunk, [0.45, 0, 0])]),
+    ...[-0.75, 0.75].map((z) => pole([0, 0.14, z], 1.15, 0.07, c.trunk, [0, 0, Math.PI / 2])), pole([0, 1.02, 0.16], 1.25, 0.06, c.trunkDark, [0, 0, Math.PI / 2]), pole([0, 0.42, 0.1], 1.1, 0.1, c.sail, [0, 0, Math.PI / 2]),
+    pole([0, 0.72, -0.35], 1.25, 0.055, c.vine, [-0.95, 0, 0]), part(new CylinderGeometry(0.2, 0.12, 0.16, 7), c.hide, { at: [0, 1.12, -0.86] }), part(new SphereGeometry(0.13, 6, 5), c.rock, { at: [0, 1.23, -0.86] }),
+    // Stosik kamieni przy ramie.
+    ...[[0.78, 0.1, -0.4], [0.86, 0.1, -0.14], [0.68, 0.09, -0.12], [0.78, 0.26, -0.24]].map(([x, y, z], i) => part(new SphereGeometry(0.13, 5, 4), i % 2 ? c.rockDark : c.rock, { at: [x!, y!, z!], rotate: [i, i * 2, 0] })),
+  ]);
+}
+export const defenceModels: Record<DefenceId, () => BufferGeometry> = { palisade: () => createPalisade(), gate: () => createGate(), spikes, watchtower, bell, rattle, scarecrow, slinger };
 
 /** Długa łódź kanibali, przodem w stronę dodatniego z. Na morzu siedzą w niej wioślarze. */
 export function createCanoe(crewed: boolean): BufferGeometry {

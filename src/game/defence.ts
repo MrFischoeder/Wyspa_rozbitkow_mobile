@@ -1,9 +1,9 @@
-import { MEND, RAID, toughness } from "./data/raid";
+import { MEND, RAID, SLINGER, toughness } from "./data/raid";
 import { wound, type Beast } from "./fight";
 import { needsList } from "./parts";
 import { closeRaid, fallen, giveBackLoot, grab, add, isRaider } from "./raid";
 import { chance, countOwned, isNear, randomInt, spend, stow, takeTurn, type TurnResult } from "./turn";
-import type { GameState } from "./state";
+import type { Building, GameState } from "./state";
 
 // Skutki walki o bazę, którą widzi gracz: kradzieże, uderzenia w palisadę, pale, wieża i naprawy.
 
@@ -34,6 +34,30 @@ export function batter(state: GameState, index: number): TurnResult {
 export const wing = (state: GameState, beast: Beast): TurnResult => takeTurn(state, {}, (turn) => {
   if (!isRaider(beast.id) || !wound(turn, beast, RAID.spikes)) return "alreadyGathered";
 });
+/** Ile kamieni zmieści się teraz w miotaczu. */
+export const roomForStones = (state: GameState, { load = 0 }: Building): number => Math.max(0, Math.min(SLINGER.room - load, countOwned(state, "stone")));
+/** Wkłada do miotacza tyle kamieni, ile się zmieści. */
+export function loadSlinger(state: GameState, index: number): TurnResult {
+  return takeTurn(state, { work: SLINGER.work }, (turn) => {
+    const one = turn.state.buildings[index];
+    if (!one || one.id !== "slinger" || state.site !== null || !isNear(state, one)) return "notHere";
+    const count = roomForStones(turn.state, one);
+    if (count < 1 || !spend(turn, "stone", count)) return "missingItem";
+    one.load = (one.load ?? 0) + count;
+    turn.events.push({ type: "slingerLoaded", quantity: one.load });
+  });
+}
+/** Miotacz wyrzuca jeden kamień. */
+export const sling = (state: GameState, index: number): TurnResult => takeTurn(state, {}, (turn) => {
+  const one = turn.state.buildings[index];
+  if (!one?.load || one.id !== "slinger") return "notHere";
+  one.load -= 1;
+  if (one.load) return;
+  delete one.load;
+  turn.events.push({ type: "slingerEmpty" });
+});
+/** Kamień z miotacza trafił. */
+export const pelt = (state: GameState, beast: Beast): TurnResult => takeTurn(state, {}, (turn) => { if (!wound(turn, beast, SLINGER.hurts)) return "alreadyGathered"; });
 /** Nikt już nie walczy: łodzie są porzucone albo odpływają z tym, co zabrały. */
 export function endRaid(state: GameState): TurnResult {
   return takeTurn(state, {}, (turn) => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { zoneCenter } from "../src/game/data/zones";
+import { SCARE } from "../src/game/data/raid";
 import { batter, joinRaid, pillage, wing } from "../src/game/defence";
 import { wound } from "../src/game/fight";
 import { fallen, raiderId } from "../src/game/raid";
@@ -27,7 +28,7 @@ function battle(more: { buildings?: Building[]; player?: Position; size?: number
   const landing = landingFor(land, heart), raiders = createRaiders(walker, dry, createRoute(walker, dry), 7);
   expect(raiders.spawns(state, landing)).toEqual([]);
   state = joinRaid(state).state;
-  const all = raiders.spawns(state, landing).map(wake), counts = { throw: 0, strike: 0, pillage: 0, batter: 0, spiked: 0 }, player = state.position!;
+  const all = raiders.spawns(state, landing).map(wake), counts = { throw: 0, strike: 0, pillage: 0, batter: 0, spiked: 0, scared: 0 }, player = state.position!;
   let hidden = 0, open = 0, jump = 0, slowest = 0;
   for (let time = 0; time < (more.seconds ?? 90); time += 0.05) {
     const before = all.map(({ x, z }) => ({ x, z })), started = performance.now();
@@ -51,6 +52,13 @@ function battle(more: { buildings?: Building[]; player?: Position; size?: number
 }
 
 describe("napastnicy", () => {
+  it("na widok stracha stają na chwilę, ale każdy tylko raz", () => {
+    const { heart } = battle({ seconds: 0 }), around = Array.from({ length: 6 }, (_, i): Building => ({ id: "scarecrow", zone: 3, x: heart.x + Math.sin(i * 1.05) * 16, z: heart.z + Math.cos(i * 1.05) * 16, turn: 0 }));
+    const { counts } = battle({ buildings: around, size: 3 });
+    expect(counts.scared).toBeGreaterThan(1);
+    expect(counts.scared).toBeLessThanOrEqual(3 * SCARE.most);
+    expect(battle().counts.scared).toBe(0);
+  });
   it("rzucają zza osłon, podbiegają i kradną, a nie stoją na widoku", () => {
     const { counts, hidden, open, jump, slowest } = battle();
     expect(counts.throw).toBeGreaterThan(4);

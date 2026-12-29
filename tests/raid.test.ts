@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { CLOCK } from "../src/game/data/balance";
 import { creatures } from "../src/game/data/creatures";
-import { fences, RAID, raiderKind, toughness } from "../src/game/data/raid";
-import { batter, endRaid, joinRaid, markFence, mendFence, pillage, wing } from "../src/game/defence";
+import { fences, GUARD, RAID, raiderKind, SLINGER, toughness } from "../src/game/data/raid";
+import { batter, endRaid, joinRaid, loadSlinger, markFence, mendFence, pelt, pillage, sling, wing } from "../src/game/defence";
 import { hitCreature } from "../src/game/fight";
 import { baseHeart, baseWorth, fallen, isRouted, isWarned, raiderId, raidSize } from "../src/game/raid";
 import { loadGame, saveGame } from "../src/game/save";
 import type { GameState, Raid, Store } from "../src/game/state";
 import { craft, wait } from "../src/game/actions";
+import { slingerOffer } from "../src/game/chores";
+import { breakDown } from "../src/game/moving";
 import { game, memoryStore } from "./helpers";
 
 const box = (kind: Store["kind"], x: number, items: [string, number][]): Store => ({ kind, zone: 1, x, z: 0, turn: 0, items: items.map(([id, quantity]) => ({ id: id as "fish", quantity })) });
@@ -20,6 +22,43 @@ const base = (more: Partial<GameState> = {}): GameState => game({
 const raid = (more: Partial<Raid> = {}): Raid => ({ day: 20, zone: 1, phase: "ashore", left: 100, size: 4, loot: [], ...more });
 const types = (r: { events: readonly { type: string }[] }) => r.events.map(({ type }) => type);
 
+describe("proste sposoby obrony", () => {
+  const armed = (load?: number, stones = 30) => game({ zone: 1, position: { x: 0, z: 0 }, inventory: [{ id: "hammer", quantity: 1 }, { id: "stone", quantity: stones }], buildings: [{ ...thing("slinger", 1, 1), ...(load && { load }) }] });
+  const stones = ({ inventory }: GameState) => inventory.filter(({ id }) => id === "stone").reduce((sum, { quantity }) => sum + quantity, 0);
+  it("miotacz ładuje się jednym przyciskiem do pełna", () => {
+    expect(slingerOffer(armed())).toMatchObject({ verb: "Załaduj", chore: { what: "arm", index: 0 } });
+    const { state } = loadSlinger(armed(), 0);
+    expect([state.buildings[0]!.load, stones(state)]).toEqual([SLINGER.room, 30 - SLINGER.room]);
+    expect(slingerOffer(state)).toBeNull();
+    expect(slingerOffer(armed(undefined, 0))).toBeNull();
+    expect(types(loadSlinger(armed(undefined, 0), 0))).toEqual(["actionRejected"]);
+    const store = memoryStore();
+    saveGame(store, state);
+    expect(loadGame(store)).toEqual(state);
+  });
+  it("każdy rzut zabiera kamień, a trafiony kanibal jest ranny", () => {
+    const once = sling(armed(2), 0), empty = sling(once.state, 0);
+    expect(once.state.buildings[0]!.load).toBe(1);
+    expect(types(empty)).toEqual(["slingerEmpty"]);
+    expect(types(sling(empty.state, 0))).toEqual(["actionRejected"]);
+    const state = base({ raid: raid({ seen: true }) }), hit = pelt(state, { id: raiderId(state.raid!, 0), kind: raiderKind(0), zone: 1 });
+    expect(hit.state.hunted[1]![0]!.hurt).toBe(SLINGER.hurts);
+  });
+  it("rozebrany oddaje kamienie", () => expect(stones(breakDown(armed(7, 1), 0).state)).toBe(8));
+  it("kołatki słychać dalej, niż widać łodzie, ale nie na całej wyspie", () => {
+    const at = (x: number, extra: GameState["buildings"] = []) => { const state = base({ position: { x, z: 0 }, buildings: [...base().buildings, ...extra] }); return isWarned(state, baseHeart(state)!); };
+    expect([at(150), at(150, [thing("rattle", 3)]), at(200, [thing("rattle", 3)]), at(200, [thing("bell", 3)])]).toEqual([false, true, false, true]);
+  });
+  it("pod nieobecność gracza strachy i załadowane miotacze pomagają, a kamieni ubywa", () => {
+    const away = (extra: GameState["buildings"]) => wait(base({ zone: 1, position: { x: 300, z: 0 }, buildings: [...base().buildings, ...extra], raid: raid({ left: 1, size: 2 }) }), 2);
+    const report = (r: ReturnType<typeof away>) => r.events.find((e) => e.type === "raidReport") as { stolen: unknown[] };
+    expect(report(away([])).stolen.length).toBeGreaterThan(0);
+    const strong = away([{ ...thing("slinger", 1), load: 10 }, { ...thing("slinger", 2), load: 3 }, thing("scarecrow", 3), thing("scarecrow", 4)]);
+    expect(report(strong).stolen).toEqual([]);
+    expect(strong.state.buildings.filter(({ id }) => id === "slinger").map(({ load }) => load)).toEqual([10 - GUARD.spends, undefined]);
+  });
+});
+
 describe("kiedy przypływają", () => {
   it("nie grożą przed dwunastym dniem ani biednemu obozowi", () => {
     expect(wait(base({ day: RAID.from - 1 }), 60).state.raidIn).toBeUndefined();
@@ -28,7 +67,7 @@ describe("kiedy przypływają", () => {
     expect(later).toBeGreaterThan(12 * 60);
   });
   it("obrona nie zwiększa wartości bazy", () => {
-    const state = base(), more = base({ buildings: [...state.buildings, thing("palisade", 1), thing("watchtower", 5), thing("bell", 7)] });
+    const state = base(), more = base({ buildings: [...state.buildings, thing("palisade", 1), thing("watchtower", 5), thing("bell", 7), thing("rattle", 8), thing("scarecrow", 9), thing("slinger", 10)] });
     expect(baseWorth(more)).toBe(baseWorth(state));
   });
   it("łodzie widać wcześniej, z wieży dwa razy wcześniej, a potem lądują", () => {
