@@ -13,26 +13,26 @@ export const stores: Record<StoreKind, { name: string; icon: string; slots: numb
   chest: { name: "Skrzynia", icon: "📦", slots: 16, size: 0.6 },
   strongChest: { name: "Wzmocniona skrzynia", icon: "🧳", slots: 28, size: 0.7 },
   woodBarrel: { name: "Drewniana beczka", icon: "🍶", slots: 1, holds: { water: 20, dirtyWater: 20 }, size: 0.45 },
-  metalBarrel: { name: "Metalowa beczka", icon: "🛢️", slots: 1, holds: { water: 40, dirtyWater: 40 }, size: 0.45 },
+  metalBarrel: { name: "Metalowa beczka", icon: "🥁", slots: 1, holds: { water: 40, dirtyWater: 40 }, size: 0.45 },
   /** Mebel, w którym nic się nie trzyma. */
   bunk: { name: "Łóżko", icon: "🛏️", slots: 0, size: 0.75 },
   /** Najprostsze łóżko, dla pracownika. */
-  cot: { name: "Posłanie", icon: "🛏️", slots: 0, size: 0.75 },
+  cot: { name: "Posłanie", icon: "🛌", slots: 0, size: 0.75 },
   /** Dół wyłożony kamieniami. Chłodzi, ale nie da się go przesunąć. */
   cellar: { name: "Piwniczka", icon: "🧊", slots: 12, size: 0.8 },
   /** Wspólne pojemniki: biorą z nich i odkładają do nich pracownicy. */
-  woodshed: { name: "Składzik", icon: "🪵", slots: 24, size: 1 },
+  woodshed: { name: "Składzik", icon: "🏚️", slots: 24, size: 1 },
   /** To, co miał przy sobie poprzedni rozbitek. */
-  bundle: { name: "Rzeczy rozbitka", icon: "🎒", slots: 40, size: 0.45 },
+  bundle: { name: "Rzeczy rozbitka", icon: "🧸", slots: 40, size: 0.45 },
   /** Plecaki położone na ziemi, z całą zawartością. Nigdy nie znikają same. */
   sack: pack("sack", 0.35), palmBasket: pack("palmBasket", 0.35), backpack: pack("backpack", 0.35), bigSack: pack("bigSack", 0.35), hidePack: pack("hidePack", 0.4), diveBag: pack("diveBag", 0.35),
-  oldChest: { name: "Stara skrzynia", icon: "📦", slots: 16, size: 0.6 },
-  suitcase: { name: "Walizka", icon: "🧳", slots: 6, size: 0.4 },
-  shipBox: { name: "Skrzynia ładunkowa", icon: "📦", slots: 14, size: 0.55 },
-  crate: { name: "Skrzynka wojskowa", icon: "📦", slots: 10, size: 0.5 },
-  strongbox: { name: "Skrzynia kapitana", icon: "🧳", slots: 20, size: 0.7 },
-  toolbox: { name: "Skrzynka na narzędzia", icon: "🧰", slots: 6, size: 0.4 },
-  firstAidBox: { name: "Apteczka", icon: "🧰", slots: 4, size: 0.35 },
+  oldChest: { name: "Stara skrzynia", icon: "🗄️", slots: 16, size: 0.6 },
+  suitcase: { name: "Walizka", icon: "🛅", slots: 6, size: 0.4 },
+  shipBox: { name: "Skrzynia ładunkowa", icon: "🚢", slots: 14, size: 0.55 },
+  crate: { name: "Skrzynka wojskowa", icon: "📮", slots: 10, size: 0.5 },
+  strongbox: { name: "Skrzynia kapitana", icon: "⚱️", slots: 20, size: 0.7 },
+  toolbox: { name: "Skrzynka na narzędzia", icon: "🗃️", slots: 6, size: 0.4 },
+  firstAidBox: { name: "Apteczka", icon: "🚑", slots: 4, size: 0.35 },
   /** Stalowa kratownica z wraku. Nie da się jej nosić, tylko pchać i holować. */
 };
 /** Co zostaje ze znalezionej skrzyni po rozebraniu. */

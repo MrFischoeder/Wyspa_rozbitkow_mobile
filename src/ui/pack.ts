@@ -86,7 +86,7 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
   /** Zdrowie, głód, pragnienie i stamina na górze okna, a przy wybranym jedzeniu także to, ile go przybędzie. */
   const vitals = (s: GameState): HTMLElement => {
     const kinds = taken ? (vessels[taken] ? kindsIn(piles(s.inventory).find(({ id, wet }) => id === taken && wet === takenWet)?.inside ?? {}) : [taken]) : [], gives = kinds.map((id) => items[id].restores).find(Boolean);
-    return make("div", "vitals", ...([["health", "❤️", "Zdrowie"], ["hunger", "🍖", "Głód"], ["thirst", "💧", "Pragnienie"], ["stamina", "⚡", "Stamina"]] as const).map(([stat, icon, title]) => {
+    return make("div", "vitals", ...([["health", "❤️", "Zdrowie"], ["hunger", "🍖", "Głód"], ["thirst", "💧", "Pragnienie"], ["stamina", "💪", "Stamina"]] as const).map(([stat, icon, title]) => {
       const now = Math.ceil(s[stat]), more = stat === "stamina" ? 0 : Math.max(-now, Math.min(100 - now, gives?.[stat] ?? 0)), one = make("span", now < 25 ? "low" : "", `${icon} ${now}`);
       one.title = title;
       if (more !== 0 && tells(s)) one.append(make("b", more > 0 ? "" : "less", more > 0 ? `+${more}` : `−${-more}`));

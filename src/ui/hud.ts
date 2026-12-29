@@ -30,7 +30,7 @@ import { spotName } from "../game/data/wrecks";
 export const rejections: Partial<Record<Rejection, string>> = {
   tooHungry: "Nie masz siły z głodu. Najpierw coś zjedz.",
   tooThirsty: "Nie masz siły z pragnienia. Najpierw się napij.",
-  tooTired: "⚡ Brak tchu! Odpocznij chwilę, siły same wrócą.",
+  tooTired: "💪 Brak tchu! Odpocznij chwilę, siły same wrócą.",
   swimming: "Tego nie zrobisz w wodzie. Najpierw wyjdź na brzeg.",
   inventoryFull: "Nie masz na to miejsca. Schowaj coś do skrzyni, zrób plecak albo wyrzuć.",
   farFromStore: "Trzeba stać przy pojemniku.",
@@ -184,7 +184,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "eruptionStarted": return "🌋 Erupcja! Z nieba lecą kamienie. Uciekaj z czerwonych kręgów albo schowaj się pod dachem.";
     case "eruptionOver": return "🌋 Wulkan cichnie. Stygną nowe skały z obsydianu.";
     case "houseStruck": return `🪨 Kamień z wulkanu trafił w twój dom! Zerwany dach: ${event.count} ${event.count === 1 ? "część" : "części"}. Podejdź i dotknij „Buduj”.`;
-    case "exhausted": return event.stat === "stamina" ? "⚡ Opadasz z sił!" : event.stat === "hunger" ? "🍖 Głodujesz! Tracisz zdrowie." : "💧 Usychasz z pragnienia! Tracisz zdrowie.";
+    case "exhausted": return event.stat === "stamina" ? "💪 Opadasz z sił!" : event.stat === "hunger" ? "🍖 Głodujesz! Tracisz zdrowie." : "💧 Usychasz z pragnienia! Tracisz zdrowie.";
     case "ambushed": return `🎯 Z zaskoczenia: ${creatures[event.kind].name.toLowerCase()}!`;
     case "fishLost": return event.nothing ? "🎣 Nic nie bierze. Spróbuj jeszcze raz albo w innym miejscu." : event.tool.toLowerCase().endsWith("spear") ? "🔱 Ryba uciekła." : event.tool === "castNet" ? "🥅 Sieć wyszła pusta, ryby uciekły." : "🎣 Ryba zerwała się z haczyka.";
     case "shot": return null;
@@ -198,7 +198,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "trapBaited": return `${items[event.bait].icon} Przynęta założona. Zajrzyj tu rano albo wieczorem.`;
     case "trapMended": return `${buildings[event.trap].icon} Naprawione: ${buildings[event.trap].name.toLowerCase()}.`;
     case "bedsWatered": return "💧 Grządki podlane do rana.";
-    case "gutterLaid": return "🎋 Rynienka gotowa. Woda ze studni sama podleje grządkę.";
+    case "gutterLaid": return "🚧 Rynienka gotowa. Woda ze studni sama podleje grządkę.";
     case "tamed": return event.kind === "hen" ? "🐔 Kura złapana. Od rana będzie znosić jajka w kurniku." : "🐐 Koza idzie z tobą. Od rana będzie dawać mleko w zagrodzie.";
     case "herdFed": return event.kind === "hen" ? "🐔 Kury najedzone. Rano będzie więcej jajek." : "🐐 Kozy najedzone. Rano będzie więcej mleka.";
     case "youngBorn": return event.kind === "hen" ? "🐔 W kurniku wykluła się nowa kura!" : "🐐 W zagrodzie urodziło się koźlę!";
@@ -378,7 +378,7 @@ export function createHud(find: (id: string) => HTMLElement): Hud {
       }
       find("tool").classList.toggle("low", tool !== null && tool.condition <= LOW);
       find("thirst").textContent = `💧 ${Math.ceil(state.thirst)}`;
-      find("stamina").textContent = `⚡ ${Math.ceil(state.stamina)}`;
+      find("stamina").textContent = `💪 ${Math.ceil(state.stamina)}`;
       find("stamina").style.setProperty("--left", `${Math.round(state.stamina)}%`);
       find("stamina").classList.toggle("low", state.stamina < LOW);
       find("hunger").classList.toggle("low", state.hunger < LOW);

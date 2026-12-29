@@ -7,7 +7,7 @@ export type TrapId = "snare" | "pit" | "cage" | "net";
 export type PreyId = "capybara" | "monitor" | "monkey" | "wildBoar" | "crocodile" | "jaguar" | "lobster" | "shoal";
 
 export const preys: Record<PreyId, { name: string; icon: string; gives: readonly { id: ItemId; min: number; max: number }[] }> = {
-  capybara: { name: "Kapibara", icon: "🐹", gives: [{ id: "meat", min: 1, max: 2 }] },
+  capybara: { name: "Kapibara", icon: "🦫", gives: [{ id: "meat", min: 1, max: 2 }] },
   monitor: { name: "Waran", icon: "🦎", gives: [{ id: "meat", min: 1, max: 1 }, { id: "rawHide", min: 1, max: 1 }, { id: "bone", min: 1, max: 2 }, { id: "sinew", min: 1, max: 1 }] },
   monkey: { name: "Małpa", icon: "🐒", gives: [{ id: "meat", min: 1, max: 1 }] },
   wildBoar: { name: "Dzik", icon: "🐗", gives: [{ id: "meat", min: 2, max: 4 }, { id: "rawHide", min: 1, max: 2 }, { id: "bone", min: 1, max: 2 }, { id: "sinew", min: 1, max: 1 }] },

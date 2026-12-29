@@ -1,337 +1,394 @@
-# emoji | rysunek z game-icons.net | kolor
-🪙 two-coins gold
-🌊 big-wave water
-💪 biceps skin
-📻 pocket-radio wood
-🕳️ cave-entrance stone
-🏛️ ancient-ruins stone
-🛖 hut rope
-🔩 screw iron
-🔬 microscope iron
-☸️ ship-wheel wood
-🚶 walk bone
-🪝 harpoon-chain iron
-❤️ heart-organ red
-💨 wind-slap bone
-🦈 shark-fin iron
-🛶 canoe wood
-⚔️ crossed-swords iron
-🆘 shouting red
-🌙 night-sky amber
-📈 histogram leaf
-🌱 sprout leaf
-🏠 wood-cabin wood
-👀 eyeball bone
-⛽ jerrycan red
-⛈️ lightning-storm amber
-🏊 life-buoy red
-⚠️ hazard-sign amber
-🤿 scuba-mask water
-🔋 battery-pack leaf
-📜 scroll-unfurled rope
-🔦 flashlight iron
-🔥 campfire orange
-🌑 moon coal
-🌋 smoking-volcano orange
-💤 night-sleep bone
-⬛ metal-bar iron
-🧱 brick-wall clay
-🚪 wooden-door wood
-🪟 window water
-📶 stairs wood
-🪜 ladder wood
-📱 smartphone iron
-✅ check-mark leaf
-🏁 mountaintop amber
-🔒 plain-padlock iron
-🧺 basket rope
-👥 three-friends skin
-✋ hand skin
-🔆 solar-power amber
-📡 radio-tower iron
-🍲 camp-cooking-pot clay
-🤔 uncertainty bone
-🫕 cauldron iron
-📖 open-book rope
-📘 white-book water
-🕊️ peace-dove bone
-🏕️ forest-camp leaf
-🤝 shaking-hands skin
-🎁 present red
-🪤 box-trap wood
-🪓 stone-axe stone
-🛠️ hammer-nails iron
-🍽️ meal bone
-🧑‍🌾 farmer rope
-⚪ oyster-pearl bone
-❤️‍🔥 mineral-heart red
-⚡ electric amber
-📚 book-pile clay
-🔓 padlock-open leaf
-⚙️ gears iron
-🧯 scuba-tanks iron
-🫧 bubbles water
-💦 splash water
-✊ fist skin
-🪨 stone-pile stone
-🍖 ham-shank meat
-💧 droplets water
-🎯 crossbow wood
-🔱 stone-spear stone
-🎣 fishing-pole wood
-💥 bright-explosion orange
-🔔 ringing-bell gold
-💚 health-normal leaf
-😢 broken-heart red
-🏃 run bone
-🏆 trophy gold
-🔨 stone-axe stone
-👋 open-palm skin
-😔 worried-eyes bone
-🔧 wrench iron
-📐 pencil-ruler rope
-🏗️ i-beam iron
-🪢 rope-coil rope
-🏝️ island leaf
-🫁 lungs meat
-🪵 log wood
-🎋 bamboo leaf
-🚤 speed-boat bone
-🟫 wood-beam bark
-🚣 paddles wood
-⛵ sailboat bone
-🍃 curled-leaf leaf
-📦 wooden-crate wood
-🌿 monstera-leaf leaf
-📏 planks wood
-🐗 boar bark
-🐆 lynx-head amber
-🐊 croc-jaws leaf
-🦎 gecko leaf
-🦀 crab orange
-🐢 sea-turtle leaf
-🦜 parrot-head red
-🦫 capybara wood
-🐒 monkey wood
-💀 death-skull bone
-🧟 shambling-zombie leaf
-🧻 mummy-head bone
-🦇 evil-bat purple
-🕷️ hanging-spider coal
-🐬 dolphin water
-🧑 person skin
-👩 ample-dress skin
-🛡️ tribal-shield clay
-👑 war-bonnet red
-🏹 pocket-bow wood
-🏏 wood-club wood
-🐹 capybara wood
-🦞 crab-claw red
-🐟 double-fish water
-🐍 snake-tongue leaf
-♨️ heat-haze orange
-🪼 jellyfish purple
-⛺ tipi rope
-🧰 anvil iron
-🧶 spinning-wheel rope
-✂️ scissors iron
-☔ raining water
-🍳 cooking-pot iron
-🎐 fish-smoking rope
-⛲ well stone
-♻️ fertilizer-bag leaf
-⚒️ anvil-impact orange
-🔌 wire-coil orange
-🏭 refinery iron
-💡 light-bulb amber
-🚿 manual-water-pump water
-➰ vine-whip leaf
-🥅 fishing-net rope
-🔺 stakes-fence wood
-🗼 watchtower wood
-☀️ sun gold
-☁️ fog bone
-🌧️ heavy-rain water
-🥥 coconuts bark
-🫐 elderberry purple
-🥩 steak meat
-🍗 chicken-leg orange
-🥫 canned-fish iron
-🍌 banana gold
-🥭 peach orange
-🍍 pineapple gold
-🚰 water-flask leaf
-🌰 almond wood
-🥓 fishbone bone
-🍢 kebab-spit meat
-🍞 bread wood
-🍛 roast-chicken orange
-🥗 fruit-bowl leaf
-🧃 amphora meat
-🥔 potato wood
-🥣 bowl-of-rice leaf
-🐠 tropical-fish bone
-🍯 honey-jar amber
-🥒 mason-jar leaf
-🍜 bubbling-bowl water
-🥘 hot-meal meat
-🏺 painted-pottery clay
-🍘 burning-embers coal
-🩹 medical-pack red
-🥢 wood-stick wood
-🌾 wheat rope
-🧵 sewing-string bone
-🟩 basket leaf
-🔻 spotted-arrowhead stone
-🎍 reed leaf
-🟤 half-log bark
-🟠 cubes clay
-⬜ rolled-cloth bone
-⚫ coal-pile coal
-🍠 beet meat
-🌽 corn leaf
-📌 nails iron
-🛞 car-wheel coal
-🧂 salt-shaker bone
-🫙 covered-jar clay
-💾 circuitry leaf
-🔲 cracked-glass water
-🐚 spiral-shell skin
-🛢️ barrel-leak coal
-🏳️ sail bone
-🔪 bone-knife stone
-➶ arrow-flights wood
-🗺️ treasure-map rope
-🧭 compass gold
-🐸 swimfins leaf
-🎒 knapsack wood
-🥄 spade bark
-⛏️ war-pick stone
-🪡 sewing-needle bone
-🧉 coconuts leaf
-🪣 empty-wood-bucket-handle wood
-🧴 jerrycan iron
-🦺 leather-vest bark
-🥋 leather-armor wood
-🧢 ushanka wood
-🪖 brodie-helmet iron
-🎽 belt-buckles wood
-🔖 scabbard wood
-🎀 cowboy-holster wood
-👛 pouch-with-beads wood
-🧥 cloak leaf
-🧪 funnel water
-🪚 hand-saw iron
-🗜️ pincers iron
-🗝️ key iron
-🔑 skeleton-key gold
-🗿 moai stone
-⚜️ fleur-de-lys gold
-🧳 locked-chest iron
-🍶 barrel wood
-🛏️ bed rope
-🧊 hobbit-door stone
-🛕 mayan-pyramid stone
-🏰 castle-ruins stone
-✈️ airplane iron
-👁️ look-at bone
-🐾 footprint bone
-🦬 animal-hide wood
-💎 crystal-growth purple
-🖤 oil-drum coal
-✕ cross-mark ink
-↻ clockwise-rotation ink
-🪾 wood-beam wood
-🦯 warhammer iron
-🦘 jump-across ink
-🔸 arrowhead purple
-🪥 spiked-bat purple
-🪃 broadhead-arrow purple
-🌴 palm-tree leaf
-🌳 beech leaf
-🌺 flowers rope
-🌤️ sun-cloud rope
-⚗️ potion-ball water
-🍒 raspberry red
-🍇 elderberry purple
-🍄 spotted-mushroom red
-🧆 mushroom bark
-🍾 water-bottle water
-🪀 yarn rope
-🔗 whip coal
-🦵 hair-strands red
-🌀 coiling-curl wood
-🍂 tree-branch bark
-☘️ three-leaves leaf
-🍀 solid-leaf leaf
-🎗️ hand-bandage leaf
-🧣 arm-bandage leaf
-🐑 bandage-roll bone
-🪴 agave leaf
-🟡 powder-bag bark
-🥾 rubber-boot coal
-🟣 throwing-ball bone
-🧷 plain-arrow iron
-🐄 animal-hide red
-🐃 animal-hide leaf
-🐂 animal-hide bone
-🐮 armored-pants bark
-🔵 water-flask wood
-🫗 waterskin bark
-👝 waterskin coal
-🥛 drop bone
-🧿 slipknot rope
-🎛️ attack-gauge iron
-🌐 world water
-🎏 spearfishing water
-🍤 shrimp meat
-🍡 meat-hook meat
-🍭 potato wood
-🍿 triple-corn gold
-🌭 barbecue meat
-🗡 sacrificial-dagger purple
-⛸ bowie-knife iron
-🏑 battle-axe purple
-🏒 battered-axe iron
-🎿 war-pick iron
-🥍 trench-spade iron
-🏸 barbed-spear iron
-🫘 trunk-mushroom orange
-🌚 mushrooms-cluster water
-🧫 round-potion leaf
-🔮 magic-potion purple
-🎃 pumpkin orange
-🍅 tomato red
-🍉 watermelon leaf
-🍓 strawberry red
-🌻 sunflower gold
-🐔 chicken red
-🐐 goat bone
-🐝 bee gold
-🥚 big-egg bone
-🍼 milk-carton bone
-🧈 honeypot gold
-🧇 fried-eggs gold
-🧀 cheese-wedge gold
-🥞 stack orange
-🥬 plant-roots amber
-🫑 grain gold
-🌵 sprout-disc leaf
-🌷 seedling red
-🌸 plant-seed red
-🌼 apple-seeds orange
-🥦 apple-seeds leaf
-🥕 plant-seed gold
-🍈 apple-seeds bone
-🧅 sprout leaf
-🪻 ground-sprout leaf
-🍚 powder-bag bone
-🛁 water-tank stone
-🪁 windmill bone
-⏳ funnel water
-🌉 rope-bridge wood
-🎡 water-mill wood
-🏞️ dam stone
-🪇 maracas wood
-🎭 scarecrow gold
-☄️ catapult wood
+# Znak i nazwa pliku z rysunkiem w katalogu obrazki
+🐟 1f41f
+🍖 1f356
+🐠 1f420
+🥩 1f969
+🥙 1f959
+🍢 1f362
+🦞 1f99e
+🍤 1f364
+🦐 1f990
+🍡 1f361
+🌭 1f32d
+🥔 1f954
+🍭 1f36d
+🌽 1f33d
+🍦 1f366
+🥚 1f95a
+🧇 1f9c7
+🥞 1f95e
+🧀 1f9c0
+🍞 1f35e
+🍼 1f37c
+🥥 1f965
+🍌 1f34c
+🥭 1f96d
+🍍 1f34d
+🍓 1f353
+🍅 1f345
+🍉 1f349
+🌻 1f33b
+🫐 1fad0
+🍒 1f352
+🍇 1f347
+🧆 1f9c6
+🍄 1f344
+🫘 1fad8
+🌚 1f31a
+🌰 1f330
+🥗 1f957
+🍲 1f372
+🍜 1f35c
+🥘 1f958
+🥣 1f963
+🍛 1f35b
+🫕 1fad5
+🍘 1f358
+🍹 1f379
+🥫 1f96b
+🧈 1f9c8
+🍯 1f36f
+🥒 1f952
+🍱 1f371
+🫙 1fad9
+🏺 1f3fa
+🧉 1f9c9
+🍨 1f368
+🧃 1f9c3
+🩹 1fa79
+🐑 1f411
+🧣 1f9e3
+🎗 1f397
+💊 1f48a
+💙 1f499
+💜 1f49c
+🧁 1f9c1
+💉 1f489
+🧪 1f9ea
+🧫 1f9eb
+🔮 1f52e
+⚗ 2697
+🍵 1f375
+🪷 1fab7
+🍃 1f343
+☘ 2618
+🍀 1f340
+🫑 1fad1
+🌵 1f335
+🌷 1f337
+🌸 1f338
+🌼 1f33c
+🥦 1f966
+🥕 1f955
+🍈 1f348
+🧅 1f9c5
+🪻 1fabb
+🥬 1f96c
+🍚 1f35a
+🧂 1f9c2
+💧 1f4a7
+🫧 1fae7
+🍾 1f37e
+🪣 1faa3
+🔵 1f535
+🫗 1fad7
+👝 1f45d
+🥛 1f95b
+🟣 1f7e3
+🥾 1f97e
+🫒 1fad2
+🛢 1f6e2
+⚪ 26aa
+🪙 1fa99
+🪨 1faa8
+🔻 1f53b
+🥢 1f962
+🪵 1fab5
+🍂 1f342
+🪾 1fabe
+🟫 1f7eb
+📏 1f4cf
+🎋 1f38b
+🌾 1f33e
+🪀 1fa80
+🧵 1f9f5
+🦵 1f9b5
+🟩 1f7e9
+🎍 1f38d
+🪴 1fab4
+➰ 27b0
+🟤 1f7e4
+🌀 1f300
+🟡 1f7e1
+🟠 1f7e0
+🧱 1f9f1
+💎 1f48e
+🔸 1f538
+🔩 1f529
+⬛ 2b1b
+🪟 1fa9f
+📌 1f4cc
+🏳 1f3f3
+⬜ 2b1c
+🐚 1f41a
+🦪 1f9aa
+🦴 1f9b4
+🐄 1f404
+🐃 1f403
+🐂 1f402
+🦬 1f9ac
+🪡 1faa1
+✂ 2702
+➶ 27b6
+🧷 1f9f7
+🪃 1fa83
+🔪 1f52a
+🪓 1fa93
+🔨 1f528
+⛏ 26cf
+🥄 1f944
+🪚 1fa9a
+🗜 1f5dc
+🔧 1f527
+🔗 1f517
+🏒 1f3d2
+🎿 1f3bf
+🥍 1f94d
+🦯 1f9af
+🪥 1faa5
+⚔ 2694
+🔱 1f531
+✏ 270f
+🖊 1f58a
+🏸 1f3f8
+📍 1f4cd
+🪝 1fa9d
+🎣 1f3a3
+🏹 1f3f9
+🎯 1f3af
+🔫 1f52b
+🔰 1f530
+🕯 1f56f
+⚡ 26a1
+🔆 1f506
+🧨 1f9e8
+🤿 1f93f
+🧯 1f9ef
+🎒 1f392
+🛍 1f6cd
+👜 1f45c
+💼 1f4bc
+🩱 1fa71
+🗑 1f5d1
+👛 1f45b
+🔖 1f516
+🧸 1f9f8
+🦺 1f9ba
+👕 1f455
+🎖 1f396
+🥋 1f94b
+🤖 1f916
+🧥 1f9e5
+👔 1f454
+👘 1f458
+🤺 1f93a
+🧢 1f9e2
+🎩 1f3a9
+⛑ 26d1
+🪖 1fa96
+🐮 1f42e
+👡 1f461
+👢 1f462
+🧤 1f9e4
+🐸 1f438
+🎽 1f3bd
+🩳 1fa73
+👖 1f456
+🩲 1fa72
+🎀 1f380
+🧦 1f9e6
+👙 1f459
+🧭 1f9ed
+🗺 1f5fa
+⛺ 26fa
+🔥 1f525
+🎇 1f387
+🪔 1fa94
+🎪 1f3aa
+🍳 1f373
+🎐 1f390
+🥧 1f967
+🫖 1fad6
+🧰 1f9f0
+🧶 1f9f6
+👗 1f457
+☔ 2614
+⏳ 23f3
+🖼 1f5bc
+🌱 1f331
+♻ 267b
+⚒ 2692
+🏡 1f3e1
+🏘 1f3d8
+🏵 1f3f5
+💠 1f4a0
+🪈 1fa88
+⛲ 26f2
+🪁 1fa81
+🌬 1f32c
+🎠 1f3a0
+🚧 1f6a7
+🛁 1f6c1
+⚙ 2699
+🧿 1f9ff
+🛑 1f6d1
+🪤 1faa4
+🥅 1f945
+🪧 1faa7
+🚪 1f6aa
+🔺 1f53a
+🗼 1f5fc
+🔔 1f514
+🪇 1fa87
+🎭 1f3ad
+☄ 2604
+🌉 1f309
+🏞 1f3de
+🚣 1f6a3
+🏠 1f3e0
+🛶 1f6f6
+⛵ 26f5
+☸ 2638
+🪭 1faad
+🚤 1f6a4
+🌑 1f311
+🧺 1f9fa
+📦 1f4e6
+🧳 1f9f3
+🍶 1f376
+🥁 1f941
+🛏 1f6cf
+🛌 1f6cc
+🧊 1f9ca
+🏚 1f3da
+🗄 1f5c4
+🛅 1f6c5
+🚢 1f6a2
+📮 1f4ee
+⚱ 26b1
+🗃 1f5c3
+🚑 1f691
+📖 1f4d6
+📜 1f4dc
+🐗 1f417
+🐆 1f406
+🐊 1f40a
+🦎 1f98e
+🐍 1f40d
+🦀 1f980
+🐢 1f422
+🦜 1f99c
+🦫 1f9ab
+🐒 1f412
+🐔 1f414
+🐐 1f410
+🐝 1f41d
+💀 1f480
+🧟 1f9df
+🧻 1f9fb
+🦇 1f987
+🕷 1f577
+🦈 1f988
+🐬 1f42c
+🛸 1f6f8
+🪼 1fabc
+🧑 1f9d1
+👩 1f469
+🛡 1f6e1
+👑 1f451
+👹 1f479
+🏏 1f3cf
+🍣 1f363
+🦑 1f991
+🍝 1f35d
+🥡 1f961
+🥓 1f953
+🌮 1f32e
+🍗 1f357
+🍿 1f37f
+❤ 2764
+💚 1f49a
+🫁 1fac1
+💪 1f4aa
+✊ 270a
+✋ 270b
+👋 1f44b
+👁 1f441
+👀 1f440
+🏃 1f3c3
+🚶 1f6b6
+💤 1f4a4
+🌙 1f319
+☀ 2600
+☁ 2601
+🌧 1f327
+⛈ 26c8
+🌤 1f324
+🔒 1f512
+🗝 1f5dd
+🔑 1f511
+✕ 2715
+↻ 21bb
+✅ 2705
+⚠ 26a0
+🏁 1f3c1
+🌋 1f30b
+🏛 1f3db
+🛕 1f6d5
+🏰 1f3f0
+🗿 1f5ff
+🛖 1f6d6
+🔬 1f52c
+🏝 1f3dd
+✈ 2708
+📘 1f4d8
+📚 1f4da
+👥 1f465
+🌐 1f310
+📱 1f4f1
+📡 1f4e1
+🎁 1f381
+🤝 1f91d
+🕊 1f54a
+🛠 1f6e0
+🏆 1f3c6
+❤‍🔥 2764-200d-1f525
+📈 1f4c8
+🏗 1f3d7
+🏊 1f3ca
+💦 1f4a6
+💥 1f4a5
+🐾 1f43e
+🌴 1f334
+🌳 1f333
+🌺 1f33a
+⚜ 269c
+🕳 1f573
+🪢 1faa2
+💨 1f4a8
+♨ 2668
+🌊 1f30a
+🔓 1f513
+🌁 1f301
+🕸 1f578
+🎃 1f383
+🎡 1f3a1
+🆘 1f198
+⛸ 26f8
+🗡 1f5e1
+🏑 1f3d1
+🍠 1f360
+⚫ 26ab
+🌿 1f33f
+🎏 1f38f
+🧒 1f9d2

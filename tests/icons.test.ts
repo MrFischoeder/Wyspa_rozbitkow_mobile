@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { items, type ItemId } from "../src/game/data/items";
-import { carve, hoop, logSlice, parchment, plank } from "../src/ui/carving";
+import { items } from "../src/game/data/items";
+import { buildings } from "../src/game/data/recipes";
+import { stores } from "../src/game/data/stores";
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 /** Znaki, które telefon narysowałby jako kolorowe emoji, bez dopisków zmieniających ich wygląd. */
@@ -17,17 +18,15 @@ test("każda ikona w grze i w poradniku ma własny rysunek", () => {
   expect([...missing]).toEqual([]);
 });
 
-test("drewno i pergamin to poprawne rysunki, za każdym razem takie same", () => {
-  const wood = ["#fff", "#aaa", "#555"] as const;
-  for (const draw of [() => logSlice(wood, 1), hoop, () => plank(wood, 2), parchment]) {
-    expect(draw()).toBe(draw());
-    expect(draw()).toMatch(/^<svg .*<\/svg>$/s);
-    expect(draw()).not.toMatch(/NaN|undefined/);
-  }
-  const set: string[] = [];
-  carve({ style: { setProperty: (name: string) => set.push(name) } } as unknown as HTMLElement);
-  const css = read("src/ui/style.css");
-  for (const name of set) expect(css, name).toContain(`var(${name})`);
+test("każda ikona z listy ma obrazek, a każdy obrazek jest na liście", () => {
+  const listed = read("tools/icons/icons.txt").split("\n").filter((line) => line && !line.startsWith("#")).map((line) => `${line.split(" ")[1]}.webp`).sort();
+  expect(readdirSync(new URL("../tools/icons/obrazki", import.meta.url)).sort()).toEqual(listed);
+});
+
+test("każdy obrazek drewna i skóry jest w pliku i w użyciu", () => {
+  const css = read("src/ui/style.css"), names = [...css.matchAll(/--([a-z]+): url\("\.\/img\/([a-z]+)\.webp"\)/g)];
+  expect(names.map((name) => `${name[2]}.webp`).sort()).toEqual(readdirSync(new URL("../src/ui/img", import.meta.url)).sort());
+  for (const [, name] of names) expect(css, name).toContain(`var(--${name})`);
 });
 
 test("jeden znak ma na liście tylko jeden rysunek", () => {
@@ -35,8 +34,10 @@ test("jeden znak ma na liście tylko jeden rysunek", () => {
   expect(signs.filter((sign, i) => signs.indexOf(sign) !== i)).toEqual([]);
 });
 
-test("każdy materiał ma własną ikonę", () => {
-  const seen = new Map<string, ItemId[]>();
-  for (const id of Object.keys(items) as ItemId[]) if (items[id].category === "material") seen.set(items[id].icon, [...(seen.get(items[id].icon) ?? []), id]);
+test("każda rzecz, budowla i pojemnik ma własną ikonę", () => {
+  // Plecak na ziemi to ta sama rzecz co w ręku, więc ma tę samą ikonę.
+  const all = [...Object.entries(items), ...Object.entries(buildings), ...Object.entries(stores).filter(([id]) => !(id in items))];
+  const seen = new Map<string, string[]>();
+  for (const [id, { icon }] of all) seen.set(plain(icon), [...(seen.get(plain(icon)) ?? []), id]);
   expect([...seen.values()].filter((ids) => ids.length > 1)).toEqual([]);
 });

@@ -405,7 +405,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
   const drawJournal = (s: GameState) => {
     // Najpierw to, co zostało do zrobienia. Ukończone cele idą na koniec.
     const all = tells(s) ? goalsOf(s) : [], left = all.filter(({ done }) => !done), past = all.filter(({ done }) => done);
-    if (all.length) body.append(make("h3", "", `🎯 Cele ${past.length}/${all.length}`), ...left.map(({ icon, text, how }, i) => row(icon, i === 0 ? `Teraz: ${text.toLowerCase()}` : text, how, [], [])));
+    if (all.length) body.append(make("h3", "", `🏁 Cele ${past.length}/${all.length}`), ...left.map(({ icon, text, how }, i) => row(icon, i === 0 ? `Teraz: ${text.toLowerCase()}` : text, how, [], [])));
     if (past.length) body.append(make("div", "needs", ...past.map(({ text }) => make("span", "need ok", `✅ ${text}`))));
     body.append(make("h3", "", "📜 Zapiski"), make("p", "lead", s.journal.length ? `Znalezione strony: ${s.journal.length} z ${pageIds.length}.` : "Na razie pusto. Ślady tych, którzy byli tu wcześniej, leżą na plażach, w świątyniach, w fortach, w bunkrach i pod wulkanem."));
     if (s.heart) body.append(row("❤️‍🔥", "Serce Góry", s.heart === "carried" ? "Masz je przy sobie. Zanieś je na brzeg krateru na Wyspie Ognia i oddaj górze." : "Oddane górze. Zmarli odpoczywają.", [], []));

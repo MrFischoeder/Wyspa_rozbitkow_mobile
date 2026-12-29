@@ -35,7 +35,7 @@ export const raftParts: Record<RaftPart, PartType & { icon: string }> = {
   strong: { name: "Wzmocnienie", icon: "🟫", work: 25, needs: { hardwood: 2, tar: 1 } },
   oar: { name: "Wiosło", icon: "🚣", work: 10, needs: { stick: 2, plank: 2, twine: 1 } },
   sail: { name: "Żagiel", icon: "⛵", work: 30, needs: { wood: 2, rope: 1, sailcloth: 1 } },
-  palmSail: { name: "Żagiel z plecionki", icon: "🍃", work: 25, needs: { wood: 1, weave: 4, rope: 1 } },
+  palmSail: { name: "Żagiel z plecionki", icon: "🪭", work: 25, needs: { wood: 1, weave: 4, rope: 1 } },
   rudder: { name: "Ster", icon: "☸️", work: 20, needs: { plank: 4, stick: 2, rope: 1 } },
   cabin: { name: "Kabina", icon: "🏠", work: 40, needs: { stick: 6, leaf: 6, rope: 1 } },
   chest: { name: "Skrzynia", icon: "📦", work: 30, needs: { plank: 6, rope: 1 } },

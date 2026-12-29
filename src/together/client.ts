@@ -42,7 +42,6 @@ import { roastProblem, roastFire, roastLook, toRoast, verdict, type Stove } from
 import type { ItemId } from "../game/data/items";
 import { burns, isHearth, isHot } from "../game/effects";
 import { createStoveBar } from "../ui/stove";
-import { carve } from "../ui/carving";
 import { createCompass } from "../ui/compass";
 import { createStarName } from "../ui/starName";
 import { createControls } from "../ui/controls";
@@ -116,10 +115,11 @@ import { atSurface, DIVE_LOOK, SHOAL, swimWay, wreckMiddle, type Point3 } from "
 import { dive } from "../game/diving";;
 import { blocksIn, createIsle, sizeOf } from "./isle";
 import { ISLES, ROOM, tidyCode, type BoxRef, type IsleNews, type Lie, type Mate, type Refusal, type ToPhone, type ToServer, type Wish } from "./protocol";
+import { checkIcons } from "../ui/iconsCheck";
 
+void checkIcons().catch(() => undefined);
 // Wspólna wyspa na telefonie. Obraz i chodzenie liczy telefon, a o wszystkim innym rozstrzyga serwer.
 
-carve(document.documentElement);
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const params = new URLSearchParams(location.search), address = serverAddress(params);
 /** Z tak bliska da się otworzyć pojemnik, licząc od jego brzegu. */
@@ -1276,7 +1276,7 @@ function play(first: ToPhone & { t: "room" }): void {
     if (apart) {
       const name = buildings[apart.id].name.toLowerCase(), put = (id: string, text: string) => { if (element(id).textContent !== text) element(id).textContent = text; };
       if (sureOf !== `${apart.id} ${apart.x} ${apart.z}`) sureOf = "";
-      put("fold", `📦 Przenieś: ${name}`); put("raze", sureOf ? "🪝 Na pewno?" : element("fold").hidden ? `🪝 Rozbierz: ${name}` : "🪝 Rozbierz");
+      put("fold", `📦 Przenieś: ${name}`); put("raze", sureOf ? "🔗 Na pewno?" : element("fold").hidden ? `🔗 Rozbierz: ${name}` : "🔗 Rozbierz");
     }
     const mate = mates[0], away = mate ? Math.hypot(mate.x - player.x, mate.z - player.z) : 0;
     hud.setNotice(document.body.dataset.link === "off" ? "📡 Brak połączenia. Łączę ponownie…" : aiming && aimNote ? aimNote : (asleep ? (mates.every(({ lies, away }) => lies || away) ? "💤 Śpisz. Zegar płynie teraz szybciej." : "💤 Śpisz. Zegar przyspieszy, gdy położą się wszyscy.") : mate?.lies ? `💤 ${looks[mate.look].name} śpi. Połóż się i ty, a noc minie szybciej.` : under ? deepNote(under.at) : state.sailing !== null ? sailNote() : afloat && !cellar ? `${shoreNote()}${duckNote()}` : null) ?? (cellar ? ride ? "" : caveNote({ ...state, position: player }, cellar, player, afloat) : null) ?? tideNotice(state, player) ?? houseLack({ ...state, position: player }) ?? doorNote(cellars, player) ?? (!mate ? (now < codeUntil ? `Kod wyspy: ${first.code}. Zaproszenie jest w plecaku, w zakładce Wyspa.` : "") : mate.away ? `💤 ${looks[mate.look].name}: brak połączenia` : mate.site !== undefined && mate.site !== siteNow() ? `${looks[mate.look].name}: ${siteAt(mate.site).name}` : away > 25 ? `${looks[mate.look].name}: ${Math.round(away)} m ${sides[(Math.round(Math.atan2(mate.z - player.z, mate.x - player.x) / (Math.PI / 4)) + 8) % 8]}` : ""));

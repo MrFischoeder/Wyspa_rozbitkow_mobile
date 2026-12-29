@@ -61,7 +61,6 @@ import { edgeEnds, fromPlan, toPlan, STOREY, wallsOf, type HouseMaterial } from 
 import { newGame, placeKey, type Building, type GameState, type HousePlan, type Place, type Position, type Raft, type RaftPlan, type Store } from "./game/state";
 import { containersNearby, countItem, countOwned, hasTool, wornPack, hasLight, houseCover, burns, isHearth, isHot, takesWood, isNight, craftSeconds, jobSeconds, fullness, waterRoom, type Rejection, type TurnResult } from "./game/turn";
 import { outlineIsland } from "./world/outline";
-import { carve } from "./ui/carving";
 import { createChart } from "./ui/chart";
 import { createControls } from "./ui/controls";
 import { BLOODY, creatures, lifeOf, FIGHT, SNEAK, type CreatureId } from "./game/data/creatures";
@@ -161,9 +160,9 @@ import { armsPace, canLift, lug, setStore, haulPace, shiftLoad, strain, weightOf
 import { raftBlocks, shoreProblem, wetSpot } from "./world/shore";
 import { BOX_FIRST, createLids, gaze, LID } from "./world/boxes";
 import { createWalker, isEmptied, SWIM_PACE, WALK_SPEED, type Block, type Target } from "./world/walker";
+import { checkIcons } from "./ui/iconsCheck";
 
-carve(document.documentElement);
-
+void checkIcons().catch(() => undefined);
 const directions = ["wschodzie", "południowym wschodzie", "południu", "południowym zachodzie", "zachodzie", "północnym zachodzie", "północy", "północnym wschodzie"] as const;
 const DEFAULT_SEED = 7;
 /** Rzeczy z heksów, które leżą bliżej niż tyle metrów, muszą być gotowe od razu na starcie. */
@@ -775,7 +774,7 @@ function start(): void {
       const cue = cueOf(event, { armed: state.hand !== null, shielded: state.offhand !== null && items[state.offhand].block !== undefined });
       if (cue) scape.play(cue);
       if (event.type === "torchLit" && !event.source) view.swapTorch();
-      if (event.type === "milestoneReached") { const goal = tells(state) && nextGoal(state); if (goal) hud.say(`🎯 Następny cel w dzienniku: ${goal.text}`); }
+      if (event.type === "milestoneReached") { const goal = tells(state) && nextGoal(state); if (goal) hud.say(`🏁 Następny cel w dzienniku: ${goal.text}`); }
       if (event.type === "tremor" || event.type === "eruptionStarted") view.quake(event.type === "tremor" ? 0.8 : 1);
       if (event.type === "houseStruck") {
         // Gdy gracz to widzi, dach znika dopiero wtedy, gdy kamień doleci.
@@ -1673,7 +1672,7 @@ function start(): void {
     if (!thing) return;
     const name = buildings[thing.id].name.toLowerCase(), put = (id: string, text: string) => { if (element(id).textContent !== text) element(id).textContent = text; };
     put("fold", `📦 Przenieś: ${name}`);
-    put("raze", sureOf ? "🪝 Na pewno?" : element("fold").hidden ? `🪝 Rozbierz: ${name}` : "🪝 Rozbierz");
+    put("raze", sureOf ? "🔗 Na pewno?" : element("fold").hidden ? `🔗 Rozbierz: ${name}` : "🔗 Rozbierz");
   };
   element("boat-open").addEventListener("click", () => { element("boat-open").blur(); if (!busy) panel.open("boats"); });
   element("fold").addEventListener("click", () => { element("fold").blur(); void relocate(foldable()); });
@@ -2732,7 +2731,7 @@ function start(): void {
       const goal = nextGoal(state);
       told = true;
       hinted = 0;
-      hint = goal ? `🎯 ${goal.text} ${goal.how}` : "";
+      hint = goal ? `🏁 ${goal.text} ${goal.how}` : "";
       toGoals.hidden = false;
     } else if (told && hinted > HINTS.goal) {
       endHint();
