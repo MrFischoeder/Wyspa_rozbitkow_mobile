@@ -56,13 +56,13 @@ describe("plecaki", () => {
 });
 
 describe("zdejmowanie i zamiana plecaków", () => {
-  const spot = { x: 2, z: 0, turn: 0 }, full = () => game({ inventory: [slot("hidePack"), slot("compass"), slot("stone", 5), { id: "knife", quantity: 1, wear: 30 }, slot("fiber", 3)], hand: null });
-  it("zdjęty plecak leży na ziemi razem z rzeczami, a kompas zostaje w kieszeni", () => {
+  const spot = { x: 2, z: 0, turn: 0 }, full = () => game({ inventory: [slot("hidePack"), slot("bottle"), slot("stone", 5), { id: "knife", quantity: 1, wear: 30 }, slot("fiber", 3)], hand: null });
+  it("zdjęty plecak leży na ziemi razem z rzeczami, a naczynie zostaje w kieszeni", () => {
     const off = takeOffPack(full(), spot).state, [laid] = off.stores;
     expect(laid).toMatchObject({ kind: "hidePack", x: 2 });
     expect(laid!.items.map(({ id }) => id).sort()).toEqual(["fiber", "knife", "stone"]);
     expect(laid!.items.find(({ id }) => id === "knife")!.wear).toBe(30);
-    expect(off.inventory).toEqual([slot("compass")]);
+    expect(off.inventory).toEqual([slot("bottle")]);
     expect([wornPack(off), bagSlots(off)]).toEqual([null, SLOTS.pockets]);
     // Założony oddaje wszystko.
     const on = putOnPack(off, 0).state;

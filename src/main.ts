@@ -64,7 +64,7 @@ import { createControls } from "./ui/controls";
 import { BLOODY, creatures, lifeOf, FIGHT, SNEAK, type CreatureId } from "./game/data/creatures";
 import type { HazardKind } from "./game/data/hazards";
 import { shooterFor, shooters, type Shooter, spears } from "./game/data/ranged";
-import { holdable, slungOf } from "./game/effects";
+import { holdable, razer, razing, slungOf } from "./game/effects";
 import { canHold } from "./game/turn";
 import { atBog, atSpring, heldWater, pileName } from "./ui/piles";
 import { ignores, inHand, sideOf, weaponOf } from "./game/hands";
@@ -81,7 +81,7 @@ import { putOnPack, takeOffPack } from "./game/packs";
 import { stash } from "./game/bins";
 import { airIn, tanksIn, tanksOn } from "./game/air";
 import { placeOn, wears, wornIds } from "./game/armour";
-import { breakDown, breaksNow, canBreak, canFoldNow, foldUp, foldWork, setUp } from "./game/moving";
+import { breakDown, losesLife, canBreak, canFoldNow, foldUp, foldWork, setUp } from "./game/moving";
 import { cellUnder, corridorsSeen } from "./world/caveMap";
 import { fenceAhead, fenceBlocks, fenceFits } from "./world/fences";
 import { createFencing, fenceOffer } from "./ui/fencing";
@@ -1546,14 +1546,14 @@ function start(): void {
       settle: (place) => settle(made.kind === "store" && player.level ? { ...place, level: player.level } : place),
     };
   };
-  /** Postawiona rzecz przy graczu, którą da się złożyć, jako numer w `buildings`. */
+  /** Postawiona rzecz przy graczu, którą da się przenieść albo rozebrać, jako numer w `buildings`. */
   const foldable = (): number => {
     if (state.site !== null || state.sailing !== null || state.swimming || state.dive || state.carrying || player.level) return -1;
-    // Z kilku rzeczy obok siebie składa się ta, na którą gracz patrzy. Bez narzędzia nie składa się nic (`canFoldNow`).
+    // Z kilku rzeczy obok siebie składa się ta, na którą gracz patrzy. Bez młotka i łomu nie ma przycisków.
     const way = inFront();
     let best = -1, least = Infinity;
     state.buildings.forEach((one, index) => {
-      if (!(canFoldNow(state, one.id) || canBreak(state, one.id)) || isHot(one) || distanceTo(one) - SIZE[one.id] >= OPENING) return;
+      if (!(canFoldNow(state, one.id) || canBreak(state)) || isHot(one) || distanceTo(one) - SIZE[one.id] >= OPENING) return;
       const look = gaze(player, way, { x: one.x, z: one.z, radius: SIZE[one.id] });
       if (look < least) { best = index; least = look; }
     });
@@ -1564,11 +1564,6 @@ function start(): void {
     const thing = state.buildings[index];
     if (!thing || busy || placing || hauled) return;
     const { id, x, z } = thing, where = () => state.buildings.findIndex((one) => one.id === id && one.x === x && one.z === z);
-    if (breaksNow(state, id)) {
-      const broken = await toil(`Rozbierasz: ${buildings[id].name}`, foldWork(id), () => breakDown(state, where()), thing, "crowbar");
-      if (broken) { apply(broken); showCamp(); }
-      return;
-    }
     const done = await toil(`Składasz: ${buildings[id].name}`, foldWork(id), () => foldUp(state, where()), thing, "hammer");
     if (!done || !apply(done) || where() < 0) return;
     startPlacing(thingProject({ kind: "building", id }, {
@@ -1585,6 +1580,17 @@ function start(): void {
     }));
     folded = { id, x, z };
     showCamp();
+  }
+  /** Rozbiera rzecz na części. Gdy coś w niej żyje, przycisk najpierw pyta. */
+  let sureOf: Building | null = null;
+  async function raze(index: number): Promise<void> {
+    const thing = state.buildings[index];
+    if (!thing || busy || placing || hauled) return;
+    if (losesLife(thing) && sureOf !== thing) { sureOf = thing; return; }
+    sureOf = null;
+    const { id, x, z } = thing, where = () => state.buildings.findIndex((one) => one.id === id && one.x === x && one.z === z);
+    const broken = await toil(`Rozbierasz: ${buildings[id].name}`, razing(state, foldWork(id)), () => breakDown(state, where(), dropSpot()), thing, razer(state));
+    if (broken) { apply(broken); showCamp(); }
   }
   const houseProject = (material: HouseMaterial): Project => {
     const { name, work } = hutBills[material], plan = hutPlan(material), place = plotOf(plan);
@@ -1619,15 +1625,25 @@ function start(): void {
   }
   element("place-turn").addEventListener("click", () => { if (placing) { placing.quarter++; placing.checked = 0; } });
   element("place-cancel").addEventListener("click", stopPlacing);
-  /** Pod przyciskiem jest nazwa rzeczy, która się złoży, a ona sama świeci. */
-  const nameFold = () => { const thing = state.buildings[foldable()], text = thing ? `${breaksNow(state, thing.id) ? "🪝 Rozbierz" : "📦 Złóż"}: ${buildings[thing.id].name.toLowerCase()}` : "📦 Złóż"; if (element("fold").textContent !== text) element("fold").textContent = text; };
+  /** Płot świeci zawsze, bo odcinki stoją jeden przy drugim, a inne rzeczy dopiero z narzędziem w ręce. */
+  const lit = (one: Building | undefined) => (one && (isFence(one.id) || state.hand === "hammer" || state.hand === "crowbar") ? one : null);
+  /** Na przycisku jest nazwa rzeczy, której dotyczy. Gdy można ją i przenieść, i rozebrać, nazwa jest na pierwszym. */
+  const nameFold = () => {
+    const thing = state.buildings[foldable()];
+    if (sureOf && sureOf !== thing) sureOf = null;
+    if (!thing) return;
+    const name = buildings[thing.id].name.toLowerCase(), put = (id: string, text: string) => { if (element(id).textContent !== text) element(id).textContent = text; };
+    put("fold", `📦 Przenieś: ${name}`);
+    put("raze", sureOf ? "🪝 Na pewno?" : element("fold").hidden ? `🪝 Rozbierz: ${name}` : "🪝 Rozbierz");
+  };
   element("boat-open").addEventListener("click", () => { element("boat-open").blur(); if (!busy) panel.open("boats"); });
   element("fold").addEventListener("click", () => { element("fold").blur(); void relocate(foldable()); });
+  element("raze").addEventListener("click", () => { element("raze").blur(); void raze(foldable()); });
   const panel = createPanel(element, {
     drawFence: () => { if (state.site !== null || state.sailing !== null || state.swimming || isTribal(state.zone)) return hud.say(isTribal(state.zone) ? "Na ziemi osady nie wolno budować." : "Stań na lądzie, pod gołym niebem."); drawFence(); },
     raiseHut: (material) => { if (busy) return; panel.close(); startPlacing(houseProject(material)); },
     raiseBoat: (kind) => { if (busy) return; panel.close(); startPlacing(raftProject(kind)); },
-    demolishHouse: () => { panel.close(); void build("Rozbierasz chatkę", WORK.demolish, () => demolishHouse(state, houseNearby(state)), undefined, "crowbar"); },
+    demolishHouse: () => { panel.close(); void build("Rozbierasz chatkę", razing(state, WORK.demolish), () => demolishHouse(state, houseNearby(state), dropSpot()), undefined, razer(state) ?? "hammer"); },
     hutProblem: (material) => hutProblem(state, material),
     boatProblem: (kind) => boatProblem(state, kind),
     giveProblem: (id) => (neighbour(6) ? problemOf(give(state, id)) : "notHere"),
@@ -1649,7 +1665,7 @@ function start(): void {
     landmarks: () => [...isles.entrances.map(({ x, z, site }) => ({ x, z, zone: siteAt(site).zone, known: Boolean(state.caves?.[site]), icon: siteAt(site).kind === "cave" ? "🕳️" : "🏛️" })), ...(state.discovered[VILLAGE_ZONE] ? [{ x: village.x, z: village.z, zone: VILLAGE_ZONE, icon: "🛖" }] : []), ...landHulks.map(({ id, x, z }) => ({ x, z, zone: zoneOf(id), icon: "🔩" })), ...isles.stations.map(({ x, z }) => ({ x, z, zone: CRATER_ZONE, icon: "🔬" }))],
     craftProblem: (id, set) => problemOf(craft(state, id, undefined, 1, set)),
     craft: (id, times, set) => void make(id, times, set),
-    dismantleRaft: () => { panel.close(); void build("Rozbierasz łódź", WORK.demolish, () => dismantleRaft(state), undefined, "crowbar"); },
+    dismantleRaft: () => { panel.close(); void build("Rozbierasz łódź", razing(state, WORK.demolish), () => dismantleRaft(state, dropSpot()), undefined, razer(state) ?? "hammer"); },
     raftProblem: () => (state.sailing !== null ? "atSea" : state.site !== null ? "insideSite" : null),
     embark: () => { panel.close(); void putToSea(); },
     roast: () => { const raw = toRoast(state); if (raw) startRoast(raw); },
@@ -1673,7 +1689,7 @@ function start(): void {
     pourHeld: (ref) => { if (!busy) apply(pourHeld(state, ref)); },
     fillHeld: (ref) => { if (!busy) apply(fillHeld(state, ref)); },
     putMaterials: (ref) => { if (!busy) apply(putMaterials(state, ref)); },
-    dismantleStore: (index) => { panel.close(); void build("Rozbierasz pojemnik", WORK.takeApart, () => dismantleStore(state, index), undefined, "crowbar"); },
+    dismantleStore: (index) => { panel.close(); void build("Rozbierasz pojemnik", razing(state, WORK.takeApart), () => dismantleStore(state, index, dropSpot()), undefined, razer(state) ?? "hammer"); },
     hold: (id, side, apart, index) => { if (busy) return; if (id && inArms) return hud.say("Masz pełne ręce. Najpierw postaw to, co niesiesz."); apply(hold(state, id, side, apart, false, index)); },
     sling: (index) => { if (!busy) apply(sling(state, index)); },
     unsling: () => { const slung = slungOf(state); if (busy || !slung) return; if (inArms) return hud.say("Masz pełne ręce. Najpierw postaw to, co niesiesz."); apply(hold(state, slung.id, undefined, undefined, true)); },
@@ -2841,7 +2857,7 @@ function start(): void {
     faced = null;
     look(time);
     view.setFocus(faced && !busy ? { ...(faced as Faced).place, kind: (faced as Faced).kind, open: lids.isOpen((faced as Faced).place) } : null);
-    if (!faced) { const part = !busy && !placing && target && isAttached(target.kind) && !lacksTool(target.kind as NodeKind) ? target : null; view.setGlow(part); if (part) view.setTarget(null); view.setFolding(part || element("fold").hidden || (state.hand !== "hammer" && state.hand !== "crowbar") ? null : state.buildings[foldable()] ?? null); }
+    if (!faced) { const part = !busy && !placing && target && isAttached(target.kind) && !lacksTool(target.kind as NodeKind) ? target : null; view.setGlow(part); if (part) view.setTarget(null); view.setFolding(part || element("raze").hidden ? null : lit(state.buildings[foldable()])); }
     if (picked && (busy || panel.isOpen() || (faced as Faced | null)?.key !== picked)) chooseBox(false);
     const now = performance.now();
     if (now > waterAt) { waterAt = now + 400; if (waterSeen !== waterLook(state)) showCamp(); penIn(); }
@@ -3311,8 +3327,10 @@ function start(): void {
     element("split").hidden = !free || busy || aiming || hauled !== null || (!beast && (state.site !== null || !knows(state, "chopSticks") || countOwned(state, "trunk") === 0));
     element("kindle").hidden = !free || busy || placing !== null || hauled !== null || !canKindle(state);
     element("haul").hidden = state.carrying !== null || !movable || hauled !== null || Boolean(herd?.hunters());
-    element("fold").hidden = !free || busy || placing !== null || aiming || hauled !== null || !element("haul").hidden || !element("split").hidden || boxNear() >= 0 || foldable() < 0 || Boolean(herd?.hunters());
-    if (!element("fold").hidden) nameFold();
+    const apart = !free || busy || placing !== null || aiming || hauled !== null || !element("haul").hidden || !element("split").hidden || boxNear() >= 0 || Boolean(herd?.hunters()) ? undefined : state.buildings[foldable()];
+    element("fold").hidden = !apart || !canFoldNow(state, apart.id);
+    element("raze").hidden = !apart;
+    if (apart) nameFold();
     element("boat-open").hidden = !free || busy || placing !== null || aiming || hauled !== null || Boolean(herd?.hunters()) || !boatNearby(state);
     element("lift").hidden = !free || busy || placing !== null || aiming || hauled !== null || boxNear() < 0 || stores[state.stores[boxNear()]!.kind].slots > 0 || Boolean(herd?.hunters());
     document.body.dataset.arms = inArms ? String(hauled!.index) : "";

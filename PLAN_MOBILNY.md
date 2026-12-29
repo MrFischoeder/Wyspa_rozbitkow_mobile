@@ -22,8 +22,12 @@ Ustalenia właściciela z 28.12.2026. Pracujemy tylko nad tą grą. Duża wersja
 5. **Chatka i tratwa (0.5).** Zrobione. Jedna chatka z czterech materiałów i jedna duża tratwa z kabiną i żaglem. Stawia się je z księgi jednym dotknięciem i stoją od razu całe. Sadzonki i nasiona wypadają z roślin (0.4.1).
 6. **Wraki do zwiedzania (0.6).** Zrobione. Kutry, frachtowce i samoloty z Meshy z pokojami, drzwiami w grodziach, schodami, drabinami i pokładem, na który się wchodzi.
 7. **Wiatraczki i akwedukty (0.7).** Zrobione. Wiatr ma siłę i zmienia się w ciągu dnia. Wiatrak napędza pompę wody, młynek i tartak. Przy wichurze trzeba zwinąć skrzydła, bo się połamią, a w ciszy maszyny stoją. Dłuższe akwedukty z bambusowych korytek.
-8. **Proste receptury (0.8).** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.
-9. **Tubylcy (0.9).** Napady dopasowane do jednej osoby i proste sposoby obrony.
-10. **Szlif na telefon (0.10).** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.
+8. **Rozbieranie i silniejsze najazdy (0.8).** Zrobione. Wszystko, co stoi, rozbiera się młotkiem z plecaka, a materiały wracają w całości. Każda fala kanibali jest trochę większa. Osada sprzedaje narzędzia i materiały, a nie ludzi. Mapa i kompas są zawsze pod ręką i nie zajmują miejsca, a znaków na mapie można stawiać dowolnie dużo.
+9. **Rzeki (0.9).** Bardzo ważne dla właściciela. Rzeka spływa z najwyższego miejsca wyspy: zaczyna się jako strumień, po drodze się poszerza i wpada do morza jednym ujściem. W korycie leżą pojedyncze kamienie, a na brzegach rosną zarośla. Z rzeki nabiera się wodę i łowi w niej ryby. Woda z rzeki i z bagna jest nieprzefiltrowana: do picia nadaje się dopiero po przepuszczeniu przez prosty filtr jak z podręcznika survivalu (piasek, węgiel, żwir, tkanina), a wtedy pije się ją jak wodę ze studni.
+10. **Wyspa tubylców (0.10).** Wulkan z Meshy, po którym da się chodzić, a wokół normalna, zielona kraina ze zwykłą plażą, bez fioletowej ziemi i grzybów.
+11. **Owoce i rośliny z Meshy (0.11).** Dwadzieścia modeli najprostszych rzeczy do jedzenia i użycia.
+12. **Proste receptury (0.12).** Krótka księga, każda rzecz jednym przyciskiem, bez układania na siatce.
+13. **Tubylcy (0.13).** Reszta prostych sposobów obrony.
+14. **Szlif na telefon (0.14).** Płynność (najwyżej 150 tys. trójkątów także przy wejściu do jaskini), krótszy początek, czytelne okna.
 
 Kolejność i zakres może zmienić tylko właściciel.

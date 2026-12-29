@@ -1,7 +1,7 @@
 import { createWildGarden } from "../models/garden";
 import { createBoltedPlate, createCrateDoor, createCrateFrame, createCratePlate, createTornPlate } from "../models/crates";
 import { createFallenLeaf, createMooncaps, createTreeFungus } from "../models/plants";
-import { createArmourStand, createCompassCase, createSewingBox, createMapCase, createFirstAidBox, createVestCase } from "../models/armour";
+import { createArmourStand, createSewingBox, createFirstAidBox, createVestCase } from "../models/armour";
 import { createSack } from "../models/packs";
 import { createCamp, createHeartSafe, createLetter, createOldBook, createReport, createSeismograph, createStationLog, createStoryCase, createTablet } from "../models/story";
 import { createKeyStand, createNest } from "../models/machines";
@@ -91,8 +91,6 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   guacoPlant: () => [{ near: createGuaco({ seed: 33 }), range: 90 }],
   sewingBox: () => [{ near: createSewingBox(), range: 70 }],
   firstAidBox: () => [{ near: createFirstAidBox(), range: 70 }],
-  mapCase: () => [{ near: createMapCase(), range: 60 }],
-  compassCase: () => [{ near: createCompassCase(), range: 60 }],
   agavePlant: () => [{ near: createAgave({ seed: 27 }), range: 110 }],
   bambooClump: () => [{ near: createBamboo({ seed: 25 }), range: 170 }],
   reedBed: () => [{ near: createReeds({ seed: 26 }), range: 100 }],

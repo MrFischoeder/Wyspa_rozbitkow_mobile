@@ -5,8 +5,8 @@ export type ItemId =
   | "crowbar" | "gourd" | "gourdFlask" | "waterskin" | "sealedSkin" | "coconut" | "fish" | "berries" | "water" | "dirtyWater" | "cookedFish" | "skewers" | "meat" | "roastMeat" | "cannedFood" | "medkit" | "aloe" | "guaco" | "redBerries" | "darkBerries" | "mint" | "plantain" | "bolete" | "amanita" | "reishi" | "mooncap" | "strongAntidote" | "moonElixir" | "herbBandage" | "mintTea" | "toadDrops" | "strongBrew" | "nightSalve" | "elixir" | "bandage" | "poultice" | "salve" | "antidote" | "pills" | "balm"
   | "egg" | "flour" | "milk" | "honey" | "omelette" | "cheese" | "pancakes" | "strawberry" | "tomato" | "pumpkin" | "watermelon" | "sunflower" | "banana" | "mango" | "pineapple" | "driedFruit" | "smokedFish" | "smokedMeat" | "cornBread" | "roast" | "fruitSalad" | "stew" | "compote" | "bakedPotato" | "roastedCorn" | "soup"
   | "trunk" | "sledge" | "wood" | "stick" | "branch" | "plank" | "fiber" | "twine" | "vine" | "weave" | "blade" | "obsidianBlade" | "bamboo" | "reed" | "bark" | "resin" | "latex" | "rawRubber" | "rubber" | "clay" | "brick" | "canvas" | "charcoal" | "compost" | "sweetPotato" | "corn" | "potatoSlip" | "cornSeed" | "pineappleCrown" | "strawberryRunner" | "tomatoSeed" | "pumpkinSeed" | "watermelonSeed" | "sunflowerSeed" | "gourdSeed" | "aloePup" | "bambooShoot" | "scrap" | "metal" | "nails" | "sheet" | "salt" | "jar" | "saltedFish" | "saltedMeat" | "jam" | "pickles" | "fishSoup" | "hunterStew" | "pottedMeal" | "mush" | "burntMeal" | "stone" | "rope" | "leaf" | "shell" | "tar" | "obsidian" | "hardwood" | "sailcloth" | "gold" | "pearl"
-  | "axe" | "hammer" | "woodShield" | "fishingRod" | "castNet" | "knife" | "torch" | "lighter" | "matches" | "fireSteel" | "tinder" | "shellBlade" | "sharpStick" | "fishOnStick" | "lobsterOnStick" | "meatOnStick" | "potatoOnStick" | "cornOnStick" | "rawSkewer" | "shavings" | "spear" | "stickSpear" | "bambooSpear" | "bow" | "arrow" | "obsidianArrow" | "obsidianClub" | "crossbow" | "bolt" | "harpoon" | "speargun" | "compass"
-  | "snorkel" | "airTank" | "fins" | "backpack" | "hideJacket" | "pocketVest" | "kevlar" | "cuirass" | "morion" | "sandals" | "hideBoots" | "sack" | "palmBasket" | "bigSack" | "hidePack" | "shovel" | "pickaxe" | "needle" | "sewingKit" | "pot" | "lobster" | "cookedLobster" | "coconutCup" | "bottle" | "bucket" | "coat" | "saw" | "pliers" | "wrench" | "map"
+  | "axe" | "hammer" | "woodShield" | "fishingRod" | "castNet" | "knife" | "torch" | "lighter" | "matches" | "fireSteel" | "tinder" | "shellBlade" | "sharpStick" | "fishOnStick" | "lobsterOnStick" | "meatOnStick" | "potatoOnStick" | "cornOnStick" | "rawSkewer" | "shavings" | "spear" | "stickSpear" | "bambooSpear" | "bow" | "arrow" | "obsidianArrow" | "obsidianClub" | "crossbow" | "bolt" | "harpoon" | "speargun"
+  | "snorkel" | "airTank" | "fins" | "backpack" | "hideJacket" | "pocketVest" | "kevlar" | "cuirass" | "morion" | "sandals" | "hideBoots" | "sack" | "palmBasket" | "bigSack" | "hidePack" | "shovel" | "pickaxe" | "needle" | "sewingKit" | "pot" | "lobster" | "cookedLobster" | "coconutCup" | "bottle" | "bucket" | "coat" | "saw" | "pliers" | "wrench"
   | "hide" | "boarCarcass" | "jaguarCarcass" | "crocodileCarcass" | "monitorCarcass" | "capybaraCarcass" | "monkeyCarcass" | "turtleCarcass" | "rawHide" | "oldHide" | "scrapedHide" | "bone" | "sinew" | "thread" | "agave" | "barkArmor" | "hideArmor" | "plateArmor" | "hideCap" | "helmet"
   | "hideGloves" | "hidePants" | "pocketJacket" | "diveBag"
   | "ropeBelt" | "belt" | "knifeBelt" | "pouchBelt" | "pouchKnifeBelt" | "bigBelt" | "bigKnifeBelt" | "sheath" | "beltPouch";
@@ -239,8 +239,6 @@ export const items: Record<ItemId, Item> = {
   bolt: { name: "Bełt", icon: "🧷", category: "tool", stack: 20, purpose: "Do kuszy. Podnieś go i użyj znowu, wytrzyma kilka strzałów." },
   harpoon: { name: "Harpun", icon: "🪝", category: "tool", stack: 1, hold: 0.6, strike: 28, swing: 0.85, lunge: 0.5, wear: { hit: 6 }, purpose: "Działa też w wodzie. Jest na linie, więc po rzucie zawsze wraca." },
   speargun: { name: "Podwodna kusza", icon: "🤿", category: "tool", stack: 1, hold: 0.8, both: true, wear: { hit: 4 }, purpose: "Strzela w wodzie dalej i mocniej niż harpun, ale długo się ładuje. Grot jest na lince." },
-  map: { name: "Mapa archipelagu", icon: "🗺️", category: "tool", stack: 1, purpose: "Zaznacza jaskinie, ruiny i wraki na odkrytych terenach. Zobaczysz je w zakładce Tratwa." },
-  compass: { name: "Kompas", icon: "🧭", category: "tool", stack: 1, purpose: "Pokazuje na ekranie strony świata i drogę do domu, dopóki masz go w plecaku. Na drogę tratwą wystarczy też mniej jedzenia." },
   snorkel: { name: "Rurka do nurkowania", icon: "🤿", category: "tool", stack: 1, on: "face", purpose: "Załóż na twarz: oddychasz przez nią do 3 metrów pod wodą." },
   airTank: { name: "Butla tlenowa", icon: "🧯", category: "tool", stack: 1, on: "back", purpose: `Działa, gdy masz ją na plecach, zamiast plecaka. Mieszczą się tam dwie. Pełna daje ${DIVE.tank} sekund powietrza, a na dużej głębokości ${DIVE.tank / 2}. Otwiera się sama, gdy pod wodą skończy się wdech. Pustą napełnisz przy sprężarce.` },
   fins: { name: "Płetwy", icon: "🐸", category: "tool", stack: 1, on: "feet", purpose: "Załóż na stopy: pływasz szybciej o prawie połowę. Z gumy albo ze skóry powleczonej żywicą." },
@@ -271,7 +269,7 @@ export const items: Record<ItemId, Item> = {
   cuirass: { name: "Kirys konkwistadora", icon: "🛡️", category: "tool", stack: 1, guard: { slot: "body", blocks: 38, wear: 2, heavy: true }, purpose: "Hiszpańska stal sprzed wieków. Stoi tylko w fortach." },
   morion: { name: "Hełm konkwistadora", icon: "🪖", category: "tool", stack: 1, guard: { slot: "head", blocks: 15, wear: 2, heavy: true }, purpose: "Hiszpański hełm z grzebieniem. Stoi tylko w fortach." },
   pocketJacket: { name: "Kurtka z kieszeniami", icon: "🧥", category: "tool", stack: 1, guard: { slot: "body", blocks: 14, wear: 5, pockets: 6, storm: true }, purpose: "6 miejsc w kieszeniach. Burza cię w niej nie rani, a pasuje także pod butle." },
-  ropeBelt: { name: "Pas z liny", icon: "🎽", category: "tool", stack: 1, on: "waist", belt: { small: 1 }, purpose: "Przypniesz do niego 1 małą rzecz: kompas, mapę albo lek." },
+  ropeBelt: { name: "Pas z liny", icon: "🎽", category: "tool", stack: 1, on: "waist", belt: { small: 1 }, purpose: "Przypniesz do niego 1 małą rzecz: igłę, zapałki albo lek." },
   belt: { name: "Pas skórzany", icon: "🎽", category: "tool", stack: 1, on: "waist", belt: { small: 2 }, purpose: "Przypniesz do niego 2 małe rzeczy. Możesz doszyć pochwę na nóż i kieszonki." },
   knifeBelt: { name: "Pas z pochwą", icon: "🎀", category: "tool", stack: 1, on: "waist", belt: { small: 2, knife: true }, purpose: "Nóż wisi w pochwie, a obok mieszczą się 2 małe rzeczy. Możesz doszyć kieszonki." },
   pouchBelt: { name: "Pas z kieszonkami", icon: "🎽", category: "tool", stack: 1, on: "waist", belt: { small: 4 }, purpose: "Miejsce na 4 małe rzeczy. Możesz doszyć pochwę na nóż i kolejne kieszonki." },
@@ -289,7 +287,7 @@ export const items: Record<ItemId, Item> = {
   coat: { name: "Płaszcz", icon: "🧥", category: "tool", stack: 1, purpose: "Burza cię nie rani, nawet pod gołym niebem." },
   saw: { name: "Piła", icon: "🪚", category: "tool", stack: 1, hold: 0.95, strike: 11, purpose: "W warsztacie robi z kłody 3 deski zamiast 2.", wear: { craft: 3 } },
   pliers: { name: "Szczypce", icon: "🗜️", category: "tool", stack: 1, purpose: "Do obróbki złomu i metalu.", wear: { craft: 3 } },
-  crowbar: { name: "Łom", icon: "🪝", category: "tool", stack: 1, hold: 0.7, strike: 20, swing: 0.95, lunge: 0.1, purpose: "Rozbiera rzeczy na części: skrzynie, meble, budowle, domy i łodzie. Wraca połowa materiałów.", wear: { hit: 2, craft: 3 } },
+  crowbar: { name: "Łom", icon: "🪝", category: "tool", stack: 1, hold: 0.7, strike: 20, swing: 0.95, lunge: 0.1, purpose: "Rozbiera rzeczy na części dwa razy szybciej niż młotek.", wear: { hit: 2, craft: 3 } },
   wrench: { name: "Klucz", icon: "🔧", category: "tool", stack: 1, purpose: "Odkręcisz nim blachę z wraków.", wear: { gather: 5, craft: 4 } },
 };
 
@@ -297,6 +295,6 @@ export const items: Record<ItemId, Item> = {
 export type Ailment = "bleeding" | "venom" | "poison";
 /** Lek: przywraca tylko zdrowie. Nie je się go i nie wrzuca do garnka. */
 /** Małe rzeczy, które da się przypiąć do pasa, poza lekami. */
-const trinkets: ReadonlySet<ItemId> = new Set(["compass", "map", "needle", "thread", "sewingKit", "lighter", "matches", "fireSteel", "tinder", "pearl", "gold"]);
+const trinkets: ReadonlySet<ItemId> = new Set(["needle", "thread", "sewingKit", "lighter", "matches", "fireSteel", "tinder", "pearl", "gold"]);
 export const isSmall = (id: ItemId) => trinkets.has(id) || isMedicine(id);
 export const isMedicine = (id: ItemId) => { const { restores } = items[id]; return restores?.health !== undefined && !restores.hunger && !restores.thirst; };

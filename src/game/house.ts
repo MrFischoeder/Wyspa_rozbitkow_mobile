@@ -4,6 +4,8 @@ import { cellCenter, cellUnder, costOf, isWeaker, LEVELS, madeOf, materialOf, pi
 import { billOf } from "./raising";
 import { craftWear } from "./crafting";
 import { needsList, total } from "./parts";
+import { razing } from "./effects";
+import { giveBack, type Feet } from "./shooting";
 import type { GameState, House } from "./state";
 import { countOwned, spend, stow, takeTurn, useTool, type TurnResult } from "./turn";
 
@@ -90,12 +92,13 @@ function salvage(turn: TurnResult, house: House, pieces: readonly Piece[]): void
   if (pieces.length) turn.events.push({ type: "housePiecesTaken", count: pieces.length, returned });
 }
 
-export function demolishHouse(state: GameState, index: number): TurnResult {
-  return takeTurn(state, { work: WORK.demolish }, (turn) => {
+export function demolishHouse(state: GameState, index: number, feet?: Feet): TurnResult {
+  return takeTurn(state, { work: razing(state, WORK.demolish) }, (turn) => {
     const house = state.houses[index];
     if (!house || distanceToHouse(state, house) > BUILD_REACH) return "farFromHouse";
-    // Wraca połowa ceny całej chatki, a z uszkodzonej odpowiednio mniej.
-    const share = house.built.length / piecesOf(house.plan).length / 2, returned = needsList(billOf(house).needs).map(([id, count]) => ({ id, quantity: stow(turn, id, Math.floor(count * share)) })).filter(({ quantity }) => quantity > 0);
+    // Wraca cała cena chatki, a z uszkodzonej odpowiednio mniej.
+    const share = house.built.length / piecesOf(house.plan).length, returned = giveBack(turn, needsList(billOf(house).needs).map(([id, count]) => [id, Math.floor(count * share)]), feet);
+    if (!returned) return "inventoryFull";
     turn.events.push({ type: "housePiecesTaken", count: house.built.length, returned });
     turn.state.houses.splice(index, 1);
     settleStores(turn, house, []);

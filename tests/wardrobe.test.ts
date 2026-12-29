@@ -18,13 +18,13 @@ const total = (state: GameState, id: ItemId) => [...state.inventory, ...state.st
 
 describe("ubranie", () => {
   it("butle zajmują plecy, więc plecak z rzeczami zostaje na ziemi", () => {
-    const start = game({ inventory: [slot("hidePack"), slot("airTank"), slot("airTank"), slot("stick", 9), slot("axe"), slot("compass")], hand: "axe" });
+    const start = game({ inventory: [slot("hidePack"), slot("airTank"), slot("airTank"), slot("stick", 9), slot("axe"), slot("bottle")], hand: "axe" });
     const one = wear(start, "airTank");
     expect(one.events).toContainEqual({ type: "packOff", kind: "hidePack", forTanks: true });
     expect(one.state.stores.at(-1)).toMatchObject({ kind: "hidePack", x: 3, z: 4 });
     expect(wornPack(one.state)).toBeNull();
     expect(bagSlots(one.state)).toBe(SLOTS.belt);
-    expect([one.state.hand, countItem(one.state, "compass")]).toEqual(["axe", 1]);
+    expect([one.state.hand, countItem(one.state, "bottle")]).toEqual(["axe", 1]);
     for (const [id, count] of [["stick", 9], ["airTank", 2], ["hidePack", 0]] as const) expect(total(one.state, id), id).toBe(count);
     expect(rejection(putOnPack(one.state, one.state.stores.length - 1))).toBe("tanksOnBack");
     // Zdjęta butla mieści się przy pasie, a plecak wraca na plecy razem z rzeczami.

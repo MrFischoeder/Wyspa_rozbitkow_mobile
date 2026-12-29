@@ -5,10 +5,11 @@ import { weathers } from "./data/weather";
 import { isCoastal, zoneAt, zones } from "./data/zones";
 import { boatBills } from "./raising";
 import { needsList } from "./parts";
-import { isCanoe, builtTraits, oceanGoing, precious, seaworthy } from "./raftPlan";
+import { isCanoe, builtTraits, oceanGoing, seaworthy } from "./raftPlan";
 import type { GameState, Raft } from "./state";
-import { countItem, damage, isNear, spend, stow, takeTurn, type TurnResult } from "./turn";
-import { chance } from "./effects";
+import { damage, isNear, spend, takeTurn, type TurnResult } from "./turn";
+import { chance, razing } from "./effects";
+import { giveBack, type Feet } from "./shooting";
 
 
 /** Najbliższa tratwa, przy której stoi gracz, albo null. Z `home` szuka tylko takiej, która dopłynie do domu. */
@@ -20,22 +21,17 @@ export function boatNearby(state: GameState, home = false): { index: number; boa
 }
 
 /** Rozbiera całą tratwę. Zapakowany zapas wraca jako kokosy. */
-export function dismantleRaft(state: GameState): TurnResult {
-  return takeTurn(state, { work: WORK.demolish }, (turn) => {
+export function dismantleRaft(state: GameState, feet?: Feet): TurnResult {
+  return takeTurn(state, { work: razing(state, WORK.demolish) }, (turn) => {
     const near = boatNearby(state);
     if (!near) return "farFromBoat";
     if (near.boat.cargo.length > 0 || near.boat.packs) return "storeNotEmpty";
     turn.state.boats.splice(near.index, 1);
-    // Wraca połowa materiałów, a płótno na żagiel w całości.
-    const returned: { id: ItemId; quantity: number }[] = [];
-    for (const [id, count] of needsList(boatBills[isCanoe(near.boat) ? "canoe" : "raft"].needs)) {
-      const rare = precious.includes(id), wanted = rare ? count : Math.floor(count / 2), quantity = stow(turn, id, wanted);
-      if (quantity > 0) returned.push({ id, quantity });
-      if (rare && quantity < wanted) return "inventoryFull";
-    }
-    turn.events.push({ type: "raftPiecesTaken", count: near.boat.built.length, returned });
+    // Wracają wszystkie materiały i kokosy z zapasu.
+    const returned = giveBack(turn, needsList(boatBills[isCanoe(near.boat) ? "canoe" : "raft"].needs), feet);
     const coconuts = Math.floor(near.boat.food / items.coconut.restores!.hunger!);
-    if (stow(turn, "coconut", coconuts) < coconuts) return "inventoryFull";
+    if (!returned || !giveBack(turn, [["coconut", coconuts]], feet)) return "inventoryFull";
+    turn.events.push({ type: "raftPiecesTaken", count: near.boat.built.length, returned });
   });
 }
 
@@ -53,7 +49,7 @@ export function repairBoat(state: GameState): TurnResult {
 }
 
 /** Ile sytości trzeba odłożyć na powrót do domu. */
-export const provisionsNeeded = (state: GameState) => (countItem(state, "compass") > 0 ? VOYAGE.foodWithCompass : VOYAGE.food);
+export const provisionsNeeded = (_state?: GameState): number => VOYAGE.food;
 
 /** Pakuje jedną sztukę trwałego jedzenia na łódź, która dopłynie do domu. */
 export function packFood(state: GameState, itemId: ItemId): TurnResult {

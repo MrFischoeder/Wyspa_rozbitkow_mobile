@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { items, type ItemId } from "../src/game/data/items";
-import { MARKET, wanted, wares } from "../src/game/data/market";
+import { MARKET, stalls, wanted, wares } from "../src/game/data/market";
 import { TRIBE, VILLAGE_ZONE } from "../src/game/data/tribe";
 import { buy, leftOf, priceFor, purseOf, sell } from "../src/game/trade";
 import { countItem } from "../src/game/turn";
@@ -43,5 +43,11 @@ describe("handel z osadą", () => {
   it("na kupowaniu i odsprzedawaniu nie da się zarobić", () => {
     for (const { id, count, price } of wares) expect((wanted[id] ?? 0) * count, items[id].name).toBeLessThan((price * MARKET.friend) / 100);
   });
+  it("osada sprzedaje narzędzia, broń i materiały, a nie ludzi", () => {
+    for (const id of ["axe", "hammer", "shovel", "pickaxe", "saw", "bow", "spear", "plank", "bamboo", "nails", "brick"] as ItemId[]) expect(wares.some((one) => one.id === id), id).toBe(true);
+    const axe = wares.findIndex(({ id }) => id === "axe"), { state } = buy(visit(MARKET.from, bag(["gold", 50])), axe);
+    expect(countItem(state, "axe")).toBe(1);
+    expect(leftOf(state, axe)).toBe(0);
+    for (const { id } of wares) expect(stalls.map(([kind]) => kind)).toContain(items[id].category);
+  });
 });
-

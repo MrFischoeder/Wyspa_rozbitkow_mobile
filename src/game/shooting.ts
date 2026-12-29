@@ -1,5 +1,5 @@
 import { crops, isSown } from "./data/crops";
-import { bagSlots, bagUsed } from "./effects";
+import { bagSlots, bagUsed, stow } from "./effects";
 import { makeOf } from "./data/upkeep";
 import { isCanoe } from "./raftPlan";
 import { HANDS, LIGHT } from "./data/balance";
@@ -100,6 +100,11 @@ export function handOver(turn: TurnResult, itemId: ItemId, quantity: number, fee
   for (let i = 0; i < (single ? left : 1); i++) if (!layDown(turn, { itemId, site: state.site, x: x + i * 0.35, y, z, quantity: single ? 1 : left, ...(wear !== undefined && { wear }), ...(make && { make }) })) return false;
   turn.events.push({ type: "laidAtFeet", itemId, quantity: left });
   return true;
+}
+/** Oddaje części z rozbiórki: do plecaka i skrzyń obok, a resztę na ziemię. Null, gdy nie ma gdzie ich położyć. */
+export function giveBack(turn: TurnResult, parts: readonly [ItemId, number][], feet?: Feet): { id: ItemId; quantity: number }[] | null {
+  for (const [id, count] of parts) { const left = count - stow(turn, id, count); if (left > 0 && !handOver(turn, id, left, feet)) return null; }
+  return parts.filter(([, quantity]) => quantity > 0).map(([id, quantity]) => ({ id, quantity }));
 }
 /** Nasiona albo sadzonki ze zebranej rośliny. Czego nie zmieści plecak, to leży pod nogami. */
 export function dropSeeds(turn: TurnResult, crop: ItemId, quantity: number, feet?: Feet): void {

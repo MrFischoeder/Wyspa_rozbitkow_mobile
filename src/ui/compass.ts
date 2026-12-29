@@ -1,7 +1,6 @@
-import { countItem } from "../game/turn";
 import type { GameState } from "../game/state";
 
-// Kompas na ekranie: widać go zawsze, gdy gracz ma go w plecaku. Północ to -z, a wschód to +x, tak samo jak w podpowiedziach i na mapie morza.
+// Kompas na ekranie: widać go zawsze i nie zajmuje miejsca w plecaku. Północ to -z, a wschód to +x, tak samo jak w podpowiedziach i na mapie morza.
 
 const names = ["północ", "północny wschód", "wschód", "południowy wschód", "południe", "południowy zachód", "zachód", "północny zachód"] as const;
 const CIRCLE = 2 * Math.PI;
@@ -29,9 +28,7 @@ export function createCompass(element: HTMLElement) {
   return {
     /** Tarcza obraca się tak, że na górze jest to, na co patrzy gracz. */
     update(state: GameState, yaw: number, at: { x: number; z: number }) {
-      const owned = countItem(state, "compass") > 0;
-      if (element.hidden === owned) { element.hidden = !owned; document.body.classList.toggle("compass", owned); }
-      if (!owned) return;
+      if (element.hidden) { element.hidden = false; document.body.classList.add("compass"); }
       const camp = homeOf(state, at), near = camp && Math.hypot(camp.x - at.x, camp.z - at.z) > 12 ? camp : null, next = `${degrees(yaw)}|${near ? degrees(bearing(near.x - at.x, near.z - at.z)) : ""}`;
       if (next === last) return;
       last = next;

@@ -47,7 +47,7 @@ export type GameEvent =
   | { type: "tribeTrust"; why: "greeting" | "gift"; gained: number }
   | { type: "bought"; itemId: ItemId; quantity: number }
   | { type: "sold"; itemId: ItemId; coins: number }
-  | { type: "raidSighted"; size: number; minutes: number }
+  | { type: "raidSighted"; size: number; wave: number; minutes: number }
   | { type: "raidLanded"; size: number }
   | { type: "raidLoot"; itemId: ItemId; quantity: number }
   | { type: "raidOver"; won: boolean; stolen: InventorySlot[] }
@@ -221,8 +221,10 @@ export const isFurnace = (id: BuildingId): boolean => id === "kiln" || id === "o
 export const takesWood = (id: BuildingId): boolean => isHearth(id) || isFurnace(id);
 /** Ognisko albo piec, w którym teraz się pali. */
 export const isHot = ({ id, cold }: { id: BuildingId; cold?: true }): boolean => takesWood(id) && !cold;
-/** Rozbiera łom, a składa i przenosi młotek. Wystarczy mieć je przy sobie. */
-export const holdsCrowbar = (state: GameState): boolean => countItem(state, "crowbar") > 0;
+/** Przenosi młotek, a na części rozbiera młotek albo łom. Wystarczy mieć je przy sobie. */
+export const razer = (state: GameState): "crowbar" | "hammer" | null => (countItem(state, "crowbar") > 0 ? "crowbar" : holdsHammer(state) ? "hammer" : null);
+/** Łomem idzie dwa razy szybciej. */
+export const razing = (state: GameState, work: number): number => (razer(state) === "crowbar" ? Math.ceil(work / 2) : work);
 export const holdsHammer = (state: GameState): boolean => countItem(state, "hammer") > 0;
 /** Jednorazowe zastępstwa: ostrze z muszli za nóż i zestaw do szycia za igłę. */
 export const makeshift: Partial<Record<ItemId, ItemId>> = { knife: "shellBlade", needle: "sewingKit" };

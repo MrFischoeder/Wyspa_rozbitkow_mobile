@@ -16,7 +16,7 @@ import { ladderAt } from "../game/joining";
 import { isFence, MEND } from "../game/data/raid";
 import { markFence, mendFence } from "../game/defence";
 import { ladderFoot, onDeck, towerBeside, towersOf, towerUnder } from "../world/tower";
-import { holdsCrowbar } from "../game/effects";
+import { razer, razing } from "../game/effects";
 import { putOn, takeOff as undress } from "../game/dressing";
 import { wears, wornIds } from "../game/armour";
 import { wornPack } from "../game/effects";
@@ -26,7 +26,7 @@ import { ARMS, BERTH, CLOCK, DIVE, PLACING, RUN, SLEEP, TIRED_SPEED, WORK } from
 import { gatherNodes, treeKinds } from "../game/data/nodes";
 import type { LookId } from "../game/data/looks";
 import { buildings, recipes } from "../game/data/recipes";
-import { breakDown, breaksNow, foldUp, foldWork, setUp } from "../game/moving";
+import { breakDown, foldUp, foldWork, setUp } from "../game/moving";
 import { sideOf } from "../game/hands";
 import { crackShell, feedHearth, fireSource, KINDLE, lightHearth } from "../game/fire";
 import { COOKING } from "../game/data/balance";
@@ -156,7 +156,7 @@ const BURST = 1.2, SLACK = 1.12, STRAY = 0.9;
 /** Opóźnienie sieci sprawia, że gracz jest już trochę dalej, niż widzi serwer. */
 const REACH_SLACK = 0.8;
 /** Jedyne, co rozbitek ma od początku przy sobie. */
-const pocket = (): GameState["inventory"] => [{ id: "compass", quantity: 1 }, { id: "hidePack", quantity: 1 }];
+const pocket = (): GameState["inventory"] => [{ id: "hidePack", quantity: 1 }];
 /** Tyle sekund po wejściu na wyspę i po śmierci zwierzęta nie widzą gracza, zapas na opóźnienie przy uniku i odległość, od której telefon rzadziej słyszy o zwierzętach. */
 const WAKING = 6, LAG = 0.15, FAR = 32;
 /** Taka część przerwy między strzałami wystarcza, bo wiadomości nie idą równo. */
@@ -293,6 +293,8 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
   };
   const stopWork = (one: Player): void => { if (!one.work) return; one.work = null; one.send?.({ t: "rest" }); };
   const reject = (result: TurnResult): GameEvent | undefined => result.events.find((e) => e.type === "actionRejected");
+  /** Miejsce pod nogami, na które spada to, czego nie zmieści plecak. */
+  const underfoot = (one: Player) => { const { x, z } = one.own.position!; return { x, y: isle.walker.footing(one.own.position!), z }; };
   const begin = (one: Player, text: Said, work: number, job: Job | null, at: { x: number; z: number }, run: () => TurnResult): void => {
     // Czego nie da się zrobić, to widać od razu, a nie dopiero po pracy.
     const first = run(), problem = reject(first);
@@ -388,7 +390,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
       case "sip": return accept(one, sip(now(), ref));
       case "peek": if (near) one.peek = { x: store.x, z: store.z }; return;
       // Przed końcem pracy ktoś mógł coś schować do środka albo zabrać skrzynię.
-      case "raze": return begin(one, said("Rozbierasz pojemnik"), WORK.takeApart, "crowbar", store, () => dismantleStore(now(), boxOf(wish.box)));
+      case "raze": return begin(one, said("Rozbierasz pojemnik"), razing(now(), WORK.takeApart), razer(now()), store, () => dismantleStore(now(), boxOf(wish.box), underfoot(one)));
       case "wear": return near ? accept(one, putOnPack(now(), index)) : undefined;
       case "carry": {
         if (!near || !canLift(store.kind)) return;
@@ -401,13 +403,13 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
   /** Z pojemnikiem w rękach można tylko iść, jeść i go postawić. */
   const freeHands: ReadonlySet<Wish["t"]> = new Set(["climb", "setBox", "eat", "shut", "split", "unite", "stash", "sling"]);
   /** Tego nie robi się w głębokiej wodzie. Resztę odrzucają same zasady. */
-  const onLand: ReadonlySet<Wish["t"]> = new Set(["put", "take", "move", "box", "craft", "place", "fold", "roast", "sleep", "drop", "gather", "pick", "pot", "feed", "light", "tend", "dress", "scoop", "crack", "setDown", "packOff", "house", "climb", "fence", "mendWall", "raft"]);
+  const onLand: ReadonlySet<Wish["t"]> = new Set(["put", "take", "move", "box", "craft", "place", "fold", "raze", "roast", "sleep", "drop", "gather", "pick", "pot", "feed", "light", "tend", "dress", "scoop", "crack", "setDown", "packOff", "house", "climb", "fence", "mendWall", "raft"]);
   /** Reszta nie działa na łodzi. */
   const aboard: ReadonlySet<Wish["t"]> = new Set(["steer", "helm", "dock", "hop", "put", "take", "move", "box", "shut", "eat", "hold", "wear", "unwear", "sling", "split", "unite", "stash", "hone", "mend", "pin", "stop"]);
   /** A to da się zrobić nurkując. */
   const inDepths: ReadonlySet<Wish["t"]> = new Set(["gather", "pick", "drop"]);
   /** Tego nie robi się pod ziemią: tam nic nie stoi i nikt nic nie buduje. */
-  const overground: ReadonlySet<Wish["t"]> = new Set(["put", "take", "move", "box", "setBox", "packOff", "fold", "place", "house", "raft", "embark", "helm", "dock", "hop", "fence", "mendWall", "climb", "light", "tend", "feed", "pot", "roast", "cast", "scoop"]);
+  const overground: ReadonlySet<Wish["t"]> = new Set(["put", "take", "move", "box", "setBox", "packOff", "fold", "raze", "place", "house", "raft", "embark", "helm", "dock", "hop", "fence", "mendWall", "climb", "light", "tend", "feed", "pot", "roast", "cast", "scoop"]);
   const placeOf = ({ own: { position, dive: deep } }: Player): Point3 => ({ x: position!.x, y: deep?.y ?? -DIVE.surface, z: position!.z });
   const strike = (one: Player, key: number, heavy: boolean): void => {
     const pack = packOf(one), rival = pack.find(key), { duel } = one, here = one.own.position!, state = view(one);
@@ -533,7 +535,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
     if (!house) return gone(one);
     switch (wish.do) {
       case "build": return begin(one, said("Naprawiasz chatkę"), houseCost(house, nextPieces(now(), house)).work, "hammer", house.place, () => buildHouse(now(), same()));
-      case "raze": return holdsCrowbar(now()) ? begin(one, said("Rozbierasz chatkę"), WORK.demolish, "crowbar", house.place, () => demolishHouse(now(), same())) : undefined;
+      case "raze": return razer(now()) ? begin(one, said("Rozbierasz chatkę"), razing(now(), WORK.demolish), razer(now()), house.place, () => demolishHouse(now(), same(), underfoot(one))) : undefined;
     }
   };
   /** Łodzie: na brzegu stawia się je tak samo jak chatki. */
@@ -550,7 +552,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
     // Zasady biorą najbliższą łódź, więc musi to być ta, na którą patrzył gracz. Ktoś mógł nią w tym czasie odpłynąć.
     const mine = (run: () => TurnResult) => (): TurnResult => (boatNearby(now())?.index === same() ? run() : { state: now(), events: [{ type: "actionRejected", reason: "farFromBoat" }] });
     switch (wish.do) {
-      case "raze": return holdsCrowbar(now()) ? begin(one, said("Rozbierasz łódź"), WORK.demolish, "crowbar", raft, mine(() => dismantleRaft(now()))) : undefined;
+      case "raze": return razer(now()) ? begin(one, said("Rozbierasz łódź"), razing(now(), WORK.demolish), razer(now()), raft, mine(() => dismantleRaft(now(), underfoot(one)))) : undefined;
       case "mend": return begin(one, said("Naprawiasz tratwę"), WORK.repair, "hammer", raft, mine(() => repairBoat(now())));
     }
   };
@@ -707,13 +709,13 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
         if (at === null) return void one.send?.({ t: "cramped", ...(recipe === "pier" && { pier: true as const }) });
         return begin(one, said(result.kind === "item" ? "Pracujesz…" : "Budujesz…"), planCraft(now(), recipe, 1, set).work, result.kind === "item" ? null : "hammer", at ?? { x: here().x + way.x, z: here().z + way.z }, () => craft(now(), recipe, place() ?? undefined, 1, set, { ...here(), y: walker.footing(here()) }));
       }
-      case "fold": case "place": {
+      case "fold": case "raze": case "place": {
         const thing = common().buildings[wish.index];
         if (!thing) return;
         const radius = SIZE[thing.id];
         // Ktoś inny mógł ją w tym czasie przestawić, więc przed końcem pracy trzeba poznać tę samą rzecz.
         const same = () => { const index = common().buildings.findIndex((o) => o.id === thing.id && o.x === thing.x && o.z === thing.z); return index < 0 ? Infinity : index; };
-        if (wish.t === "fold" && breaksNow(now(), thing.id)) return Math.hypot(thing.x - here().x, thing.z - here().z) < radius + REACH_SLACK + 2 ? begin(one, said("Rozbierasz: {0}", buildings[thing.id].name), foldWork(thing.id), "crowbar", thing, () => breakDown(now(), same())) : undefined;
+        if (wish.t === "raze") return Math.hypot(thing.x - here().x, thing.z - here().z) < radius + REACH_SLACK + 2 ? begin(one, said("Rozbierasz: {0}", buildings[thing.id].name), razing(now(), foldWork(thing.id)), razer(now()), thing, () => breakDown(now(), same(), underfoot(one))) : undefined;
         if (wish.t === "fold") return Math.hypot(thing.x - here().x, thing.z - here().z) < radius + REACH_SLACK + 2 ? begin(one, said("Składasz: {0}", buildings[thing.id].name), foldWork(thing.id), "hammer", thing, () => foldUp(now(), same())) : undefined;
         const { x, z, turn } = wish;
         if (isFence(thing.id) ? Math.hypot(x - here().x, z - here().z) > radius + PLACING.reach || !isle.fitsFence(now(), { x, z, turn }, wish.index) : !free({ x, z }, radius, wish.index)) return void one.send?.({ t: "cramped" });

@@ -105,8 +105,8 @@ describe("wiatraki", () => {
     expect(rejection(act(broken))).toBe("missingMaterials");
     expect(act(give(give(broken, "stick", 3), "leaf", 4)).state.buildings[0]!.sails).toBeUndefined();
   });
-  test("pełnego ani połamanego wiatraka nie da się złożyć", () => {
-    for (const more of [{ load: 2 }, { goods: 2 }, { sails: "broken" as const }]) expect(rejection(breakDown(give(camp(at("windSaw", 1, 0, more)), "crowbar", 1), 0))).toBe("storeNotEmpty");
+  test("pełnego wiatraka nie da się rozebrać", () => {
+    for (const more of [{ load: 2 }, { goods: 2 }]) expect(rejection(breakDown(give(camp(at("windSaw", 1, 0, more)), "crowbar", 1), 0))).toBe("storeNotEmpty");
   });
   test("obok wiatraka widać wiatr i to, co jest w środku", () => {
     const state = windy(camp(), 2);

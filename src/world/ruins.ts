@@ -184,7 +184,7 @@ export const huts: readonly (Point & { way: 0 | 1 | 2 | 3 })[] = [
 ];
 /** Odległość od środka chaty do drzwi. Długi dom wodza (chata 0) jest otwarty z obu końców. */
 export const doorAway = (hut: number) => (hut === 0 ? 4.3 : 2.9);
-/** Zagroda, w której siedzą jeńcy. */
+/** Zagroda na kozy. */
 export const PEN = { x: -14, z: -21, half: 2.6 };
 /** Miejsce na ziemi, na którym leżą dary i przeprosiny, i koniec ścieżki od bramy. */
 export const GIFT_STONE = { x: 3.4, z: 30 };
@@ -206,7 +206,7 @@ function village(): Shape {
   const [px, pz] = [PEN.x, PEN.z], pole = { bare: true };
   const slabs: Slab[] = [
     ...huts.flatMap(hut),
-    // Zagroda dla jeńców za chatami.
+    // Zagroda na kozy za chatami.
     ...[-1, 1].flatMap((side) => [slab(px + side * PEN.half, pz, 0.24, PEN.half * 2 + 0.24, 1.7, pole), slab(px, pz + side * PEN.half, PEN.half * 2 + 0.24, 0.24, 1.7, pole)]),
     // Kościół: nawa z wyrwami w murach, prezbiterium z ołtarzem i kikut dzwonnicy.
     span(-5.5, 5.5, -33, -16, 0.2, { stuff: "steps" }),

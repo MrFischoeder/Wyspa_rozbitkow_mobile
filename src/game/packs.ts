@@ -12,7 +12,7 @@ import { takeTurn, type TurnResult } from "./turn";
 /** Na pokładzie plecak przyjmuje też to, co gracz miał w kieszeniach, bo nie ma tam gdzie położyć reszty. */
 export const DECK_PACK = 40;
 /** To zostaje przy graczu, dopóki ma na to miejsce w kieszeniach. */
-const pocketed = (id: ItemId) => id === "compass" || id === "map" || items[id].carry !== undefined || vessels[id] !== undefined;
+const pocketed = (id: ItemId) => items[id].carry !== undefined || vessels[id] !== undefined;
 /** Czemu nie da się teraz nic zdjąć ani założyć. Na tratwie plecak kładzie się na pokładzie. */
 export const packProblem = (state: GameState) => (state.site !== null ? "insideSite" as const : state.swimming || state.dive ? "swimming" as const : null);
 

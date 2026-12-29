@@ -43,11 +43,9 @@ export const topics: readonly { words: string; recipes: readonly RecipeId[] }[] 
   { words: "akwedukt rynna rynienka korytko pompa zbiornik woda nawadnianie", recipes: ["aqueduct", "basin", "windPump"] },
   { words: "ogród uprawa rolnictwo sadzenie grządka nawóz", recipes: ["bed", "composter", "compost", "waterHole", "dugWell", "well", "bucket"] },
   { words: "butla tlen powietrze nurkowanie rurka", recipes: ["snorkel", "fins", "hideFins"] },
-  { words: "ratunek pomoc powrót dom ucieczka", recipes: ["map", "compass"] },
   { words: "bukłak manierka worek naczynie naczynia zbiornik butelka tykwa woda", recipes: ["waterskin", "sealedSkin", "pot", "bucket"] },
   { words: "nurkowanie pływanie", recipes: ["snorkel", "fins", "hideFins", "diveBag", "speargun", "harpoon", "rawRubber", "rubber"] },
   { words: "guma gumowy kauczuk lateks wulkanizacja uszczelka", recipes: ["rawRubber", "rubber", "fins", "hideFins", "snorkel"] },
-  { words: "mapa nawigacja kierunek", recipes: ["map", "compass"] },
   { words: "dom budowanie budowa", recipes: ["shelter", "plank", "brick", "nails", "hammer", "saw"] },
 ];
 

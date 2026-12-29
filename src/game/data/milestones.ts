@@ -28,7 +28,7 @@ export const milestones: Record<MilestoneId, Milestone> = {
   hammer: { icon: "🔨", goal: "Zrób młotek.", made: ["hammer"], unlocks: ["splitLog", "spear", "woodShield", "obsidianBlade", "obsidianKnife", "obsidianAxe", "obsidianClub", "obsidianArrow"] },
   camp: { icon: "⛺", goal: "Postaw schronienie albo zacznij budować dom.", built: ["shelter"], house: true, unlocks: ["workshop", "cage", "loom", "collector", "dryer", "driedFruit", "barkArmor"] },
   workshop: { icon: "🛠️", goal: "Zbuduj warsztat.", built: ["workshop"], unlocks: ["trunkPlank", "pier", "cot", "decorticator", "crankedFiber", "woodshed", "palisade", "gate", "spikes", "watchtower", "pit", "bucket", "woodBarrel", "pickaxe", "harpoon", "snorkel", "fins", "kiln", "bed", "oven", "sealant", "medkit"] },
-  loom: { icon: "🧶", goal: "Zbuduj krosno.", built: ["loom"], unlocks: ["canvas", "net", "castNet", "tailor", "map"] },
+  loom: { icon: "🧶", goal: "Zbuduj krosno.", built: ["loom"], unlocks: ["canvas", "net", "castNet", "tailor"] },
   needle: { icon: "🪡", goal: "Zrób igłę.", made: ["needle"], unlocks: ["bigSack", "hidePack", "hideBoots", "hideFins", "waterskin", "sealedSkin", "hideGloves", "hidePants", "diveBag", "belt", "sheath", "beltPouch", "knifeBelt", "pouchBelt", "pouchKnifeBelt", "bigBelt", "bigKnifeBelt"] },
   tailor: { icon: "✂️", goal: "Zbuduj stół krawiecki.", built: ["tailor"], unlocks: ["sailcloth", "coat", "hideCap", "hideArmor", "hideJacket", "pocketVest", "pocketJacket"] },
   kiln: { icon: "🧱", goal: "Zbuduj piec.", built: ["kiln"], unlocks: ["brick", "pot", "tripod", "well", "jar", "salt", "saltedFish", "saltedMeat", "cellar", "metal", "forge"] },
@@ -36,7 +36,7 @@ export const milestones: Record<MilestoneId, Milestone> = {
   oven: { icon: "💨", goal: "Zbuduj kamienny piec.", built: ["oven"], unlocks: ["smokedFish", "smokedMeat", "cornBread", "roast"] },
   kitchen: { icon: "🍲", goal: "Zbuduj kuchnię.", built: ["kitchen"], unlocks: ["pancakes", "fruitSalad", "jam", "pickles", "pottedMeal"] },
   garden: { icon: "🌱", goal: "Załóż grządkę.", built: ["bed"], unlocks: ["composter", "compost", "aqueduct", "basin", "windPump", "windQuern", "windSaw", "coop", "goatPen", "hive"] },
-  forge: { icon: "⚒️", goal: "Zbuduj kuźnię.", built: ["forge"], unlocks: ["pliers", "wrench", "crowbar", "compass", "metalBarrel", "bell", "nails", "sheet", "saw", "sawnPlank", "sledge", "metalKnife", "metalAxe", "metalPickaxe", "metalShovel", "metalSpear", "helmet", "plateArmor", "crossbow", "bolt", "speargun", "strongChest", "bunk"] },
+  forge: { icon: "⚒️", goal: "Zbuduj kuźnię.", built: ["forge"], unlocks: ["pliers", "wrench", "crowbar", "metalBarrel", "bell", "nails", "sheet", "saw", "sawnPlank", "sledge", "metalKnife", "metalAxe", "metalPickaxe", "metalShovel", "metalSpear", "helmet", "plateArmor", "crossbow", "bolt", "speargun", "strongChest", "bunk"] },
 };
 /**
  * Drzewko receptur. Wyłączone na życzenie właściciela: każdą recepturę zna się od początku, a kroki milowe liczą się dalej, ale już niczego nie odkrywają.

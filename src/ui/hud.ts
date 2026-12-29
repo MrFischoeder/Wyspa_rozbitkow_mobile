@@ -218,10 +218,10 @@ export function describe(event: GameEvent, told = true): string | null {
     case "tribeFriend": return "🛖 Osada uważa cię za przyjaciela!";
     case "bought": return `🪙 Kupione: ${items[event.itemId].name} × ${event.quantity}`;
     case "sold": return `🪙 Sprzedane: ${items[event.itemId].name}, ${event.coins} ${event.coins === 1 ? "moneta" : event.coins < 5 ? "monety" : "monet"}`;
-    case "raidSighted": return `🔔 Łodzie kanibali na horyzoncie! Płynie ich ${event.size}. Przygotuj się do obrony.`;
+    case "raidSighted": return `🔔 Łodzie kanibali na horyzoncie! Fala ${event.wave}, płynie ich ${event.size}. Przygotuj się do obrony.`;
     case "raidLanded": return "⚔️ Kanibale są na brzegu! Podchodzą z kilku stron.";
     case "raidLoot": return `🏃 Kanibal ukradł: ${items[event.itemId].icon} ${items[event.itemId].name} × ${event.quantity}. Dogoń go albo rozbij cały najazd!`;
-    case "raidOver": return event.won ? "🏆 Najazd odparty! Kanibale uciekli w popłochu i porzucili zdobycz." : event.stolen.length ? `🛶 Kanibale odpłynęli i zabrali: ${taken(event.stolen)}.` : "🛶 Kanibale odpłynęli z pustymi rękami.";
+    case "raidOver": return event.won ? "🏆 Najazd odparty! Kanibale uciekli w popłochu i porzucili zdobycz. Następnym razem wrócą w większej sile." : event.stolen.length ? `🛶 Kanibale odpłynęli i zabrali: ${taken(event.stolen)}.` : "🛶 Kanibale odpłynęli z pustymi rękami.";
     case "raidReport": return event.stolen.length ? `🛶 Pod twoją nieobecność bazę napadli kanibale. Zabrali: ${taken(event.stolen)}.` : "🛶 Pod twoją nieobecność kanibale próbowali napaść na bazę, ale obrona wytrzymała.";
     case "fenceBroken": return `💥 ${buildings[event.id].name} nie wytrzymała!`;
     case "fenceMended": return `🔨 ${buildings[event.id].name} jest znowu cała.`;

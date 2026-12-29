@@ -15,20 +15,20 @@ const full = (more = 0) => Array.from({ length: SLOTS.pockets + more }, () => sl
 
 describe("pas", () => {
   it("trzyma małe rzeczy, a w pochwie tylko nóż", () => {
-    let state = belted("knifeBelt", slot("compass"), slot("map"), slot("knife"), slot("stone", 3), slot("bandage", 2));
-    for (const [id, bin] of [["compass", "belt"], ["map", "belt"], ["knife", "sheath"]] as const) state = stash(state, id, bin).state;
+    let state = belted("knifeBelt", slot("needle"), slot("thread"), slot("knife"), slot("stone", 3), slot("bandage", 2));
+    for (const [id, bin] of [["needle", "belt"], ["thread", "belt"], ["knife", "sheath"]] as const) state = stash(state, id, bin).state;
     const { lists } = pouches(state);
-    expect([lists.belt.map(({ id }) => id), lists.sheath.map(({ id }) => id)]).toEqual([["compass", "map"], ["knife"]]);
-    // Trzeciej małej rzeczy pas nie przyjmie, kamienia nigdy, a do pochwy nie wejdzie kompas.
-    const loose = belted("knifeBelt", slot("compass"), slot("knife"), slot("stone", 3));
+    expect([lists.belt.map(({ id }) => id), lists.sheath.map(({ id }) => id)]).toEqual([["needle", "thread"], ["knife"]]);
+    // Trzeciej małej rzeczy pas nie przyjmie, kamienia nigdy, a do pochwy nie wejdzie igła.
+    const loose = belted("knifeBelt", slot("needle"), slot("knife"), slot("stone", 3));
     expect(stash(state, "bandage", "belt").events).toContainEqual({ type: "actionRejected", reason: "binFull" });
-    for (const [id, bin] of [["stone", "belt"], ["compass", "sheath"], ["knife", "belt"]] as const) expect(stash(loose, id, bin).events).toContainEqual({ type: "actionRejected", reason: "binFull" });
+    for (const [id, bin] of [["stone", "belt"], ["needle", "sheath"], ["knife", "belt"]] as const) expect(stash(loose, id, bin).events).toContainEqual({ type: "actionRejected", reason: "binFull" });
   });
   it("jego miejsca nie zwalniają miejsca na duże rzeczy", () => {
     const state = belted("bigKnifeBelt", ...full());
-    expect([bagRoom(state, "axe"), bagRoom(state, "compass"), bagRoom(state, "knife"), bagUsed(state) - bagSlots(state)]).toEqual([0, 6, 1, 0]);
+    expect([bagRoom(state, "axe"), bagRoom(state, "needle"), bagRoom(state, "knife"), bagUsed(state) - bagSlots(state)]).toEqual([0, 6, 1, 0]);
     // Małe rzeczy same idą do pasa, gdy plecak jest pełny.
-    const more = belted("bigKnifeBelt", ...full(), slot("compass"), slot("knife"));
+    const more = belted("bigKnifeBelt", ...full(), slot("needle"), slot("knife"));
     expect([bagUsed(more), bagSlots(more), pouches(more).lists.belt.length, pouches(more).lists.sheath.length, bagRoom(more, "axe")]).toEqual([SLOTS.pockets + 2, SLOTS.pockets + 2, 1, 1, 0]);
     expect(takeOff(more, "waist").events).toContainEqual({ type: "actionRejected", reason: "inventoryFull" });
   });

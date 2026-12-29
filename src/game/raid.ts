@@ -25,7 +25,8 @@ export function baseWorth(state: GameState): number {
   return state.buildings.filter((one) => !isDefence(one) && around(heart, one, REACH)).length + state.houses.filter(({ place }) => around(heart, place, REACH)).reduce((sum, house) => sum + rooms(house), 0) +
     state.stores.filter((one) => one.items.length > 0 && around(heart, one, REACH)).length;
 }
-export const raidSize = (state: GameState) => Math.min(RAID.size[1], RAID.size[0] + Math.floor(Math.max(0, baseWorth(state) - RAID.worth) / RAID.grows));
+/** Z każdą kolejną falą jest ich trochę więcej. */
+export const raidSize = ({ raids = 0 }: Pick<GameState, "raids">) => Math.min(RAID.size[1], RAID.size[0] + raids * RAID.grows);
 const standing = (state: GameState, id: Building["id"], heart: Position) => state.buildings.filter((one) => one.id === id && around(heart, one, REACH)).length;
 
 /** Numery napastników w `hunted` są inne w każdym najeździe. */
@@ -56,6 +57,7 @@ export const add = (list: InventorySlot[], one: InventorySlot) => put(list, one.
 /** Koniec najazdu: łodzie odpływają, a następne wrócą po kilku dniach. */
 export function closeRaid(turn: TurnResult): void {
   delete turn.state.raid;
+  turn.state.raids = (turn.state.raids ?? 0) + 1;
   turn.state.raidIn = randomInt(turn, RAID.pause[0] * DAY, RAID.pause[1] * DAY);
 }
 /** Gracza nie było przy bazie: wynik zależy od obrony. */
@@ -106,7 +108,7 @@ export function stirRaid(turn: TurnResult, minutes: number): void {
   if (state.raidIn > 0 || !heart || hour < RAID.hours[0] || hour > RAID.hours[1] || baseWorth(state) < RAID.worth || state.weather === "storm") return;
   const lookout = standing(state, "watchtower", heart) > 0;
   state.raid = { day: state.day, zone: heart.zone, phase: "coming", size: raidSize(state), left: RAID.warning + (lookout ? RAID.lookout : 0), loot: [] };
-  if (isWarned(state, heart)) turn.events.push({ type: "raidSighted", size: state.raid.size, minutes: state.raid.left });
+  if (isWarned(state, heart)) turn.events.push({ type: "raidSighted", size: state.raid.size, wave: (state.raids ?? 0) + 1, minutes: state.raid.left });
 }
 /** Wyrzuca zdobycz pokonanych z powrotem do pojemników albo plecaka. */
 export function giveBackLoot(turn: TurnResult): InventorySlot[] {

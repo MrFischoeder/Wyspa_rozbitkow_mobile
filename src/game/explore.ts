@@ -26,8 +26,8 @@ export function surveyCave(state: GameState, site: number, cells: readonly numbe
   const seen = state.caves?.[site] ?? [], known = new Set(seen), fresh = cells.filter((key) => !known.has(key));
   return fresh.length ? { ...state, caves: { ...state.caves, [site]: [...seen, ...fresh] } } : state;
 }
-/** Własne znaki gracza: ile ich może być i jak długi jest podpis. */
-export const PINS = { most: 8, text: 20 } as const;
+/** Własne znaki gracza i długość podpisu. Dla gracza nie ma limitu, a liczba tylko chroni zapis i serwer przed zalaniem. */
+export const PINS = { most: 5000, text: 20 } as const;
 /** Znak na mapie: miejsce w metrach od środka mapy i podpis. */
 export interface Pin { x: number; z: number; text: string }
 /** Czy to miejsce jest już narysowane na mapie. */
@@ -37,7 +37,7 @@ export const isPin = (one: unknown): one is Pin => {
   return [x, z].every((n) => typeof n === "number" && Math.abs(n) <= 20_000) && typeof text === "string" && text.length <= PINS.text;
 };
 const caption = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, PINS.text).trim();
-/** Stawia znak. Gdy znaków jest już komplet albo miejsce jest nieodkryte, oddaje ten sam stan. */
+/** Stawia znak. W nieodkrytym miejscu oddaje ten sam stan. */
 export function addPin(state: GameState, at: { x: number; z: number }, text: string): GameState {
   const pins = state.pins ?? [];
   return pins.length >= PINS.most || !isSeen(state, at) ? state : { ...state, pins: [...pins, { x: Math.round(at.x), z: Math.round(at.z), text: caption(text) }] };

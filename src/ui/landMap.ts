@@ -1,7 +1,6 @@
 import { zoneCenter, zones } from "../game/data/zones";
 import { cellAt, SURVEY } from "../game/explore";
 import type { GameState } from "../game/state";
-import { countItem } from "../game/turn";
 import { contours, type IslandOutline } from "../world/outline";
 import { shape, trace, type Landmark } from "./chart";
 import { homeOf } from "./compass";
@@ -43,7 +42,7 @@ export function createLandMap(outlines: readonly IslandOutline[], onTap: (at: { 
     const home = homeOf(state, at), text = (o: { x: number; z: number }, icon: string, size: number) => shape("text", { x: o.x, y: o.z, "font-size": size * unit, "stroke-width": 7 * unit, "text-anchor": "middle", "dominant-baseline": "central" }, icon);
     marks.replaceChildren(
       ...(zoom < 3 ? zones.flatMap(({ name }, id) => (isSeen(zoneCenter(id)) || state.zone === id ? [text(zoneCenter(id), name, 38)] : [])) : []),
-      ...landmarks.filter((o) => o.known || (countItem(state, "map") > 0 && isSeen(o))).map((o) => text(o, o.icon, 46)),
+      ...landmarks.filter((o) => o.known || isSeen(o)).map((o) => text(o, o.icon, 46)),
       ...state.boats.flatMap((boat, i) => (state.sailing === i ? [] : [text(boat, "🛶", 50)])),
       ...(home ? [text(home, "🏠", 54)] : []),
     );

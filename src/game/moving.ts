@@ -2,7 +2,11 @@ import type { BuildingId } from "./data/recipes";
 import { recipes } from "./data/recipes";
 import { isTribal } from "./data/tribe";
 import type { ItemId } from "./data/items";
-import { isHot, holdsCrowbar, holdsHammer, stow, useTool } from "./effects";
+import { isHot, holdsHammer, razer, razing, useTool } from "./effects";
+import { HEARTH } from "./data/balance";
+import { fuelIn } from "./hearth";
+import { needsList } from "./parts";
+import { giveBack, type Feet } from "./shooting";
 import type { Building, GameState, Place } from "./state";
 import { takeTurn, type TurnResult } from "./turn";
 
@@ -28,26 +32,31 @@ export function foldUp(state: GameState, index: number): TurnResult {
   const thing = one(state, index);
   return takeTurn(state, { work: thing ? foldWork(thing.id) : 0, effort: "light" }, (turn) => refusal(state, index) ?? (canFoldNow(state, thing!.id) ? null : "missingTools" as const) ?? void turn.events.push({ type: "buildingFolded", buildingId: thing!.id }));
 }
-/** Tego nie rozbiera łom: dziury w ziemi zostają. */
-const whole: ReadonlySet<BuildingId> = new Set(["waterHole", "dugWell", "pit"]);
-export const canBreak = (state: GameState, id: BuildingId) => !whole.has(id) && holdsCrowbar(state);
-/** Kto ma i młotek, i łom, ten składa. Rozbiera dopiero z łomem w ręce, żeby nic nie zniszczyć przypadkiem. */
-export const breaksNow = (state: GameState, id: BuildingId) => canBreak(state, id) && (state.hand === "crowbar" || !canFoldNow(state, id));
-/** Rozbiera budowlę na części. Wraca połowa materiałów, a gdy nie ma na nie miejsca, przepada. */
-export function breakDown(state: GameState, index: number): TurnResult {
+/** Na części da się rozebrać wszystko, co postawił gracz, także doły i płoty. */
+export const canBreak = (state: GameState) => razer(state) !== null;
+/** Co przepadnie razem z rzeczą, więc przycisk najpierw pyta: rosnąca roślina albo zwierzęta. */
+export const losesLife = ({ crop, herd }: Building) => crop !== undefined || (herd ?? 0) > 0;
+/** Z czego powstała rzecz, razem z tym, na czym stanęła: ruszt to też kamienie i patyki. Spalone drewno nie wraca. */
+function partsOf(thing: Building): [ItemId, number][] {
+  const sum: Partial<Record<ItemId, number>> = {};
+  for (let id: BuildingId | undefined = thing.id; id; id = recipes[id].upgrades) if (id !== "campfire" || fuelIn(thing) >= HEARTH.holds) for (const [item, count] of needsList(recipes[id].requirements)) sum[item] = (sum[item] ?? 0) + count;
+  return needsList(sum);
+}
+/** Rozbiera budowlę na części. Wracają wszystkie materiały, a czego nie zmieszczą plecak i skrzynie obok, to leży pod nogami. */
+export function breakDown(state: GameState, index: number, feet?: Feet): TurnResult {
   const thing = one(state, index);
-  return takeTurn(state, { work: thing ? foldWork(thing.id) : 0 }, (turn) => {
+  return takeTurn(state, { work: thing ? razing(state, foldWork(thing.id)) : 0 }, (turn) => {
     if (!thing) return "notHere";
     if (state.sailing !== null) return "atSea";
     if (state.site !== null) return "insideSite";
     if (isHot(thing)) return "stillBurning";
-    if (!canBreak(state, thing.id)) return "missingTools";
-    if (thing.load || thing.goods || thing.sails === "broken" || thing.hides?.count || thing.trap?.prey || thing.pot?.dish || thing.pot?.inside.length) return "storeNotEmpty";
+    const tool = razer(state);
+    if (!tool) return "missingTools";
+    if (thing.load || thing.goods || thing.hides?.count || thing.trap?.prey || thing.pot?.dish || thing.pot?.inside.length) return "storeNotEmpty";
     turn.state.buildings.splice(index, 1);
-    const returned = (Object.entries(recipes[thing.id].requirements) as [ItemId, number][]).map(([id, count]) => ({ id, quantity: stow(turn, id, Math.floor(count / 2)) })).filter(({ quantity }) => quantity > 0);
-    // Garnek wraca cały, a nie w połowie.
-    if (thing.pot && stow(turn, "pot", 1)) returned.push({ id: "pot", quantity: 1 });
-    useTool(turn, "crowbar", 3);
+    const returned = giveBack(turn, [...partsOf(thing), ...(thing.pot ? [["pot", 1] as [ItemId, number]] : [])], feet);
+    if (!returned) return "inventoryFull";
+    useTool(turn, tool, 2);
     turn.events.push({ type: "buildingTaken", buildingId: thing.id, returned });
   });
 }

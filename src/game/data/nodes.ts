@@ -12,7 +12,7 @@ export type NodeKind = "wildGarden" | "treeFungus" | "mooncapRing" | "gourdVine"
   // Przy wrakach na lądzie.
   | "suitcase" | "shipBox"
   // Leżą i rosną na ziemi.
-  | "washedPlank" | "rubberTree" | "stickPile" | "bush" | "fallenFrond" | "fiberPlant" | "bambooClump" | "agavePlant" | "aloePlant" | "guacoPlant" | "redBerryBush" | "wolfBerryBush" | "mintPatch" | "plantainPatch" | "boleteRing" | "amanitaRing" | "firstAidBox" | "sewingBox" | "compassCase" | "mapCase" | "vestCase" | "armourStand" | "oldSack" | "reedBed" | "fallenLog" | "resinStump" | "clayPit" | "boulder" | "bananaPlant" | "mangoTree" | "pineapplePlant" | "wildPotato" | "wildCorn" | "toolbox" | "scrapPile" | "plating"
+  | "washedPlank" | "rubberTree" | "stickPile" | "bush" | "fallenFrond" | "fiberPlant" | "bambooClump" | "agavePlant" | "aloePlant" | "guacoPlant" | "redBerryBush" | "wolfBerryBush" | "mintPatch" | "plantainPatch" | "boleteRing" | "amanitaRing" | "firstAidBox" | "sewingBox" | "vestCase" | "armourStand" | "oldSack" | "reedBed" | "fallenLog" | "resinStump" | "clayPit" | "boulder" | "bananaPlant" | "mangoTree" | "pineapplePlant" | "wildPotato" | "wildCorn" | "toolbox" | "scrapPile" | "plating"
   // Przyczepione do wraków i kontenerów.
   | "tornPlate" | "cratePlate" | "crateDoor"
   // Tylko na dnie morza.
@@ -114,8 +114,6 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   mooncapRing: { name: "Księżycowe grzyby", action: "Zbierz", work: 8, effort: "light", gives: ["mooncap"], min: 1, max: 2, regrowDays: 6 },
   firstAidBox: { name: "Skrzynka z lekami", action: "Otwórz", work: 8, effort: "light", gives: ["bandage", "pills", "pills", "antidote", "medkit"], min: 1, max: 2, box: "firstAidBox" },
   sewingBox: { name: "Pudełko z przyborami do szycia", action: "Weź", work: 6, effort: "light", gives: ["sewingKit"], min: 1, max: 2, extra: { id: "thread", min: 2, max: 4 } },
-  compassCase: { name: "Kompas z mostka", action: "Weź", work: 6, effort: "light", gives: ["compass"], min: 1, max: 1 },
-  mapCase: { name: "Zwinięta mapa", action: "Weź", work: 5, effort: "light", gives: ["map"], min: 1, max: 1 },
   agavePlant: { name: "Agawa", action: "Zetnij", work: 18, effort: "light", gives: ["agave"], min: 2, max: 3, needs: "knife", regrowDays: 6, roams: true },
   bambooClump: { name: "Bambus", action: "Zetnij", work: 25, effort: "hard", gives: ["bamboo"], min: 6, max: 8, needs: "knife", regrowDays: 5, roams: true, seeds: true },
   reedBed: { name: "Trzciny", action: "Zetnij", work: 14, effort: "light", gives: ["reed"], min: 5, max: 7, needs: "knife", regrowDays: 4 },
@@ -144,7 +142,7 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   urn: { name: "Urna", action: "Zajrzyj", work: 5, effort: "light", gives: ["rope", "tar", "torch"], min: 1, max: 1 },
   altar: { name: "Ołtarz", action: "Zabierz", work: 10, effort: "light", gives: ["obsidian"], min: 1, max: 1 },
   barrel: { name: "Beczka", action: "Otwórz", work: 5, effort: "light", gives: ["rope", "tar", "bottle"], min: 1, max: 1 },
-  strongbox: { name: "Skrzynia kapitana", action: "Otwórz", work: 10, effort: "light", gives: ["compass"], min: 1, max: 1, box: "strongbox" },
+  strongbox: { name: "Skrzynia kapitana", action: "Otwórz", work: 10, effort: "light", gives: ["gold"], min: 8, max: 12, box: "strongbox" },
   crate: { name: "Skrzynka wojskowa", action: "Otwórz", work: 5, effort: "light", gives: ["cannedFood", "cannedFood", "medkit", "bandage"], min: 1, max: 1, box: "crate" },
   locker: { name: "Szafka oficera", action: "Otwórz", work: 10, effort: "light", gives: ["gold"], min: 4, max: 6, extra: { id: "lighter", min: 1, max: 1 } },
   nest: { name: "Gniazdo", action: "Przeszukaj", work: 12, effort: "light", gives: [], hint: true, min: 1, max: 1 },

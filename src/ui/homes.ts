@@ -1,7 +1,7 @@
 import { houseCost, houseNearby, missingPieces, nextPieces } from "../game/house";
 import { ownedNow } from "../game/crafting";
 import { items } from "../game/data/items";
-import { holdsCrowbar } from "../game/effects";
+import { razer } from "../game/effects";
 import { ladderAt } from "../game/joining";
 import { needsList, type Needs } from "../game/parts";
 import { houseMaterials, levelNames, materialOf, piecesOf, pieceType, type HouseMaterial, type Level } from "../game/plan";
@@ -56,7 +56,7 @@ export function createHouseRows({ button, careful, row, problem, place, demolish
     book(s) {
       const house = s.houses[houseNearby(s)], all = house ? piecesOf(house.plan).length : 0;
       return [
-        ...(house ? [row("🏠", `Twoja chatka ${house.built.length}/${all}`, house.built.length < all ? "Stań obok i naprawiaj dużym przyciskiem." : "Stoi cała. Rozbierzesz ją z łomem w plecaku.", [], holdsCrowbar(s) ? [careful("raze-house", "Rozbierz", "Na pewno?", demolish)] : [])] : []),
+        ...(house ? [row("🏠", `Twoja chatka ${house.built.length}/${all}`, house.built.length < all ? "Stań obok i naprawiaj dużym przyciskiem." : "Stoi cała. Rozbierzesz ją młotkiem albo łomem, a materiały wrócą.", [], razer(s) ? [careful("raze-house", "Rozbierz", "Na pewno?", demolish)] : [])] : []),
         ...hutMaterials.map((material) => {
           const { name, needs } = hutBills[material], no = problem(s, material);
           return row(houseMaterials[material].icon, name, houseMaterials[material].about, [...needsList(needs).map(([id, count]) => need(id, ownedNow(s, id), count)), need("hammer", ownedNow(s, "hammer"), 1)], [button(`hut-${material}`, "Postaw", () => place(material), no)], no && no !== "missingMaterials" && no !== "needsHammer" ? reason(no) : undefined);

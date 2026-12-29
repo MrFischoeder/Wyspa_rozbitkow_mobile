@@ -8,7 +8,7 @@ import { makes, type Make } from "./data/upkeep";
 import { isLog } from "./hearth";
 import { isGoodPot } from "./kettle";
 import { milestoneIds, type MilestoneId } from "./data/milestones";
-import { AILMENTS, COLLECTOR, DIVE, ERUPTION, HEARTH, LIGHT, MAX_STAT, VOYAGE } from "./data/balance";
+import { AILMENTS, COLLECTOR, DIVE, ERUPTION, HEARTH, LIGHT, MAX_STAT } from "./data/balance";
 import { WELLS } from "./data/crops";
 import { isGoodCrop } from "./growth";
 import { items, type ItemId } from "./data/items";
@@ -60,6 +60,12 @@ export function saveGame(store: SaveStore, state: GameState): boolean {
   }
 }
 
+/** Mapa i kompas były kiedyś rzeczami w plecaku. Teraz ma je każdy, więc z dawnego zapisu znikają. */
+function withoutTrinkets(value: unknown): unknown {
+  const old = (id: unknown) => id === "map" || id === "compass";
+  if (Array.isArray(value)) return value.filter((one) => !old(one) && !(isRecord(one) && (old(one.id) || old(one.itemId)))).map(withoutTrinkets);
+  return isRecord(value) ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, (key === "hand" || key === "offhand") && old(one) ? null : withoutTrinkets(one)])) : value;
+}
 /** Do 0.4.1 był stół projektowy. Z dawnego zapisu znika, a cała reszta gry zostaje. */
 function withoutDrafting(state: unknown): unknown {
   if (!isRecord(state) || !Array.isArray(state.buildings) || !Array.isArray(state.mastered)) return state;
@@ -73,7 +79,7 @@ export function loadGame(store: SaveStore, key = SAVE_KEY): GameState | null {
     if (!isRecord(data)) return null;
     const { version } = data;
     const { state: raw } = data;
-    const state = version === SAVE_VERSION ? withoutDrafting(raw) : null;
+    const state = version === SAVE_VERSION ? withoutDrafting(withoutTrinkets(raw)) : null;
     return isPlayableState(state) ? state : null;
   } catch {
     return null;
@@ -132,7 +138,7 @@ function isPlayableState(value: unknown): value is GameState {
     if (!Array.isArray(deck) || !deck.every(isCell) || !Array.isArray(strong) || !strong.every(isCell) || ![bamboo, shell].every((cells) => cells === undefined || (Array.isArray(cells) && cells.every(isCell))) || !isRecord(tops) || !Object.entries(tops).every(([cell, kind]) => isCell(Number(cell)) && topKinds.includes(kind as (typeof topKinds)[number]))) return false;
     const raft = b as unknown as Raft, ids = new Set(raftPieces(raft.plan).map(({ id }) => id));
     return !raftProblem(raft.plan) && JSON.stringify(tidyRaft(raft.plan)) === JSON.stringify({ deck, strong, tops, bamboo, shell, canoe }) &&
-      new Set(raft.built).size === raft.built.length && raft.built.every((id) => ids.has(id)) && isNumber(b.hull, 0, traitsOf(raft.plan).hull) && isInt(b.food, 0, VOYAGE.food) && isItems(b.cargo, cargoSlots(raft)) && (b.packs === undefined || (Array.isArray(b.packs) && b.packs.length > 0 && b.packs.length <= 20 && b.packs.every((one) => isRecord(one) && typeof one.kind === "string" && isPack(one.kind as StoreKind) && isItems(one.items, storeTypes[one.kind as StoreKind].slots + DECK_PACK))));
+      new Set(raft.built).size === raft.built.length && raft.built.every((id) => ids.has(id)) && isNumber(b.hull, 0, traitsOf(raft.plan).hull) && isInt(b.food, 0, 360) && isItems(b.cargo, cargoSlots(raft)) && (b.packs === undefined || (Array.isArray(b.packs) && b.packs.length > 0 && b.packs.length <= 20 && b.packs.every((one) => isRecord(one) && typeof one.kind === "string" && isPack(one.kind as StoreKind) && isItems(one.items, storeTypes[one.kind as StoreKind].slots + DECK_PACK))));
   };
   return (
     value.status === "playing" &&
@@ -179,7 +185,7 @@ function isPlayableState(value: unknown): value is GameState {
     (value.heart === undefined || value.heart === "carried" || value.heart === "returned") &&
     (value.volcano === undefined || (isNumber(value.volcano, -ERUPTION.lasts, ERUPTION.pause[1] * 24 * 60) && value.heart !== "returned")) &&
     isGoodTribe(value.tribe) &&
-    isGoodRaid(value.raid) && (value.raidIn === undefined || isNumber(value.raidIn, 0, 100 * 24 * 60)) &&
+    isGoodRaid(value.raid) && (value.raidIn === undefined || isNumber(value.raidIn, 0, 100 * 24 * 60)) && (value.raids === undefined || isInt(value.raids, 0)) &&
     (value.heirs === undefined || isInt(value.heirs, 0)) &&
     (value.mode === undefined || (isMode(value.mode) && (value.mode === "real") === (value.heirs === undefined))) &&
     (value.look === undefined || isLook(value.look)) &&

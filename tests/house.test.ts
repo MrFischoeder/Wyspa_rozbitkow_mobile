@@ -135,10 +135,10 @@ describe("chatka", () => {
     expect(houseNearby({ ...state, position: { x: 30, z: 0 } })).toBe(-1);
     expect(distanceToHouse(state, whole)).toBe(0);
   });
-  it("z rozbiórki wraca połowa ceny, a z uszkodzonej mniej", () => {
+  it("z rozbiórki wraca cała cena, a z uszkodzonej mniej", () => {
     const whole = finishedHut("wood", { zone: 0, ...near }), back = (house: House) => demolishHouse(game({ houses: [house], inventory: [] }), 0).state;
     expect(back(whole).houses).toEqual([]);
-    expect(countItem(back(whole), "plank")).toBe(Math.floor(hutBills.wood.needs.plank! / 2));
+    expect(countItem(back(whole), "plank")).toBe(hutBills.wood.needs.plank!);
     expect(countItem(back({ ...whole, built: whole.built.slice(0, 4) }), "plank")).toBeLessThan(countItem(back(whole), "plank"));
   });
 });

@@ -1,3 +1,4 @@
+import { needsList } from "../src/game/parts";
 import { describe, expect, it } from "vitest";
 import { craft, drink, enterSite, gather, enterZone } from "../src/game/actions";
 import { SLOTS, SEA, VOYAGE } from "../src/game/data/balance";
@@ -100,12 +101,12 @@ describe("budowa tratwy", () => {
     expect(rejection(raiseBoat({ ...rich, inventory: goods("raft") }, "raft"))).toBe("needsHammer");
     expect(rejection(raiseBoat(game({ inventory: tools }), "raft"))).toBe("missingMaterials");
   });
-  it("z rozbiórki wraca połowa materiałów, a płótno w całości", () => {
-    const state = game({ inventory: tools, boats: [{ ...raftOf("small"), ...finished(bigRaft) }] }), apart = dismantleRaft(state).state, { plank, sailcloth } = boatBills.raft.needs;
+  it("z rozbiórki wracają wszystkie materiały, a nadmiar leży pod nogami", () => {
+    const state = game({ inventory: tools, boats: [{ ...raftOf("small"), ...finished(bigRaft) }] }), apart = dismantleRaft(state).state, needs = boatBills.raft.needs;
     expect(apart.boats).toEqual([]);
-    expect([countItem(apart, "plank"), countItem(apart, "sailcloth")]).toEqual([plank! / 2, sailcloth]);
-    // Rzadka część nie może przepaść.
-    expect(rejection(dismantleRaft({ ...state, inventory: Array.from({ length: SLOTS.pockets }, () => ({ id: "axe" as const, quantity: 1 })) }))).toBe("inventoryFull");
+    for (const [id, count] of needsList(needs)) expect(countItem(apart, id) + apart.dropped.reduce((sum, one) => sum + (one.itemId === id ? one.quantity ?? 1 : 0), 0), id).toBe(count);
+    const crowded = dismantleRaft({ ...state, inventory: Array.from({ length: SLOTS.pockets }, () => ({ id: "axe" as const, quantity: 1 })) }).state;
+    expect(crowded.dropped.find(({ itemId }) => itemId === "sailcloth")!.quantity).toBe(needs.sailcloth);
   });
   it("kajuta osłania na morzu i przy brzegu", () => {
     const camp = (name: "small" | "home", changes: Partial<GameState> = {}) => game({ boats: [raftOf(name)], ...changes });
@@ -199,9 +200,9 @@ describe("powrót do domu", () => {
     expect(rejection(packFood({ ...state, boats: [raftOf("small")] }, "cannedFood"))).toBe("notOceanGoing");
     // Tratwa stojąca bliżej nie przeszkadza.
     expect(packFood({ ...state, boats: [raftOf("small", { x: 1 }), raftOf("home")] }, "cannedFood").state.boats.map((one) => one.food)).toEqual([0, 50]);
-    const compass = { ...state, boats: [raftOf("home", { food: VOYAGE.foodWithCompass })], inventory: [cans, { id: "compass" as const, quantity: 1 }] };
-    expect([provisionsNeeded(state), provisionsNeeded(compass)]).toEqual([VOYAGE.food, VOYAGE.foodWithCompass]);
-    expect(rejection(packFood(compass, "cannedFood"))).toBe("boatHasEnough");
-    expect(sailHome(compass).state.status).toBe("won");
+    const full = { ...state, boats: [raftOf("home", { food: VOYAGE.food })] };
+    expect(provisionsNeeded(full)).toBe(VOYAGE.food);
+    expect(rejection(packFood(full, "cannedFood"))).toBe("boatHasEnough");
+    expect(sailHome(full).state.status).toBe("won");
   });
 });

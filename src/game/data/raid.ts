@@ -28,8 +28,8 @@ export const RAID = {
   warning: 45, lookout: 45,
   /** Tyle najwyżej są na brzegu. */
   stays: 220,
-  /** Ilu ich jest i co tyle punktów bazy przybywa jeden. */
-  size: [3, 7], grows: 10,
+  /** Ilu ich jest w pierwszej fali i najwyżej, i ilu przybywa z każdą następną. Najwyżej 10, bo tyle numerów ma najazd. */
+  size: [2, 10], grows: 1,
   /** Gdy ubędzie taka część, reszta ucieka. */
   rout: 0.5,
   /** Tak blisko bazy gracz broni jej sam. */

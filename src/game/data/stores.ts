@@ -35,7 +35,7 @@ export const stores: Record<StoreKind, { name: string; icon: string; slots: numb
   firstAidBox: { name: "Apteczka", icon: "🧰", slots: 4, size: 0.35 },
   /** Stalowa kratownica z wraku. Nie da się jej nosić, tylko pchać i holować. */
 };
-/** Co zostaje ze znalezionej skrzyni po rozebraniu łomem. */
+/** Co zostaje ze znalezionej skrzyni po rozebraniu. */
 export const boxParts: Record<FoundBox, Partial<Record<ItemId, number>>> = {
   oldChest: { plank: 2 }, shipBox: { plank: 2, nails: 2 }, crate: { plank: 1, nails: 2 }, strongbox: { plank: 2, metal: 1 }, suitcase: { canvas: 1 }, toolbox: { scrap: 1 }, firstAidBox: { scrap: 1 },
 };

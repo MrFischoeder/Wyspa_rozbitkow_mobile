@@ -327,6 +327,8 @@ export interface GameState {
   /** Najazd, który właśnie trwa, i za ile minut będzie następny. Brak drugiego oznacza, że nikt jeszcze nie wie o bazie. */
   raid?: Raid;
   raidIn?: number;
+  /** Ile najazdów już było. Z każdym następnym kanibali jest więcej. */
+  raids?: number;
   /** Tratwy gracza. */
   boats: Raft[];
   /** Budowle działają tylko w pobliżu, patrz `isNear`. */

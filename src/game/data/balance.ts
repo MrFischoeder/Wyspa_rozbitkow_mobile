@@ -13,8 +13,6 @@ export const START = {
   items: [
     { id: "coconut", quantity: 2 },
     { id: "stick", quantity: 3 },
-    // Kompas ma w kieszeni każdy rozbitek, także następny po śmierci poprzednika.
-    { id: "compass", quantity: 1 },
     // Największy plecak dostaje każdy rozbitek, nowy i kolejny (życzenie właściciela).
     { id: "hidePack", quantity: 1 },
   ] satisfies { id: ItemId; quantity: number }[],
@@ -140,8 +138,8 @@ export const SLEEP = {
   hungry: { health: 0.5 },
 };
 
-/** Zapas na powrót do domu, liczony w sytości. To 6 gotowanych ryb albo 15 kokosów, a z kompasem 4 ryby albo 10 kokosów. */
-export const VOYAGE = { food: 360, foodWithCompass: 240 };
+/** Zapas na powrót do domu, liczony w sytości. To 4 gotowane ryby albo 10 kokosów. */
+export const VOYAGE = { food: 240 };
 
 /** Burze: najwcześniejszy dzień pierwszej i co ile dni przychodzą następne. */
 export const STORM = { first: 3, every: [4, 6] as const, /** O ile wolniej tratwa płynie i skręca podczas burzy i jak szybko znosi ją wiatr, w metrach na sekundę. */ speed: 0.65, turning: 0.5, drift: 1.9 };

@@ -98,17 +98,6 @@ export const createVestCase = (): BufferGeometry => merge([
   ...[-0.3, 0.3].map((x) => part(new BoxGeometry(0.05, 0.36, 0.63), palette.plateDark, { at: [x, 0.17, 0] })),
 ]);
 
-/** Zwinięta mapa, trochę rozwinięta na końcu i przewiązana sznurkiem. */
-export const createMapCase = (): BufferGeometry => merge([
-  part(new CylinderGeometry(0.09, 0.09, 0.8, 9), palette.sail, { at: [0, 0.1, 0], rotate: [0, 0, Math.PI / 2] }), part(new CylinderGeometry(0.098, 0.098, 0.05, 9), palette.flag, { at: [0.05, 0.1, 0], rotate: [0, 0, Math.PI / 2] }),
-  part(new BoxGeometry(0.8, 0.015, 0.3), palette.sail, { at: [0, 0.03, 0.2], rotate: [0.08, 0, 0] }), part(new BoxGeometry(0.3, 0.017, 0.12), palette.trunkDark, { at: [-0.12, 0.035, 0.22], rotate: [0.08, 0.3, 0] }),
-]);
-/** Okrętowy kompas w drewnianej skrzynce z otwartym wiekiem. */
-export const createCompassCase = (): BufferGeometry => merge([
-  part(new BoxGeometry(0.42, 0.2, 0.42), palette.trunkDark, { at: [0, 0.1, 0] }), part(new BoxGeometry(0.42, 0.4, 0.04), palette.trunk, { at: [0, 0.38, -0.25], rotate: [-0.3, 0, 0] }),
-  part(new CylinderGeometry(0.17, 0.17, 0.06, 12), palette.gold, { at: [0, 0.22, 0] }), part(new CylinderGeometry(0.14, 0.14, 0.02, 12), palette.sail, { at: [0, 0.255, 0] }),
-  part(new BoxGeometry(0.03, 0.015, 0.12), palette.flag, { at: [0, 0.272, -0.055] }), part(new BoxGeometry(0.03, 0.015, 0.12), palette.trunkDark, { at: [0, 0.272, 0.055] }),
-]);
 /** Otwarte blaszane pudełko z igielnikiem i szpulkami nici. */
 export const createSewingBox = (): BufferGeometry => merge([
   part(new CylinderGeometry(0.27, 0.27, 0.13, 14), palette.flag, { at: [0, 0.07, 0] }), part(new CylinderGeometry(0.24, 0.24, 0.02, 14), palette.sail, { at: [0, 0.14, 0] }),

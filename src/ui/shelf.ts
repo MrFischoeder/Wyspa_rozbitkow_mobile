@@ -4,7 +4,7 @@ import { isPack } from "../game/data/stores";
 import { barrelWork, heldVessel } from "../game/storage";
 import type { GameState, InventorySlot } from "../game/state";
 import { bagSlots, bagUsed, containersNearby, fullness, type ContainerRef } from "../game/turn";
-import { countIn, holdsCrowbar, pileSize, wornPack, type Wet } from "../game/effects";
+import { countIn, razer, pileSize, wornPack, type Wet } from "../game/effects";
 import { stowed } from "../game/bins";
 import { tanksIn } from "../game/air";
 import { airOf, stateText } from "./pack";
@@ -78,7 +78,7 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
   /** Pojemnik obok: jego zawartość i przyciski. */
   const drawBox = (s: GameState, box: ReturnType<typeof containersNearby>[number], into?: ContainerRef) => {
     const { ref } = box, raft = ref.kind === "raft";
-    if (box.slots === 0) return void body.push(make("h3", "", `${box.icon} ${box.name}`), make("p", "lead", "Śpij obok, pod dachem, a szybciej odzyskasz siły."), holdsCrowbar(s) ? make("div", "ends", careful("store-raze", "Rozbierz", "Na pewno?", () => actions.dismantleStore(ref.index))) : make("p", "note", "Żeby je rozebrać, weź do ręki łom."));
+    if (box.slots === 0) return void body.push(make("h3", "", `${box.icon} ${box.name}`), make("p", "lead", "Śpij obok, pod dachem, a szybciej odzyskasz siły."), razer(s) ? make("div", "ends", careful("store-raze", "Rozbierz", "Na pewno?", () => actions.dismantleStore(ref.index))) : make("p", "note", "Rozbierzesz je młotkiem albo łomem."));
     body.push(make("h3", "", `${box.icon} ${box.name} ${fullness(box).join("/")}`));
     if (tanksIn(box.items).length) body.push(make("p", "lead", `Powietrze w butlach: ${airOf(state, box.items)}.`));
     body.push(box.items.length ? tiles("out", box.items, (id, quantity, wet, apart) => (into ? actions.moveBetween(ref, into, id, quantity, wet, apart) : actions.takeOut(ref, id, quantity, wet, apart)), Boolean(box.holds)) : make("p", "lead", box.holds ? "Pusto. Wodę wlejesz naczyniem trzymanym w ręce, a paliwo dotknięciem wyżej." : raft ? "Pusto. Gdy tratwa zatonie, ładunek przepadnie." : "Pusto. Rzeczy stąd zużyjesz też przy budowaniu i wytwarzaniu obok."));
@@ -94,7 +94,7 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
     if (box.holds?.water && !vessel && !box.items.some(({ id }) => !waters.includes(id))) body.push(make("p", "note", "Przynieś naczynie na wodę: pełne wlejesz do beczki, a puste z niej napełnisz."));
     else if (vessel) body.push(make("p", "lead", `✋ ${pileName({ id: vessel, inside: heldWater(s, vessel) })}`));
     const end = make("div", "ends", ...(box.holds ? [...pours, gulp] : [everything]));
-    if (!raft && box.items.length === 0 && !isPack(s.stores[ref.index]!.kind) && (holdsCrowbar(s) || s.stores[ref.index]!.kind === "bundle")) end.append(careful("store-raze", "Rozbierz", "Na pewno?", () => actions.dismantleStore(ref.index)));
+    if (!raft && box.items.length === 0 && !isPack(s.stores[ref.index]!.kind) && (razer(s) || s.stores[ref.index]!.kind === "bundle")) end.append(careful("store-raze", "Rozbierz", "Na pewno?", () => actions.dismantleStore(ref.index)));
     if (!raft && isPack(s.stores[ref.index]!.kind)) end.append(button("pack-on", wornPack(s) ? "🎒 Zamień z tym na plecach" : "🎒 Załóż na plecy", () => actions.packOn(ref.index)));
     body.push(end);
   };

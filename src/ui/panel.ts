@@ -5,8 +5,8 @@ import type { HouseMaterial } from "../game/plan";
 import type { BoatKind } from "../game/raising";
 import { createHouseRows } from "./homes";
 import { createRaftRows } from "./rafts";
-import { holdsCrowbar, wornPack } from "../game/effects";
-import { MARKET, wanted, wares } from "../game/data/market";
+import { razer, wornPack } from "../game/effects";
+import { MARKET, stalls, wanted, wares } from "../game/data/market";
 import { leftOf, priceFor, purseOf } from "../game/trade";
 import { gifts, TRIBE } from "../game/data/tribe";
 import { giftsOf, isFriend } from "../game/tribe";
@@ -340,7 +340,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     s.boats.forEach((raft, index) => {
       const here = near?.index === index, { hull, speed, turning } = builtTraits(raft), floats = seaworthy(raft), hurt = here && raft.hull < hull;
       const where = s.sailing === index ? "Właśnie nią płyniesz." : here ? "Stoi obok." : `Czeka: ${zoneAt(raft.zone).name}.`;
-      const canoe = isCanoe(raft), side = here ? [...(floats ? [button("embark", "Wypłyń", actions.embark)] : []), ...(hurt ? [button("repair", "Napraw", actions.repair, actions.repairProblem())] : []), ...(holdsCrowbar(s) ? [button("raze", asked === "raft" ? "Na pewno?" : "Rozbierz", () => { if (asked === "raft") { asked = null; actions.dismantleRaft(); } else { asked = "raft"; draw(); } }, problem)] : [])] : [];
+      const canoe = isCanoe(raft), side = here ? [...(floats ? [button("embark", "Wypłyń", actions.embark)] : []), ...(hurt ? [button("repair", "Napraw", actions.repair, actions.repairProblem())] : []), ...(razer(s) ? [button("raze", asked === "raft" ? "Na pewno?" : "Rozbierz", () => { if (asked === "raft") { asked = null; actions.dismantleRaft(); } else { asked = "raft"; draw(); } }, problem)] : [])] : [];
       const made = row("🛶", `${canoe ? "Dłubanka" : "Tratwa"}`, `${where} Kadłub ${Math.ceil(raft.hull)}/${hull}.`, [], side, !hurt ? "" : actions.repairProblem() ? "Do naprawy brakuje kłody." : "Naprawa zużywa 1 kłodę.");
       if (floats) made.querySelector(".about")!.append(make("div", "traits", trait("Wytrzymałość", hull, 400), trait("Szybkość", speed, MAX_SPEED), trait("Zwrotność", turning, 2)));
       body.append(made);
@@ -349,7 +349,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     drawHome(s);
     const { x, z } = s.position && !s.dive ? s.position : zoneCenter(s.zone);
     chart.update(s, { x, z, heading: Math.PI }, actions.landmarks());
-    body.append(make("h3", "", "Mapa morza"), make("p", "lead", "Krzyżyki to zatopione wraki. Podpłyń tratwą i zanurkuj."+(countItem(s, "map") ? " 🕳️ to jaskinie, 🏛️ ruiny, a 🔩 wraki na lądzie." : " Mapa archipelagu zaznaczy tu jaskinie, ruiny i wraki na lądzie.")), chart.element, createLegend(s));
+    body.append(make("h3", "", "Mapa morza"), make("p", "lead", "Krzyżyki to zatopione wraki. Podpłyń tratwą i zanurkuj. 🕳️ to jaskinie, 🏛️ ruiny, a 🔩 wraki na lądzie."), chart.element, createLegend(s));
   };
   /** Kolory terenów na odkrytych wyspach. */
   /** Droga do domu: czego brakuje tratwie, a potem zapas jedzenia. */
@@ -443,7 +443,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     body.append(make("h3", "", "🪙 Handel"));
     if (trust < MARKET.from) return void body.append(make("p", "lead", `Osada handluje od zaufania ${MARKET.from}.`));
     body.append(make("p", "lead", `${purse(s)}${isFriend(s) ? " Przyjaciele płacą mniej." : ""}`));
-    wares.forEach(({ id, count, price }, ware) => { const left = leftOf(s, ware); body.append(row(items[id].icon, `${items[id].name} × ${count}`, `Cena ${priceFor(s, price)} 🪙 · ${left ? `zostało ${left}` : "na dziś koniec"}`, [], [button(`buy-${ware}`, "Kup", () => actions.buy(ware), actions.buyProblem(ware))])); });
+    for (const [kind, title] of stalls) body.append(make("h4", "", title)), wares.forEach(({ id, count, price }, ware) => { if (items[id].category !== kind) return; const left = leftOf(s, ware); body.append(row(items[id].icon, `${items[id].name} × ${count}`, `Cena ${priceFor(s, price)} 🪙 · ${left ? `zostało ${left}` : "na dziś koniec"}`, [], [button(`buy-${ware}`, "Kup", () => actions.buy(ware), actions.buyProblem(ware))])); });
     const goods = (Object.keys(wanted) as ItemId[]).filter((id) => countItem(s, id) > 0);
     body.append(make("h3", "", "Sprzedaj"), make("p", "lead", goods.length ? `Osada ma dziś jeszcze ${purseOf(s)} 🪙.` : "Kupią od ciebie dobre jedzenie, skóry, płótno, metal i apteczki."));
     for (const id of goods) body.append(row(items[id].icon, `${items[id].name} × ${countItem(s, id)}`, `Dostaniesz ${wanted[id]} 🪙`, [], [button(`sell-${id}`, "Sprzedaj", () => actions.sell(id), actions.sellProblem(id))]));

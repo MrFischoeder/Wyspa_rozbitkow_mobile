@@ -1,5 +1,5 @@
 import { needsList } from "../game/parts";
-import { holdsCrowbar } from "../game/effects";
+import { razer } from "../game/effects";
 import { ownedNow } from "../game/crafting";
 import { CAMP_RANGE } from "../game/data/balance";
 import { boatName, builtTraits, seaworthy } from "../game/raftPlan";
@@ -47,7 +47,7 @@ export function createRaftRows({ button, careful, row, problem, place, repair, d
       const near = boatNearby(s);
       if (!near || near.boat.crew) return [];
       const { boat } = near, { hull } = builtTraits(boat), hurt = boat.hull < hull, wood = countOwned(s, "wood") > 0;
-      return [row("🛶", boatName(boat), `Stoi obok. Kadłub ${Math.ceil(boat.hull)}/${hull}.`, [], [...(hurt ? [button("repair", "Napraw", repair, wood ? null : "missingItem")] : []), ...(holdsCrowbar(s) ? [careful("dismantle", "Rozbierz", "Na pewno?", dismantle)] : [])], hurt && !wood ? reason("missingItem") : undefined)];
+      return [row("🛶", boatName(boat), `Stoi obok. Kadłub ${Math.ceil(boat.hull)}/${hull}.`, [], [...(hurt ? [button("repair", "Napraw", repair, wood ? null : "missingItem")] : []), ...(razer(s) ? [careful("dismantle", "Rozbierz", "Na pewno?", dismantle)] : [])], hurt && !wood ? reason("missingItem") : undefined)];
     },
   };
 }

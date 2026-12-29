@@ -1,6 +1,5 @@
 import { archipelago, islands, zoneCenter, zones } from "../game/data/zones";
 import type { GameState } from "../game/state";
-import { countItem } from "../game/turn";
 import type { Point } from "../world/hex";
 import type { IslandOutline } from "../world/outline";
 import { islandCenters, seaCenter } from "../world/ocean";
@@ -74,7 +73,7 @@ export function createChart(names: boolean, outlines: readonly IslandOutline[]):
     },
     update(state, at, landmarks = []) {
       // Z radia znane są wszystkie miejsca, a mapa pokazuje tylko te z odkrytych terenów.
-      const seen = landmarks.filter(({ zone }) => (countItem(state, "map") > 0 && state.discovered[zone]));
+      const seen = landmarks.filter(({ zone }) => state.discovered[zone]);
       marks.replaceChildren(...seen.map(({ x, z, icon }) => shape("text", { x, y: z, "font-size": 64 * unit, "text-anchor": "middle", "dominant-baseline": "central" }, icon)));
       const now = islands.map((_, island) => Number(known(state, island))).join("");
       if (now !== shown) labels.forEach(({ group, label }, island) => {

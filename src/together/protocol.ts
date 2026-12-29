@@ -73,6 +73,7 @@ export type Wish =
   | { t: "craft"; recipe: RecipeId; turn: number; /** Zestaw składników ułożony na siatce. */ set?: number; /** Miejsce wybrane cieniem. */ x?: number; z?: number }
   /** Składa postawioną rzecz, a potem rozstawia ją w nowym miejscu. */
   | { t: "fold"; index: number }
+  | { t: "raze"; index: number }
   | { t: "place"; index: number; x: number; z: number; turn: number }
   | { t: "light"; index: number }
   /** Praca przy budowli: grządka, studnia, stojak, pułapka albo zbieracz deszczówki. */
@@ -263,7 +264,7 @@ export function readWish(text: string): ToServer | null {
     case "craft": return isKeyOf(recipes, recipe) && isNumber(turn, 100) && (set === undefined || (isIndex(set) && set <= (recipes[recipe].or?.length ?? 0))) ? { t, recipe, turn, ...(set !== undefined && { set }), ...(isNumber(x, 1e5) && isNumber(z, 1e5) && { x, z }) } : null;
     case "place": return isIndex(index) && isNumber(x, 1e5) && isNumber(z, 1e5) && isNumber(turn, 100) ? { t, index, x, z, turn } : null;
     case "unwear": return isKeyOf(slots, slot) ? { t, slot } : null;
-    case "light": case "fold": case "pick": case "wear": case "hone": case "mend": return isIndex(index) ? { t, index } : null;
+    case "light": case "fold": case "raze": case "pick": case "wear": case "hone": case "mend": return isIndex(index) ? { t, index } : null;
     case "pin": {
       const { do: what, x, z, text } = raw as Record<string, unknown>;
       if (!isNumber(x, 20_000) || !isNumber(z, 20_000)) return null;

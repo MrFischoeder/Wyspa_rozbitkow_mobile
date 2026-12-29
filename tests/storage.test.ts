@@ -1,3 +1,4 @@
+import { recipes } from "../src/game/data/recipes";
 import { describe, expect, it } from "vitest";
 import { nextCastaway } from "../src/game/castaway";
 import { loadGame, saveGame } from "../src/game/save";
@@ -102,10 +103,10 @@ describe("kosz i skrzynia", () => {
     expect(containersNearby(far)).toEqual([]);
     expect([putAway(far, first, "wood", 1), takeOut(far, first, "stone", 1), putMaterials(far, first), dismantleStore(far, 0)].map(rejection)).toEqual(Array(4).fill("farFromStore"));
   });
-  it("rozebrać można tylko pusty pojemnik, a połowa materiałów wraca", () => {
+  it("rozebrać można tylko pusty pojemnik, a wszystkie materiały wracają", () => {
     expect(rejection(dismantleStore(game({ stores: [box([slot("wood", 1)])] }), 0))).toBe("storeNotEmpty");
     const taken = dismantleStore(game({ inventory: [], stores: [box()] }), 0).state;
-    expect([taken.stores, taken.inventory]).toEqual([[], [slot("plank", 2), slot("rope", 1)]]);
+    expect([taken.stores, taken.inventory]).toEqual([[], [slot("plank", recipes.chest.requirements.plank!), slot("rope", recipes.chest.requirements.rope!)]]);
   });
   it("świeże jedzenie psuje się także w pojemniku", () => {
     const night = sleep(game({ minute: 1300, buildings: [nearby("shelter"), nearby("campfire")], stores: [box([{ ...slot("fish", 3), old: 3 }, slot("cookedFish", 2)], { x: 200 })] }));

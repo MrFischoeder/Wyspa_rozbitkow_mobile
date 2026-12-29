@@ -49,9 +49,19 @@ describe("kiedy przypływają", () => {
     expect(isWarned(far, heart)).toBe(false);
     expect(isWarned({ ...far, buildings: [...far.buildings, thing("bell", 0)] }, heart)).toBe(true);
   });
-  it("większa baza przyciąga więcej ludzi, ale nie bez końca", () => {
-    expect(raidSize(base())).toBe(RAID.size[0]);
-    expect(raidSize(base({ buildings: [thing("shelter", 0), ...Array.from({ length: 90 }, () => thing("bed", 0))] }))).toBe(RAID.size[1]);
+  it("z każdą falą przypływa ich o jednego więcej, ale nie bez końca", () => {
+    expect([undefined, 1, 2, 3].map((raids) => raidSize({ raids }))).toEqual([2, 3, 4, 5]);
+    expect(raidSize({ raids: 50 })).toBe(RAID.size[1]);
+    // Kolejna fala liczy się po każdym najeździe, także takim, którego gracz nie widział.
+    let state = base({ position: { x: 300, z: 0 } });
+    const seen: number[] = [];
+    for (let wave = 0; wave < 3; wave++) {
+      state = wait({ ...state, raidIn: 5, minute: 600, weather: "cloudy" }, 6).state;
+      seen.push(state.raid!.size);
+      state = wait(wait(state, RAID.warning + RAID.lookout + 1).state, RAID.stays + 1).state;
+      expect(state.raid).toBeUndefined();
+    }
+    expect([seen, state.raids]).toEqual([[2, 3, 4], 3]);
   });
 });
 

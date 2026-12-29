@@ -1,7 +1,6 @@
 import { zones, type BiomeId, biomes } from "../game/data/zones";
 import { isSeen, PINS } from "../game/explore";
 import type { GameState } from "../game/state";
-import { countItem } from "../game/turn";
 import type { Point } from "../world/hex";
 import type { IslandOutline } from "../world/outline";
 import type { Landmark } from "./chart";
@@ -60,8 +59,8 @@ export function createMapPage(tools: MapTools) {
     go.disabled = !one && (full || blank);
     save.run = () => go.click();
     return [
-      make("h3", "", tools.shared ? `Wspólne znaki ${pins.length}/${PINS.most}` : `Twoje znaki ${pins.length}/${PINS.most}`),
-      make("p", "lead", one ? "Zmień podpis albo zabierz znak." : full ? "Więcej znaków się nie zmieści. Dotknij któregoś, żeby go zabrać." : blank && spot ? "Tego miejsca jeszcze nie znasz. Wybierz odkryty teren." : "Dotknij mapy, żeby wybrać miejsce na krzyżyk."),
+      make("h3", "", tools.shared ? `Wspólne znaki: ${pins.length}` : `Twoje znaki: ${pins.length}`),
+      make("p", "lead", one ? "Zmień podpis albo zabierz znak." : blank && spot ? "Tego miejsca jeszcze nie znasz. Wybierz odkryty teren." : "Dotknij mapy, żeby wybrać miejsce na krzyżyk."),
       make("div", "ends", label, go, ...(one ? [button("pin-remove", "Zabierz znak", () => { tools.removePin(pin); choose(null, -1); }), button("pin-back", "Wróć", () => choose(null, -1))] : [])),
       ...(pins.length ? [make("div", "groups", ...pins.map(({ text, ...where }, i) => {
         const made = button(`pin-${i}`, `✕ ${text || "bez podpisu"}`, () => { map.look(where); choose(null, i); });
@@ -70,7 +69,7 @@ export function createMapPage(tools: MapTools) {
       }))] : []),
     ];
   };
-  const signs = (s: GameState) => (countItem(s, "map") ? "🕳️ to jaskinie, 🏛️ ruiny, a 🔩 wraki." : "Zwinięta mapa ze statku zaznaczy też jaskinie, ruiny i wraki.");
+  const signs = "🕳️ to jaskinie, 🏛️ ruiny, a 🔩 wraki.";
   return {
     /** Czy gracz właśnie pisze podpis. Okna nie wolno wtedy układać od nowa, bo schowałaby się klawiatura. */
     typing: () => document.activeElement === label,
@@ -86,7 +85,7 @@ export function createMapPage(tools: MapTools) {
       const zoom = (key: string, text: string, step: number) => { const made = button(key, text, () => { map.zoom(step); redraw(); }); made.disabled = !map.canZoom(step); return made; };
       return [
         map.element, make("div", "ends", zoom("map-in", "Bliżej", -1), zoom("map-out", "Dalej", 1), button("map-me", "Gdzie jestem", () => map.center())), ...buttons, ...more, ...drawPins(s),
-        make("p", "lead", tools.shared ? `Strzałka to ty. Mapa rysuje się sama wzdłuż waszej drogi. ${signs(s)}` : `Strzałka to ty. Mapa rysuje się sama wzdłuż twojej drogi. ${signs(s)}`), createLegend(s),
+        make("p", "lead", tools.shared ? `Strzałka to ty. Mapa rysuje się sama wzdłuż waszej drogi. ${signs}` : `Strzałka to ty. Mapa rysuje się sama wzdłuż twojej drogi. ${signs}`), createLegend(s),
       ];
     },
     /** Pokazuje okolicę gracza i zapomina wybrany znak. */

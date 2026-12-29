@@ -4,7 +4,10 @@ import { WORK } from "./data/balance";
 import { items, type ItemId } from "./data/items";
 import { recipes } from "./data/recipes";
 import { vessels, waters } from "./data/liquids";
-import { fillings, waterIn, type Filling, apartIn, bagSlots, bagUsed, countCommon, nextApart, slotsUsed, pourAlong, waterAlong, taint, type Water, type Wet, addItem, bagRoom, changeStat, containersNearby, countIn, keepsBackpack, roomInBox, stow, takeFrom, takeTurn, transfer, waterRoom, put, type Container, type ContainerRef, type TurnResult } from "./turn";
+import { fillings, waterIn, type Filling, apartIn, bagSlots, bagUsed, countCommon, nextApart, slotsUsed, pourAlong, waterAlong, taint, type Water, type Wet, addItem, bagRoom, changeStat, containersNearby, countIn, keepsBackpack, roomInBox, takeFrom, takeTurn, transfer, waterRoom, put, type Container, type ContainerRef, type TurnResult } from "./turn";
+import { razing } from "./effects";
+import { needsList } from "./parts";
+import { giveBack, type Feet } from "./shooting";
 import type { GameState } from "./state";
 
 // Przekładanie rzeczy między plecakiem a pojemnikami. Pojemnik działa, gdy gracz stoi w pobliżu albo płynie tratwą, na której on jest.
@@ -185,21 +188,18 @@ export function putMaterials(state: GameState, ref: ContainerRef): TurnResult {
   });
 }
 
-/** Rozbiera pusty pojemnik obok gracza. Wraca połowa materiałów, a ze znalezionej skrzyni to, z czego była zbita. */
-export function dismantleStore(state: GameState, index: number): TurnResult {
-  return takeTurn(state, { work: WORK.takeApart }, (turn) => {
+/** Rozbiera pusty pojemnik obok gracza. Wracają wszystkie materiały, a ze znalezionej skrzyni to, z czego była zbita. */
+export function dismantleStore(state: GameState, index: number, feet?: Feet): TurnResult {
+  return takeTurn(state, { work: razing(state, WORK.takeApart) }, (turn) => {
     const box = containerAt(turn.state, { kind: "store", index });
     if (!box) return "farFromStore";
     if (box.items.length > 0) return "storeNotEmpty";
-    const { kind } = turn.state.stores[index]!, returned: { id: ItemId; quantity: number }[] = [];
+    const { kind } = turn.state.stores[index]!;
     if (isPack(kind)) return "farFromStore";
     turn.state.stores.splice(index, 1);
-    if (kind === "bundle") return void turn.events.push({ type: "storeTaken", kind, returned });
-    const parts = isFound(kind) ? Object.entries(boxParts[kind]) : Object.entries(recipes[kind].requirements).map(([id, count]) => [id, Math.floor(count / 2)]);
-    for (const [id, count] of parts as [ItemId, number][]) {
-      const quantity = stow(turn, id, count);
-      if (quantity > 0) returned.push({ id, quantity });
-    }
+    if (kind === "bundle") return void turn.events.push({ type: "storeTaken", kind, returned: [] });
+    const returned = giveBack(turn, needsList(isFound(kind) ? boxParts[kind] : recipes[kind].requirements), feet);
+    if (!returned) return "inventoryFull";
     turn.events.push({ type: "storeTaken", kind, returned });
   });
 }

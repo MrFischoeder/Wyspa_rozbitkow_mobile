@@ -359,13 +359,14 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
   const [herb, clumps] = HERBS[field.biome] ?? ["aloePlant", 0];
   late(herb, clumps, 30, 0.15, 1, (p) => (herb === "guacoPlant" || open(p)) && shore(p) > 16 && dry(p));
   for (const { kind, at } of wrecked) if (kind !== "container") beside(more, kind, at, "firstAidBox", 0.3);
-  // Kompasy z mostków i kokpitów.
-  for (const { kind, at } of wrecked) if (kind !== "container") beside(more, kind, at, "compassCase", 0.2);
-  // Kompas i mapa ze statku, z którego wypadł rozbitek: leżą na piasku, po dwóch stronach worka.
-  if (ship) for (const [kind, side] of [["compassCase", 1], ["mapCase", -1]] as const) for (let i = 0; i < 40; i++) {
+  // Dawniej leżały tu kompasy i mapa. Teraz ma je każdy, a puste numery zostają, żeby nie przesunąć następnych rzeczy.
+  const gone = new Set<number>();
+  for (const { kind, at } of wrecked) if (kind !== "container") { const before = items.length; beside(more, kind, at, "stone", 0.2); if (items.length > before) gone.add(before); }
+  if (ship) for (const side of [1, -1]) for (let i = 0; i < 40; i++) {
     const angle = ship.turn + side * (0.55 + i * 0.07), away = 7 + (i % 4), p = { x: ship.x + Math.sin(angle) * away, z: ship.z + Math.cos(angle) * away };
     if (!dry(p) || near(p, 1.4).length) continue;
-    add(kind, p, 1, 0);
+    add("stone", p, 1, 0);
+    gone.add(items.length - 1);
     break;
   }
   // Sztorm, który rozbił statek, postrącał też kokosy, więc pierwsze dni są łatwiejsze. Te już nie wracają.
@@ -462,7 +463,7 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
   // Skalny przylądek bywa tuż przy osadzie. Skały, które stanęłyby w środku, znikają, a numery reszty się nie zmieniają.
   const village = field.stations.find(({ kind }) => kind === "village");
   // Ławic przy brzegu już nie ma (ryby pływają po całym morzu, `fishing.ts`), ale ich numery zostają zajęte.
-  return items.filter(({ kind, ...p }) => kind !== "fish" && ((kind !== "spire" && kind !== "chest") || !village?.within(p, 1)));
+  return items.filter(({ kind, id, ...p }) => !gone.has(idInZone(id)) && kind !== "fish" && ((kind !== "spire" && kind !== "chest") || !village?.within(p, 1)));
 }
 
 /** To z ładunku i sprzętu statku stoi w jego wnętrzu. */
@@ -546,7 +547,7 @@ export function hostOf(vine: Point, among: readonly FieldItem[]): FieldItem | nu
 const kinds: readonly ItemKind[] = [
   "palm", "tree", "mahogany", "acacia", "mangrove", "copal", "deadTree", "giantMushroom", "obsidianRock", "oreVein", "glowcap", "vent", "lava", "bush", "grass", "flowers", "rock", "spire", "wreck", "water", "cave", "temple", "fort", "bunker", "chest", "driftwood", "shell", "stone",
   "coconut", "fish", "leafPlant", "berryBush", "vine", "snake", "urn", "barrel", "crate",
-  "plane", "ship", "freighter", "container", "hull", "suitcase", "shipBox", "sailRoll", "stickPile", "fallenFrond", "fiberPlant", "bambooClump", "reedBed", "fallenLog", "resinStump", "clayPit", "boulder", "bananaPlant", "mangoTree", "pineapplePlant", "wildPotato", "wildCorn", "toolbox", "scrapPile", "plating", "tiki", "moai", "helenaCase", "fieldNotes", "station", "seismograph", "stationLog", "village", "villageFire", "treeSnake", "fallenObsidian", "agavePlant", "aloePlant", "guacoPlant", "firstAidBox", "compassCase", "mapCase", "oldSack", "vestCase", "armourStand", "washedPlank", "rubberTree",
+  "plane", "ship", "freighter", "container", "hull", "suitcase", "shipBox", "sailRoll", "stickPile", "fallenFrond", "fiberPlant", "bambooClump", "reedBed", "fallenLog", "resinStump", "clayPit", "boulder", "bananaPlant", "mangoTree", "pineapplePlant", "wildPotato", "wildCorn", "toolbox", "scrapPile", "plating", "tiki", "moai", "helenaCase", "fieldNotes", "station", "seismograph", "stationLog", "village", "villageFire", "treeSnake", "fallenObsidian", "agavePlant", "aloePlant", "guacoPlant", "firstAidBox", "oldSack", "vestCase", "armourStand", "washedPlank", "rubberTree",
   "redBerryBush", "wolfBerryBush", "mintPatch", "plantainPatch", "boleteRing", "amanitaRing", "bulrush", "lilyPads", "sewingBox",
   "tornPlate", "cratePlate", "crateDoor", "seaCrate", "crateWall", "gourdVine", "treeFungus", "mooncapRing", "wildGarden",
 ];

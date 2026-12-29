@@ -722,10 +722,10 @@ test("noc na kotwicy", async ({ page }, info) => {
 test("powrót do domu rozbudowaną tratwą i nowa gra", async ({ page }, info) => {
   const errors = collectErrors(page);
   const spot = createWalker(field, items).clearSpot(beach, { x: -1, z: 0 }, 2.3)!;
-  await resume(page, { day: 9, boats: [raftOf("home", { food: 300, ...spot, turn: -1.5 })], inventory: [{ id: "cookedFish", quantity: 2 }] });
+  await resume(page, { day: 9, boats: [raftOf("home", { food: 180, ...spot, turn: -1.5 })], inventory: [{ id: "cookedFish", quantity: 2 }] });
   await page.locator("#boat-open").click();
   await expect(page.getByRole("button", { name: "Wróć do domu" })).toBeDisabled();
-  await expect(page.locator("#panel")).toContainText("Zapas na powrót 300/360");
+  await expect(page.locator("#panel")).toContainText("Zapas na powrót 180/240");
   await page.getByRole("button", { name: "Zapakuj: Gotowana ryba" }).click();
   await page.screenshot({ path: `test-results/dom-panel-${info.project.name}.png` });
   await page.getByRole("button", { name: "Wróć do domu" }).click();
@@ -934,7 +934,7 @@ for (const [name, site] of [["świątynia", 1], ["bunkier", 3], ["fort", 4]] as 
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `test-results/skarb-${site}-${info.project.name}.png` });
     await page.locator("#action").click();
-    await carries(page, { 1: "obsidian", 3: "gold", 4: "compass" }[site]!, undefined, 45_000);
+    await carries(page, { 1: "obsidian", 3: "gold", 4: "gold" }[site]!, undefined, 45_000);
     await open(page, `&miejsce=${site}&x=${trap.x}&z=${trap.z}`);
     await expect(page.locator("#health")).not.toContainText("100");
     expect(errors).toEqual([]);
@@ -2664,19 +2664,19 @@ test("najazd: kanibale lądują, a palisadę dostawia się przyciskiem", async (
 });
 
 
-test("kompas z plecaka sam pokazuje się na ekranie i obraca z kamerą", async ({ page }, info) => {
+test("kompas zawsze pokazuje się na ekranie i obraca z kamerą", async ({ page }, info) => {
   const errors = collectErrors(page), compass = page.locator("#compass");
-  await page.goto("?heks=0&x=94.5&z=65&kat=0&godzina=11&spokoj&mam=compass");
+  await page.goto("?heks=0&x=94.5&z=65&kat=0&godzina=11&spokoj");
   await expect(page.locator("body")).toHaveAttribute("data-ready", "true", { timeout: 60_000 });
   await expect(compass).toContainText("północ");
   const box = (await compass.boundingBox())!, stats = (await page.locator("#stats").boundingBox())!;
   expect(box.y).toBeGreaterThanOrEqual(stats.y + stats.height - 1);
   await page.screenshot({ path: `test-results/kompas-${info.project.name}.png` });
-  await page.goto("?heks=0&x=94.5&z=65&kat=-90&godzina=11&spokoj&mam=compass");
+  await page.goto("?heks=0&x=94.5&z=65&kat=-90&godzina=11&spokoj");
   await expect(compass).toContainText("wschód", { timeout: 60_000 });
-  // Kto go zgubił, nie widzi go też na ekranie.
+  // Nie jest rzeczą w plecaku, więc widać go także z pustymi kieszeniami.
   await resume(page, { inventory: [] });
-  await expect(compass).toBeHidden();
+  await expect(compass).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -2717,7 +2717,7 @@ test("plan podziemi rysuje się w drodze, prowadzi do wyjścia i otwiera się z 
 
 test("pas: nóż w pochwie, małe rzeczy w kieszonkach i pas na postaci", async ({ page }, info) => {
   const errors = collectErrors(page), tap = (key: string) => page.locator(`#panel [data-key="${key}"]`).click(), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  await resume(page, { position: slipway, minute: 700, inventory: ["hidePack", "bigKnifeBelt", "knife", "compass", "map", "bandage", "stone"].map((id) => ({ id, quantity: 1 })) as GameState["inventory"] });
+  await resume(page, { position: slipway, minute: 700, inventory: ["hidePack", "bigKnifeBelt", "knife", "needle", "thread", "bandage", "stone"].map((id) => ({ id, quantity: 1 })) as GameState["inventory"] });
   await page.locator("#bag-open").click();
   await page.locator("#tab-clothes").click();
   await tap("spot-waist");
@@ -2725,7 +2725,7 @@ test("pas: nóż w pochwie, małe rzeczy w kieszonkach i pas na postaci", async 
   await expect(page.locator('#panel [data-key="spot-waist"]')).toContainText("Pas podróżnika");
   await shot("pas-ubranie");
   await page.locator("#tab-bag").click();
-  for (const [id, verb] of [["knife", "Do pochwy"], ["compass", "Do pasa"], ["map", "Do pasa"], ["bandage", "Do pasa"]] as const) {
+  for (const [id, verb] of [["knife", "Do pochwy"], ["needle", "Do pasa"], ["thread", "Do pasa"], ["bandage", "Do pasa"]] as const) {
     await tap(`pick-${id}`);
     await page.locator("#panel").getByRole("button", { name: verb }).click();
   }
@@ -2779,7 +2779,7 @@ test("ubranie: kurtka z osobnymi kieszeniami, butla zamiast plecaka i worek w le
 test("plecaki: zdejmowanie z rzeczami, drugi w rękach i zamiana", async ({ page }, info) => {
   page.setDefaultTimeout(15_000);
   const errors = collectErrors(page), key = (name: string) => page.locator(`#panel [data-key="${name}"]`), stores = () => page.evaluate((k) => (JSON.parse(localStorage.getItem(k)!).state as GameState).stores.map(({ kind, items }) => `${kind}:${items.map(({ id }) => id).join("+")}`), SAVE_KEY);
-  await resume(page, { inventory: [{ id: "hidePack", quantity: 1 }, { id: "compass", quantity: 1 }, { id: "stone", quantity: 5 }, { id: "stick", quantity: 3 }], hand: null, buildings: [], stores: [] });
+  await resume(page, { inventory: [{ id: "hidePack", quantity: 1 }, { id: "bottle", quantity: 1 }, { id: "stone", quantity: 5 }, { id: "stick", quantity: 3 }], hand: null, buildings: [], stores: [] });
   await page.locator("#bag-open").click();
   await expect(page.locator("#panel")).toContainText("Plecak 3/38");
   await page.screenshot({ path: `test-results/plecak-na-plecach-${info.project.name}.png` });
@@ -2885,7 +2885,7 @@ test("własny znak na mapie: dotknięcie wybiera miejsce, a krzyżyk ma podpis i
   await page.goto("?heks=0&x=60&z=125&kat=200&godzina=11&spokoj");
   await expect(page.locator("body")).toHaveAttribute("data-ready", "true", { timeout: 60_000 });
   await page.locator("#map-open").click();
-  await expect(panel).toContainText("Twoje znaki 0/8");
+  await expect(panel).toContainText("Twoje znaki: 0");
   const box = (await map.boundingBox())!;
   await page.mouse.click(box.x + box.width * 0.6, box.y + box.height * 0.42);
   await expect(map.locator(".spot")).toHaveCount(1);
@@ -2894,7 +2894,7 @@ test("własny znak na mapie: dotknięcie wybiera miejsce, a krzyżyk ma podpis i
   await page.keyboard.type("dwa mango");
   await expect(text).toHaveValue("dwa mango");
   await page.locator('#panel [data-key="pin-save"]').click();
-  await expect(panel).toContainText("Twoje znaki 1/8");
+  await expect(panel).toContainText("Twoje znaki: 1");
   await expect(map.locator(".pins")).toContainText("dwa mango");
   for (const height of await page.locator("#panel button, #panel input").evaluateAll((all) => all.map((b) => b.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -2905,7 +2905,7 @@ test("własny znak na mapie: dotknięcie wybiera miejsce, a krzyżyk ma podpis i
   await page.mouse.click(cross.x + cross.width / 2, cross.y + cross.height / 2);
   await expect(text).toHaveValue("dwa mango");
   await page.locator('#panel [data-key="pin-remove"]').click();
-  await expect(panel).toContainText("Twoje znaki 0/8");
+  await expect(panel).toContainText("Twoje znaki: 0");
   await expect(map.locator(".cross")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -3286,18 +3286,20 @@ test("łopata w ręce: dołek na wodę, pogłębianie i picie", async ({ page },
   expect(errors).toEqual([]);
 });
 
-test("łom rozbiera budowlę, na którą patrzy gracz", async ({ page }, info) => {
+test("płot rozbiera się młotkiem z plecaka, a materiały wracają", async ({ page }, info) => {
   const errors = collectErrors(page), land = createLand(7), walker = createWalker(land, scatterField(land, 1)), { x: cx, z: cz } = zoneCenter(1);
   const spot = Array.from({ length: 1600 }, (_, i) => ({ x: cx + (i % 40) * 5 - 100, z: cz + Math.floor(i / 40) * 5 - 100 })).find((p) => land.shoreAt(p.x, p.z) > 45 && walker.arrival(p).x === p.x && walker.arrival(p).z === p.z && !walker.nearest(p))!;
-  await resume(page, { zone: 1, position: spot, minute: 660, weather: "sunny", hand: "crowbar", inventory: [{ id: "crowbar", quantity: 1 }], buildings: [{ id: "workshop", zone: 1, x: spot.x, z: spot.z - 2.4, turn: 0 }] });
-  await expect(page.locator("#fold")).toContainText("Rozbierz: warsztat");
+  await resume(page, { zone: 1, position: spot, minute: 660, weather: "sunny", hand: null, inventory: [{ id: "hammer", quantity: 1 }], buildings: [{ id: "palisade", zone: 1, x: spot.x, z: spot.z - 1.6, turn: 0 }] });
+  await expect(page.locator("#fold")).toContainText("Przenieś: palisada");
+  await expect(page.locator("#raze")).toHaveText(/Rozbierz$/);
   await page.waitForTimeout(500);
   await page.screenshot({ path: `test-results/lom-${info.project.name}.png` });
-  await page.locator("#fold").click();
+  await page.locator("#raze").click();
   await page.waitForTimeout(700);
   await page.screenshot({ path: `test-results/lom-praca-${info.project.name}.png` });
-  await expect(page.locator("#log")).toContainText("Rozebrane: Warsztat", { timeout: 20_000 });
-  await expect(page.locator("#fold")).toBeHidden();
+  await expect(page.locator("#log")).toContainText("Rozebrane: Palisada", { timeout: 20_000 });
+  await expect(page.locator("#raze")).toBeHidden();
+  expect(await page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).buildings.length, SAVE_KEY)).toBe(0);
   expect(errors).toEqual([]);
 });
 
@@ -3317,10 +3319,10 @@ test("stojak na skóry składa się, przenosi cieniem i rozstawia w nowym miejsc
     }
     await expect(page.locator("#fold")).toContainText(name, { timeout: 700 });
   }).toPass({ timeout: 45_000 });
-  await facing("Złóż: zaostrzone pale");
+  await facing("Przenieś: zaostrzone pale");
   await page.waitForTimeout(500);
   await page.screenshot({ path: `test-results/swieca-pale-${info.project.name}.png` });
-  await facing("Złóż: stojak na skóry");
+  await facing("Przenieś: stojak na skóry");
   await page.waitForTimeout(500);
   await page.screenshot({ path: `test-results/swieci-${info.project.name}.png` });
   await page.locator("#fold").click();
