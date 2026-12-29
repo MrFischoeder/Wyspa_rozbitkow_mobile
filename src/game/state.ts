@@ -275,6 +275,8 @@ export interface GameState {
   hand: ItemId | null;
   /** Lewa ręka: światło albo tarcza. */
   offhand: ItemId | null;
+  /** Broń wybrana do walki. Brak oznacza, że gracz bierze najsilniejszą, jaką ma. */
+  weapon?: ItemId;
   /** Pancerz na sobie. Brak oznacza, że gracz nic nie nosi. */
   worn?: Worn;
   /** Gracz płynie wpław po morzu. */

@@ -8,7 +8,7 @@ import { items, type ItemId } from "./data/items";
 import { shooterFor, shooters, SHOOTING, upgraded, type Shooter } from "./data/ranged";
 import { vessels, waters } from "./data/liquids";
 import { placeKey, type Dropped, type GameState } from "./state";
-import { emptyHands, inHand, setHand, sideOf } from "./hands";
+import { emptyHands, favourite, inHand, setHand, sideOf } from "./hands";
 import { pieceOf, addItem, bagRoom, countItem, put, removeItem, takeTurn, useTool, waterRoom, type TurnResult, type Water } from "./turn";
 
 // Strzelanie i rzucanie. Lot pocisku liczy świat, a tu jest to, co ubywa, trafia i zostaje na ziemi.
@@ -30,7 +30,11 @@ export function readyShooter(state: GameState): Shooter | null {
 
 /** Broń z plecaka, którą wyjmuje przycisk celowania, gdy z tego, co jest w ręce, nie da się strzelić. */
 export function waterWeapon(state: GameState): ItemId | null {
-  if (readyShooter(state) || state.carrying) return null;
+  if (state.carrying) return null;
+  // Wybrana broń ma pierwszeństwo, nawet gdy w ręce jest coś, czym też da się rzucić.
+  const own = favourite(state);
+  if (own && own !== state.hand && readyShooter({ ...state, hand: own })) return own;
+  if (readyShooter(state)) return null;
   if (state.swimming || state.dive) return (["speargun", "harpoon"] as const).find((id) => countItem(state, id) > 0) ?? null;
   return (["crossbow", "bow", "spear", "bambooSpear", "stickSpear"] as const).find((id) => countItem(state, id) > 0 && readyShooter({ ...state, hand: id }) !== null) ?? null;
 }

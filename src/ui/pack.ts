@@ -6,7 +6,7 @@ import { items, type ItemId } from "../game/data/items";
 import { vessels } from "../game/data/liquids";
 import { isPack } from "../game/data/stores";
 import { accepts, apartIn, countCommon, packed, pieceOf, slotsUsed, wornPack, type Wet } from "../game/effects";
-import { isHeld, sideOf, usable, type Side } from "../game/hands";
+import { favourite, isHeld, isWeapon, sideOf, usable, weaponOf, type Side } from "../game/hands";
 import { tells } from "../game/mode";
 import { packProblem } from "../game/packs";
 import { needsList } from "../game/parts";
@@ -24,6 +24,8 @@ import { iconOf, kindsIn, level, lookOf, pileKey, pileName, piles, type Pile } f
 export interface PackActions {
   eat(id: ItemId, apart?: number): void;
   hold(id: ItemId | null, side?: Side, apart?: number, index?: number): void;
+  /** Wybiera broń do walki. Null: znowu ta najsilniejsza. */
+  arm(id: ItemId | null): void;
   drop(id: ItemId, amount?: number, wet?: Wet, which?: { apart?: number | undefined; index?: number }): void;
   split(id: ItemId, quantity: number, how?: { index?: number; each?: boolean }): void;
   join(id: ItemId, apart: number): void;
@@ -48,6 +50,8 @@ export const airOf = (state: GameState | null, list: readonly InventorySlot[]) =
 export const stateText = (state: GameState | null, slot: InventorySlot): string => (slot.id === "airTank" ? airOf(state, [slot]) : wearsOut(slot.id) && items[slot.id].stack === 1 ? `stan ${Math.max(1, Math.floor(conditionOf(slot)))}` : slot.old && slot.old >= slot.quantity && (!state || tells(state)) ? "do świtu" : "");
 
 export function createPack({ button, careful, row, redraw: draw, actions }: Tools) {
+  /** Czy pod okienkiem na broń widać listę do wyboru. */
+  let arming = false;
   /** Rzecz wybrana w plecaku. */
   let taken: ItemId | null = null, takenWet: Wet = false, takenApart: number | undefined;
   /** Ile sztuk gracz chce wydzielić do osobnego okienka. */
@@ -83,6 +87,17 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
   const useButton = (s: GameState, id: ItemId, inUse: boolean, key = "", which: { apart?: number | undefined; index?: number } = {}) => !usable(id) || !canHold(s, id) ? [] : [inUse
     ? button(`stow-${id}`, "Schowaj", () => { taken = null; actions.hold(null, sideOf(id)); })
     : button(`grip-${id}${key}`, "✋ Użyj", () => { taken = null; actions.hold(id, sideOf(id), which.apart, which.index); })];
+  /** Okienko na broń do walki: jedna wybrana broń, która sama trafia do ręki, gdy ktoś atakuje. */
+  const armory = (s: GameState): HTMLElement[] => {
+    const own = [...new Set(s.inventory.map(({ id }) => id).filter(isWeapon))], chosen = favourite(s), best = chosen ?? weaponOf({ ...s, hand: null });
+    if (!own.length) return [];
+    const slot = tileOf("weapon-slot", best ?? own[0]!, 1, `Broń do walki: ${best ? items[best].name : "brak"}. Zmień`, () => { arming = !arming; draw(); }, best ? items[best].name : "Wybierz", best ? items[best].icon : "⚔️");
+    slot.setAttribute("aria-expanded", String(arming));
+    const box = make("div", "armory", slot, make("p", "", make("b", "", "⚔️ Broń do walki"), make("span", "", chosen ? "Sama trafia do ręki, gdy ktoś atakuje." : "Teraz sama najmocniejsza. Dotknij, żeby wybrać.")));
+    if (!arming) return [box];
+    const pick = (key: string, id: ItemId | null, on: boolean, name: string, icon: string) => { const tile = tileOf(key, id ?? own[0]!, 1, name, () => { arming = false; taken = null; actions.arm(id); draw(); }, name, icon); tile.setAttribute("aria-pressed", String(on)); return tile; };
+    return [box, make("div", "tiles", ...own.map((id) => pick(`weapon-${id}`, id, chosen === id, items[id].name, items[id].icon)), pick("weapon-best", null, chosen === null, "Najlepsza", "🏆"))];
+  };
   /** Zdrowie, głód, pragnienie i stamina na górze okna, a przy wybranym jedzeniu także to, ile go przybędzie. */
   const vitals = (s: GameState): HTMLElement => {
     const kinds = taken ? (vessels[taken] ? kindsIn(piles(s.inventory).find(({ id, wet }) => id === taken && wet === takenWet)?.inside ?? {}) : [taken]) : [], gives = kinds.map((id) => items[id].restores).find(Boolean);
@@ -127,6 +142,7 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
       // Każda sztuka ze stosu ma własny przycisk, żeby dało się wziąć tę w lepszym stanie bez rozdzielania.
       const side = own || stack > 1 || id === "airTank" ? grip.splice(0) : useButton(s, id, held && isHeld(s, id), first ? "" : `-${index}`, { index });
       if (restores) side.push(button(`eat-${id}`, useVerb(id), () => actions.eat(id, takenApart)));
+      if (isWeapon(id) && first && favourite(s) !== id) side.push(button(`arm-${id}`, "⚔️ Do walki", () => { taken = null; actions.arm(id); }));
       if (placeOn(id)) side.push(button(`on-${index}`, "Załóż", () => actions.putOn(index)));
       if (honeProblem(s, index) === null) side.push(button(`hone-${index}`, "Naostrz", () => actions.hone(index)));
       if (mending) {
@@ -162,7 +178,7 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
   };
   /** Wszystkie schowki, każdy z kafelkami. */
   const shelves = (s: GameState): HTMLElement[] => {
-    const found: HTMLElement[] = [];
+    const found: HTMLElement[] = armory(s);
     const pack = wornPack(s), { lists, slots } = pouches(s), order = ["food", "tool", "material"], rank = (id: ItemId) => (canHold(s, id) && (items[id].category === "tool" || (items[id].strike ?? 0) > 9) ? -1 : order.indexOf(items[id].category));
     // Plecak i kieszenie kurtki to osobne schowki, każdy ze swoim licznikiem.
     const heading = (pouch: Pouch) => { const one = pouch === "pack" ? pack : pouch === "sheath" ? "sheath" as const : pouchItem(s, pouch); return `${one ? items[one].icon : "🎒"} ${pouch === "pack" ? (pack ? "Plecak" : "Kieszenie") : items[one!].name} ${slotsUsed(lists[pouch])}/${slots[pouch]}`; };
@@ -186,5 +202,5 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
     }
     return found;
   };
-  return { shelves, card, vitals, clear() { taken = null; } };
+  return { shelves, card, vitals, clear() { taken = null; arming = false; } };
 }

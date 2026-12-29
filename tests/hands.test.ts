@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { consume, hold, wait } from "../src/game/actions";
+import { chooseWeapon, consume, hold, wait } from "../src/game/actions";
 import { items, type ItemId } from "../src/game/data/items";
 import { SLOTS } from "../src/game/data/balance";
 import { bagUsed, countIn, countItem, holdable, packed } from "../src/game/effects";
 import { sufferBite } from "../src/game/fight";
-import { drawWeapon, fits, sideOf, usable } from "../src/game/hands";
+import { chosenBow, drawWeapon, favourite, fits, isWeapon, sideOf, usable, weaponOf } from "../src/game/hands";
 import { loadGame, SAVE_VERSION } from "../src/game/save";
-import { pickUp, readyShooter, shoot } from "../src/game/shooting";
+import { pickUp, readyShooter, shoot, waterWeapon } from "../src/game/shooting";
 import type { GameState } from "../src/game/state";
 import { createHandheld } from "../src/models/handheld";
 import { eventsOf, game, rejection } from "./helpers";
@@ -121,5 +121,42 @@ describe("rzeczy w użyciu", () => {
   it("zapis pilnuje, w której ręce co jest", () => {
     expect(load(game({ hand: "torch", light: 20 }))).toBeNull();
     expect(load(game({ offhand: "axe", inventory: [slot("axe")] }))).toBeNull();
+  });
+});
+
+describe("broń do walki", () => {
+  it("wybrana broń wygrywa z mocniejszą, a bez wyboru jest ta najsilniejsza", () => {
+    const state = game({ hand: "axe", inventory: [slot("axe"), slot("cutlass"), slot("obsidianClub")] });
+    expect(weaponOf(state)).toBe("obsidianClub");
+    const chosen = chooseWeapon(state, "cutlass").state;
+    expect([weaponOf(chosen), chosen.hand]).toEqual(["cutlass", "axe"]);
+    drawWeapon(chosen);
+    expect(chosen.hand).toBe("cutlass");
+    expect(weaponOf(chooseWeapon(state, "axe").state)).toBe("axe");
+    expect(weaponOf(chooseWeapon(chosen, null).state)).toBe("obsidianClub");
+  });
+  it("gdy broń przepadnie, walczy się inną, a nowa taka sama znowu jest wybrana", () => {
+    const state = game({ weapon: "spear", inventory: [slot("knife")] });
+    expect([favourite(state), weaponOf(state)]).toEqual([null, "knife"]);
+    expect(weaponOf({ ...state, inventory: [slot("knife"), slot("spear")] })).toBe("spear");
+  });
+  it("łuk strzela, dopóki są strzały, a z bliska bije coś innego", () => {
+    const state = game({ weapon: "bow", inventory: [slot("bow"), slot("knife"), slot("arrow", 2)] });
+    expect([chosenBow(state), weaponOf(state)]).toEqual(["bow", "knife"]);
+    expect(chosenBow({ ...state, inventory: [slot("bow"), slot("knife")] })).toBeNull();
+    expect(chosenBow({ ...state, inventory: [slot("bow"), slot("obsidianArrow")] })).toBe("bow");
+    // Włócznią przycisk bije, a nie rzuca.
+    expect(chosenBow(game({ weapon: "spear", inventory: [slot("spear")] }))).toBeNull();
+    // Przycisk celowania sam wyjmuje wybraną broń.
+    expect(waterWeapon({ ...state, hand: "stone", inventory: [...state.inventory, slot("stone")] })).toBe("bow");
+  });
+  it("wybrać można tylko broń, którą się ma, a zapis ją pamięta", () => {
+    expect(rejection(chooseWeapon(game({ inventory: [slot("mango")] }), "mango"))).toBe("missingItem");
+    expect(rejection(chooseWeapon(game(), "spear"))).toBe("missingItem");
+    expect((["axe", "bow", "crossbow", "spear", "harpoon", "cutlass"] as const).every(isWeapon)).toBe(true);
+    expect((["torch", "woodShield", "shellBlade", "stone"] as const).some(isWeapon)).toBe(false);
+    const state = game({ weapon: "bow", inventory: [slot("bow")] });
+    expect(load(state)?.weapon).toBe("bow");
+    expect(load({ ...state, weapon: "mango" })).toBeNull();
   });
 });

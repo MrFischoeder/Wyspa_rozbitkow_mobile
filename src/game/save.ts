@@ -31,7 +31,7 @@ import { RAID } from "./data/raid";
 import { isGoodHome } from "./herd";
 import { isGoodRaid } from "./raid";
 import { isGoodTribe } from "./tribe";
-import { fits } from "./hands";
+import { fits, isWeapon } from "./hands";
 import { DECK_PACK } from "./packs";
 import { placeOn } from "./armour";
 import { canHold, slotsUsed } from "./turn";
@@ -174,6 +174,7 @@ function isPlayableState(value: unknown): value is GameState {
     isNumber(value.air, 0, DIVE.tank) &&
     isNumber(value.light, 0, LIGHT.torch) &&
     ([["hand", "right"], ["offhand", "left"]] as const).every(([key, side]) => value[key] === null || (typeof value[key] === "string" && Object.hasOwn(items, value[key]) && fits(value[key] as ItemId, side) && canHold(value as unknown as GameState, value[key] as ItemId))) &&
+    (value.weapon === undefined || (typeof value.weapon === "string" && Object.hasOwn(items, value.weapon) && isWeapon(value.weapon as ItemId))) &&
     (value.worn === undefined || (isRecord(value.worn) && Object.entries(value.worn).every(([slot, one]) => isItems([one], 1) && (placeOn((one as InventorySlot).id) === slot || (slot === "spare" && (one as InventorySlot).id === "airTank" && isRecord(value.worn) && value.worn.back !== undefined))))) &&
     typeof value.bitten === "boolean" &&
     Array.isArray(value.milestones) && new Set(value.milestones).size === value.milestones.length && value.milestones.every((id) => milestoneIds.includes(id as MilestoneId)) &&

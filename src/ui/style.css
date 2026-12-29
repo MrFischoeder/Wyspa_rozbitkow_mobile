@@ -203,6 +203,9 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 .strip .tile.dull { opacity: 0.45; }
 .pulled { position: fixed; left: -34px; top: -56px; z-index: 60; width: 68px; height: 68px; display: grid; place-items: center; border-radius: 14px; background: rgb(255 238 200 / 0.92); border: 3px solid #2a170c; font-size: 2.3rem; pointer-events: none; }
 .tile.empty { opacity: 0.5; }
+.armory { display: grid; grid-template-columns: 84px 1fr; gap: 10px; align-items: center; margin: 8px 0; }
+.armory p { display: grid; gap: 2px; margin: 0; }
+.armory .tile { background-image: var(--lit); }
 .tile.lit { background-image: var(--lit); }
 .hearth { display: grid; grid-template-columns: 98px 1fr; gap: 12px; align-items: center; margin: 8px 0; }
 .hearth .tile { min-height: 92px; }

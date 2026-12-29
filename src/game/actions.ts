@@ -7,7 +7,7 @@ import { AGAVE, isAgaveSpot } from "./agave";
 import { payFor } from "./pay";
 import { tapTree } from "./tapping";
 import { lightInDark } from "./fire";
-import { fits, setHand, sideOf, type Side } from "./hands";
+import { fits, isWeapon, setHand, sideOf, type Side } from "./hands";
 import { cure, fallIll } from "./ailments";
 import { dropSeeds, layDown, handOver, type Feet } from "./shooting";
 import { isTribal } from "./data/tribe";
@@ -49,6 +49,15 @@ export function jump(state: GameState): TurnResult {
 /** Czas mija także wtedy, gdy gracz stoi, pracuje albo siedzi na zakotwiczonej łodzi. Przy pracy siły nie wracają. */
 export function wait(state: GameState, minutes: number, working = false): TurnResult {
   return takeTurn(state, { minutes, effort: working ? "busy" : "idle" }, () => {});
+}
+
+/** Wybiera broń, która w walce sama trafia do ręki. Null: znowu ta najsilniejsza. */
+export function chooseWeapon(state: GameState, id: ItemId | null): TurnResult {
+  return takeTurn(state, { underwater: true }, (turn) => {
+    if (id === null) return void delete turn.state.weapon;
+    if (!isWeapon(id) || countItem(state, id) === 0) return "missingItem";
+    turn.state.weapon = id;
+  });
 }
 
 /** Zaczyna używać rzeczy z plecaka: broni, narzędzia, światła albo tarczy. Z kilku takich samych `index` wskazuje sztukę w ekwipunku. Null chowa to, co jest po tej stronie. Pochodnia sama zapala się w ciemności. */

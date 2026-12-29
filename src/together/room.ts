@@ -23,7 +23,7 @@ import { razer, razing } from "../game/effects";
 import { putOn, takeOff as undress } from "../game/dressing";
 import { wears, wornIds } from "../game/armour";
 import { countItem, wornPack } from "../game/effects";
-import { consume, openerOf, craft, drink, drop, enterSite, enterWater, enterZone, leaveSite, paddle, gather, hold, scoopBog, stepOn, wait, walk } from "../game/actions";
+import { chooseWeapon, consume, openerOf, craft, drink, drop, enterSite, enterWater, enterZone, leaveSite, paddle, gather, hold, scoopBog, stepOn, wait, walk } from "../game/actions";
 import { nextCastaway } from "../game/castaway";
 import { ARMS, BERTH, CLOCK, DIVE, PLACING, RUN, SLEEP, TIRED_SPEED, WORK } from "../game/data/balance";
 import { gatherNodes, treeKinds } from "../game/data/nodes";
@@ -821,6 +821,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
         return begin(one, move === "dress" ? said("Opatrujesz się: {0}", mealName(item)) : isDrink(item) ? said("Pijesz: {0}", mealName(item)) : said("Jesz: {0}", mealName(item)), 0, move, now().position!, eat, mealSeconds[move], { id: item, ...(opener && { opener }) });
       }
       case "hold": { const side = wish.side ?? sideOf(wish.item), was = side === "left" ? one.own.offhand : one.own.hand; return instant(one, hold(now(), was === wish.item && wish.apart === undefined && wish.index === undefined ? null : wish.item, side, wish.apart, wish.index)); }
+      case "weapon": return instant(one, chooseWeapon(now(), wish.item));
       case "wear": return instant(one, putOn(now(), wish.index, { ...here(), turn: 0 }));
       case "unwear": return instant(one, undress(now(), wish.slot));
       case "drop": {

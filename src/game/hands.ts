@@ -1,6 +1,6 @@
 import { items, type ItemId } from "./data/items";
 import { gatherNodes, type NodeKind } from "./data/nodes";
-import { shooterFor } from "./data/ranged";
+import { shooterFor, shooters } from "./data/ranged";
 import { canGrip, countItem, holdable } from "./effects";
 import type { GameState } from "./state";
 
@@ -45,10 +45,21 @@ export function dropLost(state: GameState): void {
 
 /** Czy przycisk ma w ogóle pomijać tę rzecz. Drzewa istnieją dla niego dopiero, gdy gracz ma siekierę, choćby w plecaku. */
 export const ignores = (state: GameState, kind: NodeKind): boolean => gatherNodes[kind].needs === "axe" && countItem(state, "axe") === 0;
-/** Najsilniejsza broń, jaką gracz ma przy sobie. Do walki wyjmuje się sama. Nie wypiera światła ani tarczy, a kruche ostrze z muszli zostaje na robotę. */
+/** Czym da się walczyć: tym, co można wybrać na broń do walki. Kruche ostrze z muszli zostaje na robotę. */
+export const isWeapon = (id: ItemId): boolean => items[id].category === "tool" && id !== "shellBlade" && fits(id, "right") && ((items[id].strike ?? 0) > 0 || shooters[id] !== undefined);
+/** Broń wybrana przez gracza, jeśli ma ją przy sobie. */
+export const favourite = (state: GameState): ItemId | null => (state.weapon && countItem(state, state.weapon) > 0 ? state.weapon : null);
+/** Wybrany łuk albo kusza, gdy jest z czego strzelać. Włócznię i harpun rzuca tylko sam gracz, bo zostają potem na ziemi. */
+export function chosenBow(state: GameState): ItemId | null {
+  const id = favourite(state), shooter = id && shooters[id];
+  return id && shooter && shooter.ammo !== id && (countItem(state, shooter.ammo) > 0 || (shooter.best !== undefined && countItem(state, shooter.best.ammo) > 0)) ? id : null;
+}
+/** Broń, którą gracz bije: wybrana, a bez niej najsilniejsza, jaką ma przy sobie. Do walki wyjmuje się sama. Nie wypiera światła ani tarczy, a kruche ostrze z muszli zostaje na robotę. */
 export function weaponOf(state: GameState): ItemId | null {
   const { hand, offhand, inventory } = state, power = (id: ItemId | null) => (id && items[id].strike) || 0, other = offhand === "torch" ? offhand : inventory.find(({ id }) => items[id].block !== undefined)?.id;
-  const own = inventory.map(({ id }) => id).filter((id) => items[id].category === "tool" && id !== "shellBlade" && power(id) > 0 && fits(id, "right") && (!other || together(id, other)));
+  const chosen = favourite(state);
+  if (power(chosen) > 0) return chosen;
+  const own = inventory.map(({ id }) => id).filter((id) => isWeapon(id) && power(id) > 0 && (!other || together(id, other)));
   return own.reduce<ItemId | null>((best, id) => (power(id) > power(best) ? id : best), hand);
 }
 /** Tarcza działa prosto z plecaka, chyba że broń zajmuje obie ręce. */

@@ -63,6 +63,7 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     row: (icon, title, text, needs, side, note) => row(icon, title, [...(text ? [make("p", "", text)] : []), ...(needs.length ? [make("div", "needs", ...needs)] : []), ...(note ? [make("p", "note", note)] : [])], side),
     actions: {
       eat: (item, apart) => ask({ t: "eat", item, ...which({ apart }) }), hold: (id, side = "right", apart, index) => ask({ t: "hold", item: id ?? inHand(state!, side)!, side, ...which(id ? { apart, ...(index !== undefined && { index }) } : {}) }),
+      arm: (item) => ask({ t: "weapon", item }),
       drop: (item, amount, wet, one) => ask({ t: "drop", item, ...(amount !== undefined && { amount }), ...(wet && { wet }), ...which(one) }),
       split: (item, amount, how) => ask({ t: "split", item, amount, ...(how?.each && { each: true }), ...which(how) }), join: (item, apart) => ask({ t: "unite", item, apart }),
       stash: (item, bin, one) => ask({ t: "stash", item, bin, ...which(one) }), putOn: (index) => ask({ t: "wear", index }), hone: (index) => ask({ t: "hone", index }), mend: (index) => ask({ t: "mend", index }),

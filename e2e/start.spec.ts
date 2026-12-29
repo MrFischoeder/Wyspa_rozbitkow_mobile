@@ -2962,6 +2962,27 @@ test("mięso: najpierw struganie patyka, potem jeden kawałek na patyk, a na ko�
   expect(errors).toEqual([]);
 });
 
+test("broń do walki: wybrany łuk sam strzela, a po walce wraca siekiera", async ({ page }, info) => {
+  const errors = collectErrors(page), body = page.locator("body"), action = page.locator("#action"), key = (name: string) => page.locator(`#panel [data-key="${name}"]`);
+  await page.goto("?heks=1&x=95&z=128&kat=0&godzina=11&spokoj&stwor=wildBoar&dalej=14&obok=-15&mam=cutlass,bow,axe");
+  await expect(body).toHaveAttribute("data-ready", "true", { timeout: 60_000 });
+  await page.locator("#bag-open").click();
+  await key("weapon-slot").click();
+  expect((await key("weapon-bow").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: `test-results/bron-${info.project.name}.png` });
+  await key("weapon-bow").click();
+  await expect(key("weapon-slot")).toContainText("Łuk");
+  await page.locator("#panel-close").click();
+  await expect(body).toHaveAttribute("data-hand", "axe");
+  // Podejście do dzika: gdy ruszy, łuk jest już w ręce, a przycisk strzela.
+  await page.keyboard.down("KeyW");
+  await expect(action).toContainText("Strzelaj", { timeout: 60_000 });
+  await page.keyboard.up("KeyW");
+  await expect(body).toHaveAttribute("data-hand", "bow");
+  await expect(async () => { await action.click({ timeout: 1000 }); await page.waitForTimeout(700); expect(await body.getAttribute("data-beasts")).not.toMatch(/wildBoar:(?!dead)/); }).toPass({ timeout: 90_000 });
+  expect(errors).toEqual([]);
+});
+
 test("wyszukiwarka w recepturach: igła bez polskich liter, szycie i literówka", async ({ page }, info) => {
   const errors = collectErrors(page), field = page.getByRole("textbox", { name: "Szukaj w recepturach" }), titles = page.locator("#panel .found h4");
   await resume(page, { inventory: [{ id: "agave", quantity: 1 }, { id: "knife", quantity: 1 }] });

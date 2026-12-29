@@ -47,7 +47,7 @@ export const ROOM = {
 
 /** To, co każdy ma swoje. Reszta stanu gry jest wspólna dla całej wyspy. */
 export const OWN = [
-  "status", "zone", "site", "sailing", "dive", "air", "light", "hand", "offhand", "worn", "swimming", "tunnel", "bitten", "position", "health", "hunger", "thirst", "stamina",
+  "status", "zone", "site", "sailing", "dive", "air", "light", "hand", "offhand", "weapon", "worn", "swimming", "tunnel", "bitten", "position", "health", "hunger", "thirst", "stamina",
   "inventory", "shotWear", "carrying", "journal", "heart", "look", "ailments", "hearty", "heirs", "stats",
 ] as const satisfies readonly (keyof GameState)[];
 export type OwnKey = (typeof OWN)[number];
@@ -119,6 +119,7 @@ export type Wish =
   | { t: "roast"; item: ItemId }
   | { t: "lift" }
   /** Bierze rzecz do ręki, a tę, którą już w niej trzyma, chowa. */
+  | { t: "weapon"; item: ItemId | null }
   | { t: "hold"; item: ItemId; side?: "left" | "right"; /** Osobne okienko w plecaku. */ apart?: number; /** Sztuka ze stosu, jej numer w ekwipunku. */ index?: number }
   /** Zakłada rzecz o tym numerze w ekwipunku albo zdejmuje ją z podanego miejsca. */
   | { t: "wear"; index: number }
