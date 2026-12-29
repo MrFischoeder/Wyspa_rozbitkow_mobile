@@ -2,6 +2,7 @@
 
 export const looks = {
   bearded: { name: "Kapitan", about: "Broda i lniana koszula" },
+  cook: { name: "Kucharz", about: "Czerwona chustka i fartuch" },
   sailor: { name: "Żeglarz", about: "Krótkie włosy i granatowa koszulka" },
   curly: { name: "Podróżniczka", about: "Blond loki i niebieska koszula" },
   doctor: { name: "Lekarka", about: "Czarny warkocz i czerwona koszula" },

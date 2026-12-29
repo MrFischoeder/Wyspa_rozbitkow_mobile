@@ -1,4 +1,5 @@
 import { type BufferGeometry, Float32BufferAttribute } from "three";
+import type { Body } from "./looks";
 
 // Palce rozbitka. Model z Meshy ma osobne palce, ale kość tylko jedną na całą dłoń, więc zaciśnięcie dłoni to przesunięcie rogów
 // (morph) policzone raz przy wczytaniu. Pierwszy cel to prawa dłoń, drugi lewa, a siła od 0 (wyprostowana) do 1 (pięść).
@@ -11,9 +12,10 @@ export interface Hand {
   /** Kciuk to rogi niżej niż `below`, dalej w przód niż `front` i bliżej niż `to`. */
   thumb: { x: number; y: number; bend: number; slide: number; below: number; front: number; to: number };
 }
-export const HANDS: Record<"man" | "woman", Hand> = {
+export const HANDS: Record<Body, Hand> = {
   man: { from: 0.74, joints: [{ x: 0.812, y: 1.384, bend: 0.95 }, { x: 0.855, y: 1.38, bend: 1.3 }, { x: 0.882, y: 1.373, bend: 0.9 }], thumb: { x: 0.768, y: 1.348, bend: 0.75, slide: 0.022, below: 1.363, front: -0.012, to: 0.822 } },
   woman: { from: 0.655, joints: [{ x: 0.708, y: 1.4, bend: 0.95 }, { x: 0.74, y: 1.398, bend: 1.3 }, { x: 0.765, y: 1.396, bend: 0.9 }], thumb: { x: 0.67, y: 1.382, bend: 0.75, slide: 0.018, below: 1.392, front: -0.004, to: 0.72 } },
+  cook: { from: 0.745, joints: [{ x: 0.842, y: 1.36, bend: 0.95 }, { x: 0.886, y: 1.358, bend: 1.3 }, { x: 0.916, y: 1.355, bend: 0.9 }], thumb: { x: 0.765, y: 1.325, bend: 0.75, slide: 0.034, below: 1.35, front: 0.03, to: 0.87 } },
 };
 
 /** Miejsce rogu przy zaciśniętej dłoni i kąt, o jaki się obrócił. */

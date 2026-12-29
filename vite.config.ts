@@ -20,6 +20,9 @@ const texts = (): Plugin => ({
   transform: (code, id) => (/\/src\/.*\.ts$/.test(id) ? translate(id, code, words) : null),
 });
 
+/** Pismo napisu „Wczytuję wyspę…” jest w samej stronie, więc napis nigdy nie pojawia się inną czcionką. Litery wycina tools/icons/start.py. */
+const lettering = `<style>@font-face{font-family:"Start";src:url(data:font/woff2;base64,${readFileSync(at("./src/ui/fonts/start.woff2")).toString("base64")}) format("woff2");font-display:block}</style>`;
+
 /** Poradnik powstaje z danych gry podczas budowania, więc zawsze pasuje do gry, z którą się publikuje. */
 async function guideIn(english: boolean): Promise<string> {
   const here = globalThis as { EN?: boolean };
@@ -36,7 +39,7 @@ const pages = (): Plugin => ({
   transformIndexHtml: {
     order: "pre",
     async handler(html, { path }) {
-      if (!html.includes("<!--poradnik-->")) return bilingual(html, words, languageKey);
+      if (!html.includes("<!--poradnik-->")) return bilingual(html, words, languageKey).replace("<!--pismo-->", () => lettering);
       const english = !path.includes("/pl/"), made = queue.then(() => guideIn(english));
       queue = made.catch(() => undefined);
       const page = await made, body = english ? page : page.replaceAll('href="../', 'href="../../');

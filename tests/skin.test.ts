@@ -12,7 +12,7 @@ interface Gltf {
   skins: { joints: number[] }[]; nodes: { name?: string }[]; images: { mimeType: string; bufferView: number }[]; materials: unknown[];
   bufferViews: { byteOffset?: number; byteLength: number }[]; animations: { name: string; channels: { target: { node: number; path: string } }[] }[];
 }
-const bodies = [["man", "rozbitek", 512], ["woman", "rozbitka", 1024]] as const;
+const bodies = [["man", "rozbitek", 512], ["woman", "rozbitka", 1024], ["cook", "kucharz", 1024]] as const;
 const read = (name: string) => { const file = readFileSync(`src/assets/${name}.glb`), length = file.readUInt32LE(12); return { file, model: JSON.parse(file.toString("utf8", 20, 20 + length)) as Gltf, data: file.subarray(28 + length) }; };
 
 it.each(bodies)("model (%s) mieści się w limitach gry", (_, name, texture) => {

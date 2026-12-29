@@ -2162,7 +2162,7 @@ test("nowa gra pyta o tryb i postać, a rozbitek budzi się na plaży", async ({
   await page.locator('#looks [data-key="mode-real"]').click();
   await expect(page.locator("#looks-about")).toContainText("Śmierć kasuje ten świat");
   await page.locator('#looks [data-key="mode-easy"]').click();
-  await expect(page.locator("#looks-list button")).toHaveCount(4);
+  await expect(page.locator("#looks-list button")).toHaveCount(5);
   for (const { height, width } of await page.locator("#looks button").evaluateAll((all) => all.map((b) => b.getBoundingClientRect()))) expect(Math.min(height, width)).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#looks > div").evaluate((one) => one.getBoundingClientRect().height)).toBeLessThanOrEqual(page.viewportSize()!.height);
   await page.screenshot({ path: `test-results/postacie-${info.project.name}.png` });
@@ -3509,4 +3509,14 @@ test("noże z różnych materiałów leżą osobno, a warsztat ma listę do napr
   await panel.getByRole("button", { name: "Napraw: Metalowy nóż" }).click();
   await carries(page, "metal", 0, 45_000);
   expect(errors).toEqual([]);
+});
+
+test("napis przy wczytywaniu od pierwszej chwili ma pismo gry", async ({ page }, info) => {
+  // Bez pobranych czcionek i bez gry zostaje sam pierwszy ekran.
+  await page.route(/\.(woff2?|js)(\?|$)/, (route) => route.abort());
+  await page.goto("./", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#fade-text")).toBeVisible();
+  const fonts = await page.evaluate(() => [...document.fonts].filter(({ status }) => status === "loaded").map(({ family }) => family.replaceAll('"', "")));
+  expect(fonts).toContain("Start");
+  await page.screenshot({ path: `test-results/wczytywanie-${info.project.name}.png` });
 });
