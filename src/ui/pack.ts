@@ -188,7 +188,7 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
       if (tossing && (tossing.id !== id || !many)) tossing = null;
       // Z kilku sztuk gracz wybiera, ile wyrzuca. Jedną potwierdza drugim dotknięciem.
       if (!many) side.push(careful(`drop-${id}-${index}`, "Wyrzuć", "Na pewno?", () => isPack(id) && actions.packOff && !packProblem(s) ? actions.packOff(id, false) : actions.drop(id, undefined, undefined, id === "airTank" ? { apart: takenApart } : { index })));
-      if (own && !slot.make) side.push(button("part-join", "Na wspólny stos", () => { takenApart = undefined; actions.join(id, own.apart!); }));
+      if (own && !slot.make) side.push(button("part-join", "Na wspólny stos", () => { taken = null; takenApart = undefined; actions.join(id, own.apart!); }));
       else if (stack === 1 && id !== "airTank" && common > 1) side.push(button(`part-one-${index}`, "Osobno", () => actions.split(id, 1, { index })));
       if (many && !tossing) { const start = button(`drop-${id}-${index}`, "Wyrzuć", () => { tossing = { id, count: 1 }; draw(); }); start.classList.add("plain"); side.push(start); }
       if (parting && (parting.id !== id || common < 2 || own)) parting = null;
