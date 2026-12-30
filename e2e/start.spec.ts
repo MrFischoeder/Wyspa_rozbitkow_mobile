@@ -2542,6 +2542,28 @@ test("widok z oczu postaci: przełącza się, zapamiętuje i nie przeszkadza w p
   expect(errors).toEqual([]);
 });
 
+test("pracę zaczętą przez pomyłkę przerywa przycisk", async ({ page }, info) => {
+  const errors = collectErrors(page), action = page.locator("#action"), stop = page.locator("#work-stop");
+  const tree = items.find((o) => o.kind === "palm" && items.every((other) => other === o || Math.hypot(other.x - o.x, other.z - o.z) > 4))!;
+  await resume(page, { position: { x: tree.x + 1.5, z: tree.z }, hand: "axe", inventory: [{ id: "axe", quantity: 1 }] });
+  await expect(stop).toBeHidden();
+  await action.click();
+  await expect(stop).toBeVisible();
+  expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `test-results/przerwij-${info.project.name}.png` });
+  await stop.click();
+  await expect(page.locator("#work")).toBeHidden();
+  await expect(action).toBeEnabled();
+  await expect(action).toContainText("Rąb");
+  // Po czasie, w którym rąbanie by się skończyło, palma dalej stoi.
+  await page.waitForTimeout(9000);
+  await expect(page.locator("body")).not.toHaveAttribute("data-laid", /trunk/);
+  await action.click();
+  await expect(stop).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("widok z oczu w domu i przy rąbaniu drzewa", async ({ page }, info) => {
   const errors = collectErrors(page), body = page.locator("body"), plan = hutPlan("wood"), place = { ...beach, zone: 0, turn: 0 };
   await page.addInitScript(() => localStorage.setItem("wyspa-mobile-widok", "oczy"));

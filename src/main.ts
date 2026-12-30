@@ -890,6 +890,7 @@ function start(): void {
     if (!job) return;
     const { done } = job;
     job = null;
+    element("work-stop").hidden = true;
     hud.setWork(null);
     view.setWork(null);
     // Przerwana praca od razu oddaje sterowanie, bo ugryzienie nie ma po sobie żadnej scenki, która by je oddała.
@@ -920,6 +921,7 @@ function start(): void {
     chore = tool ?? ("kind" in at && at.kind === "water" ? "water" : null);
     view.setWork({ at, job: tool, ...(food && { food }), cage: cage && { ...cage, seconds } }, player);
     hud.setWork(text);
+    element("work-stop").hidden = false;
     if (!(await new Promise<boolean>((done) => { job = { text, time: 0, seconds, done }; }))) {
       hud.say("Praca przerwana.");
       return null;
@@ -1973,6 +1975,9 @@ function start(): void {
     apply(roast(state, raw, quality, dropSpot()));
   }
   element("angling-stop").addEventListener("click", stopFishing);
+  // Pracę zaczętą przez pomyłkę można przerwać: nic się nie zużywa, bo wynik liczy się dopiero na końcu.
+  element("work-stop").addEventListener("click", () => endJob(false));
+  window.addEventListener("keydown", (e) => { if (e.code === "Escape" && job) endJob(false); });
   // Kto wstaje za wcześnie, ten zabiera surowe jedzenie z powrotem.
   element("stove-stop").addEventListener("click", () => { if (!stove) return; if (verdict(stove.now)) return takeOff(); stopCooking(); hud.say("Zdejmujesz z ognia jeszcze surowe."); });
   element("fish").addEventListener("click", () => fishAtSea());
