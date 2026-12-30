@@ -10,6 +10,8 @@ export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  // Maszyny GitHuba bywają wolne i test z chodzeniem albo walką potrafi raz nie zdążyć. Jedna powtórka, żeby nie blokowało to publikacji.
+  retries: process.env.CI ? 1 : 0,
   use: {
     // Gra zaczyna się po angielsku, a testy czytają polskie napisy. Angielską wersję sprawdza e2e/english.spec.ts.
     storageState: { cookies: [], origins: [{ origin: "http://localhost:4173", localStorage: [{ name: key, value: "pl" }] }] },

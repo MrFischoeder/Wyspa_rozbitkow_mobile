@@ -3001,7 +3001,9 @@ test("broń do walki: wybrany łuk sam strzela, a po walce wraca siekiera", asyn
   await expect(action).toContainText("Strzelaj", { timeout: 60_000 });
   await page.keyboard.up("KeyW");
   await expect(body).toHaveAttribute("data-hand", "bow");
-  await expect(async () => { await action.click({ timeout: 1000 }); await page.waitForTimeout(700); expect(await body.getAttribute("data-beasts")).not.toMatch(/wildBoar:(?!dead)/); }).toPass({ timeout: 90_000 });
+  // Na szerokim ekranie klatki idą wolno, więc kliknięcie dostaje czas, a po śmierci dzika przycisk jest już od czego innego.
+  const alive = async () => /wildBoar:(?!dead)/.test((await body.getAttribute("data-beasts")) ?? "");
+  await expect(async () => { if (await alive()) { await action.click({ timeout: 8000 }); await page.waitForTimeout(700); } expect(await alive()).toBe(false); }).toPass({ timeout: 100_000 });
   expect(errors).toEqual([]);
 });
 
