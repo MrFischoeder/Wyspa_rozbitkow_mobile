@@ -1673,6 +1673,8 @@ test("w plecaku wybiera się broń albo pochodnię do użycia", async ({ page },
   await page.locator('[data-key="pick-spear"]').click();
   await expect(page.locator("#panel-body")).toContainText("słabiej o 50%");
   await page.screenshot({ path: `test-results/reka-${info.project.name}.png` });
+  // Karta leży na kafelkach pod rzeczą, więc przed następną trzeba ją zamknąć.
+  await page.locator('#panel [data-key="unpick"]').click();
   // Pochodnia świeci, a włócznia jest dalej w użyciu.
   await take("torch");
   await expect(page.locator("body")).toHaveAttribute("data-offhand", "torch");
