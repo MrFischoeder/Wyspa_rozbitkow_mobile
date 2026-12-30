@@ -25,7 +25,8 @@ test("każda ikona z listy ma obrazek, a każdy obrazek jest na liście", () => 
 
 test("każdy obrazek drewna i skóry jest w pliku i w użyciu", () => {
   const css = read("src/ui/style.css"), names = [...css.matchAll(/--([a-z]+): url\("\.\/img\/([a-z]+)\.webp"\)/g)];
-  expect(names.map((name) => `${name[2]}.webp`).sort()).toEqual(readdirSync(new URL("../src/ui/img", import.meta.url)).sort());
+  // Podkatalog map to kawałki mapy i kompasu, a tych pilnuje stamps.test.ts.
+  expect(names.map((name) => `${name[2]}.webp`).sort()).toEqual(readdirSync(new URL("../src/ui/img", import.meta.url)).filter((file) => file.endsWith(".webp")).sort());
   for (const [, name] of names) expect(css, name).toContain(`var(--${name})`);
 });
 
