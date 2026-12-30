@@ -7,7 +7,7 @@ import { AGAVE, isAgaveSpot } from "./agave";
 import { payFor } from "./pay";
 import { tapTree } from "./tapping";
 import { lightInDark } from "./fire";
-import { fits, isWeapon, setHand, sideOf, type Side } from "./hands";
+import { fits, isHeld, isWeapon, setHand, sideOf, toolsFor, toTake, vesselToFill, type Side } from "./hands";
 import { cure, fallIll } from "./ailments";
 import { dropSeeds, layDown, handOver, type Feet } from "./shooting";
 import { isTribal } from "./data/tribe";
@@ -16,10 +16,10 @@ import { isHeavy } from "./armour";
 import { safeProblem, takeHeart, takePage } from "./journal";
 import { takeHint, takeKey } from "./locks";
 import { knows } from "./milestones";
-import { DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, RAIN_CUP, WORK, STAMINA } from "./data/balance";
+import { DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, WORK, STAMINA } from "./data/balance";
 import { WELLS } from "./data/crops";
 import { isWell } from "./wells";
-import { BOTTLED, CUPS, husks, waters } from "./data/liquids";
+import { BOTTLED, CUPS, husks, vessels, waters } from "./data/liquids";
 import { isTrap, traps } from "./data/traps";
 import { hazards, type HazardKind } from "./data/hazards";
 import { shooters } from "./data/ranged";
@@ -164,7 +164,7 @@ function sowBush(turn: TurnResult, zone: number, id: number, kind: Roamer, days:
 }
 /** Zabiera jedną rzecz z mapy. Przy nieudanej próbie albo pełnym ekwipunku rzecz zostaje na miejscu. */
 export function gather(state: GameState, node: Thing<NodeKind>, feet?: Feet): TurnResult {
-  const { work, effort, gives, min, max, chance: percent, regrowDays, roams, needs, orNeeds, spills, extra, all, seeds, leaves, box, key: lock, hint, page, heart } = gatherNodes[node.kind];
+  const { work, effort, gives, min, max, chance: percent, regrowDays, roams, needs, spills, extra, all, seeds, leaves, box, key: lock, hint, page, heart } = gatherNodes[node.kind];
   return takeTurn(state, { work, effort, underwater: true }, (turn) => {
     const key = keyOf(state, node), taken = turn.state.gathered[key] ?? [];
     if (taken.includes(node.id)) return "alreadyGathered";
@@ -178,12 +178,12 @@ export function gather(state: GameState, node: Thing<NodeKind>, feet?: Feet): Tu
       sowBush(turn, key, node.id, node.kind as Roamer, regrowDays!);
       return void turn.events.push({ type: "sproutBroken" });
     }
-    // Ropę da się nabrać do glinianego naczynia, wiadra albo kanistra.
-    const tool = orNeeds && countItem(state, orNeeds) > 0 ? orNeeds : needs === "knife" && countItem(state, "knife") === 0 && countItem(state, "shellBlade") > 0 ? "shellBlade" : needs;
-    if (tool && needs && countItem(state, tool) === 0 && !(needs === "pot" && countItem(state, "bucket") > 0)) return lacks[needs] ?? "missingTools";
+    // Narzędzie działa tylko trzymane w ręce. Ropę da się nabrać do glinianego naczynia albo wiadra.
+    const usables = toolsFor(node.kind), tool = usables.find((id) => isHeld(state, id));
+    if (usables.length && !tool) return toTake(state, node.kind) ? "toolNotHeld" : lacks[needs!] ?? "missingTools";
     const helpers = (Object.keys(items) as ItemId[]).filter((id) => countItem(state, id) > 0 && (items[id].gatherBonus?.quantity?.[node.kind] || (percent !== undefined && items[id].gatherBonus?.chance?.[gives[0]!])));
     const tools = helpers.map((id) => items[id].gatherBonus);
-    for (const id of tool && countItem(state, tool) > 0 ? [tool, ...helpers.filter((one) => one !== tool)] : helpers) useTool(turn, id === "shellBlade" ? "knife" : id, items[id].wear?.gather ?? 0);
+    for (const id of tool ? [tool, ...helpers.filter((one) => one !== tool)] : helpers) useTool(turn, id === "shellBlade" ? "knife" : id, items[id].wear?.gather ?? 0);
     if (percent !== undefined) {
       const extra = tools.reduce((sum, tool) => sum + (tool?.chance?.[gives[0]!] ?? 0), 0);
       if (!chance(turn, percent + extra)) return void turn.events.push({ type: "nothingFound" });
@@ -280,24 +280,33 @@ export function fillPots(turn: TurnResult, limit = Infinity): number {
   return filled;
 }
 
-const cups = (state: GameState) => fillings(state.inventory).find(({ id }) => id === "coconutCup");
-/** Czemu nie da się teraz łapać deszczówki do kokosa, albo null. Deszcz musi padać prosto na postać, a w plecaku stać pusta skorupa. */
+/** Nalewa wody do naczynia trzymanego w ręce i zwraca, ile porcji weszło. */
+export function fillHeld(turn: TurnResult, limit = Infinity): number {
+  const { state } = turn, held = vesselToFill(state);
+  if (!held) return 0;
+  const before = fillings(state.inventory), own = before.find(({ id }) => id === held)!, amount = Math.min(limit, own.empty * vessels[held]!, bagRoom(state, "water"));
+  if (amount <= 0) return 0;
+  // Woda rozlewa się po naczyniach w kolejności z plecaka, więc układamy je tak, żeby nowa trafiła do tego z ręki, a reszta została, gdzie była.
+  const full = (id: ItemId) => before.some((one) => one.id === id && one.inside.water > 0 && one.empty === 0), wet = (id: ItemId) => before.some((one) => one.id === id && one.inside.water > 0);
+  const ordered = (rank: (id: ItemId) => number) => [...state.inventory].sort((a, b) => rank(a.id) - rank(b.id));
+  const better = ordered((id) => (vessels[id] === undefined ? 4 : id === held ? 1 : full(id) ? 0 : wet(id) ? 2 : 3));
+  const poured = fillings([...better, { id: "water", quantity: amount }]).find(({ id }) => id === held)!;
+  state.inventory = poured.inside.water === own.inside.water + amount ? better : ordered((id) => (vessels[id] === undefined ? 3 : id !== held && wet(id) ? 0 : id === held ? 1 : 2));
+  return fillPots(turn, amount);
+}
+/** Czemu nie da się teraz łapać deszczówki, albo null. Deszcz musi padać prosto na postać, a w ręce być skorupa po kokosie z pustym miejscem. */
 function noCup(state: GameState) {
   if (state.site !== null || state.sailing !== null || state.swimming || state.dive || houseCover(state) !== null) return "notHere";
   if (!isWet(state.weather)) return "noRain";
-  return cups(state)?.empty ? null : "needsEmptyVessel";
+  return vesselToFill(state) === "coconutCup" ? null : "needsEmptyVessel";
 }
-/** Czy podpowiedzieć łapanie deszczówki. To ratunek: gracz jest bardzo spragniony i nie ma nic do picia poza tym, co już nałapał do kokosów. */
-export const canCatchRain = (state: GameState) => state.thirst < RAIN_CUP.thirst && !noCup(state) && countItem(state, "water") === (cups(state)?.inside.water ?? 0);
+export const canCatchRain = (state: GameState) => !noCup(state);
 /** Deszcz napełnia jedną skorupę po kokosie jedną porcją. */
 export function catchRain(state: GameState): TurnResult {
   return takeTurn(state, { work: WORK.drink }, (turn) => {
     const reason = noCup(state);
     if (reason) return reason;
-    // Wodę rozlewa się po naczyniach od początku plecaka, więc skorupy idą na początek i to one ją łapią.
-    const { inventory } = turn.state;
-    turn.state.inventory = [...inventory.filter(({ id }) => id === "coconutCup"), ...inventory.filter(({ id }) => id !== "coconutCup")];
-    fillPots(turn, 1);
+    fillHeld(turn, 1);
   });
 }
 
@@ -307,7 +316,7 @@ export function drink(state: GameState): TurnResult {
     if (state.sailing !== null || state.site !== null || !hasFreshWater(state.zone)) return "noFreshWater";
     if (isMurky(state.zone)) return "dirtyWater";
     turn.events.push({ type: "drank", thirst: changeStat(turn, "thirst", DRINK_THIRST) });
-    fillPots(turn);
+    fillHeld(turn);
   });
 }
 
@@ -315,8 +324,10 @@ export function drink(state: GameState): TurnResult {
 export function scoopBog(state: GameState, river = false): TurnResult {
   return takeTurn(state, { work: WORK.drink }, (turn) => {
     if (state.sailing !== null || state.site !== null || !(river || isMurky(state.zone))) return "notHere";
-    const quantity = Math.min(waterRoom(state, "dirtyWater"), bagRoom(state, "dirtyWater")), { inventory } = turn.state;
-    const held = [state.hand, state.offhand].find((id) => id !== null && fillings(inventory).some((one) => one.id === id && one.empty > 0)), slot = held && pieceOf(inventory, held, true);
+    const held = vesselToFill(state), { inventory } = turn.state;
+    if (!held) return fillings(inventory).some(({ empty }) => empty > 0) ? "toolNotHeld" : "needsEmptyVessel";
+    const room = fillings(inventory).find(({ id }) => id === held)!.empty * vessels[held]!, quantity = Math.min(room, waterRoom(state, "dirtyWater"), bagRoom(state, "dirtyWater"));
+    const slot = pieceOf(inventory, held, true);
     if (slot) slot.foul = Math.min(slot.quantity, (slot.foul ?? 0) + 1);
     if (quantity <= 0 || !addItem(turn, "dirtyWater", quantity)) return "needsEmptyVessel";
     turn.events.push({ type: "itemFound", itemId: "dirtyWater", quantity });

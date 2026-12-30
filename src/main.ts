@@ -71,10 +71,10 @@ import { shooterFor, shooters, type Shooter, spears } from "./game/data/ranged";
 import { holdable, razer, razing } from "./game/effects";
 import { canHold } from "./game/turn";
 import { atBog, atSpring, heldWater, pileName } from "./ui/piles";
-import { chosenBow, drawWeapon, emptyHands, ignores, inHand, setHand, sideOf, weaponOf } from "./game/hands";
+import { chosenBow, drawWeapon, emptyHands, emptyVessel, ignores, inHand, isHeld, setHand, sideOf, toTake, vesselToFill, weaponOf } from "./game/hands";
 import { handful, harpoonHazard, knockNut, laidNear, landShot, lyingNear, onRaft, pickUp, pullOf, putDown, readyShooter, shoot, throwerOf, waterWeapon } from "./game/shooting";
 import { aimedAt, bodyOf, fly, launch, lineOfSight, WATER_DRAG, type Flight, type Mark } from "./world/projectiles";
-import { endFishing, fishingTool, fishOn, isFishingTool, isPole, startAngling, strikeFish, tiredness, waterOf, type Angling } from "./game/fishing";
+import { endFishing, fishingTool, fishOn, isPole, startAngling, strikeFish, tiredness, waterOf, type Angling } from "./game/fishing";
 import type { FishingTool } from "./game/fishing";
 import { castSpot } from "./world/angling";
 import { createAnglingBar } from "./ui/angling";
@@ -2014,9 +2014,9 @@ function start(): void {
     const tool = fishingTool(state);
     if (!tool || state.dive || state.swimming || state.site !== null || state.carrying || state.position?.level) return null;
     // Od steru włócznią nie sięgnie się do wody.
-    if (state.sailing !== null) return isPole(tool) && !onDeck ? null : { tool, at: null };
+    if (state.sailing !== null) return state.hand !== tool || (isPole(tool) && !onDeck) ? null : { tool, at: null };
     const piers = piersOf(state.buildings);
-    if (!isFishingTool(state.hand) && isPole(tool)) return null;
+    if (state.hand !== tool) return null;
     // Tratwa przy pomoście zasłaniałaby wodę.
     const clear = (at: Point) => !pierUnder(piers, at, 0.8) && !state.boats.some((boat) => Math.hypot(boat.x - (player.x + at.x) / 2, boat.z - (player.z + at.z) / 2) < 3.4);
     const at = castSpot(isles, tool, player, inFront(), clear);
@@ -2049,8 +2049,9 @@ function start(): void {
   /** Rozlewisko bagna albo rzeka tuż przed graczem. Bez pustego naczynia i z łopatą w ręce przycisk się nie pojawia. */
   const bogJob = () => {
     if (waterRoom(state, "dirtyWater") <= 0 || state.hand === "shovel" || state.site !== null || state.swimming) return null;
+    const spare = vesselToFill(state) ? null : emptyVessel(state);
     const pool = isMurky(state.zone) ? bogNear(isles, player, inFront()) : null, at = pool ?? riverNear(isles, player, inFront());
-    return at && { ...atBog(state), run: () => void scoop(at, !pool) };
+    return at && { ...atBog(state), run: () => void (spare ? apply(hold(state, spare)) : scoop(at, !pool)) };
   };
   /** Stojąc w deszczu, łapie się wodę do jednej skorupy po kokosie. */
   const catchDrop = async () => {
@@ -2616,6 +2617,8 @@ function start(): void {
     if (!target && errand) return errand();
     if (!target) return;
     if (faced?.found === target) return tapBox();
+    const take = isGatherable(target.kind) && toTake(state, target.kind);
+    if (take) return void apply(hold(state, take));
     await work(target);
   }
   // Telefon po długim przytrzymaniu nie zawsze wysyła kliknięcie, więc mocny cios pada już przy puszczeniu przycisku.
@@ -3132,11 +3135,13 @@ function start(): void {
     if (target && !still) { const lamb = stray(); if (lamb && distanceTo(lamb) < distanceTo(target)) target = null; }
     // Zwierzę w zasięgu wygrywa z drzewem i z każdą robotą narzędziem.
     foe = herd?.foe(player, lungeOf(weaponOf(state)), state.carrying && !brawl ? 0 : target && !(isGatherable(target.kind) && gatherNodes[target.kind].needs) ? distanceTo(target) : Infinity) ?? null;
+    const blade = isHeld(state, "knife") || isHeld(state, "shellBlade") ? null : countItem(state, "knife") > 0 ? ("knife" as const) : ("shellBlade" as const);
     const rock = countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0 && laid < 0 && !target && !foe && !still ? world.walker.rockAt(player) : null;
     const heap = laid >= 0 ? handful(state, laid).reduce((sum, i) => sum + state.dropped[i]!.quantity!, 0) : 0;
     const job = state.carrying && !brawl ? { verb: "Połóż", detail: items[state.carrying].name, run: () => void apply(putDown(state, { ...dropSpot(), turn: Math.atan2(inFront().x, inFront().z) + Math.PI / 2 })) }
+      : laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && hasTool(state, "knife") && blade && countItem(state, blade) > 0 ? { verb: "Weź do ręki", detail: items[blade].name, run: () => void apply(hold(state, blade)) }
       : laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && hasTool(state, "knife") ? { verb: "Oprawiaj", detail: `${items[state.dropped[laid]!.itemId].name} · ${duration(HIDES.dress)}`, run: () => void butcher(laid) }
-      : laid >= 0 ? { verb: "Podnieś", detail: `${pileName({ id: state.dropped[laid]!.itemId, inside: state.dropped[laid]!.filled ?? {}, slot: { id: state.dropped[laid]!.itemId, quantity: 1, make: state.dropped[laid]!.make } })}${heap > 1 ? ` ×${heap}` : ""}`, run: () => void apply(pickUp(state, laid)) } : rock ? { verb: "Rozbij", detail: "Muszla o skałę", run: () => { view.strike(player, rock); void apply(crackShell(state)); } }
+      : laid >= 0 ? { verb: "Podnieś", detail: `${pileName({ id: state.dropped[laid]!.itemId, inside: state.dropped[laid]!.filled ?? {}, slot: { id: state.dropped[laid]!.itemId, quantity: 1, make: state.dropped[laid]!.make } })}${heap > 1 ? ` ×${heap}` : ""}`, run: () => void apply(pickUp(state, laid)) } : rock ? (isHeld(state, "shell") ? { verb: "Rozbij", detail: "Muszla o skałę", run: () => { view.strike(player, rock); void apply(crackShell(state)); } } : { verb: "Weź do ręki", detail: "Muszla", run: () => void apply(hold(state, "shell")) })
       // Spragnionemu w deszczu kokos jest ważniejszy niż zbieranie, ale nie niż woda tuż obok.
       : !still && target?.kind !== "water" && canCatchRain(state) ? { verb: "Nałap deszczówkę", detail: "Do kokosa", run: () => void catchDrop() } : target || still ? null : findErrand();
     // Nikt nie zaczepia spokojnego zwierzęcia, gdy obok jest coś do zrobienia.
@@ -3157,6 +3162,7 @@ function start(): void {
     else if (picked && faced && picked === (faced as Faced).key) hud.setAction({ verb: "Zamknij", detail: (faced as Faced).name });
     else if (faced) hud.setAction(boxLabel((faced as Faced).kind, (faced as Faced).name, (faced as Faced).detail));
     else if (target?.kind === "water") hud.setAction(atSpring(state));
+    else if (target && isGatherable(target.kind) && toTake(state, target.kind)) hud.setAction({ verb: "Weź do ręki", detail: items[toTake(state, target.kind)!].name });
     else if (target?.kind === "rubberTree") hud.setAction(tapLabel(state, zoneOf(target.id), idInZone(target.id)));
     else if (target && isYoung(state, zoneOf(target.id), idInZone(target.id))) hud.setAction(sapling);
     else if (target) {

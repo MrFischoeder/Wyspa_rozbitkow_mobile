@@ -47,7 +47,7 @@ import { createCompass } from "../ui/compass";
 import { createStarName } from "../ui/starName";
 import { createControls } from "../ui/controls";
 import { goFullscreen } from "../ui/fullscreen";
-import { ignores } from "../game/hands";
+import { emptyVessel, ignores, isHeld, toTake, vesselToFill } from "../game/hands";
 import { createSound } from "../audio/sound";
 import { createPresses } from "../ui/press";
 import { createMusic } from "../audio/music";
@@ -1070,9 +1070,10 @@ function play(first: ToPhone & { t: "room" }): void {
     if (rungs) { view.setTarget(null); view.setGlow(null); return offer(rungs.up ? "Wejdź" : "Zejdź", "Drabina", { t: "climb" }); }
     const towers = towersOf(state.buildings), up = towerBeside(towers, player), on = towerUnder(towers, player);
     if (on || up) { view.setTarget(null); view.setGlow(null); return offer(on ? "Zejdź" : "Wejdź", on ? "Na ziemię" : "Na wieżę", { t: "climb" }); }
+    if (laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && !state.carrying && hasTool(state, "knife") && knifeToTake()) return offer("Weź do ręki", items[knifeToTake()!].name, { t: "hold", item: knifeToTake()! });
     if (laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && !state.carrying && hasTool(state, "knife")) return offer("Oprawiaj", `${items[state.dropped[laid]!.itemId].name} · ${duration(HIDES.dress)}`, { t: "dress" });
     if (laid >= 0) return offer("Podnieś", pileName({ id: state.dropped[laid]!.itemId, inside: state.dropped[laid]!.filled ?? {} }), { t: "pick", index: laid });
-    if (countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0 && walker.rockAt(player)) { view.setTarget(null); return offer("Rozbij", "Muszla o skałę", { t: "crack" }); }
+    if (countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0 && walker.rockAt(player)) { view.setTarget(null); return isHeld(state, "shell") ? offer("Rozbij", "Muszla o skałę", { t: "crack" }) : offer("Weź do ręki", "Muszla", { t: "hold", item: "shell" }); }
     faced = faceBox(target);
     if (faced) {
       const { key, kind, name, detail } = faced;
@@ -1114,6 +1115,8 @@ function play(first: ToPhone & { t: "room" }): void {
     if (chore) return propose(chore);
     if (bench?.pot?.dish && !bench.pot.left && !nearer(bench)) { view.setTarget(null); return offer("Zabierz", items[bench.pot.dish.id].name, { t: "pot", index: state.buildings.indexOf(bench), job: { do: "serve" } }); }
     if (bench && !nearer(bench)) { view.setTarget(null); hud.setAction({ verb: "Użyj", detail: `${buildings[bench.id].name}${hasSlots(bench.id) ? (bench.pot?.left ? ` · jeszcze ${hoursOf(bench.pot.left)}` : "") : isCold(bench) ? " · trzeba rozpalić" : takesWood(bench.id) ? ` · pali się ${hoursOf(burnsFor(bench))}` : ""}` }); errand = () => bag.atWork(); return; }
+    const take = target && isNode(target) ? toTake(state, target.kind as NodeKind) : null;
+    if (take) return offer("Weź do ręki", items[take].name, { t: "hold", item: take });
     if (target?.kind === "water") return offer(atSpring(state).verb, atSpring(state).detail, { t: "gather", id: target.id });
     if (target?.kind === "rubberTree") { const { verb, detail } = tapLabel(here, zoneOf(target.id), idInZone(target.id)); return offer(verb, detail, { t: "gather", id: target.id }); }
     if (target && isYoung(state, zoneOf(target.id), idInZone(target.id))) return offer(sapling.verb, sapling.detail, { t: "gather", id: target.id });
@@ -1125,10 +1128,15 @@ function play(first: ToPhone & { t: "room" }): void {
     if (target) { const { action: verb, name, work } = gatherNodes.bush; return offer(verb, timed(name, work), { t: "gather", id: target.id }); }
     if (boat && (!boat.boat.crew || fromHull(boat.boat, player) < BOARDING)) return offer(boat.boat.crew ? "Wsiądź" : "Wypłyń", boat.detail, { t: "embark" });
     if (!state.carrying && offEdge(land, piersOf(state.buildings), player, inFront())) return offer("Do wody", "Zejdź z pomostu", { t: "hop", turn: wayOf() });
-    if (waterRoom(here, "dirtyWater") > 0 && isMurky(here.zone) && bogNear(isle.land, player, inFront())) return offer(atBog(here).verb, atBog(here).detail, { t: "scoop" });
+    if (waterRoom(here, "dirtyWater") > 0 && isMurky(here.zone) && bogNear(isle.land, player, inFront())) {
+      const spare = vesselToFill(here) ? null : emptyVessel(here);
+      return offer(atBog(here).verb, atBog(here).detail, spare ? { t: "hold", item: spare } : { t: "scoop" });
+    }
     if (state.hand === "shovel" && !isTribal(state.zone) && !state.buildings.some((one) => one.id === "waterHole" && Math.hypot(one.x - player.x, one.z - player.z) <= CAMP_RANGE)) return propose(digOffer(here, "waterHole"));
     hud.setAction(null);
   };
+  /** Nóż, który trzeba wziąć do ręki przed oprawianiem. */
+  const knifeToTake = (): ItemId | null => (isHeld(state, "knife") || isHeld(state, "shellBlade") ? null : countItem(state, "knife") > 0 ? "knife" : countItem(state, "shellBlade") > 0 ? "shellBlade" : null);
   /** W podziemiach: bramy, winda, generator, rzeczy z ziemi i znaleziska. */
   const lookInside = ({ land: inside }: Cellar, here: GameState, laid: number, offer: (verb: string, detail: string, wish: Wish) => void) => {
     const machine = state.carrying ? null : machineAt(inside, { ...here, site: inside.site }, player);
@@ -1140,11 +1148,13 @@ function play(first: ToPhone & { t: "room" }): void {
     }
     if (laid >= 0) {
       const { itemId, filled } = state.dropped[laid]!;
+      if (isCarcass(itemId) && !state.carrying && hasTool(state, "knife") && knifeToTake()) return offer("Weź do ręki", items[knifeToTake()!].name, { t: "hold", item: knifeToTake()! });
       return isCarcass(itemId) && !state.carrying && hasTool(state, "knife") ? offer("Oprawiaj", `${items[itemId].name} · ${duration(HIDES.dress)}`, { t: "dress" }) : offer("Podnieś", pileName({ id: itemId, inside: filled ?? {} }), { t: "pick", index: laid });
     }
-    if (countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0 && walker.rockAt(player)) { view.setTarget(null); return offer("Rozbij", "Muszla o skałę", { t: "crack" }); }
+    if (countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0 && walker.rockAt(player)) { view.setTarget(null); return isHeld(state, "shell") ? offer("Rozbij", "Muszla o skałę", { t: "crack" }) : offer("Weź do ręki", "Muszla", { t: "hold", item: "shell" }); }
     if (!target || !isNode(target)) return hud.setAction(null);
-    const { id } = target, { action: verb, name, work, needs } = gatherNodes[target.kind as NodeKind];
+    const { id } = target, { action: verb, name, work, needs } = gatherNodes[target.kind as NodeKind], take = toTake(state, target.kind as NodeKind);
+    if (take) return offer("Weź do ręki", items[take].name, { t: "hold", item: take });
     offer(verb, needs && countItem(state, needs) === 0 ? `${name} · potrzeba: ${items[needs].name.toLowerCase()}` : timed(name, work), { t: "gather", id });
   };
   /** Czy gracz stracił grunt pod nogami. Telefon wie to od razu, a serwer po chwili. */

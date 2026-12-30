@@ -1,5 +1,6 @@
 import type { ItemId } from "./data/items";
 import { CLOCK, TAP } from "./data/balance";
+import { isHeld } from "./hands";
 import { addItem, countItem, countOwned, spend, useTool, type Rejection, type TurnResult } from "./effects";
 import type { GameState } from "./state";
 
@@ -25,8 +26,7 @@ export function sapDue(state: GameState, zone: number, id: number): number {
 /** Nacina korę i wiesza kubek, a potem za każdym razem zabiera sok i odświeża nacięcie. */
 export function tapTree(turn: TurnResult, zone: number, id: number): Rejection | void {
   const { state } = turn, sap = sapIn(state, zone, id);
-  const tool: ItemId = countItem(state, "knife") > 0 ? "knife" : "shellBlade";
-  if (countItem(state, tool) === 0) return "needsKnife";
+  if (!isHeld(state, "knife") && !isHeld(state, "shellBlade")) return countItem(state, "knife") + countItem(state, "shellBlade") > 0 ? "toolNotHeld" : "needsKnife";
   if (sap === null) {
     if (countOwned(state, CUP) < 1) return "needsCup";
     useTool(turn, "knife", TAP.wear);

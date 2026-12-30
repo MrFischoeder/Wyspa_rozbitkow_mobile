@@ -1,7 +1,8 @@
 import { items, type ItemId } from "./data/items";
 import { gatherNodes, type NodeKind } from "./data/nodes";
 import { shooterFor, shooters } from "./data/ranged";
-import { canGrip, countItem, holdable } from "./effects";
+import { vessels } from "./data/liquids";
+import { canGrip, countItem, fillings, holdable } from "./effects";
 import type { GameState } from "./state";
 
 // Czego postać teraz używa: `hand` to broń albo narzędzie, `offhand` światło albo tarcza. Gracz nie układa rzeczy w rękach: dotyka „Użyj” w plecaku, a w walce broń i tarcza wyjmują się same.
@@ -13,7 +14,7 @@ const keys = { right: "hand", left: "offhand" } as const;
 export const fits = (id: ItemId, side: Side) => side === "left" ? items[id].hold === "light" || items[id].block !== undefined || eitherHand(id) : items[id].hold !== "light" && items[id].block === undefined;
 export const eitherHand = (id: ItemId) => items[id].category !== "tool" || items[id].hold === undefined;
 /** Czy w plecaku jest przy niej przycisk „Użyj”: broń, narzędzia, światło, tarcza i to, czym się rzuca. */
-export const usable = (id: ItemId) => holdable(id) && (items[id].hold !== undefined || items[id].block !== undefined || Boolean(shooterFor(id)));
+export const usable = (id: ItemId) => holdable(id) && (items[id].hold !== undefined || items[id].block !== undefined || vessels[id] !== undefined || Boolean(shooterFor(id)));
 /** Ręka, do której rzecz trafia, gdy gracz sam jej nie wskaże. */
 export const sideOf = (id: ItemId): Side => (fits(id, "right") ? "right" : "left");
 /** Czy da się trzymać obie rzeczy naraz. */
@@ -42,6 +43,22 @@ export function dropLost(state: GameState): void {
   // Po zużyciu jednej z dwóch takich samych rzeczy zostaje jedna, w prawej ręce.
   if (state.offhand && state.offhand === state.hand && countItem(state, state.hand) < 2) state[sideOf(state.hand) === "right" ? "offhand" : "hand"] = null;
 }
+
+/** Narzędzia, którymi da się pracować przy tej rzeczy, od najlepszego. Pusta lista to robota gołymi rękami. */
+export const toolsFor = (kind: NodeKind): ItemId[] => {
+  const { needs, orNeeds } = gatherNodes[kind];
+  return !needs ? [] : [...(orNeeds ? [orNeeds] : []), needs, ...(needs === "knife" ? ["shellBlade" as const] : []), ...(needs === "pot" ? ["bucket" as const] : [])];
+};
+/** Narzędzie, które gracz ma w plecaku, a nie w ręce, choć bez niego w ręce ta praca nie ruszy. */
+export const toTake = (state: GameState, kind: NodeKind): ItemId | null => {
+  const tools = toolsFor(kind);
+  return tools.some((id) => isHeld(state, id)) ? null : tools.find((id) => countItem(state, id) > 0) ?? null;
+};
+/** Naczynie z którejś ręki, w którym jest jeszcze puste miejsce. */
+export const vesselToFill = (state: GameState): ItemId | null => [state.hand, state.offhand].find((id) => id !== null && fillings(state.inventory).some((one) => one.id === id && one.empty > 0)) ?? null;
+
+/** Pierwsze puste naczynie z plecaka. */
+export const emptyVessel = (state: GameState): ItemId | null => fillings(state.inventory).find(({ empty }) => empty > 0)?.id ?? null;
 
 /** Czy przycisk ma w ogóle pomijać tę rzecz. Drzewa istnieją dla niego dopiero, gdy gracz ma siekierę, choćby w plecaku. */
 export const ignores = (state: GameState, kind: NodeKind): boolean => gatherNodes[kind].needs === "axe" && countItem(state, "axe") === 0;

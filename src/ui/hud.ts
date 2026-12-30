@@ -111,6 +111,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   notOnBeach: "Tratwę buduje się przy samej wodzie.",
   farFromBoat: "Trzeba stać przy tratwie.",
   missingTools: "Brakuje narzędzia.",
+  toolNotHeld: "Najpierw weź to do ręki.",
   unknownRecipe: "Tej receptury jeszcze nie znasz. Zobacz kroki milowe w księdze.",
   needsAxe: "Potrzebna jest siekiera. Zrobisz ją w księdze receptur.",
   needsShovel: "Potrzebna jest łopata. Zrobisz ją w warsztacie.",

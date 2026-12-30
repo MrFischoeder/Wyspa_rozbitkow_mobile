@@ -189,7 +189,7 @@ export const recipes: Record<RecipeId, Recipe> = {
   metalSpear: { category: "tools", name: "Metalowa włócznia", purpose: "Starcza na trzy razy dłużej niż zwykła.", work: 54, requirements: { metal: 1, stick: 2, rope: 1 }, station: "forge", wear: -200, result: { kind: "item", id: "spear" } },
   saw: { category: "tools", purpose: "Z kłody robi 3 deski zamiast 2.", work: 54, requirements: { metal: 1, plank: 1 }, station: "forge", result: { kind: "item", id: "saw" } },
   pliers: { category: "tools", purpose: "Odkręcają części z wraków.", work: 54, requirements: { metal: 2 }, station: "forge", result: { kind: "item", id: "pliers" } },
-  crowbar: { category: "tools", purpose: "Rozbiera rzeczy na części dwa razy szybciej niż młotek.", work: 45, requirements: { metal: 2 }, station: "forge", result: { kind: "item", id: "crowbar" } },
+  crowbar: { category: "tools", purpose: "Trzymany w ręce rozbiera rzeczy na części dwa razy szybciej niż młotek.", work: 45, requirements: { metal: 2 }, station: "forge", result: { kind: "item", id: "crowbar" } },
   wrench: { category: "tools", purpose: "Odkręca blachę z wraków.", work: 54, requirements: { metal: 2 }, station: "forge", result: { kind: "item", id: "wrench" } },
   stickSpear: { category: "tools", purpose: "Zaostrz nożem kij, a drugim go wzmocnij. Wystarczą zwykłe patyki i ostrze z muszli.", work: 14, requirements: { stick: 2 }, or: [{ branch: 2 }], tools: ["knife"], result: { kind: "item", id: "stickSpear" } },
   bambooSpear: { category: "tools", purpose: "Ścięty na ukos bambus. Dłuższa niż kij i mocniejsza.", work: 16, requirements: { bamboo: 2 }, tools: ["knife"], result: { kind: "item", id: "bambooSpear" } },

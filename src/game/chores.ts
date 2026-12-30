@@ -54,7 +54,9 @@ export function gardenOffer(state: GameState): Offer | null {
     return first ? { verb: "Posadź", detail: seeds.length > 1 ? "Wybierz, co ma rosnąć" : items[first].name, ...(seeds.length === 1 && { chore: { what: "sow", index, kind: first } }) } : gutterOffer(state, index);
   }
   if (isRipe(crop)) return { verb: "Zbierz", detail: `${crops[crop.kind].name} × ${crops[crop.kind].yields}`, chore: { what: "harvest", index } };
-  return isThirsty(bed) && canInHand(state) ? { verb: "Podlej", detail: "Wszystkie grządki obok", chore: { what: "water", index } } : gutterOffer(state, index);
+  if (isThirsty(bed) && canInHand(state)) return { verb: "Podlej", detail: "Wszystkie grządki obok", chore: { what: "water", index } };
+  if (isThirsty(bed) && countItem(state, "water") + countItem(state, "dirtyWater") > 0) return { verb: "Podlej", detail: "Weź naczynie z wodą do ręki" };
+  return gutterOffer(state, index);
 }
 /** Rynienka od studni albo od sąsiedniej grządki, gdy przy grządce nie ma nic pilniejszego do zrobienia. */
 function gutterOffer(state: GameState, index: number): Offer | null {

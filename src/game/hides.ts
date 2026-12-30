@@ -1,5 +1,6 @@
 import { carcasses, HIDES, isCarcass } from "./data/carcasses";
 import { isDry } from "./rot";
+import { isHeld } from "./hands";
 import { layDown } from "./shooting";
 import type { GameState } from "./state";
 import { bagRoom, countOwned, hasTool, isNear, put, spend, stow, takeTurn, useTool, type TurnResult } from "./turn";
@@ -12,7 +13,7 @@ export function dress(state: GameState, index: number): TurnResult {
     const one = state.dropped[index];
     if (!one || !isCarcass(one.itemId) || one.site !== state.site) return "missingItem";
     if (state.carrying) return "handsFull";
-    if (!hasTool(state, "knife")) return "needsKnife";
+    if (!isHeld(state, "knife") && !isHeld(state, "shellBlade")) return hasTool(state, "knife") ? "toolNotHeld" : "needsKnife";
     turn.state.dropped = turn.state.dropped.filter((_, i) => i !== index);
     carcasses[one.itemId].gives.forEach(({ id, count }, i) => {
       const packed = Math.min(count, bagRoom(turn.state, id));
