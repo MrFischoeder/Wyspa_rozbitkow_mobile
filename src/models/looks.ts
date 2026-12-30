@@ -13,9 +13,9 @@ export type Body = "man" | "woman" | "cook";
 export const bodyOf = (id: LookId): Body => (id === "cook" ? "cook" : id === "curly" || id === "doctor" ? "woman" : "man");
 /** Wzrost względem brodatego rozbitka oraz szerokość i miejsce rzeczy na tułowiu, głowie i stopach. */
 export const builds = {
-  man: { size: 1, chest: [1, 1, 1], head: [1, 1, 1], foot: -0.062, palm: 0.108 },
-  woman: { size: 0.94, chest: [0.82, 1, 0.8], head: [0.9, 1, 0.9], foot: -0.008, palm: 0.1 },
-  cook: { size: 1, chest: [1.08, 1, 1.08], head: [1, 1, 1], foot: -0.02, palm: 0.118 },
+  man: { size: 1, chest: [1, 1, 1], head: [1, 1, 1], foot: -0.062, palm: 0.108, torso: { back: -0.18, front: 0.185, top: 1.48 } },
+  woman: { size: 0.94, chest: [0.82, 1, 0.8], head: [0.9, 1, 0.9], foot: -0.008, palm: 0.1, torso: { back: -0.14, front: 0.19, top: 1.43 } },
+  cook: { size: 1, chest: [1.08, 1, 1.08], head: [1, 1, 1], foot: -0.02, palm: 0.118, torso: { back: -0.15, front: 0.17, top: 1.46 } },
 } as const;
 const made: Record<NewLook, Look> = {
   sailor: { skin: 0xb9794f, shirt: 0x35506f, trousers: 0x8a7454, hair: 0x2b1d15, eyes: 0x4a2f1c, lips: 0x95553f, sleeve: 0.36, hem: 0.3, style: "short" },

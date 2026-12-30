@@ -4,6 +4,7 @@ import type { LookId } from "../game/data/looks";
 import { addFists, HANDS } from "./fingers";
 import { bodyOf, builds, createCollar, createGlasses, createHead, isNewLook, recolour } from "./looks";
 import type { Move, Pose, V3 } from "./moves";
+import type { Torso } from "./packs";
 
 // Rozbitek z Meshy: siatka na szkielecie, która co klatkę naśladuje pozę prostej figurki z `objects.ts`.
 // Dzięki temu każda poza jest opisana raz, a broń i pochodnia dalej trzymają się tych samych rąk.
@@ -36,6 +37,8 @@ export interface Stance {
 export interface Skin {
   /** Rzeczy na tułowiu, głowie i stopach. Leżą we współrzędnych stojącej postaci. */
   chest: Group; head: Group; feet: readonly Group[];
+  /** Plecy i klatka tego ciała, żeby plecak do nich przylegał. */
+  torso: Torso;
   /** Kończyny z miejscami początku i końca, do rękawic i spodni: oba przedramiona, uda i łydki, zawsze prawa strona przed lewą. */
   limbs: readonly { holder: Group; from: V3; to: V3; wide: number }[];
   /** Trzymana rzecz w układzie, w którym chwyt to [0, -0.64, 0], trzonek to +z, a ostrze -y. */
@@ -164,7 +167,7 @@ export function createSkin({ scene, animations }: GLTF, puppet: Puppet, scale: n
   group.add(root);
   group.add(tool, other);
   return {
-    chest: onChest, head: onHead, feet: onFeet, limbs, tool, other,
+    chest: onChest, torso: build.torso, head: onHead, feet: onFeet, limbs, tool, other,
     show(on) { root.visible = on; },
     drop() { group.remove(root, tool, other); },
     follow({ stride, crouched, afloat, swinging, move: ask, legs: paddling, still }, dt) {

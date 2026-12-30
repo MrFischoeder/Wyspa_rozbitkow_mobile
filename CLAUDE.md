@@ -233,6 +233,9 @@ Przeglądarkowa gra survivalowa 3D low-poly. Pełny plan, zasady gry i etapy: `P
 - Nie zmieniaj plików w `reference/`. Repo jest publiczne: żadnych haseł ani kluczy.
 - Po każdym etapie podnieś `version` w `package.json`.
 
+- Plecak na postaci: `torso` w `builds` (`looks.ts`) mówi, gdzie ciało ma plecy, klatkę i barki. Plecak przylega do pleców, a szelki rysuje `straps` w `packs.ts`, nie pętle z modelu Meshy.
+- Morze w głębi lądu: dalej niż `HOLLOW` metrów od brzegu `landMesh.ts` chowa wodę morską pod ziemię (poza bagnami i rzekami), bo teren bywa tam niżej niż zero. Samego terenu nie podnoś: zmieniłby numery rzeczy w zapisach.
+
 ## Sprawdzanie
 
 - `npm test`: testy zasad. `BALANCE=1 npx vitest run tests/playthrough.test.ts --silent=false --reporter=verbose` pokazuje, jak często i jak szybko wygrywa bot

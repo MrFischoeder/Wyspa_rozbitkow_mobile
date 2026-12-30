@@ -7,9 +7,9 @@ import { merge, part } from "./mesh";
 // Trzyma je rozbitek (`objects.ts`) i ludzie z osady i bazy (`people.ts`).
 
 /** Siekiera z kamienia. Ostrze patrzy w dół zamachu. */
-export const createHatchet = () => meshy("axe", { at: [0, -0.62, -0.1], rotate: [Math.PI / 2, -Math.PI / 2, 0], scale: 0.86 });
+export const createHatchet = () => meshy("axe", { at: [0, -0.688, -0.1], rotate: [Math.PI / 2, -Math.PI / 2, 0], scale: [0.62, 0.68, 0.74] });
 /** Młotek przy budowaniu, a większy to młot kamieniarski. */
-export const createMallet = (size = 0.62) => meshy("hammer", { at: [0, -0.64, size * 0.36], rotate: [0, Math.PI / 2, 0], scale: size });
+export const createMallet = (size = 0.62) => meshy("hammer", { at: [size * 0.019, -0.64 + size * 0.115, size * 0.36], rotate: [0, Math.PI / 2, 0], scale: size });
 /** Wędka z bambusa: chwyt w [0, -0.64, 0], a szczytówka `ROD` metrów dalej wzdłuż z. */
 export const ROD = 2.1;
 export const createRod = (): BufferGeometry => merge([

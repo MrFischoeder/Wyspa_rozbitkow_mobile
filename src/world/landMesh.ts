@@ -26,6 +26,8 @@ import { createLava, createPond, createRiverRun, createWaterMaterial, MURKY, FRE
 
 /** Do tylu metrów powstają dokładne kawałki mapy, a znikają trochę dalej, żeby nie migały na granicy. */
 /** Tyle metrów od gracza widać źdźbła dołożone do kępek trawy. */
+/** Tyle metrów od brzegu woda morska już nie sięga. */
+const HOLLOW = 25;
 const SPRIGS = 34;
 const DETAIL = 120, KEEP = 155;
 /** Co ile kratek siatki leżą węzły terenu widzianego z daleka. */
@@ -148,8 +150,10 @@ export function createLandView(land: Land): LandView {
     const river = grid.map((_, n) => { const x = x0 + (n % row) * step, z = z0 + Math.floor(n / row) * step; return land.rivers.length > 0 && land.streamAt(x, z) !== null && land.shoreAt(x, z) > 9 && !land.bogAt(x, z); });
     const put = (i: number, j: number) => {
       const depth = grid[j * row + i]!;
-      positions.push(x0 + i * step, 0, z0 + j * step);
       const [x, z] = [x0 + i * step, z0 + j * step], bog = land.bogAt(x, z);
+      // Zagłębienie w głębi lądu to nie zatoka: morze chowa się tam pod ziemię.
+      const hollow = depth > -0.05 && !bog && land.shoreAt(x, z) > HOLLOW && land.streamAt(x, z) === null;
+      positions.push(x, hollow ? -4 : 0, z);
       if (bog) murkColor(color, depth, smoothstep(0.24, 0.42, scum(x / 9, z / 9)) * 0.7); else waterColor(color, depth);
       colors.push(color.r, color.g, color.b);
       depths.push(Math.max(shallowest, depth) + (bog ? MURKY : 0) + (river[j * row + i] ? FRESH : 0));

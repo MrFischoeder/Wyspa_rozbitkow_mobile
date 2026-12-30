@@ -100,9 +100,9 @@ const carries: Record<Kind, { stand: Pose; walk: Pose; run: Pose; sway: readonly
   },
   // Siekiera wisi przy nodze, a w biegu idzie przed klatkę piersiową, żeby nie obijała kolan.
   axe: {
-    stand: { grip: [-0.34, 0.97, 0.03], shaft: [0.02, -0.75, 0.66], face: [0, -0.66, -0.75], choke: 0.14 },
-    walk: { grip: [-0.34, 0.99, 0.06], shaft: [0.04, -0.4, 0.92], face: [0, -0.92, -0.4], choke: 0.14 },
-    run: { grip: [-0.29, 1.2, 0.22], shaft: [0.25, 0.75, 0.6], face: [0, -0.6, 0.75], choke: 0.12, lean: 0.06 },
+    stand: { grip: [-0.34, 0.97, 0.03], shaft: [0.02, -0.75, 0.66], face: [0, -0.66, -0.75], choke: 0.03 },
+    walk: { grip: [-0.34, 0.99, 0.06], shaft: [0.04, -0.4, 0.92], face: [0, -0.92, -0.4], choke: 0.03 },
+    run: { grip: [-0.29, 1.2, 0.22], shaft: [0.25, 0.75, 0.6], face: [0, -0.6, 0.75], choke: 0.05, lean: 0.06 },
     sway: [0.75, 0.7],
   },
   club: {

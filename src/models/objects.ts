@@ -1,6 +1,6 @@
 import { createTorchFlame, flameMaterial } from "./flames";
 import { belts, caps, gloves, shoes, trousers, vests } from "./armour";
-import { packs } from "./packs";
+import { packs, type Torso } from "./packs";
 import type { WornIds } from "../game/armour";
 import { items, type ItemId } from "../game/data/items";
 import { isHandMove, type HandMove, type Meal, type MealMove } from "../game/data/meals";
@@ -329,7 +329,7 @@ export function createCastaway(): Castaway {
   ];
   // Plecak i pancerz są w tej samej siatce co tułów, więc nie kosztują dodatkowego rysowania.
   const bagged = () => merge([...person(), ...onBack()]);
-  const onBack = (front?: number) => (bag !== null && bag in packs ? packs[bag as keyof typeof packs](front) : []);
+  const onBack = (on?: Torso) => (bag !== null && bag in packs ? packs[bag as keyof typeof packs](on) : []);
   let bag: string | null = null, plain = merge(person()), loaded = bagged(), dressed = "", girdle = "", crouched = false, inside = false;
   const torso = mesh(plain);
   body.add(torso);
@@ -477,7 +477,7 @@ export function createCastaway(): Castaway {
       one.mesh.geometry.dispose();
       one.mesh.geometry = merge(sew(one.limb.from, one.limb.to, i, one.limb.wide));
     });
-    const plates = [...(plate?.() ?? []), ...(girdle in belts ? belts[girdle as keyof typeof belts]() : [])], load = !wet ? onBack(0.2) : [], cap = worn.cap !== null && worn.cap in caps ? caps[worn.cap as keyof typeof caps]() : [];
+    const plates = [...(plate?.() ?? []), ...(girdle in belts ? belts[girdle as keyof typeof belts]() : [])], load = !wet ? onBack(skin.torso) : [], cap = worn.cap !== null && worn.cap in caps ? caps[worn.cap as keyof typeof caps]() : [];
     for (const one of [kit, topper]) one.geometry.dispose();
     kit.visible = plates.length + load.length > 0;
     topper.visible = cap.length > 0;
