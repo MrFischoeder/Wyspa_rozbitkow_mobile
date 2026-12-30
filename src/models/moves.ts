@@ -296,6 +296,22 @@ export function hauling({ height, reach }: Haft, walked: number, way: readonly [
 export const SORE: Move = { grip: [-0.3, 0.84, 0.08], free: [0.1, 1.04, 0.17], lean: 0.16, twist: 0.06, hand: 0, firm: false, sway: 0 };
 /** Pień niesiony w objęciach. */
 export const LUGGING: Move = { grip: [-0.3, 1.02, 0.4], free: [0.3, 1.02, 0.4], lean: -0.1, hand: 0, firm: false, sway: 0 };
+/** Drabina: co tyle metrów powtarza się ruch (dwa szczeble), a tyle przed środkiem postaci są szczeble. */
+export const CLIMB = { cycle: 0.72, ahead: 0.34 } as const;
+/** Wspinaczka i schodzenie. `walked` to przebyta wysokość: dłoń i stopa po przekątnej stoją na szczeblu, kiedy druga para sięga wyżej. Przy schodzeniu wysokość maleje, więc ruch idzie wstecz. */
+export function climbing(walked: number): Move {
+  // Przez pół cyklu szczebel stoi w miejscu, więc względem postaci zjeżdża dokładnie o tyle, o ile ona wchodzi.
+  const step = (offset: number) => {
+    const t = (((walked / CLIMB.cycle + offset) % 1) + 1) % 1;
+    return t < 0.5 ? { high: 1 - t * 2, out: 0 } : { high: eased((t - 0.5) * 2), out: Math.sin((t - 0.5) * 2 * Math.PI) };
+  };
+  const hand = (side: -1 | 1, offset: number): V3 => { const { high, out } = step(offset); return [side * 0.23, 1.45 + high * 0.36, CLIMB.ahead - out * 0.09]; };
+  const foot = (side: -1 | 1, offset: number): V3 => { const { high, out } = step(offset); return [side * 0.16, 0.16 + high * 0.36, CLIMB.ahead - 0.1 - out * 0.08]; };
+  return {
+    grip: hand(-1, 0), free: hand(1, 0.5), feet: [foot(-1, 0.5), foot(1, 0)],
+    lean: 0.07, twist: Math.sin((walked / CLIMB.cycle) * Math.PI * 2) * 0.07, head: [0.12, 0], hand: 0, firm: true, sway: 0,
+  };
+}
 /** Praca rękami przy ziemi: przyklęk i dłonie na zmianę. */
 export function tinkering(time: number): Move {
   const a = Math.sin(time * 6.5), b = Math.cos(time * 6.5);

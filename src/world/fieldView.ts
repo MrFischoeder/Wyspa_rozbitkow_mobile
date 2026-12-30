@@ -202,6 +202,8 @@ export interface FieldView {
   resize(width: number, height: number): void;
   /** Obrót kamery w radianach. */
   look(yaw: number, pitch: number): void;
+  /** Gracz na drabinie: przodem w stronę `turn`, a `walked` to przebyta wysokość. Null, gdy stoi na nogach. */
+  setClimb(climb: { turn: number; walked: number } | null): void;
   /** Widok z oczu postaci zamiast zza jej pleców. Scenki i sen zawsze widać z zewnątrz. */
   setOwnEyes(on: boolean): void;
   /** Przebudzenie z oczu rozbitka: `true` kładzie go na piasku, a `false` powoli go podnosi. */
@@ -448,6 +450,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
   /** Ile nieba zasłaniają chmury albo popiół i gwiazdozbiór, na który patrzy gracz. */
   const sight = new Vector3();
   let veil = 0, gazing: ConstellationId | null = null;
+  let scaled: { turn: number; walked: number } | null = null;
   let yaw = 0, pitch = 0.24, eyeLine = 1.62, crouched = false, stride = 0, reach = DISTANCE;
   let work: { job: Job | null; time: number; food?: Meal } | null = null, asleep = false, berth: { x: number; z: number; turn: number; level?: Position["level"]; high: number; along: boolean } | null = null;
   let falling: { item: FieldItem; time: number; tree: Mesh; axis: Vector3; done: () => void } | null = null;
@@ -1040,6 +1043,13 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
         castaway.group.rotation.z = Math.PI / 2;
         castaway.group.position.set(sailor.x + Math.cos(turned) * 0.95, y + (berth?.high ?? 0) + 0.24, sailor.z - Math.sin(turned) * 0.95);
         castaway.lie(reducedMotion() ? 0 : now);
+      } else if (scaled) {
+        castaway.group.rotation.set(0, scaled.turn, 0);
+        castaway.group.position.set(player.x, player.y ?? y, player.z);
+        castaway.clamber(scaled.walked);
+        // Kamera zachodzi za plecy, a z oczu patrzy się na szczeble.
+        const behind = scaled.turn + Math.PI - yaw;
+        if (!aiming) yaw += Math.atan2(Math.sin(behind), Math.cos(behind)) * Math.min(1, dt * 2.5);
       } else if (under && dry) {
         // W pokoju z powietrzem postać stoi na podłodze i chodzi jak na lądzie.
         const way = Math.atan2(player.x - last.x, player.z - last.z), stepped = Math.hypot(player.x - last.x, player.z - last.z);
@@ -1327,6 +1337,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       if (first) pitch = Math.min(1.3, Math.max(-1.3, pitch + dPitch));
       else pitch = Math.min(1.1, Math.max(submerged ? -1.1 : aiming ? -0.8 : field.place === "land" ? -0.95 : GROUND, pitch + dPitch));
     },
+    setClimb(climb) { scaled = climb; },
     setOwnEyes(on) { ownEyes = on; },
     setLook,
     setWaking(on) {

@@ -62,7 +62,7 @@ export interface Walker {
   /** Czy pojemnik stanie na pokładzie wraku: płasko, bez ściany w środku i z dala od rzeczy na tym samym poziomie. */
   deckFits(from: Position, to: Position, radius: number): boolean;
   /** Drabina we wraku w zasięgu ręki i miejsce na jej drugim końcu. */
-  rungsBy(p: Position): { to: Position; up: boolean; at: Point & { radius: number } } | null;
+  rungsBy(p: Position): { to: Position; up: boolean; at: Point & { radius: number }; stand: Point; face: number } | null;
   /** Drzwi we wraku. */
   hatches(wreck: Ruin): Leaf[];
   wrecks(): readonly Ruin[];
@@ -394,7 +394,10 @@ export function createWalker(field: Ground, items: readonly FieldItem[]): Walker
       if (!hold) return null;
       const q = hold.inside(p), up = !p.level;
       const one = holdPlans[hold.kind as Beached].rungs.find(({ foot, head }) => { const end = up ? foot : head; return Math.hypot(end.x - q.x, end.z - q.z) < 1.05; });
-      return one ? { up, at: { ...hold.toWorld(one.x, one.z), radius: 0.3 }, to: { ...hold.toWorld((up ? one.head : one.foot).x, (up ? one.head : one.foot).z), ...(up && { level: 1 as const }) } } : null;
+      if (!one) return null;
+      // Wspinający się stoi przed szczeblami, po stronie dolnego końca, twarzą do nich.
+      const at = hold.toWorld(one.x, one.z), stand = hold.toWorld(one.x + Math.sin(one.turn) * 0.34, one.z + Math.cos(one.turn) * 0.34);
+      return { up, at: { ...at, radius: 0.3 }, stand, face: Math.atan2(at.x - stand.x, at.z - stand.z), to: { ...hold.toWorld((up ? one.head : one.foot).x, (up ? one.head : one.foot).z), ...(up && { level: 1 as const }) } };
     },
     wrecks: () => holds,
     hatches: (hold) => holdPlans[hold.kind as Beached].hatches.map(({ x, z, floor, level }): Leaf => ({ kind: "hatch", color: 0xffffff, level, y: hold.y + floor, middle: hold.toWorld(x, z), ...hold.toWorld(x, z + HATCH_WIDE / 2), turn: hold.turn + Math.PI / 2 })),

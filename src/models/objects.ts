@@ -11,7 +11,7 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { meshyChest, type ChestShape } from "./lid";
 import { storeModels } from "./stores";
 import type { StoreKind } from "../game/data/stores";
-import { BOW, oaring, aimingWith, carrying, roasting, fishingWith, withLeft, RELEASE, LUGGING, hauling, type Haft, sleeping, SORE, STROKE, striking, swimming, tinkering, working, isMeal, NUT_OPEN, type Job, type Move, type V3 } from "./moves";
+import { BOW, oaring, aimingWith, carrying, roasting, fishingWith, withLeft, RELEASE, LUGGING, hauling, type Haft, sleeping, SORE, STROKE, striking, swimming, tinkering, working, isMeal, NUT_OPEN, type Job, type Move, type V3, climbing, CLIMB } from "./moves";
 import { createPaddle, createCrowbar, createHatchet, createMallet, createNetBundle, createPick, createRod, ROD, rodBend, createSaw, createSpade, createSpoon } from "./tools";
 import { meshy } from "./meshy";
 import type { LookId } from "../game/data/looks";
@@ -271,6 +271,8 @@ export interface Castaway {
   crouch(on: boolean): void;
   /** Skok: podkurczone nogi i ręce w górze. Wołane po `pose`, `rise` to prędkość w górę od 1 do -1. */
   vault(rise: number): void;
+  /** Na drabinie: ręce i nogi po szczeblach. `walked` to wysokość przebyta po drabinie. Rzeczy z rąk na ten czas znikają. */
+  clamber(walked: number): void;
   /** Praca narzędziem: jeden zamach albo ruch piły, od 0 do 1. */
   swing(progress: number, job: Job, food?: Meal): void;
   /** Pieczenie nad ogniem: jedzenie wisi `reach` metrów od dłoni. */
@@ -459,7 +461,7 @@ export function createCastaway(): Castaway {
   // Od tego miejsca: model ze szkieletem.
   let act: ((going: number, hurry: number) => Move | null) | null = null;
   const bearing = (going: number, hurry: number) => { const id = lugging ? null : armed?.id ?? null; return lugging ? clasp : id ? carrying(id, going, hurry) : sore ? SORE : null; };
-  let skin: Skin | null = null, stride: number | null = null, idle: readonly number[] = [0, 0], worn: { chest: string | null; cap: string | null } = { chest: null, cap: null };
+  let scaling = false, skin: Skin | null = null, stride: number | null = null, idle: readonly number[] = [0, 0], worn: { chest: string | null; cap: string | null } = { chest: null, cap: null };
   /** Buty widać tylko na modelu, bo figurka nie ma stóp. */
   const boots = [0, 1].map(() => { const boot = mesh(new BufferGeometry()); boot.visible = false; return boot; });
   const kit = mesh(new BufferGeometry()), topper = mesh(new BufferGeometry());
@@ -532,10 +534,11 @@ export function createCastaway(): Castaway {
       swap();
     },
     settle(dt, still) {
+      inHand.visible = inLight.visible = !scaling;
       if (!skin) return;
       swap();
       if (inside) return;
-      skin.follow({ stride, crouched, afloat: wet, swinging: arms.map((arm, i) => Math.abs(arm.rotation.x - idle[i]!) < 1e-6 && arm.rotation.z === 0), move: act && ((going, hurry) => { const move = act!(going, hurry); return held && !wet && !busyWith && !lugging && !throwing ? withLeft(move, held, going, hurry) : move; }), legs: wet ? paddling : undefined, still }, dt);
+      skin.follow({ stride, crouched, afloat: wet, swinging: arms.map((arm, i) => Math.abs(arm.rotation.x - idle[i]!) < 1e-6 && arm.rotation.z === 0), move: act && ((going, hurry) => { const move = act!(going, hurry); return held && !scaling && !wet && !busyWith && !lugging && !throwing ? withLeft(move, held, going, hurry) : move; }), legs: wet ? paddling : undefined, still }, dt);
     },
     dress(ids) {
       const { body: chest = null, head: cap = null, feet = null } = ids, now = JSON.stringify(ids);
@@ -732,6 +735,7 @@ export function createCastaway(): Castaway {
       arms[1]!.rotation.x = -1.15 - Math.sin(time * 9) * 0.3;
     },
     lie(time) {
+      scaling = false;
       stride = null;
       act = () => sleeping(time);
       take(null);
@@ -756,6 +760,7 @@ export function createCastaway(): Castaway {
       showHands();
     },
     swim(phase, moving, gear, deep) {
+      scaling = false;
       stride = null;
       hat.visible = false;
       soak(true);
@@ -782,7 +787,19 @@ export function createCastaway(): Castaway {
       hair.visible = false;
       for (const arm of arms) arm.rotation.set(0, 0, 0);
     },
+    clamber(walked) {
+      const move = climbing(walked);
+      scaling = true;
+      stride = null;
+      act = () => move;
+      body.position.y = 0;
+      // Z oczu widać ręce figurki: sięgają w górę na zmianę.
+      const swing = Math.sin((walked / CLIMB.cycle) * Math.PI * 2);
+      arms[0]!.rotation.set(-2.3 - swing * 0.45, 0, 0); arms[1]!.rotation.set(-2.3 + swing * 0.45, 0, 0);
+      legs[0]!.rotation.x = -0.4 + swing * 0.4; legs[1]!.rotation.x = -0.4 - swing * 0.4;
+    },
     pose(phase) {
+      scaling = false;
       stride = phase;
       act = bearing;
       if (throwing) { throwing = false; inLight.add(torch); }
@@ -803,6 +820,7 @@ export function createCastaway(): Castaway {
       body.rotation.x = 0.42;
     },
     vault(rise) {
+      scaling = false;
       stride = null;
       legs[0]!.rotation.x = -0.75 - rise * 0.35; legs[1]!.rotation.x = 0.25 + rise * 0.3;
       body.position.y = 0;

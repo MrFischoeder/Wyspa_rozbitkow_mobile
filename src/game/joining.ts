@@ -71,13 +71,13 @@ export function coverAt(from: House, level: Level, cell: number, houses: readonl
 }
 
 /** Drabina w zasięgu ręki i poziom, na który prowadzi. Szczebli i podłogi nad nimi musi już nie brakować. */
-export function ladderAt(house: House, p: Position): { level: Level; up: boolean; away: number } | null {
+export function ladderAt(house: House, p: Position): { level: Level; up: boolean; away: number; cell: number; way: number } | null {
   const level = (p.level ?? 0) as Level, local = toPlan(house.place, p);
   const options = [level, level - 1].flatMap((from) => {
     const rise = from >= 0 ? house.plan.stairs[from as Level] : null, top = (from + 1) as Level;
     if (!rise?.ladder || !house.built.includes(`ladder${rise.way}:${rise.cell}${from ? `@${from}` : ""}`) || !house.built.includes(`floor${top}:${rise.cell}`) || holeAt(house.plan, top)?.cell === rise.cell) return [];
     const o = cellCenter(rise.cell), [dx, dz] = ways[rise.way]!, away = Math.hypot(o.x + dx * 0.95 - local.x, o.z + dz * 0.95 - local.z);
-    return away < 1.15 && cellUnder(house.place, p) === rise.cell ? [{ level: (from === level ? top : from) as Level, up: from === level, away }] : [];
+    return away < 1.15 && cellUnder(house.place, p) === rise.cell ? [{ level: (from === level ? top : from) as Level, up: from === level, away, cell: rise.cell, way: rise.way }] : [];
   });
   return options.sort((a, b) => a.away - b.away)[0] ?? null;
 }

@@ -1,10 +1,11 @@
+import type { Point } from "../world/hex";
 import { houseCost, houseNearby, missingPieces, nextPieces } from "../game/house";
 import { ownedNow } from "../game/crafting";
 import { items } from "../game/data/items";
 import { razer } from "../game/effects";
 import { ladderAt } from "../game/joining";
 import { needsList, type Needs } from "../game/parts";
-import { houseMaterials, levelNames, materialOf, piecesOf, pieceType, type HouseMaterial, type Level } from "../game/plan";
+import { houseMaterials, levelNames, materialOf, piecesOf, pieceType, type HouseMaterial, type Level, cellCenter, fromPlan, ways } from "../game/plan";
 import { hutBills, hutMaterials } from "../game/raising";
 import type { GameState, House } from "../game/state";
 import type { Rejection } from "../game/turn";
@@ -31,10 +32,14 @@ export function houseLack(state: GameState): string | null {
   const house = state.houses[houseNearby(state)], left = house ? missingPieces(house) : [];
   return !house || left.length === 0 || nextPieces(state, house).length ? null : `🏠 Chatka ${house.built.length}/${house.built.length + left.length}. ${wants(houseCost(house, left).needs)}`;
 }
-/** Drabina przy graczu w gotowym domu i napis na przycisku. */
-export function ladderOffer(state: GameState): { level: Level; away: number; verb: string; detail: string } | null {
-  const { position } = state, ladder = position ? state.houses.flatMap((house) => ladderAt(house, position) ?? [])[0] : undefined;
-  return ladder ? { level: ladder.level, away: ladder.away, verb: ladder.up ? "Wejdź" : "Zejdź", detail: `Na ${levelNames[ladder.level].toLowerCase()}` } : null;
+/** Drabina przy graczu w gotowym domu, napis na przycisku i miejsce, w którym się na niej stoi. */
+export function ladderOffer(state: GameState): { level: Level; away: number; verb: string; detail: string; stand: Point; face: number } | null {
+  const { position } = state, found = position ? state.houses.flatMap((house) => { const ladder = ladderAt(house, position); return ladder ? [{ house, ladder }] : []; })[0] : undefined;
+  if (!found) return null;
+  const { house, ladder } = found, o = cellCenter(ladder.cell), [dx, dz] = ways[ladder.way]!, out = (far: number) => fromPlan(house.place, { x: o.x + dx * far, z: o.z + dz * far });
+  // Drabina stoi przy ścianie: metr i dwadzieścia od środka pokoju.
+  const stand = out(0.86), rungs = out(1.2);
+  return { level: ladder.level, away: ladder.away, verb: ladder.up ? "Wejdź" : "Zejdź", detail: `Na ${levelNames[ladder.level].toLowerCase()}`, stand, face: Math.atan2(rungs.x - stand.x, rungs.z - stand.z) };
 }
 
 export interface HouseRows {

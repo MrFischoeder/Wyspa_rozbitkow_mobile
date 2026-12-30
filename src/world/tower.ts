@@ -19,5 +19,9 @@ export function onDeck(one: Spot, p: Point): Position {
 }
 /** Miejsce na ziemi przy drabinie. */
 export const ladderFoot = (one: Spot): Point => at(one, TOWER.ladder + 0.6, 0);
+/** Gdzie stoi ktoś, kto jest na drabinie `high` metrów nad ziemią, i w którą stronę patrzy. Drabina pochyla się ku wieży. */
+export function onLadder(one: Spot, high: number): { at: Point; face: number } {
+  return { at: at(one, TOWER.ladder + 0.34 - Math.max(0, high - 0.35) * 0.12, 0), face: Math.atan2(-Math.sin(one.turn), -Math.cos(one.turn)) };
+}
 /** Wieża, na którą można stąd wejść. */
 export const towerBeside = <T extends Spot>(towers: readonly T[], p: Position): T | null => (p.level ? null : towers.find((one) => { const foot = ladderFoot(one); return Math.hypot(foot.x - p.x, foot.z - p.z) < TOWER.reach; }) ?? null);

@@ -40,7 +40,7 @@ import { hasHint, hasKey, isUnlocked, unlock, UNLOCK_WORK } from "./game/locks";
 import { locks, type LockId } from "./game/data/locks";
 import { isDrink, isHandMove, mealMove, mealName, mealSeconds } from "./game/data/meals";
 import type { Meal } from "./game/data/meals";
-import { isJob, jobTime, type Job } from "./models/moves";
+import { CLIMB, isJob, jobTime, type Job } from "./models/moves";
 import { lightning } from "./world/weatherView";
 import { climbAboard, dive, emerge, holdBreath, swim } from "./game/diving";
 import { berthOf, BERTHS, claimBed, doze, nightRisk, wakesUp } from "./game/night";
@@ -151,7 +151,7 @@ import { clings, fungiOn, hostOf, idInZone, scatterField, worldId, zoneOf, type 
 import { fetchBodies } from "./world/bodies";
 import { createFieldView, type World } from "./world/fieldView";
 import type { Point } from "./world/hex";
-import { createInterior, furnish, barsOf, treasuresOf, type Interior, type Shaft } from "./world/interior";
+import { createInterior, furnish, barsOf, treasuresOf, TILE, type Interior, type Shaft } from "./world/interior";
 import { atSurface, SHALLOW, wreckMiddle, DIVE_LOOK, swimWay, createDiver, type Diver, type Point3, DUCK, SHOAL } from "./world/underwater";
 import { createOcean, galeAt, DIVE_RANGE, DOCK, islandCenters, launchPoint, nearestShore, besideBoat, seaward, steer, type Voyage } from "./world/ocean";
 import { scatterAll } from "./world/scatter";
@@ -159,7 +159,7 @@ import { beachRaft, boxFits, isAfloat, layBox, raftFits } from "./world/hauling"
 import { bakeProblem, isStuck, lightStove, rawOf, roast, roastFire, roastLook, roastProblem, roastSeconds, stoveOn, toRoast, verdict, type Stove, type Stuck } from "./game/cooking";
 import { tendPot, type PotJob } from "./game/kettle";
 import { createSeabed, isSeabedId, seabedId, seabedThing } from "./world/seabed";
-import { ladderFoot, onDeck as onDeckOf, towerBeside, towersOf, towerUnder } from "./world/tower";
+import { ladderFoot, onLadder, onDeck as onDeckOf, towerBeside, towersOf, towerUnder } from "./world/tower";
 import { plotOf } from "./game/joining";
 import { walkable, walkDeck } from "./game/deckWalk";
 import { freeShelf, isShelves, pickShelf, shelfAhead } from "./game/shelving";
@@ -1567,17 +1567,52 @@ function start(): void {
     const down = !isBelow(), high = world.walker.footing(shaft.upper), to = down ? shaft.lower : shaft.upper;
     // Wysiada się krok dalej, a nie na samym progu.
     const out = { x: to.x + (to.x - shaft.middle.x) * 0.4, z: to.z + (to.z - shaft.middle.z) * 0.4 };
-    ride = { from: player, middle: shaft.middle, to: out, high, low: high - basement()!.drop, down, lift, time: 0, seconds: motion.matches ? 0.5 : lift ? 5 : 4 };
+    const middle = lift ? shaft.middle : { x: shaft.middle.x, z: shaft.middle.z - TILE / 2 + 0.59 };
+    ride = { from: player, middle, to: out, high, low: high - basement()!.drop, down, lift, time: 0, seconds: motion.matches ? 0.5 : lift ? 5 : 4 };
     busy = action.disabled = true;
     panel.close();
   }
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  /** Wejście po drabinie domu, wieży albo wraku: krok do szczebli, pion i zejście z drabiny. Stan gry zmienia się dopiero na końcu. */
+  let ascent: { from: Position; to: Position; stand(high: number): Point; face: number; low: number; high: number; up: boolean; upper: Position["level"]; time: number; seconds: number; rung: number; done(): void } | null = null;
+  const STEP_ON = 0.3, STEP_OFF = 0.4;
+  function takeLadder(to: Position, stand: Point | ((high: number) => Point), face: number, done: () => void): void {
+    const here = world.walker.footing(player), there = world.walker.footing(to);
+    if (motion.matches || Math.abs(there - here) < 0.5) return done();
+    const up = there > here, low = Math.min(here, there), high = Math.max(here, there);
+    ascent = { from: player, to, stand: typeof stand === "function" ? stand : () => stand, face, low, high, up, upper: up ? to.level : player.level, time: 0, seconds: STEP_ON + Math.max(0.8, (high - low) / 1.4) + STEP_OFF, rung: 0, done };
+    busy = action.disabled = true;
+    panel.close();
+  }
+  /** Gdzie widać wspinającego się. Gracz w zasadach stoi jeszcze tam, skąd ruszył. */
+  function stepAscent(dt: number): (Position & { y: number }) | null {
+    if (!ascent) return null;
+    const { from, to, stand, face, low, high, up, upper, seconds } = ascent, time = (ascent.time += dt);
+    if (time >= seconds) {
+      const { done } = ascent;
+      ascent = null;
+      view.setClimb(null);
+      busy = action.disabled = false;
+      done();
+      return null;
+    }
+    const climb = seconds - STEP_ON - STEP_OFF, part = Math.min(1, Math.max(0, (time - STEP_ON) / climb)), start = up ? low : high, end = up ? high : low, y = mix(start, end, part);
+    const rung = Math.floor((y - low) / (CLIMB.cycle / 2));
+    if (rung !== ascent.rung) { ascent.rung = rung; if (part > 0 && part < 1) sound.play({ id: "stepWood", gain: 0.35 }); }
+    view.setClimb({ turn: face, walked: y - low });
+    const level = y > (low + high) / 2 ? upper : up ? from.level : to.level, on = stand(y - low), off = (time - STEP_ON - climb) / STEP_OFF;
+    const at = time < STEP_ON ? { x: mix(from.x, on.x, time / STEP_ON), z: mix(from.z, on.z, time / STEP_ON) } : off > 0 ? { x: mix(on.x, to.x, off), z: mix(on.z, to.z, off) } : on;
+    // Na górze przenosi się nogę ponad krawędzią, więc krok idzie lekkim łukiem.
+    const lift = off > 0 && up ? Math.sin(off * Math.PI) * 0.25 : 0;
+    return { ...at, y: y + lift, ...(level && { level }) };
+  }
   function stepRide(dt: number): void {
     if (!ride) return;
     const { from, middle, to, seconds } = ride, t = Math.min(1, (ride.time += dt) / seconds), [a, b, part] = t < 0.2 ? [from, middle, t / 0.2] : t < 0.8 ? [middle, middle, 0] : [middle, to, (t - 0.8) / 0.2];
     player = { x: mix(a.x, b.x, part), z: mix(a.z, b.z, part) };
     if (t < 1) return;
     ride = null;
+    view.setClimb(null);
     busy = action.disabled = false;
     state = { ...state, position: player };
     refresh();
@@ -1603,23 +1638,28 @@ function start(): void {
     if (isUnbolted(state)) return { verb: below ? "Wejdź" : "Zejdź", detail: "Drabina", run: () => takeRide(works.hatch, false) };
     return { verb: below ? "Odrygluj" : "Właz", detail: below ? "Właz nad drabiną" : "Zaryglowany od dołu", run: () => { if (below) void build("Odsuwasz rygiel", BUNKER_WORK.hatch, () => openHatch(state), works.hatch.middle); else hud.say(describe({ type: "actionRejected", reason: "hatchBolted" })!); } };
   };
-  const climb = (level: Position["level"]) => {
-    player = { x: player.x, z: player.z, ...(level && { level }) };
-    state = { ...state, position: player };
-    refresh();
+  const climb = ({ level, stand, face }: { level: Position["level"]; stand: Point; face: number }) => {
+    const to: Position = { x: player.x, z: player.z, ...(level && { level }) };
+    takeLadder(to, stand, face, () => {
+      player = to;
+      state = { ...state, position: player };
+      refresh();
+    });
   };
   /** Drabina we wraku, także ze skrzynią w rękach: wtedy tylko, gdy gracz patrzy na nią, bo inaczej odkłada skrzynię. */
   const shipLadder = (): { verb: string; detail: string; run: () => void } | null => {
     const rungs = world.walker.rungsBy(player), box = rungs && !inArms && facedStore();
     if (!rungs || (inArms && !facesLadder(rungs.at)) || (box && box.look < gaze(player, inFront(), rungs.at))) return null;
     // Skrzynia, na którą patrzy gracz, wygrywa z drabiną obok.
-    return { verb: rungs.up ? "Wejdź" : "Zejdź", detail: "Drabina", run: () => {
+    const arrive = () => {
       player = rungs.to;
       state = { ...state, position: player };
       if (inArms) { inArms.at = { x: player.x, z: player.z }; settleBox(); }
       sound.play({ id: "stepWood", gain: 0.6 });
       refresh();
-    } };
+    };
+    // Ze skrzynią w rękach nie ma się czym złapać szczebli, więc przechodzi się od razu.
+    return { verb: rungs.up ? "Wejdź" : "Zejdź", detail: "Drabina", run: () => (inArms ? arrive() : takeLadder(rungs.to, rungs.stand, rungs.face, arrive)) };
   };
   const facesLadder = (at: Point) => { const way = inFront(), dx = at.x - player.x, dz = at.z - player.z; return dx * way.x + dz * way.z > Math.hypot(dx, dz) * 0.35; };
   /** Drabina wieży: na podest i z powrotem. */
@@ -1628,8 +1668,9 @@ function start(): void {
     if (rungs) return rungs;
     const towers = towersOf(state.buildings), up = towerBeside(towers, player), on = towerUnder(towers, player);
     const move = (to: Position) => { player = to; state = { ...state, position: player }; refresh(); };
-    if (on) return { verb: "Zejdź", detail: "Na ziemię", run: () => move(mainland.walker.arrival(ladderFoot(on))) };
-    return up ? { verb: "Wejdź", detail: "Na wieżę", run: () => { move(onDeckOf(up, up)); if (!readyShooter(state)) hud.say("🗼 Tu cię nie dosięgną. Z łukiem albo kuszą postrzelasz z góry."); } } : null;
+    const ladder = (tower: NonNullable<typeof on>, to: Position, done: () => void) => takeLadder(to, (high) => onLadder(tower, high).at, onLadder(tower, 0).face, done);
+    if (on) return { verb: "Zejdź", detail: "Na ziemię", run: () => { const to = mainland.walker.arrival(ladderFoot(on)); ladder(on, to, () => move(to)); } };
+    return up ? { verb: "Wejdź", detail: "Na wieżę", run: () => { const to = onDeckOf(up, up); ladder(up, to, () => { move(to); if (!readyShooter(state)) hud.say("🗼 Tu cię nie dosięgną. Z łukiem albo kuszą postrzelasz z góry."); }); } } : null;
   };
   /** Budowla albo pojemnik z receptury: cień stoi tuż przed graczem, a palisada i pułapki morskie same szukają miejsca. */
   const thingProject = (made: { kind: "building"; id: BuildingId } | { kind: "store"; id: StoreKind }, { effort, ready, settle, verb = "Postaw tu" }: { effort: number; ready(place: Omit<Place, "zone">): boolean; settle(place: Omit<Place, "zone">): Promise<void>; verb?: string }): Project => {
@@ -2914,7 +2955,7 @@ function start(): void {
     if (state.heart === "carried" && lava && distanceTo(lava) < VOLCANO.rim + 8) return { verb: "Oddaj Serce", detail: "Wrzuć kamień do krateru", run: () => void giveBack(lava) };
     const gauge = isles.stations.map(gaugeOf).find((o) => o && distanceTo(o) < 1.9);
     if (gauge) return { verb: "Odczytaj", detail: "Sejsmograf", run: () => hud.say(`📈 ${seismograph(state)}`) };
-    const ladder = ladderOffer({ ...state, position: player }), byLadder = ladder && { ...ladder, run: () => climb(ladder.level) };
+    const ladder = ladderOffer({ ...state, position: player }), byLadder = ladder && { ...ladder, run: () => climb(ladder) };
     if (byLadder && ladder.away < 0.75) return byLadder;
     const tower = towerJob();
     if (tower) return tower;
@@ -3415,6 +3456,9 @@ function start(): void {
     if (free && !under && !voyage) duck(dt, wish.y < -0.4);
     if (free && !voyage && !under) crossDoor();
     stepRide(dt);
+    const scaling = stepAscent(dt);
+    // W szybie bunkra postać trzyma się szczebli, dopóki jedzie pionowo.
+    if (ride && !ride.lift) { const t = ride.time / ride.seconds; view.setClimb(t > 0.2 && t < 0.8 ? { turn: Math.PI, walked: mix(ride.low, ride.high, rideAt()) - ride.low } : null); }
     if (world.field.place === "site") view.setGates((lock) => isUnlocked(state, lock));
     if (basement()) view.setMachines(ride ? (ride.lift ? rideAt() : ride.down ? 1 : 0) : isBelow() ? 0 : 1, isRunning(state), isUnbolted(state));
     if (world.field.place === "land") {
@@ -3550,7 +3594,7 @@ function start(): void {
     nameStars(resting() ? null : view.gazing());
     // Mapa rysuje się po drodze, na lądzie i na morzu. Pod ziemią i pod wodą nie widać okolicy.
     noteLand();
-    view.render(now / 1000, dt, under ? under.at : ride ? { ...player, y: mix(ride.low, ride.high, rideAt()) } : leap ? { ...player, y: leap.y } : player, farewell ? 0 : moved);
+    view.render(now / 1000, dt, under ? under.at : ride ? { ...player, y: mix(ride.low, ride.high, rideAt()) } : scaling ? scaling : leap ? { ...player, y: leap.y } : player, farewell ? 0 : moved);
     hearAround(now / 1000, dt, moved);
     hud.setClock(view.shownMinute());
     if (!document.body.dataset.ready && (choosing || document.body.dataset.body)) {
