@@ -67,8 +67,9 @@ export const PER_HOUR = {
   swim: { hunger: 4, thirst: 3 },
   /** Pływanie wpław. */
   paddle: { hunger: 6, thirst: 4 },
-  light: { hunger: 4, thirst: 3 },
-  hard: { hunger: 10, thirst: 7 },
+  /** Praca: rąbanie, budowanie, wytwarzanie. Głód i pragnienie idą przy niej wyraźnie szybciej. */
+  light: { hunger: 6, thirst: 5 },
+  hard: { hunger: 14, thirst: 11 },
   sleep: { hunger: 1.5, thirst: 2 },
   sleepInShelter: { hunger: 1, thirst: 1.5 },
 };

@@ -65,6 +65,7 @@ Przeglądarkowa gra survivalowa 3D low-poly. Pełny plan, zasady gry i etapy: `P
 
 ## Zasady
 
+- Pogoda a głód (`climate` w `turn.ts`): słońce w dzień pod gołym niebem przyspiesza pragnienie, a ulewa i burza bez dachu i kurtki głód (`thirstMod`, `hungerMod` w `data/weather.ts`). Praca (`light`, `hard` w `PER_HOUR`) zabiera obu dużo więcej niż chodzenie.
 - Rozbudowa (`src/game/upgrading.ts`): przycisk `#upgrade` przy rzeczy z recepturą `upgrades` (pogłębianie studni, ognisko), osobno od przycisku używania. Niesiony pień dokłada się do budowy (`added` w budowli), a `planCraft` odlicza dołożone. `#recipes-open` otwiera księgę z ekranu, a bieg i skradanie to same znaczki (nazwę trzyma `aria-label`).
 - Rozmowa i opisy commitów po polsku. Nazwy w kodzie po angielsku.
 - Każdy tekst w grze, na stronach i w poradniku jest w dwóch językach (stałe życzenie właściciela). Gracz zaczyna po angielsku, a polski wybiera w menu. W kodzie i w plikach HTML pisz tekst po polsku i od razu dopisz tłumaczenie do `src/i18n/en.json`: klucz to dokładny polski tekst, a wartości w szablonach to `{0}`, `{1}` po kolei. Napis techniczny, którego gracz nie widzi, dopisz do `skip.json`. Pilnuje tego `tests/i18n.test.ts`, ale krótkich słów małymi literami bez polskich znaków („spodnie”) sam nie pozna, więc o nich pamiętaj.

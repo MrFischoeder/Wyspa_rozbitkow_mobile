@@ -71,7 +71,7 @@ describe("zegar, głód i stamina", () => {
     const idle = wait(game({ stamina: 0 }), 10).state, walked = walk(game({ stamina: 0 }), 10).state, working = wait(game({ stamina: 0 }), 10, true).state, chopped = gather(game({ hand: "axe", inventory: tools }), { id: 1, kind: "tree" }).state;
     expect(idle).toMatchObject({ minute: 370, stamina: 35, hunger: 99.5 });
     expect(walked).toMatchObject({ minute: 370, stamina: 20 });
-    expect(chopped).toMatchObject({ minute: 360, stamina: 73, hunger: 92.5 });
+    expect(chopped).toMatchObject({ minute: 360, stamina: 73, hunger: 89.5 });
     expect(working.stamina).toBe(0);
     // Głodny odpoczywa wolniej.
     expect(wait(game({ stamina: 0, hunger: 0 }), 10).state.stamina).toBeCloseTo(14);
@@ -202,7 +202,7 @@ describe("ekwipunek", () => {
 
 describe("woda (błąd 8)", () => {
   it("w dżungli można pić, na plaży nie", () => {
-    expect(drink(game({ zone: 1, thirst: 30 })).state).toMatchObject({ thirst: 69.75, minute: 360 });
+    expect(drink(game({ zone: 1, thirst: 30 })).state).toMatchObject({ thirst: expect.closeTo(69.58, 1), minute: 360 });
     const state = game({ zone: 0, thirst: 30 });
     expect(rejection(drink(state))).toBe("noFreshWater");
     expect(drink(state).state).toBe(state);

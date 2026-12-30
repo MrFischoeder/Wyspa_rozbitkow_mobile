@@ -54,7 +54,7 @@ describe("pogoda", () => {
         slow = { ...pass({ ...slow, hunger: 100, thirst: 100, health: 100 }, 10).state, stormDay: slow.stormDay };
         if (slow.minute % 60 === 5) expect(slow.weather).toBe(plannedAt(slow, (slow.minute - 360 + DAY) % DAY));
       }
-      const fast = pass(newGame(seed), 6 * 24 * 10).state;
+      const fast = pass(newGame(seed), 6 * 24 * 10, "sleep").state;
       expect(fast.weather).toBe(slow.weather);
     }
   });

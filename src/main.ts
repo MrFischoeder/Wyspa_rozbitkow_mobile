@@ -63,7 +63,7 @@ import { boatBills, boatPlans, boatProblem, finishedHut, hutBills, hutMaterials,
 import { addModule } from "./game/modules";
 import { edgeEnds, fromPlan, toPlan, STOREY, wallsOf, type HouseMaterial } from "./game/plan";
 import { newGame, placeKey, type Building, type GameState, type HousePlan, type Place, type Position, type Raft, type RaftPlan, type Store } from "./game/state";
-import { containersNearby, countItem, countOwned, hasTool, wornPack, hasLight, houseCover, burns, hasSlots, isHearth, isHot, takesWood, isNight, jobSeconds, fullness, waterRoom, type Rejection, type TurnResult } from "./game/turn";
+import { containersNearby, countItem, countOwned, hasTool, wornPack, hasLight, houseCover, burns, hasSlots, isHearth, isHot, takesWood, isNight, jobSeconds, fullness, waterRoom, type Rejection, type TurnResult, climate } from "./game/turn";
 import { outlineIsland } from "./world/outline";
 import { createChart } from "./ui/chart";
 import { createControls } from "./ui/controls";
@@ -1074,6 +1074,7 @@ function start(): void {
   }
   const offered = (one: Offer | null): { verb: string; detail: string; run: () => void } | null => one && { verb: one.verb, detail: one.detail, run: () => { const { chore, dig } = one; if (dig) void make(dig); else if (chore) tendTo(chore); else panel.open("bag"); } };
   const here = (): GameState => ({ ...state, position: player });
+  let felt: "heat" | "cold" | null = null;
 
   /** Tusza pod nogami, którą da się oprawić, jako numer w `dropped`. */
   const quarry = () => { const index = state.carrying ? -1 : laidNear(state, world.walker.footing(player)); return index >= 0 && isCarcass(state.dropped[index]!.itemId) && hasTool(state, "knife") ? index : -1; };
@@ -3617,6 +3618,12 @@ function start(): void {
     view.render(now / 1000, dt, under ? under.at : ride ? { ...player, y: mix(ride.low, ride.high, rideAt()) } : scaling ? scaling : leap ? { ...player, y: leap.y } : player, farewell ? 0 : moved);
     hearAround(now / 1000, dt, moved);
     hud.setClock(view.shownMinute());
+    // Gdy słońce zaczyna prażyć albo łapie zimna ulewa, gracz dowiaduje się, co go to kosztuje.
+    const sky = climate(here()), feels = sky.thirst > 1 ? "heat" : sky.hunger > 1 ? "cold" : null;
+    if (feels !== felt && !busy) {
+      felt = feels;
+      if (feels) hud.say(feels === "heat" ? "☀️ Słońce praży: szybciej chce się pić." : "🌧️ Zimna ulewa: szybciej chce się jeść. Pomaga dach albo kurtka.");
+    }
     if (!document.body.dataset.ready && (choosing || document.body.dataset.body)) {
       document.body.dataset.ready = "true";
       fade.classList.remove("on");

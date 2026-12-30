@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { takeTurn } from "../src/game/turn";
 import { craft } from "../src/game/actions";
 import { wellOffer } from "../src/game/chores";
 import { breakDown } from "../src/game/moving";
@@ -49,5 +50,21 @@ describe("rozbudowa z pniem w rękach", () => {
     const down = breakDown({ ...state, inventory: inventory({ crowbar: 1 }), hand: "crowbar" }, 0);
     expect(down.state.buildings).toHaveLength(0);
     expect(down.state.inventory.find((one) => one.id === "wood")?.quantity).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("pogoda i praca a głód i pragnienie", () => {
+  const after = (changes: Partial<GameState>, effort: "light" | "hard" | "walk" = "walk") => {
+    const state = game({ minute: 12 * 60, hunger: 90, thirst: 90, stamina: 100, ...changes }), next = takeTurn(state, { minutes: 60, effort }, () => undefined).state;
+    return { hunger: state.hunger - next.hunger, thirst: state.thirst - next.thirst };
+  };
+  it("w słońcu szybciej chce się pić, w ulewie jeść, a przy pracy jedno i drugie", () => {
+    const calm = after({ weather: "cloudy" });
+    expect(after({ weather: "sunny" }).thirst).toBeGreaterThan(calm.thirst * 1.5);
+    expect(after({ weather: "downpour" }).hunger).toBeGreaterThan(calm.hunger * 1.5);
+    expect(after({ weather: "downpour", inventory: inventory({ coat: 1 }) }).hunger).toBeCloseTo(calm.hunger);
+    const work = after({ weather: "cloudy" }, "hard");
+    expect(work.hunger).toBeGreaterThan(calm.hunger * 3);
+    expect(work.thirst).toBeGreaterThan(calm.thirst * 3);
   });
 });

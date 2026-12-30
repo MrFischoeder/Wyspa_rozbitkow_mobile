@@ -1,12 +1,12 @@
 import { airIn, nextTank, tankAir, tanksOn, useAir } from "./air";
-import { wears } from "./armour";
+import { isStormProof, wears } from "./armour";
 import { DIVE, JOB, LIGHT, PER_HOUR, STAMINA, STARVING, type Effort } from "./data/balance";
 import { isWet, weathers } from "./data/weather";
 import { ail } from "./ailments";
 import { burnHearths } from "./hearth";
 import { attackAwake, moveClock } from "./day";
 import { dropLost } from "./hands";
-import { brand, sortMakes, canGrip, changeStat, countItem, damage, drain, isNight, removeItem, type Rejection, type TurnResult } from "./effects";
+import { brand, sortMakes, canGrip, changeStat, countItem, damage, drain, isNight, isSheltered, removeItem, type Rejection, type TurnResult } from "./effects";
 import { recipes, type RecipeId } from "./data/recipes";
 import { irrigate } from "./gutters";
 import { seep } from "./wells";
@@ -74,12 +74,21 @@ export function burnLight(turn: TurnResult, minutes: number): void {
   else if (before > LIGHT.low && state.light <= LIGHT.low && countItem(state, "torch") === 0) turn.events.push({ type: "lightLow", minutes: Math.ceil(state.light) });
 }
 
+/** Jak pogoda przyspiesza głód i pragnienie: ostre słońce suszy, a zimna ulewa wyziębia. Dach chroni przed jednym i drugim, a kurtka przed deszczem. */
+export function climate(state: GameState): { hunger: number; thirst: number } {
+  const { thirstMod, hungerMod = 1 } = weathers[state.weather], open = state.site === null && !state.dive && !isSheltered(state);
+  const scorched = thirstMod > 1 && (!open || isNight(state));
+  const chilled = open && countItem(state, "coat") === 0 && !isStormProof(state);
+  return { hunger: chilled ? hungerMod : 1, thirst: scorched ? 1 : thirstMod };
+}
+
 /** Zabiera sytość i napojenie za tyle minut wysiłku. */
 function tire(turn: TurnResult, minutes: number, effort: Effort): void {
   if (minutes <= 0) return;
   const { state } = turn, before = { ...state }, hours = minutes / 60, rate = PER_HOUR[effort];
-  changeStat(turn, "hunger", -rate.hunger * hours);
-  changeStat(turn, "thirst", -rate.thirst * hours * weathers[state.weather].thirstMod);
+  const sky = climate(state);
+  changeStat(turn, "hunger", -rate.hunger * hours * sky.hunger);
+  changeStat(turn, "thirst", -rate.thirst * hours * sky.thirst);
   for (const stat of ["hunger", "thirst"] as const) if (before[stat] > 0 && state[stat] === 0) turn.events.push({ type: "exhausted", stat });
 }
 
