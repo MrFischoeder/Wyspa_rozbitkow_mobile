@@ -1,3 +1,4 @@
+import { slider } from "./slider";
 import { items, type ItemId } from "../game/data/items";
 import { waters } from "../game/data/liquids";
 import { isPack } from "../game/data/stores";
@@ -52,29 +53,40 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
   /** Wybrany pojemnik pamięta się po miejscu, bo numery przesuwają się, gdy ktoś inny coś zabierze. */
   const placeKey = ({ kind, index }: ContainerRef) => { const store = kind === "store" ? state?.stores[index] : undefined; return store ? `${store.kind}|${store.x}|${store.z}|${store.level ?? 0}` : refKey({ kind, index }); };
   /** Rzeczy jako kafelki, po jednym na każde zajęte miejsce. Dotknięcie przekłada cały stos. */
-  /** Po ile sztuk przechodzi za jednym dotknięciem. */
-  const portions = [["one", "1", () => 1], ["five", "5", () => 5], ["half", "Połowa", (count: number) => Math.ceil(count / 2)], ["all", "Cały stos", (count: number) => count]] as const;
-  let portion: (typeof portions)[number][0] = "all", upper = "bag";
-  const share = (count: number) => Math.min(count, portions.find(([key]) => key === portion)![2](count));
+  /** Kafelek, o którego liczbę sztuk okno właśnie pyta. */
+  let asking: { key: string; count: number; shown: boolean } | null = null, upper = "bag";
   const tiles = (from: "in" | "out", list: readonly InventorySlot[], move: (id: ItemId, quantity: number, wet: Wet, apart?: number) => void, barrel = false) => {
     const seen = new Map<string, number>();
     // W beczce płyn jest sam, a wszędzie indziej woda stoi w naczyniu.
     const all: Pile[] = from === "out" && barrel ? list.map(({ id, quantity }) => ({ id, count: quantity, wet: false, inside: {} })) : piles(list);
-    return make("div", "tiles", ...all.flatMap(({ id, count: quantity, wet, inside, apart, slot }) => Array.from({ length: Math.ceil(quantity / pileSize(id)) }, (_, i) => {
+    const rows: HTMLElement[] = [];
+    const grid = make("div", "tiles", ...all.flatMap(({ id, count: quantity, wet, inside, apart, slot }) => Array.from({ length: Math.ceil(quantity / pileSize(id)) }, (_, i) => {
       const count = Math.min(pileSize(id), quantity - i * pileSize(id)), key = pileKey({ id, wet, apart }), n = seen.get(key) ?? 0, name = pileName({ id, inside, slot });
-      const tile = button(`${from}-${key}-${n}`, "", () => {
-        const drink = kindsIn(inside)[0];
-        // Do beczki wlewa się woda, a naczynie zostaje w plecaku.
-        if (barrel && drink) { move(drink, share(inside[drink]!), false); }
-        else move(id, share(count), wet, apart);
-      });
+      const slotKey = `${from}-${key}-${n}`, drink = kindsIn(inside)[0];
+      // Do beczki wlewa się woda, a naczynie zostaje w plecaku.
+      const most = barrel && drink ? inside[drink]! : count;
+      const send = (amount: number) => { asking = null; if (barrel && drink) move(drink, amount, false); else move(id, amount, wet, apart); };
+      // Jedną sztukę przenosi samo dotknięcie, a przy kilku gracz wybiera suwakiem, ile.
+      const tile = button(slotKey, "", () => { if (most <= 1) return send(most); asking = asking?.key === slotKey ? null : { key: slotKey, count: most, shown: false }; redraw(); });
       seen.set(key, n + 1);
       tile.className = "tile";
       tile.append(make("span", "icon", iconOf({ id, inside, slot })), make("b", "", count > 1 ? String(count) : ""), make("small", "", name));
       if (slot && stateOf(slot)) tile.append(make("em", "", stateOf(slot)));
       tile.setAttribute("aria-label", `${from === "in" ? "Schowaj" : "Wyjmij"}: ${name}, sztuk: ${count}`);
+      if (asking?.key === slotKey) {
+        tile.setAttribute("aria-pressed", "true");
+        const now = asking, go = button("move-go", "", () => { send(Math.min(most, now.count)); redraw(); }), back = button("move-back", "Anuluj", () => { asking = null; redraw(); });
+        back.classList.add("plain");
+        const pick = slider("move", most, Math.min(most, now.count), (next) => { now.count = next; go.textContent = `${from === "in" ? "Schowaj" : "Wyjmij"} ${next}`; });
+        const row = make("div", "toss", make("p", "lead", name), pick, make("div", "ends", go, back));
+        rows.push(row);
+        // Raz po otwarciu suwak sam wjeżdża na ekran.
+        if (!now.shown) { now.shown = true; requestAnimationFrame(() => row.scrollIntoView({ block: "nearest" })); }
+      }
       return tile;
     })));
+    grid.append(...rows);
+    return grid;
   };
   /** Pojemnik obok: jego zawartość i przyciski. */
   const drawBox = (s: GameState, box: ReturnType<typeof containersNearby>[number], into?: ContainerRef) => {
@@ -130,7 +142,6 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
       // U góry plecak albo inny pojemnik, na dole wybrany pojemnik. Dotknięta rzecz przechodzi na drugą stronę.
       const others = box.holds ? [] : boxes.filter((one) => one !== box && one.slots > 0 && !one.holds), other = others.find(({ ref }) => placeKey(ref) === upper) ?? null;
       const pick = (key: string, label: string, name: string, on: boolean, run: () => void) => { const made = button(key, label, () => { run(); redraw(); }); made.setAttribute("aria-pressed", String(on)); made.setAttribute("aria-label", name); return made; };
-      body.push(make("p", "lead", "Ile przenieść jednym dotknięciem:"), make("div", "boxes portions", ...portions.map(([key, label]) => pick(`portion-${key}`, label, `Przenoś: ${label}`, portion === key, () => { portion = key; }))));
       body.push(make("h3", "", other ? `${other.icon} ${other.name} ${fullness(other).join("/")}` : `🎒 Plecak ${bagUsed(s)}/${bagSlots(s)}`));
       if (others.length) body.push(make("div", "boxes", pick("upper-bag", "🎒 Plecak", "Z plecaka", !other, () => { upper = "bag"; }), ...others.map((one) => pick(`upper-${refKey(one.ref)}`, `${one.icon} ${fullness(one).join("/")}`, `Z pojemnika: ${one.name}`, one === other, () => { upper = placeKey(one.ref); }))));
       const list = other ? other.items : box.holds ? s.inventory : stowed(s);
@@ -148,6 +159,6 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
       return body;
     },
     /** `into` wskazuje pojemnik, do którego gracz zagląda. */
-    open(move: boolean, next?: ContainerRef): void { shifting = move; into = next ?? null; if (!move) chosen = null; },
+    open(move: boolean, next?: ContainerRef): void { asking = null; shifting = move; into = next ?? null; if (!move) chosen = null; },
   };
 }

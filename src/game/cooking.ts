@@ -1,8 +1,8 @@
-import { COOKING, ROAST } from "./data/balance";
+import { COOKING, ROAST, STICK } from "./data/balance";
 import { planCraft } from "./crafting";
 import type { ItemId } from "./data/items";
 import { recipes, type BuildingId, type RecipeId } from "./data/recipes";
-import { burns, isHearth, isNear, standsIn } from "./effects";
+import { burns, isHearth, isNear, standsIn, wearStick } from "./effects";
 import { handOver, type Feet } from "./shooting";
 import type { Building, GameState } from "./state";
 import { atStation, countItem, spend, takeTurn, type Rejection, type TurnResult } from "./turn";
@@ -62,8 +62,13 @@ export function roast(state: GameState, raw: ItemId, quality: Quality, feet?: Fe
   return takeTurn(state, { work: recipe?.work ?? 0 }, (turn) => {
     const problem = roastProblem(state, raw);
     if (problem || !recipe) return problem ?? "needsSkewer";
+    const inHand = state.hand === raw;
     if (!spend(turn, raw, 1)) return "missingMaterials";
-    if (!handOver(turn, "sharpStick", 1, feet)) return "inventoryFull";
+    // Patyk starcza na wiele pieczeń, a zużywa się po trochu.
+    if (!wearStick(turn, STICK.roast)) {
+      if (!handOver(turn, "sharpStick", 1, feet)) return "inventoryFull";
+      if (inHand && countItem(turn.state, "sharpStick") > 0) turn.state.hand = "sharpStick";
+    }
     const made = quality === "burnt" ? "burntMeal" : (recipe.result.id as ItemId), count = recipe.count ?? 1;
     if (!handOver(turn, made, count, feet)) return "inventoryFull";
     // Z jednego kawałka na patyku jest zawsze jedna porcja, a idealna pieczeń dodaje sił.

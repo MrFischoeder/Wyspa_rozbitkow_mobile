@@ -5,12 +5,10 @@ import { burnsFor, fuelIn, isLog, logs, mostLogs, pileIn, type Log } from "../ga
 import type { GameState } from "../game/state";
 import type { ItemId } from "../game/data/items";
 import { make } from "./chips";
+import { slider } from "./slider";
 import { hoursOf, rejections } from "./hud";
 
 // Ogień w oknie ogniska: co w nim leży, na ile starczy, ile drewna dorzucić i rozpalanie.
-
-/** Po ile kawałków można dorzucić naraz. Ostatni przycisk dorzuca tyle, ile wejdzie. */
-const PIECES = [1, 2, 3, 5];
 
 export interface FuelView {
   body: HTMLElement;
@@ -22,7 +20,7 @@ export interface FuelView {
 
 export function createFuel({ body, button, redraw, feed, light }: FuelView) {
   /** Drewno, o którego liczbę pyta okno. */
-  let adding: Log | null = null, time: HTMLElement | null = null;
+  let adding: Log | null = null, amount = 1, time: HTMLElement | null = null;
   const most = (s: GameState, index: number, log: Log) => Math.min(countOwned(s, log), mostLogs(s.buildings[index]!, log));
   const textOf = (s: GameState, index: number) => {
     const one = s.buildings[index]!, left = hoursOf(burnsFor(one));
@@ -34,7 +32,7 @@ export function createFuel({ body, button, redraw, feed, light }: FuelView) {
     put(s: GameState, index: number, item: ItemId): boolean {
       if (!isLog(item)) return false;
       const count = most(s, index, item);
-      if (count === 1) feed(index, item, 1); else adding = item;
+      if (count === 1) feed(index, item, 1); else { adding = item; amount = 1; }
       redraw();
       return true;
     },
@@ -57,12 +55,11 @@ export function createFuel({ body, button, redraw, feed, light }: FuelView) {
       if (!adding) return;
       const log = adding, count = most(s, index, log), title = make("h3", "", `${items[log].icon} ${items[log].name}`);
       if (count < 1) { adding = null; body.append(make("p", "note", countOwned(s, log) > 0 ? "W ogniu nie ma już miejsca na drewno." : `Skończyło się: ${items[log].name.toLowerCase()}.`)); return; }
-      const choice = [...PIECES.filter((n) => n < count), count];
-      body.append(make("div", "pieces", title, make("p", "lead", "Ile dorzucić do ognia?"), make("div", "groups", ...choice.map((n) => {
-        const one = button(`log-${log}-${n}`, n === count && count > PIECES[0]! ? `Wszystkie ${n}` : String(n), () => { adding = null; feed(index, log, n); redraw(); });
-        one.setAttribute("aria-label", `Dorzuć ${n}: ${items[log].name}`);
-        return one;
-      }))));
+      const go = button("log-go", "", () => { const n = Math.min(amount, count); adding = null; feed(index, log, n); redraw(); });
+      const pick = slider("log", count, amount, (next) => { amount = next; go.textContent = `Dorzuć ${next}`; });
+      const asked = make("div", "pieces", title, make("p", "lead", "Ile dorzucić do ognia?"), pick, make("div", "ends", go));
+      asked.classList.add("toss");
+      body.append(asked);
     },
     /** Zmienia sam czas, bez układania okna od nowa. */
     tick(s: GameState, index: number): void { if (time) time.textContent = textOf(s, index); },

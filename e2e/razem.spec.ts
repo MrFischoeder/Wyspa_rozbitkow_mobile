@@ -65,7 +65,7 @@ test("dwie osoby spotykają się na jednej wyspie, widzą się i dzielą rzeczam
   await other.locator('[data-key="pick-coconut"]').click();
   await other.screenshot({ path: `test-results/razem-wybrana-${info.project.name}.png` });
   await other.locator('[data-key^="drop-coconut"]').click();
-  await other.locator('[data-key="toss-all"]').click();
+  await other.locator('[data-key="toss-range"]').fill((await other.locator('[data-key="toss-range"]').getAttribute("max"))!);
   await other.locator('[data-key="toss-go"]').click();
   await expect(other.locator("body")).not.toHaveAttribute("data-bag", /coconut/);
   await other.screenshot({ path: `test-results/razem-plecak-${info.project.name}.png` });

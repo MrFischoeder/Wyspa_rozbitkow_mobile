@@ -230,3 +230,5 @@ export const HANDS = { reach: 2.6, pace: 0.68 };
 /** Kauczukowiec: co tyle minut kapie porcja soku, tyle mieści kubek i tak nacinanie zużywa nóż. */
 export const TAP = { minutes: 5 * 60, holds: 4, wear: 2 } as const;
 
+/** Zaostrzony patyk: o ile procent zużywa go pieczeń i cios. Po 100 pęka. */
+export const STICK = { roast: 15, hit: 10 };

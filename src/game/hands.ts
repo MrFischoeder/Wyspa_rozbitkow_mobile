@@ -67,7 +67,7 @@ export const emptyVessel = (state: GameState, kind: Water = "water"): ItemId | n
 /** Czy przycisk ma w ogóle pomijać tę rzecz. Drzewa istnieją dla niego dopiero, gdy gracz ma siekierę, choćby w plecaku. */
 export const ignores = (state: GameState, kind: NodeKind): boolean => gatherNodes[kind].needs === "axe" && countItem(state, "axe") === 0;
 /** Czym da się walczyć: tym, co można wybrać na broń do walki. Kruche ostrze z muszli zostaje na robotę. */
-export const isWeapon = (id: ItemId): boolean => items[id].category === "tool" && id !== "shellBlade" && fits(id, "right") && ((items[id].strike ?? 0) > 0 || shooters[id] !== undefined);
+export const isWeapon = (id: ItemId): boolean => (items[id].category === "tool" || id === "sharpStick") && id !== "shellBlade" && fits(id, "right") && ((items[id].strike ?? 0) > 0 || shooters[id] !== undefined);
 /** Broń wybrana przez gracza, jeśli ma ją przy sobie. */
 export const favourite = (state: GameState): ItemId | null => (state.weapon && countItem(state, state.weapon) > 0 ? state.weapon : null);
 /** Wybrany łuk albo kusza, gdy jest z czego strzelać. Włócznię i harpun rzuca tylko sam gracz, bo zostają potem na ziemi. */

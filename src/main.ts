@@ -118,6 +118,7 @@ import { createStoveBar } from "./ui/stove";
 import { createCompass } from "./ui/compass";
 import { createStarName } from "./ui/starName";
 import { boxLabel, canLight, causes, CLOSED, rejections, createHud, describe, hoursOf, describeRisk, describeSleep, duration, timed, sapling, tideNotice } from "./ui/hud";
+import { stayAwake } from "./ui/awake";
 import { goFullscreen } from "./ui/fullscreen";
 import { createSound } from "./audio/sound";
 import { createPresses } from "./ui/press";
@@ -2936,6 +2937,7 @@ function start(): void {
   if (saved) hud.say(`Wracasz do gry. Dzień ${state.day}.`);
   const touch = window.matchMedia("(pointer: coarse)").matches;
   goFullscreen(hud.say);
+  stayAwake();
   let hint = touch ? "Lewy kciuk: chodzenie. Przeciągnij po prawej stronie, żeby się rozejrzeć." : "WASD: chodzenie. Mysz: rozglądanie. E: akcja. V: widok.";
 
   // Sterowanie i pierwszy cel widać tylko chwilę, na samym początku gry. Potem cele czekają w dzienniku.

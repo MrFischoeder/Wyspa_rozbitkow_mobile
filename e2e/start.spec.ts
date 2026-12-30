@@ -392,8 +392,9 @@ test("narzędzia, obóz i powrót do zapisanej gry", async ({ page }, info) => {
   await page.locator("[data-key=pick-shell]").click();
   await page.locator(".picked").getByRole("button", { name: "Wyrzuć" }).click();
   // Kilka muszli wyrzuca się po wybraniu liczby, a jedną po potwierdzeniu.
-  await page.locator('#panel [data-key="toss-all"]').or(page.locator(".picked").getByRole("button", { name: "Na pewno?" })).first().click();
-  if (await page.locator('#panel [data-key="toss-go"]').isVisible()) await page.locator('#panel [data-key="toss-go"]').click();
+  await page.locator('#panel [data-key="toss-range"]').or(page.locator(".picked").getByRole("button", { name: "Na pewno?" })).first().click();
+  const range = page.locator('#panel [data-key="toss-range"]');
+  if (await range.isVisible()) { await range.fill((await range.getAttribute("max"))!); await page.locator('#panel [data-key="toss-go"]').click(); }
   await carries(page, "shell", 0);
   await page.getByRole("button", { name: "Zamknij" }).click();
 
@@ -522,11 +523,13 @@ test("plecak, skrzynia i przekładanie rzeczy", async ({ page }, info) => {
   await expect(panel).toContainText("Plecak 7/24");
   // Dotknięcie przekłada stos, a przycisk wszystkie materiały.
   await page.getByRole("button", { name: "Schowaj: Kokos, sztuk: 2" }).click();
+  await page.locator("[data-key=move-go]").click();
   await expect(panel).toContainText("Skrzynia 1/16");
   await page.getByRole("button", { name: "Schowaj materiały" }).click();
   await expect(panel).toContainText("Skrzynia 4/16");
   await expect(room).toContainText("3/24");
   await page.getByRole("button", { name: "Wyjmij: Kokos, sztuk: 2" }).click();
+  await page.locator("[data-key=move-go]").click();
   await expect(panel).toContainText("Plecak 4/24");
   for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -874,7 +877,7 @@ test("rzeczy wyrzucone z plecaka leżą obok i da się je podnieść", async ({ 
   await page.locator("#bag-open").click();
   await page.locator("[data-key=pick-stick]").click();
   await page.getByRole("button", { name: "Wyrzuć" }).click();
-  await page.locator("[data-key=toss-all]").click();
+  await page.locator("[data-key=toss-range]").fill((await page.locator("[data-key=toss-range]").getAttribute("max"))!);
   await page.locator("[data-key=toss-go]").click();
   await carries(page, "stick", 0);
   await page.locator("#panel-close").click();
@@ -1498,7 +1501,9 @@ test("ogień dogasa, dokłada się do niego drewna i obkłada go kamieniami", as
   await expect(page.locator("#panel")).toContainText("Pali się. Drewna wystarczy na");
   await page.locator("#panel .strip").getByRole("button", { name: "Dołóż: Patyk" }).click();
   await expect(page.locator("#panel .pieces")).toContainText("Ile dorzucić do ognia?");
-  await page.locator('#panel [data-key="log-stick-2"]').click();
+  await page.locator('#panel [data-key="log-range"]').fill("2");
+  await page.screenshot({ path: `test-results/suwak-ogien-${info.project.name}.png` });
+  await page.locator('#panel [data-key="log-go"]').click();
   await expect(page.locator('#panel [data-pile="stick"]')).toContainText("3");
   await expect.poll(async () => (await hearth()).fuel ?? 0).toBeGreaterThan(110);
   await page.screenshot({ path: `test-results/ogien-panel-${info.project.name}.png` });
@@ -1795,6 +1800,7 @@ test("wrak na lądzie widać z daleka, a łupy obok niego da się zabrać", asyn
   await expect(page.locator("body")).toHaveAttribute("data-bag", bag!);
   await page.screenshot({ path: `test-results/otwarta-skrzynia-${info.project.name}.png` });
   await page.locator('#panel-body [data-key^="out-"]').first().click();
+  if (await page.locator('[data-key="move-go"]').isVisible()) await page.locator('[data-key="move-go"]').click();
   await expect(page.locator("body")).not.toHaveAttribute("data-bag", bag!);
   await page.locator("#panel-close").click();
   // Skrzynia zostaje: da się ją wziąć w ręce i odnieść.
@@ -3101,7 +3107,7 @@ test("wyrzucanie: ze stosu wybiera się, ile sztuk zostawić na ziemi", async ({
   await page.locator("#bag-open").click();
   await key("pick-scrap").click();
   await page.locator(".picked").getByRole("button", { name: "Wyrzuć" }).click();
-  await key("toss-more5").click();
+  await key("toss-range").fill("6");
   await key("toss-less").click();
   await expect(page.locator(".toss")).toContainText("5 z 12");
   await page.screenshot({ path: `test-results/wyrzucanie-${info.project.name}.png` });
@@ -3143,16 +3149,22 @@ test("rzeczy przenosi się po wybranej liczbie, także ze skrzyni prosto do kosz
   await page.locator("#bag-open").click();
   await page.locator("[data-key=mode-move]").click();
   await page.locator("[data-key=box-store1]").click();
-  await page.locator("[data-key=portion-one]").click();
   await page.locator("[data-key=in-stick-0]").click();
+  // Suwak stoi na całym stosie, a strzałki i przeciąganie dobierają liczbę.
+  await expect(page.locator(".tiles .toss")).toContainText("7 z 7");
+  await page.locator("[data-key=move-range]").fill("2");
+  await page.locator("[data-key=move-less]").click();
+  await expect(page.locator(".tiles .toss")).toContainText("1 z 7");
+  for (const height of await page.locator(".tiles .toss :is(button, input)").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({ path: `test-results/przenoszenie-${info.project.name}.png` });
+  await page.locator("[data-key=move-go]").click();
   await carries(page, "stick", 6);
   await page.locator("[data-key=upper-store0]").click();
-  await page.locator("[data-key=portion-half]").click();
   await page.locator("[data-key=in-wood-0]").click();
+  await page.locator("[data-key=move-range]").fill("4");
+  await page.locator("[data-key=move-go]").click();
   await expect(page.locator("[data-key=out-wood-0]")).toContainText("4");
   await expect(page.locator("[data-key=in-wood-0]")).toContainText("4");
-  for (const height of await page.locator(".portions button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
-  await page.screenshot({ path: `test-results/przenoszenie-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });
 
@@ -3173,6 +3185,7 @@ test("otwiera się ta skrzynia, na którą patrzy gracz, nawet tuż przy drugiej
   await expect(page.locator("[data-key=out-stone-0]")).toBeVisible();
   // Rzecz trafia właśnie do niej, a do sąsiedniej przełącza się jednym dotknięciem.
   await page.locator("[data-key=in-stick-0]").click();
+  await page.locator("[data-key=move-go]").click();
   await expect(page.locator("[data-key=out-stick-0]")).toBeVisible();
   await page.locator("[data-key=box-store0]").click();
   await expect(page.locator("[data-key=out-wood-0]")).toBeVisible();

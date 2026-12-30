@@ -46,6 +46,7 @@ import { createStoveBar } from "../ui/stove";
 import { createCompass } from "../ui/compass";
 import { createStarName } from "../ui/starName";
 import { createControls } from "../ui/controls";
+import { stayAwake } from "../ui/awake";
 import { goFullscreen } from "../ui/fullscreen";
 import { emptyVessel, ignores, isHeld, toTake, vesselToFill } from "../game/hands";
 import { createSound } from "../audio/sound";
@@ -1214,6 +1215,7 @@ function play(first: ToPhone & { t: "room" }): void {
   resize();
   window.addEventListener("resize", resize);
   goFullscreen(hud.say);
+  stayAwake();
 
   view.enter({ field: land, items: [], walker }, new Set(), player, (200 * Math.PI) / 180);
   showCamp();

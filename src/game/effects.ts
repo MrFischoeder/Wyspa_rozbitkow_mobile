@@ -583,6 +583,14 @@ export function transfer(from: InventorySlot[], to: InventorySlot[], id: ItemId,
 }
 
 /** Zużywa narzędzie tego rodzaju: to z ręki, a bez niego najbardziej zniszczone, najpierw przy graczu. Zwraca false, gdy żadnego nie ma w zasięgu. */
+/** Zużywa zaostrzony patyk. Zwraca true, gdy właśnie pękł: wtedy jedna sztuka przepada. */
+export function wearStick({ state, events }: TurnResult, points: number): boolean {
+  state.stickWear = (state.stickWear ?? 0) + points;
+  if (state.stickWear < 100) return false;
+  delete state.stickWear;
+  events.push({ type: "toolBroke", itemId: "sharpStick" });
+  return true;
+}
 export function useTool(turn: TurnResult, id: ItemId, points: number): boolean {
   const { state, events } = turn;
   // Ostrze z muszli zastępuje nóż, a zestaw do szycia igłę tylko raz.

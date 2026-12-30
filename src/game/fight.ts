@@ -1,8 +1,9 @@
+import { STICK } from "./data/balance";
 import { carcassOf } from "./data/carcasses";
 import { layDown } from "./shooting";
 import { drawWeapon, shieldOf, weaponOf } from "./hands";
 import { bite, heldTool } from "./upkeep";
-import { randomInt, armor, bagRoom, chance, damage, put, removeItem, useTool, type TurnResult } from "./effects";
+import { randomInt, armor, bagRoom, chance, damage, put, removeItem, useTool, type TurnResult, wearStick, spend } from "./effects";
 import { creatures, FIGHT, FIST, lifeOf, type CreatureId } from "./data/creatures";
 import { items, type ItemId } from "./data/items";
 import { siteAt } from "./data/sites";
@@ -84,6 +85,7 @@ export function hitCreature(state: GameState, beast: Beast, { heavy = false, amb
     if (!shot) drawWeapon(turn.state);
     const next = turn.state, weapon = next.hand, power = shot ? (shot.with ? shooterFor(shot.with)!.shooter : shooters[shot.by]!).power * shot.pull * (ambush ? SHOOTING.ambush : 1) : ((weapon && items[weapon].strike) || FIST) * (weary ? FIGHT.weary : 1) * bite(heldTool(next)?.condition ?? 100) * (heavy ? FIGHT.heavy : 1) * (ambush ? FIGHT.ambush : 1);
     if (!shot && weapon && items[weapon].strike && items[weapon].stack === 1) useTool(turn, weapon, heavy ? 2 : 1);
+    if (!shot && weapon === "sharpStick" && wearStick(turn, STICK.hit * (heavy ? 2 : 1))) spend(turn, "sharpStick", 1);
     // Kruche ostrze z muszli starcza na jeden cios.
     if (!shot && weapon === "shellBlade" && removeItem(turn, weapon, 1)) turn.events.push({ type: "toolBroke", itemId: weapon });
     if (ambush) turn.events.push({ type: "ambushed", kind: beast.kind });

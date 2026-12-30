@@ -1,3 +1,4 @@
+import { slider } from "./slider";
 import { airIn, airText, tanksIn } from "../game/air";
 import { placeOn } from "../game/armour";
 import { bins, canStash, pouches, pouchItem, type Pouch } from "../game/bins";
@@ -85,21 +86,19 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
   };
   /** Wybór, ile sztuk wyrzucić. */
   const tossRow = (id: ItemId, count: number, owned: number) => {
-    const set = (key: string, label: string, to: number) => { const next = Math.min(owned, Math.max(1, to)), made = button(key, label, () => { tossing = { id, count: next }; draw(); }); made.classList.add("plain"); made.disabled = next === count; return made; };
-    const step = owned > 10, go = button("toss-go", `Wyrzuć ${count}`, () => { tossing = null; actions.drop(id, count, takenWet, { apart: takenApart }); draw(); }), back = button("toss-back", "Anuluj", () => { tossing = null; draw(); });
+    let amount = count;
+    const go = button("toss-go", "", () => { tossing = null; actions.drop(id, amount, takenWet, { apart: takenApart }); draw(); }), back = button("toss-back", "Anuluj", () => { tossing = null; draw(); });
     back.classList.add("plain");
-    return make("div", "toss",
-      make("div", "count", ...(step ? [set("toss-less5", "−5", count - 5)] : []), set("toss-less", "−1", count - 1), make("b", "", `${count} z ${owned}`), set("toss-more", "+1", count + 1), ...(step ? [set("toss-more5", "+5", count + 5)] : [])),
-      make("div", "ends", set("toss-half", "Połowa", Math.ceil(owned / 2)), set("toss-all", "Wszystko", owned)), make("div", "ends", go, back));
+    const pick = slider("toss", owned, count, (next) => { amount = next; tossing = { id, count: next }; go.textContent = `Wyrzuć ${next}`; });
+    return make("div", "toss", pick, make("div", "ends", go, back));
   };
   /** Wybór, ile sztuk wydzielić ze wspólnego stosu do osobnego okienka. */
   const partRow = (id: ItemId, count: number, most: number) => {
-    const set = (key: string, label: string, to: number) => { const next = Math.min(most, Math.max(1, to)), made = button(key, label, () => { parting = { id, count: next }; draw(); }); made.classList.add("plain"); made.disabled = next === count; return made; };
-    const back = button("part-back", "Anuluj", () => { parting = null; draw(); });
+    let amount = count;
+    const go = button("part-go", "", () => { parting = null; taken = null; actions.split(id, amount); }), back = button("part-back", "Anuluj", () => { parting = null; draw(); });
     back.classList.add("plain");
-    return make("div", "toss",
-      make("div", "count", set("part-less", "−1", count - 1), make("b", "", `${count} z ${most + 1}`), set("part-more", "+1", count + 1)),
-      make("div", "ends", button("part-go", `Wydziel ${count}`, () => { parting = null; taken = null; actions.split(id, count); }), button("part-each", "Każda osobno", () => { parting = null; taken = null; actions.split(id, 1, { each: true }); }), back));
+    const pick = slider("part", most, count, (next) => { amount = next; parting = { id, count: next }; go.textContent = `Wydziel ${next}`; });
+    return make("div", "toss", pick, make("div", "ends", go, button("part-each", "Każda osobno", () => { parting = null; taken = null; actions.split(id, 1, { each: true }); }), back));
   };
   /** „Użyj” albo „Schowaj”. Broni i narzędzi nie układa się w rękach: rzecz jest w użyciu albo nie. */
   const useButton = (s: GameState, id: ItemId, inUse: boolean, key = "", which: { apart?: number | undefined; index?: number } = {}) => !usable(id) || !canHold(s, id) ? [] : [inUse
@@ -193,7 +192,7 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
       if (many && !tossing) { const start = button(`drop-${id}-${index}`, "Wyrzuć", () => { tossing = { id, count: 1 }; draw(); }); start.classList.add("plain"); side.push(start); }
       if (parting && (parting.id !== id || common < 2 || own)) parting = null;
       if (!own && !parting && splittable(id) && common > 1 && (stack > 1 || id === "airTank")) side.push(button("part", "Rozdziel", () => { parting = { id, count: 1 }; tossing = null; draw(); }));
-      const look = lookOf(id, slot.make), one = row(look.icon, id === "airTank" ? `${name}${owned > 1 ? ` × ${owned}` : ""}` : stack === 1 ? `${look.name}${wearsOut(id) ? ` · stan ${Math.max(1, Math.floor(conditionOf(slot)))}${wear < 0 ? ", mocne ostrze" : "/100"}` : ""}${held && isHeld(s, id) ? ", w użyciu" : ""}` : `${name} × ${quantity}`, [id === "airTank" && `Powietrze: ${airOf(s, s.inventory.filter(shown))}.`, gains, weapon].filter(Boolean).join(" "),
+      const look = lookOf(id, slot.make), one = row(look.icon, id === "sharpStick" ? `${name}${owned > 1 ? ` × ${owned}` : ""} · stan ${100 - (s.stickWear ?? 0)}` : id === "airTank" ? `${name}${owned > 1 ? ` × ${owned}` : ""}` : stack === 1 ? `${look.name}${wearsOut(id) ? ` · stan ${Math.max(1, Math.floor(conditionOf(slot)))}${wear < 0 ? ", mocne ostrze" : "/100"}` : ""}${held && isHeld(s, id) ? ", w użyciu" : ""}` : `${name} × ${quantity}`, [id === "airTank" && `Powietrze: ${airOf(s, s.inventory.filter(shown))}.`, gains, weapon].filter(Boolean).join(" "),
         mending ? needsList(mending).map(([one, count]) => need(one, countOwned(s, one), count)) : [], [], mending && mendProblem(s, index) === "needsWorkshop" ? "Naprawisz w warsztacie." : "");
       one.querySelector(".side")!.replaceWith(button("unpick", "✕", () => { taken = null; draw(); }));
       card.append(one, make("div", "ends", ...side));

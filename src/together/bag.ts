@@ -1,3 +1,4 @@
+import { sliding } from "../ui/slider";
 import { boatProblem, hutProblem } from "../game/raising";
 import { createCaveMap } from "../ui/caveMap";
 import { siteAt } from "../game/data/sites";
@@ -187,7 +188,7 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     const now = JSON.stringify([tab, box.held()?.kind, containersNearby(state).map(({ ref, items: inside }) => [ref.kind, ref.kind === "store" && state!.stores[ref.index]?.x, inside]), state.boats.map((one) => [one.built.length, Math.ceil(one.hull), one.crew, one.plan.deck.length]), tab === "isle" && isleTab().map((one) => one.textContent), state.inventory, state.carrying, state.hand, state.offhand, state.buildings.map((one) => [one.id, one.cold, Math.round((one.fuel ?? 0) / 30), one.pot && [one.pot.inside, one.pot.dish, !one.pot.left]]), state.milestones.length, state.fencePlan?.length, state.houses.map((one) => [one.built.length, one.plan]), state.position?.level, tab === "map" && [state.pins, state.discovered.filter(Boolean).length], state.position && state.buildings.map((one) => Math.hypot(one.x - state!.position!.x, one.z - state!.position!.z) < 5)]);
     if (tab === "station" && drawn && station.tick(state)) return;
     if (tab === "map" && cave !== null) { if (drawn) return caveMap.update(state, land.interiorOf(cave), land.whereabouts()); } else if (tab === "map" && drawn) { mapPage().tick(state); if (mapPage().typing()) return; }
-    if (now === drawn) return;
+    if (now === drawn || sliding()) return;
     drawn = now;
     // Póki gracz pisze, zmieniają się tylko wyniki, żeby klawiatura nie znikała.
     if (tab === "craft" && seek.typing()) return fillCraft(state);

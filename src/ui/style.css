@@ -239,11 +239,14 @@ body.waking #sleep, body.waking #bag-open, body.waking #recipes-open, body.wakin
 #panel .picked { position: absolute; left: 4px; right: 4px; z-index: 1; padding: 0 10px 12px; border-radius: 12px; background: #ecd6a4; box-shadow: 0 0 0 2px rgb(74 44 20 / 0.55), 0 8px 18px rgb(42 23 12 / 0.4); }
 .toss .count { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; }
 .toss .count b { min-width: 84px; font-size: 1.25rem; text-align: center; }
-.toss .count button { min-width: 48px; min-height: 44px; padding: 0 8px; }
+.toss .count button { min-width: 48px; min-height: 44px; padding: 0 8px; font-size: 1.6rem; line-height: 1; }
+.toss .count { flex-wrap: wrap; }
+.toss .count b { flex-basis: 100%; }
+.toss input[type="range"] { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #8a4f22; touch-action: none; }
+.tiles .toss { grid-column: 1 / -1; flex-basis: 100%; width: 100%; }
 .picked .row { border-bottom: 0; padding-bottom: 0; }
 .picked [data-key="unpick"] { width: 46px; padding: 0; }
 .boxes, .ends { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.portions .do { flex: 1 1 20%; min-height: 46px; padding: 0 6px; }
 #panel .swap { text-align: center; margin: 4px 0; font-size: 1.05rem; }
 .halves .do { flex: 1 1 46%; min-height: 50px; padding: 0 8px; }
 .boxes .do { background-image: var(--pale); }

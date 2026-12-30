@@ -1,3 +1,4 @@
+import { sliding } from "./slider";
 import { tells } from "../game/mode";
 import { deckPacks, packProblem } from "../game/packs";
 import { drawWardrobe } from "./wardrobe";
@@ -467,7 +468,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
       state = next;
       // Póki gracz pisze podpis, okna nie układamy od nowa, żeby klawiatura nie znikała.
       if (tab === "map" && mapPage.typing()) return mapPage.tick(next);
-      if (root.hidden || (tab === "station" && station.tick(next))) return;
+      if (root.hidden || sliding() || (tab === "station" && station.tick(next))) return;
       draw();
     },
   };
