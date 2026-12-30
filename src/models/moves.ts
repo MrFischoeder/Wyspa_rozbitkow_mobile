@@ -439,7 +439,10 @@ const twisting: Track = Array.from({ length: 9 }, (_, i) => {
 const joining: Track = ([[0, 0.4, 0.14, 0], [0.4, 0.33, 0.02, 0], [0.55, 0.33, 0.02, 0.4], [0.7, 0.33, 0.02, -0.4], [1, 0.4, 0.14, 0]] as const).map(([at, s, up, turn]) => [at, { ...bent, grip: onWork(s, [-0.1, 0.04 + up, -0.02]), shaft: [0.75, -0.2, 0.6], face: [turn, -1, 0.1] }] as const);
 /** Gotowa rzecz uniesiona przed sobą, żeby było widać, co powstało. */
 const showing: Track = ([[0, 0], [0.5, 1], [1, 0]] as const).map(([at, up]) => [at, { grip: [-0.1, 1.38 + up * 0.03, 0.42], shaft: [0.55, 0.55, 0.62], face: [0.1, -0.75, 0.66], free: [0.27, 0.95, 0.1], feet: STAND, head: [-0.06, 0.1] }] as const);
+/** Łapanie deszczu: skorupa w obu dłoniach przed piersią, a twarz do nieba. */
+const catching: Track = ([[0, 0], [0.5, 1], [1, 0]] as const).map(([at, up]) => [at, { grip: [-0.09, 1.34 + up * 0.02, 0.4], shaft: [0.1, 0.99, 0.05], face: [0, 0, 1], free: [0.08, 1.3 + up * 0.02, 0.4], lean: -0.06, feet: STAND, head: [0.22, 0] }] as const);
 const meals = {
+  catch: { track: catching, seconds: 2.4 },
   bite: { track: biting, seconds: 1.2 }, munch: { track: munching, seconds: 0.73 }, spoon: { track: spooning, seconds: 1.4 }, sip: { track: sipping, seconds: mealSeconds.sip }, gnaw: { track: gnawing, seconds: 0.87 },
   crackNut: { track: cracking, seconds: mealSeconds.crackNut }, dress: { track: dressing, seconds: 0.73 },
   carve: { track: carving, seconds: 0.55 }, knap: { track: knapping, seconds: 0.6 }, skewer: { track: skewering, seconds: 0.85 }, twist: { track: twisting, seconds: 0.7 }, join: { track: joining, seconds: 0.8 }, show: { track: showing, seconds: 1.5 },

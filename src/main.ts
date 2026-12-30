@@ -20,8 +20,8 @@ import "./ui/style.css";
 import { crops, sown, WELL, WELLS } from "./game/data/crops";
 import { emptyBed, plantable } from "./game/garden";
 import { daysLeft, isRipe } from "./game/growth";
-import { chooseWeapon, consume, openerOf, craft, drink, drop, enterSite, enterZone, enterWater, gather, hold, jump, leaveSite, scoopBog, paddle, stepOn, wait, walk } from "./game/actions";
-import { ARMS, BERTH, HANDS, CAMP_RANGE, CLOCK, COLLECTOR, COOKING, DIVE, ERUPTION, JUMP, LIGHT, PLACING, RUN, SLEEP, TIRED_SPEED, WORK } from "./game/data/balance";
+import { chooseWeapon, consume, openerOf, craft, drink, canCatchRain, catchRain, drop, enterSite, enterZone, enterWater, gather, hold, jump, leaveSite, scoopBog, paddle, stepOn, wait, walk } from "./game/actions";
+import { ARMS, BERTH, HANDS, CAMP_RANGE, CLOCK, COLLECTOR, COOKING, DIVE, ERUPTION, JUMP, LIGHT, PLACING, RUN, SLEEP, TIRED_SPEED, WORK, RAIN_CUP } from "./game/data/balance";
 import { treeKinds, gatherNodes, type NodeKind } from "./game/data/nodes";
 import { isPack, stores, type StoreKind } from "./game/data/stores";
 import { insideKey, siteAt, sites } from "./game/data/sites";
@@ -2052,6 +2052,11 @@ function start(): void {
     const pool = isMurky(state.zone) ? bogNear(isles, player, inFront()) : null, at = pool ?? riverNear(isles, player, inFront());
     return at && { ...atBog(state), run: () => void scoop(at, !pool) };
   };
+  /** Stojąc w deszczu, łapie się wodę do jednej skorupy po kokosie. */
+  const catchDrop = async () => {
+    const at = inFront(), result = await toil("Łapiesz deszczówkę…", WORK.drink, () => catchRain(state), { x: at.x, z: at.z }, "catch", undefined, RAIN_CUP.seconds, { id: "coconutCup" });
+    if (result) apply(result);
+  };
   /** Praca przy rzeczy. Z otwartej skrzyni zostaje pojemnik i wraca jego numer. */
   async function work(item: Target): Promise<number | undefined> {
     if (item.kind === "water") {
@@ -3131,7 +3136,9 @@ function start(): void {
     const heap = laid >= 0 ? handful(state, laid).reduce((sum, i) => sum + state.dropped[i]!.quantity!, 0) : 0;
     const job = state.carrying && !brawl ? { verb: "Połóż", detail: items[state.carrying].name, run: () => void apply(putDown(state, { ...dropSpot(), turn: Math.atan2(inFront().x, inFront().z) + Math.PI / 2 })) }
       : laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && hasTool(state, "knife") ? { verb: "Oprawiaj", detail: `${items[state.dropped[laid]!.itemId].name} · ${duration(HIDES.dress)}`, run: () => void butcher(laid) }
-      : laid >= 0 ? { verb: "Podnieś", detail: `${pileName({ id: state.dropped[laid]!.itemId, inside: state.dropped[laid]!.filled ?? {}, slot: { id: state.dropped[laid]!.itemId, quantity: 1, make: state.dropped[laid]!.make } })}${heap > 1 ? ` ×${heap}` : ""}`, run: () => void apply(pickUp(state, laid)) } : rock ? { verb: "Rozbij", detail: "Muszla o skałę", run: () => { view.strike(player, rock); void apply(crackShell(state)); } } : target || still ? null : findErrand();
+      : laid >= 0 ? { verb: "Podnieś", detail: `${pileName({ id: state.dropped[laid]!.itemId, inside: state.dropped[laid]!.filled ?? {}, slot: { id: state.dropped[laid]!.itemId, quantity: 1, make: state.dropped[laid]!.make } })}${heap > 1 ? ` ×${heap}` : ""}`, run: () => void apply(pickUp(state, laid)) } : rock ? { verb: "Rozbij", detail: "Muszla o skałę", run: () => { view.strike(player, rock); void apply(crackShell(state)); } }
+      // Spragnionemu w deszczu kokos jest ważniejszy niż zbieranie, ale nie niż woda tuż obok.
+      : !still && target?.kind !== "water" && canCatchRain(state) ? { verb: "Nałap deszczówkę", detail: "Do kokosa", run: () => void catchDrop() } : target || still ? null : findErrand();
     // Nikt nie zaczepia spokojnego zwierzęcia, gdy obok jest coś do zrobienia.
     if (foe && job && !still && !creatures[foe.spawn.kind].threat) foe = null;
     errand = job?.run ?? null;

@@ -16,7 +16,7 @@ import { isHeavy } from "./armour";
 import { safeProblem, takeHeart, takePage } from "./journal";
 import { takeHint, takeKey } from "./locks";
 import { knows } from "./milestones";
-import { DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, WORK, STAMINA } from "./data/balance";
+import { DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, RAIN_CUP, WORK, STAMINA } from "./data/balance";
 import { WELLS } from "./data/crops";
 import { isWell } from "./wells";
 import { BOTTLED, CUPS, husks, waters } from "./data/liquids";
@@ -31,10 +31,10 @@ import { buildings, recipes, type BuildingId, isCrossing, onRiver, type RecipeId
 import { AT_ONCE, inBulk, planCraft } from "./crafting";
 import { needsList } from "./parts";
 import { sites } from "./data/sites";
-import { weathers } from "./data/weather";
+import { isWet, weathers } from "./data/weather";
 import { isCoastal, hasFreshWater, isMurky, zones } from "./data/zones";
 import { placeKey, type GameState, type Place } from "./state";
-import { isFurnace, apartIn, pieceOf, oldAmong, portions, waterAlong, pourAlong, fillings, type Wet, put, addItem, atStation, spills, waterRoom, isNear, bagRoom, burnLight, canHold, holdable, chance, changeStat, countItem, damage, hasLight, keepsBackpack, randomInt, removeItem, takeTurn, useTool, type Rejection, type TurnResult } from "./turn";
+import { isFurnace, apartIn, pieceOf, oldAmong, portions, waterAlong, pourAlong, fillings, type Wet, put, addItem, atStation, spills, waterRoom, isNear, houseCover, bagRoom, burnLight, canHold, holdable, chance, changeStat, countItem, damage, hasLight, keepsBackpack, randomInt, removeItem, takeTurn, useTool, type Rejection, type TurnResult } from "./turn";
 
 /** Czas mijający podczas chodzenia. Ciemność nie rani: karą jest to, że prawie nic nie widać. */
 export function walk(state: GameState, minutes: number, running = false): TurnResult {
@@ -278,6 +278,27 @@ export function fillPots(turn: TurnResult, limit = Infinity): number {
   if (filled <= 0 || !addItem(turn, "water", filled)) return 0;
   turn.events.push({ type: "itemFound", itemId: "water", quantity: filled });
   return filled;
+}
+
+const cups = (state: GameState) => fillings(state.inventory).find(({ id }) => id === "coconutCup");
+/** Czemu nie da się teraz łapać deszczówki do kokosa, albo null. Deszcz musi padać prosto na postać, a w plecaku stać pusta skorupa. */
+function noCup(state: GameState) {
+  if (state.site !== null || state.sailing !== null || state.swimming || state.dive || houseCover(state) !== null) return "notHere";
+  if (!isWet(state.weather)) return "noRain";
+  return cups(state)?.empty ? null : "needsEmptyVessel";
+}
+/** Czy podpowiedzieć łapanie deszczówki. To ratunek: gracz jest bardzo spragniony i nie ma nic do picia poza tym, co już nałapał do kokosów. */
+export const canCatchRain = (state: GameState) => state.thirst < RAIN_CUP.thirst && !noCup(state) && countItem(state, "water") === (cups(state)?.inside.water ?? 0);
+/** Deszcz napełnia jedną skorupę po kokosie jedną porcją. */
+export function catchRain(state: GameState): TurnResult {
+  return takeTurn(state, { work: WORK.drink }, (turn) => {
+    const reason = noCup(state);
+    if (reason) return reason;
+    // Wodę rozlewa się po naczyniach od początku plecaka, więc skorupy idą na początek i to one ją łapią.
+    const { inventory } = turn.state;
+    turn.state.inventory = [...inventory.filter(({ id }) => id === "coconutCup"), ...inventory.filter(({ id }) => id !== "coconutCup")];
+    fillPots(turn, 1);
+  });
 }
 
 /** Picie prosto ze zbiornika. */

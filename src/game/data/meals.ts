@@ -3,7 +3,7 @@ import { items, isMedicine, type ItemId } from "./items";
 /** Jak się coś je: gryzie z ręki, garściami, łyżką z miski, pije, trzyma oburącz, rozbija kokos albo opatruje ranę. */
 export type MealMove = "bite" | "munch" | "spoon" | "sip" | "gnaw" | "crackNut" | "dress";
 /** Ruch samych rąk przy wytwarzaniu: struganie nożem, łupanie, nabijanie na patyk, skręcanie, składanie i pokazanie gotowej rzeczy. */
-export const handMoves = ["carve", "knap", "skewer", "twist", "join", "show"] as const;
+export const handMoves = ["carve", "knap", "skewer", "twist", "join", "show", "catch"] as const;
 export type HandMove = (typeof handMoves)[number];
 export const isHandMove = (id: string): id is HandMove => (handMoves as readonly string[]).includes(id);
 /** Ile sekund to trwa. Kokos najpierw się rozbija, a potem z niego pije. */

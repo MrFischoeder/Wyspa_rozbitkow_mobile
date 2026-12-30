@@ -114,6 +114,8 @@ export const LIGHT = {
 
 /** Zbieracz: ile mieści, ile daje jeden deszcz (ulewa i burza dwa razy tyle) i ile rosa o świcie. */
 export const COLLECTOR = { holds: 6, rain: 3, dew: 1 };
+/** Deszczówka do skorupy po kokosie, ratunek dla spragnionego: tyle sekund stania w deszczu daje jedną porcję. Przycisk pojawia się dopiero poniżej `thirst` pragnienia. */
+export const RAIN_CUP = { seconds: 10, thirst: 25 };
 export const DRINK_THIRST = 40;
 
 /** Z tylu metrów działa schronienie i ognisko oraz da się budować tratwę. */

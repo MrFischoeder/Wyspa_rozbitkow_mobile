@@ -2542,6 +2542,18 @@ test("widok z oczu postaci: przełącza się, zapamiętuje i nie przeszkadza w p
   expect(errors).toEqual([]);
 });
 
+test("spragniony łapie deszczówkę do kokosa, stojąc w miejscu", async ({ page }, info) => {
+  const errors = collectErrors(page), action = page.locator("#action");
+  await resume(page, { weather: "rain", thirst: 8, inventory: [{ id: "coconutCup", quantity: 2 }] });
+  await expect(action).toContainText("Nałap deszczówkę");
+  await action.click();
+  await expect(page.locator("#work")).toContainText("Łapiesz deszczówkę");
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: `test-results/deszczowka-${info.project.name}.png` });
+  await carries(page, "water", 1, 60_000);
+  expect(errors).toEqual([]);
+});
+
 test("pracę zaczętą przez pomyłkę przerywa przycisk", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action"), stop = page.locator("#work-stop");
   const tree = items.find((o) => o.kind === "palm" && items.every((other) => other === o || Math.hypot(other.x - o.x, other.z - o.z) > 4))!;
