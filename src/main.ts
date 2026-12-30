@@ -8,7 +8,7 @@ import { foodFor, isTamed, tame } from "./game/farm";
 import { makeOf } from "./game/data/upkeep";
 import { tapLabel } from "./game/tapping";
 import { burnsFor, fuelIn, type Log } from "./game/hearth";
-import { canKindle, crackShell, feedHearth, fireSource, hearthSource, isCold, KINDLE, lightHearth, lightTorch } from "./game/fire";
+import { canKindle, crackShell, feedHearth, fireSource, handFeed, hearthSource, isCold, KINDLE, lightHearth, lightTorch } from "./game/fire";
 import { carcassIds, HIDES, isCarcass } from "./game/data/carcasses";
 import { dress } from "./game/hides";
 import { isTrap, TRAPPING, traps } from "./game/data/traps";
@@ -740,7 +740,27 @@ function start(): void {
   /** Wejścia, o których gracz już wie. */
   const spotted = new Set<number>(), spottedWrecks = new Set<number>();
   /** Praca przy ognisku lub łodzi, którą proponuje duży przycisk. */
-  let errand: (() => void) | null = null;
+  let errand: (() => void) | null = null, /** Druga czynność na osobnym kółku, gdy duży przycisk ma już co innego. */ spare: (() => void) | null = null;
+  /** Kółka nad dużym przyciskiem zajmują miejsca po kolei, w tej kolejności. */
+  const RING = ["dodge", "fish", "also", "aim", "upgrade", "split", "kindle", "boat-open", "stroll", "lift", "fold", "raze", "haul"] as const;
+  const arrangeRing = () => {
+    let slot = 0;
+    for (const id of RING) {
+      const one = element(id);
+      if (one.hidden) continue;
+      one.dataset.slot = String(Math.min(slot++, 5));
+      one.classList.toggle("wordy", id !== "also" && one.textContent!.length > 16);
+    }
+  };
+  const showSpare = (other: { verb: string; detail: string; run: () => void } | null) => {
+    spare = other?.run ?? null;
+    element("also").hidden = !other;
+    if (!other) return;
+    const put = (id: string, text: string) => { if (element(id).textContent !== text) element(id).textContent = text; };
+    put("also-verb", other.verb);
+    put("also-name", other.detail);
+  };
+  element("also").addEventListener("click", () => { element("also").blur(); if (!busy) spare?.(); });
   let busy = false, saveWarned = false;
   /** Na tej mapie odrosło jedzenie, więc trzeba ją pokazać na nowo. */
   let outdated = false;
@@ -3138,9 +3158,12 @@ function start(): void {
   /** Sprawdza, co jest w zasięgu, i ustawia przycisk oraz podpowiedź. */
   const hailed = new Set<number>();
   let lidsAt = 0;
+  let also: { verb: string; detail: string; run: () => void } | null = null;
   const lookAround = (time: number) => {
     faced = null;
+    also = null;
     look(time);
+    showSpare(also);
     view.setFocus(faced && !busy ? { ...(faced as Faced).place, kind: (faced as Faced).kind, open: lids.isOpen((faced as Faced).place) } : null);
     if (!faced) { const part = !busy && !placing && target && isAttached(target.kind) && !lacksTool(target.kind as NodeKind) ? target : null; view.setGlow(part); if (part) view.setTarget(null); view.setFolding(part || element("raze").hidden ? null : lit(state.buildings[foldable()])); }
     if (picked && (busy || panel.isOpen() || (faced as Faced | null)?.key !== picked)) chooseBox(false);
@@ -3206,6 +3229,19 @@ function start(): void {
       : laid >= 0 ? { verb: "Podnieś", detail: `${pileName({ id: state.dropped[laid]!.itemId, inside: state.dropped[laid]!.filled ?? {}, slot: { id: state.dropped[laid]!.itemId, quantity: 1, make: state.dropped[laid]!.make } })}${heap > 1 ? ` ×${heap}` : ""}`, run: () => void apply(pickUp(state, laid)) } : rock ? (isHeld(state, "shell") ? { verb: "Rozbij", detail: "Muszla o skałę", run: () => { view.strike(player, rock); void apply(crackShell(state)); } } : { verb: "Weź do ręki", detail: "Muszla", run: () => void apply(hold(state, "shell")) })
       // Spragnionemu w deszczu kokos jest ważniejszy niż zbieranie, ale nie niż woda tuż obok.
       : !still && target?.kind !== "water" && canCatchRain(state) ? { verb: "Nałap deszczówkę", detail: "Do kokosa", run: () => void catchDrop() } : target || still ? null : findErrand();
+    // Gdy duży przycisk zbiera albo podnosi, a obok jest jeszcze coś do zrobienia, to drugie dostaje własne kółko.
+    let other: ReturnType<typeof findErrand> = null;
+    if (!foe && !brawl && !still && !busy && !placing && !state.carrying && (target || job)) {
+      const kept = faced;
+      other = findErrand();
+      // Skrzynia ma własne menu, a to samo dwa razy nie jest potrzebne.
+      if (faced !== kept || (other && job && other.verb === job.verb && other.detail === job.detail)) other = null;
+      faced = kept;
+      also = other;
+    }
+    // Opał trzymany w garści przy ogniu dostaje własne kółko i ma pierwszeństwo przed innymi.
+    const feed = !foe && !brawl && !still && !busy && !placing && !state.carrying ? handFeed(state) : null;
+    if (feed) also = { verb: "Dołóż", detail: items[feed.log].name, run: () => { if (apply(feedHearth(state, feed.index, feed.log))) showCamp(); } };
     // Nikt nie zaczepia spokojnego zwierzęcia, gdy obok jest coś do zrobienia.
     if (foe && job && !still && !creatures[foe.spawn.kind].threat) foe = null;
     errand = job?.run ?? null;
@@ -3661,6 +3697,7 @@ function start(): void {
     const aboard = state.sailing === null ? undefined : state.boats[state.sailing];
     element("stroll").hidden = !free || busy || state.dive !== null || !aboard || !walkable(aboard);
     element("fish").hidden = !free || busy || fishery() === null;
+    arrangeRing();
     document.body.dataset.pos = `${player.x.toFixed(1)},${player.z.toFixed(1)}`;
     document.body.dataset.yaw = view.yaw().toFixed(2);
     document.body.dataset.indoors = String(houseCover(state) !== null);

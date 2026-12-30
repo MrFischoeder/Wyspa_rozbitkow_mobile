@@ -3385,6 +3385,26 @@ test("pień z rąk dokłada się do studni, a księgę otwiera przycisk na ekran
   expect(errors).toEqual([]);
 });
 
+test("z patykiem w ręce przy ognisku jest kółko „Dołóż”", async ({ page }, info) => {
+  const errors = collectErrors(page), land = createLand(7), walker = createWalker(land, scatterField(land, 1)), { x: cx, z: cz } = zoneCenter(1);
+  const spot = Array.from({ length: 1600 }, (_, i) => ({ x: cx + (i % 40) * 5 - 100, z: cz + Math.floor(i / 40) * 5 - 100 })).find((p) => land.shoreAt(p.x, p.z) > 45 && walker.arrival(p).x === p.x && walker.arrival(p).z === p.z && !walker.nearest(p))!;
+  await resume(page, { zone: 1, position: spot, minute: 660, weather: "sunny", hand: "stick", inventory: [{ id: "stick", quantity: 2 }], buildings: [{ id: "campfire", zone: 1, x: spot.x, z: spot.z - 1.8, turn: 0, fuel: 100 }] });
+  const also = page.locator("#also"), action = page.locator("#action");
+  await expect(also).toBeVisible({ timeout: 60_000 });
+  await expect(also).toContainText("Dołóż");
+  await expect(action).toContainText("Ognisko");
+  // Kółko stoi nad dużym przyciskiem i oba są w zasięgu kciuka.
+  const small = (await also.boundingBox())!, big = (await action.boundingBox())!;
+  expect(small.width).toBeGreaterThanOrEqual(44);
+  expect(small.x + small.width <= big.x + 8 || small.y + small.height <= big.y + 8).toBe(true);
+  await page.screenshot({ path: `test-results/dokladanie-${info.project.name}.png` });
+  await also.click();
+  await expect(page.locator("#log")).toContainText(/ogni|drewn|pali/i, { timeout: 20_000 });
+  await also.click();
+  await expect(also).toBeHidden({ timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
 test("płot rozbiera się młotkiem z ręki, a materiały wracają", async ({ page }, info) => {
   const errors = collectErrors(page), land = createLand(7), walker = createWalker(land, scatterField(land, 1)), { x: cx, z: cz } = zoneCenter(1);
   const spot = Array.from({ length: 1600 }, (_, i) => ({ x: cx + (i % 40) * 5 - 100, z: cz + Math.floor(i / 40) * 5 - 100 })).find((p) => land.shoreAt(p.x, p.z) > 45 && walker.arrival(p).x === p.x && walker.arrival(p).z === p.z && !walker.nearest(p))!;

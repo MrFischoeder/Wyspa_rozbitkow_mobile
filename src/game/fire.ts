@@ -1,4 +1,4 @@
-import { burnsFor, fuelIn, lay, mostLogs, stoke, type Log } from "./hearth";
+import { burnsFor, fuelIn, lay, mostLogs, stoke, type Log, fits, isLog } from "./hearth";
 import { addItem, atStation, countOwned, hasLight, isNear, houseCover, isNight, isSheltered, removeItem, spend, takesWood, takeTurn, useTool, isFurnace, type Rejection, type TurnResult } from "./turn";
 import { HEARTH, LIGHT } from "./data/balance";
 import { weathers } from "./data/weather";
@@ -64,6 +64,13 @@ export function feedHearth(state: GameState, index: number, log: Log, count = 1)
     if (isFurnace(hearth.id) && hearth.pot?.left) delete hearth.cold;
     turn.events.push({ type: "fireFed", itemId: log, minutes: Math.round(burnsFor(hearth)) });
   });
+}
+/** Z opałem w garści przy ogniu: które ognisko go przyjmie. */
+export function handFeed(state: GameState): { index: number; log: Log } | null {
+  const log = [state.hand, state.offhand].find((id): id is Log => id != null && isLog(id));
+  if (!log || countOwned(state, log) === 0) return null;
+  const index = state.buildings.findIndex((one) => takesWood(one.id) && isNear(state, one) && fits(one, log));
+  return index < 0 ? null : { index, log };
 }
 function ignite(turn: TurnResult, source: FireSource): void {
   removeItem(turn, "torch", 1);
