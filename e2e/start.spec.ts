@@ -674,7 +674,9 @@ test("zderzenie ze skałą i zatonięcie", async ({ page }) => {
     });
   };
   const start = ocean.items.filter((o) => o.radius > 0).map(run).find((p) => p !== undefined)!;
-  await resume(page, { sailing: 0, position: start, boats: [raftOf("home", { hull: 5 })], inventory: [{ id: "tar", quantity: 2 }] });
+  await resume(page, { sailing: 0, position: start, boats: [raftOf("home", { hull: 5 })], inventory: [{ id: "tar", quantity: 2 }],
+    // Głodnemu zdrowie samo nie wraca, więc po zatonięciu widać dokładnie tyle, ile zostało.
+    hunger: 20 });
   await page.keyboard.down("KeyW");
   await expect(page.locator("#log")).toContainText("Uderzasz w skałę", { timeout: 40_000 });
   await page.keyboard.up("KeyW");
