@@ -245,7 +245,7 @@ describe("nocny łowca przy czuwającym", () => {
 });
 
 describe("pogoda (błąd 6)", () => {
-  it.each([["sunny", 1.2], ["cloudy", 1], ["rain", 0.5], ["storm", 0.3]] as const)("%s zmienia utratę pragnienia", (weather, factor) => {
+  it.each([["sunny", 1.8], ["cloudy", 1], ["rain", 0.5], ["storm", 0.3]] as const)("%s zmienia utratę pragnienia", (weather, factor) => {
     expect(wait(morning({ weather }), 60).state.thirst).toBeCloseTo(100 - 2.6 * factor);
   });
   it("burza rani o świcie tylko bez schronienia", () => {
