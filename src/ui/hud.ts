@@ -274,6 +274,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "toolWorn": return `⚠️ ${items[event.itemId].icon} ${items[event.itemId].name}: zaraz się złamie. Naostrz albo napraw w warsztacie.`;
     case "toolMended": return `${event.honed ? "🪨 Naostrzone" : "🔧 Naprawione"}: ${lookOf(event.itemId, event.make).name.toLowerCase()}, stan ${Math.floor(event.condition)}`;
     case "buildingFolded": return `📦 Złożone: ${buildings[event.buildingId].name}. Wybierz nowe miejsce.`;
+    case "trunkAdded": return event.left ? `🪾 Pień dołożony. Brakuje jeszcze kłód: ${event.left}.` : "🪾 Pień dołożony. Kłód już nie brakuje.";
     case "buildingMoved": return `${buildings[event.buildingId].icon} Stoi w nowym miejscu: ${buildings[event.buildingId].name}`;
     case "buildingBuilt": return `${buildings[event.buildingId].icon} Gotowe: ${buildings[event.buildingId].name}`;
     case "storeBuilt": return `${stores[event.kind].icon} Gotowe: ${stores[event.kind].name}. Podejdź i dotknij „Otwórz”.`;

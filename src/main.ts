@@ -46,11 +46,13 @@ import { climbAboard, dive, emerge, holdBreath, swim } from "./game/diving";
 import { berthOf, BERTHS, claimBed, doze, nightRisk, wakesUp } from "./game/night";
 import { items, type ItemId } from "./game/data/items";
 import { planCraft } from "./game/crafting";
+import { needsList } from "./game/parts";
 import { craftSteps, handworkOf, recipeName, type CraftStep } from "./game/steps";
 import { inSlots } from "./game/furnace";
 import { buildings, recipes, type BuildingId, isCrossing, onRiver, type RecipeId } from "./game/data/recipes";
 import { SIZE } from "./game/data/sizes";
 import { createBedside } from "./ui/bed";
+import { addTrunk, trunkGoesTo, upgradeNear } from "./game/upgrading";
 import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, pileOffer, filterOffer, rainOffer, slingerOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
 import { loadGame, saveGame, startNewGame, type SaveStore } from "./game/save";
 import { boatNearby, dismantleRaft, embark, hitRock, land, packFood, repairBoat, sail, sailHome } from "./game/sailing";
@@ -834,6 +836,7 @@ function start(): void {
     const diving = state.dive !== null;
     // Plecak otwiera się też w wodzie, żeby dało się zmienić butlę albo ją założyć.
     element("bag-open").hidden = false;
+    element("recipes-open").hidden = false;
     element("sleep").hidden = element("map-open").hidden = diving || state.swimming;
     element("minimap").hidden = state.sailing === null || diving;
     document.body.classList.toggle("at-sea", state.sailing !== null && !diving);
@@ -1788,6 +1791,18 @@ function start(): void {
     put("fold", `📦 Przenieś: ${name}`);
     put("raze", sureOf ? "🔗 Na pewno?" : element("fold").hidden ? `🔗 Rozbierz: ${name}` : "🔗 Rozbierz");
   };
+  /** Rozbudowa tego, przy czym stoi gracz: z niesionym pniem dokłada się pień, a bez niego kopie albo buduje dalej. */
+  const grow = () => {
+    const near = upgradeNear(here());
+    if (busy || !near) return;
+    if (trunkGoesTo(here())) return void apply(addTrunk(here(), dropSpot()));
+    const plan = planCraft(here(), near.recipe), wants = needsList(plan.missing).map(([one, count]) => `${items[one].icon} ${items[one].name.toLowerCase()} ${count}`).join(", "), { id } = recipes[near.recipe].result;
+    if (wants) return hud.say(`${buildings[id as BuildingId].name}, brakuje: ${wants}`);
+    if (plan.tools.length) return hud.say(`${buildings[id as BuildingId].name}, potrzebne: ${plan.tools.map((one) => items[one].name.toLowerCase()).join(", ")}`);
+    void make(near.recipe);
+  };
+  element("upgrade").addEventListener("click", () => { element("upgrade").blur(); grow(); });
+  element("recipes-open").addEventListener("click", () => { element("recipes-open").blur(); if (!busy) panel.open("craft"); });
   element("boat-open").addEventListener("click", () => { element("boat-open").blur(); if (!busy) panel.open("boats"); });
   element("fold").addEventListener("click", () => { element("fold").blur(); void relocate(foldable()); });
   element("raze").addEventListener("click", () => { element("raze").blur(); void raze(foldable()); });
@@ -2995,7 +3010,7 @@ function start(): void {
     if (fencing) return fencing;
     const pier = climbPier() ?? longerPier();
     if (pier) return pier;
-    const water = offered(filterOffer(here()) ?? rainOffer(here()) ?? wellOffer(here()));
+    const water = offered(filterOffer(here()) ?? rainOffer(here()) ?? wellOffer(here(), true));
     if (water) return water;
     const at = stationNear(), job = state.buildings[at];
     if (job?.pot?.dish && !job.pot.left && !boatCloser(job)) return { verb: "Zabierz", detail: items[job.pot.dish.id].name, run: () => void tendFire(at, { do: "serve" }) };
@@ -3621,6 +3636,12 @@ function start(): void {
     element("fold").hidden = !apart || !canFoldNow(state, apart.id);
     element("raze").hidden = !apart;
     if (apart) nameFold();
+    const growth = !free || busy || placing !== null || aiming || hauled !== null || Boolean(herd?.hunters()) ? null : upgradeNear(here());
+    element("upgrade").hidden = !growth;
+    if (growth) {
+      const label = trunkGoesTo(here()) ? "🪾 Dołóż pień" : recipes[growth.recipe].dig ? "⛏️ Pogłęb" : "🧱 Rozbuduj";
+      if (element("upgrade").textContent !== label) element("upgrade").textContent = label;
+    }
     element("boat-open").hidden = !free || busy || placing !== null || aiming || hauled !== null || Boolean(herd?.hunters()) || !boatNearby(state);
     element("lift").hidden = !free || busy || placing !== null || aiming || hauled !== null || boxNear() < 0 || stores[state.stores[boxNear()]!.kind].slots > 0 || Boolean(herd?.hunters());
     document.body.dataset.arms = inArms ? String(hauled!.index) : "";

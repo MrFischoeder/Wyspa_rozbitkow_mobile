@@ -40,6 +40,7 @@ export const losesLife = ({ crop, herd }: Building) => crop !== undefined || (he
 function partsOf(thing: Building): [ItemId, number][] {
   const sum: Partial<Record<ItemId, number>> = {};
   for (let id: BuildingId | undefined = thing.id; id; id = recipes[id].upgrades) if (id !== "campfire" || fuelIn(thing) >= HEARTH.holds) for (const [item, count] of needsList(recipes[id].requirements)) sum[item] = (sum[item] ?? 0) + count;
+  for (const [item, count] of needsList(thing.added ?? {})) sum[item] = (sum[item] ?? 0) + count;
   return needsList(sum);
 }
 /** Rozbiera budowlę na części. Wracają wszystkie materiały, a czego nie zmieszczą plecak i skrzynie obok, to leży pod nogami. */

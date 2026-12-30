@@ -60,9 +60,20 @@ function take(draft: Draft, id: ItemId, wanted: number, around: Around): Draft {
   next.missing[id] = (next.missing[id] ?? 0) + left;
   return next;
 }
+/** Numer rzeczy, którą ta receptura rozbuduje: najbliższa z tych obok. */
+export function upgradeBase(state: GameState, id: RecipeId): number {
+  const { upgrades } = recipes[id], me = state.position;
+  if (!upgrades) return -1;
+  const away = (one: GameState["buildings"][number]) => (me ? Math.hypot(one.x - me.x, one.z - me.z) : 0);
+  return state.buildings.map((one, index) => ({ one, index })).filter(({ one }) => one.id === upgrades && isNear(state, one)).sort((a, b) => away(a.one) - away(b.one))[0]?.index ?? -1;
+}
+/** Materiały dołożone już do tej rozbudowy, na przykład pnie przy studni. */
+export const addedTo = (state: GameState, id: RecipeId): Partial<Record<ItemId, number>> => state.buildings[upgradeBase(state, id)]?.added ?? {};
+
 /** Jedna receptura. Z zamienników wybiera pierwszy, na który wystarczy. */
-function make(draft: Draft, id: RecipeId, times: number, around: Around, set?: number): Draft {
-  const { requirements, or = [] } = recipes[id], sets = [requirements, ...or];
+function make(draft: Draft, id: RecipeId, times: number, around: Around, set?: number, added: Partial<Record<ItemId, number>> = {}): Draft {
+  const less = (needs: Partial<Record<ItemId, number>>) => Object.fromEntries(needsList(needs).map(([item, count]) => [item, Math.max(0, count - (added[item] ?? 0))])) as typeof needs;
+  const requirements = less(recipes[id].requirements), or = (recipes[id].or ?? []).map(less), sets = [requirements, ...or];
   const tried = (set === undefined ? sets : [sets[set] ?? requirements]).map((needs) => needsList(needs).reduce((next, [item, count]) => take(next, item, count * times, around), copy(draft)));
   const best = tried.find((one) => short(one.missing) === short(draft.missing)) ?? tried[0]!;
   // Zlecenie trafia na koniec, bo najpierw powstają składniki.
@@ -110,7 +121,7 @@ const empty = (): Draft => ({ stock: new Map(), made: new Map(), steps: new Map(
 /** Jak zrobić tę rzecz z tego, co gracz ma teraz. `set` wybiera zestaw składników, gdy gracz sam je ułożył. */
 export function planCraft(state: GameState, id: RecipeId, times = 1, set?: number): CraftPlan {
   const around = aroundPlayer(state);
-  return planFrom(make(empty(), id, times, around, set), around);
+  return planFrom(make(empty(), id, times, around, set, addedTo(state, id)), around);
 }
 /** Jak zebrać podane materiały, na przykład na części tratwy. */
 export function planNeeds(state: GameState, needs: Needs): CraftPlan {

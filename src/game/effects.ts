@@ -43,6 +43,7 @@ export type DamageCause = HazardKind | CreatureId | "sea" | "drowning" | "worn" 
 
 /** Co się wydarzyło. Grafika i interfejs tylko na to reagują. */
 export type GameEvent =
+  | { type: "trunkAdded"; left: number }
   | { type: "actionRejected"; reason: Rejection }
   | { type: "tribeTrust"; why: "greeting" | "gift"; gained: number }
   | { type: "bought"; itemId: ItemId; quantity: number }

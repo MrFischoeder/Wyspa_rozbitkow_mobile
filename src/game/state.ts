@@ -95,6 +95,8 @@ export interface Crop {
 }
 
 export interface Building extends Place {
+  /** Materiały dołożone już do rozbudowy tej rzeczy (pnie przy studni). */
+  added?: Partial<Record<ItemId, number>>;
   id: BuildingId;
   /** Most i zapora: długość i wysokość pokładu w metrach. Młyn wodny ma w `deck` poziom rzeki. */
   span?: number;

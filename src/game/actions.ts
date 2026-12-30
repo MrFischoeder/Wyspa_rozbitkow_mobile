@@ -28,7 +28,7 @@ import { items, type ItemId } from "./data/items";
 import { gatherNodes, type NodeKind } from "./data/nodes";
 import { SPROUTS, type Roamer, shareOf, BUSHES, isBush, isYoung } from "./tides";
 import { buildings, recipes, type BuildingId, isCrossing, onRiver, type RecipeId } from "./data/recipes";
-import { AT_ONCE, inBulk, planCraft } from "./crafting";
+import { AT_ONCE, inBulk, planCraft, upgradeBase } from "./crafting";
 import { needsList } from "./parts";
 import { sites } from "./data/sites";
 import { isWet, weathers } from "./data/weather";
@@ -433,7 +433,7 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
     if (result.kind !== "item" && state.site !== null) return "insideSite";
     if (result.kind !== "item" && isTribal(state.zone)) return "tribalLand";
     if (result.kind === "building" && state.buildings.filter((one) => one.id === result.id && isNear(state, one)).length >= (buildings[result.id].many ?? 1)) return "alreadyBuilt";
-    const base = upgrades ? state.buildings.findIndex((one) => one.id === upgrades && isNear(state, one)) : -1;
+    const base = upgradeBase(state, recipeId);
     if (upgrades && base < 0) return awayFrom[upgrades] ?? "notHere";
     // Długość i wysokość mostu zna tylko świat, a bez nich most nie łączyłby brzegów.
     if (result.kind === "building" && onRiver(result.id) && !(spot && "deck" in spot && ("span" in spot || !isCrossing(result.id)))) return "notHere";
@@ -448,6 +448,7 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
       // Dobudowuje się do tego, co już stoi, więc ogień może się dalej palić.
       const one = turn.state.buildings[base]!;
       one.id = result.id;
+      delete one.added;
       // Pogłębiona studnia od razu ma więcej wody.
       if (isWell(result.id)) one.water = Math.max(one.water ?? 0, WELLS[result.id].start);
       turn.events.push({ type: "buildingBuilt", buildingId: result.id, zone: state.zone });

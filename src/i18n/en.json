@@ -3015,5 +3015,14 @@
  "Mieści 1 porcję wody. Zostaje po zjedzonym kokosie. Napełnisz go tylko, trzymając go w ręce.": "Holds 1 portion of water. Left over from an eaten coconut. You can fill it only while holding it in your hand.",
  "Trzymany w ręce rozbiera rzeczy na części dwa razy szybciej niż młotek.": "Held in your hand, it takes things apart twice as fast as a hammer.",
  "Najpierw postaw warsztat. Potem wybierz chatę w księdze receptur, w dziale „Obóz”, i dotknij wolnego miejsca. Staje od razu cała.": "Build a workshop first. Then pick the hut in the recipe book, under \"Camp\", and tap a free spot. It stands whole at once.",
- "Najpierw postaw warsztat. Na początek wystarczy szałas z patyków i liści.": "Build a workshop first. A shelter of sticks and leaves is enough to start with."
+ "Najpierw postaw warsztat. Na początek wystarczy szałas z patyków i liści.": "Build a workshop first. A shelter of sticks and leaves is enough to start with.",
+ "{0}, potrzebne: {1}": "{0}, needed: {1}",
+ "🪾 Dołóż pień": "🪾 Add trunk",
+ "⛏️ Pogłęb": "⛏️ Deepen",
+ "🧱 Rozbuduj": "🧱 Upgrade",
+ "🪾 Pień dołożony. Brakuje jeszcze kłód: {0}.": "🪾 Trunk added. Logs still missing: {0}.",
+ "🪾 Pień dołożony. Kłód już nie brakuje.": "🪾 Trunk added. No more logs needed.",
+ "Skradaj się": "Sneak",
+ "Biegnij": "Run",
+ "<p><strong>Rozbudowa.</strong> Dołek na wodę, studzienkę i ognisko możesz rozbudować: stań obok i dotknij „Pogłęb” albo „Rozbuduj”. Zwykły przycisk dalej służy do używania, więc studnię pogłębisz także pełną. Gdy niesiesz pień, a budowa potrzebuje kłód, zobaczysz „Dołóż pień”. Z pnia są dwie kłody i nie trzeba narzędzi. Księgę otwierasz od razu przyciskiem „Receptury”, a bieg i skradanie to dwa małe znaczki pod nim.</p>": "<p><strong>Upgrading.</strong> You can upgrade a water hole, a small well and a campfire: stand next to it and tap \"Deepen\" or \"Upgrade\". The usual button is still for using it, so you can deepen a well that is full. When you are carrying a trunk and the building needs logs, you will see \"Add trunk\". A trunk gives two logs and needs no tools. The \"Recipes\" button opens the book right away, and running and sneaking are the two small signs below it.</p>"
 }

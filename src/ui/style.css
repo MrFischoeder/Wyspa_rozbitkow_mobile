@@ -33,16 +33,16 @@ button:focus-visible { outline: none; filter: drop-shadow(0 0 2px #3fae1f) drop-
 #top { position: fixed; pointer-events: none; left: calc(env(safe-area-inset-left) + var(--edge)); top: var(--top);
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 2 * var(--edge)); }
 /* Napisy na obrazie gry nie mają okienek. */
-#top, #version, #to-menu, #sleep, #bag-open, #sneak, #own-eyes, #run, #messages, #raid, #ailments, #work, #angling, #stove, #bed, #looks, #menu, #end { color: var(--cream); font-family: var(--brush); text-shadow: var(--hang); }
+#top, #version, #to-menu, #sleep, #bag-open, #recipes-open, #sneak, #own-eyes, #run, #messages, #raid, #ailments, #work, #angling, #stove, #bed, #looks, #menu, #end { color: var(--cream); font-family: var(--brush); text-shadow: var(--hang); }
 #where, #stats { padding: 0 4px; }
 h1 { font-size: 1.5rem; line-height: 1.1; }
 #day { font-size: 1.1rem; }
 #stats { display: flex; gap: 12px; white-space: nowrap; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
 #version { position: fixed; pointer-events: none; right: calc(env(safe-area-inset-right) + var(--edge)); top: var(--top);
   font-size: 0.8rem; opacity: 0.75; padding: 2px 4px; }
-#sleep, #bag-open { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); top: calc(var(--top) + 148px);
+#sleep, #bag-open, #recipes-open { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); top: calc(var(--top) + 148px);
   min-height: 44px; padding: 0 6px; font-size: 1.3rem; }
-:is(#to-menu, #sleep, #bag-open, #sneak, #own-eyes, #run):active { color: #ffc850; }
+:is(#to-menu, #sleep, #bag-open, #recipes-open, #sneak, #own-eyes, #run):active { color: #ffc850; }
 #debug { position: fixed; right: var(--edge); top: calc(var(--top) + 200px); pointer-events: none;
   font-size: 0.72rem; color: #fff; background: rgb(20 9 2 / 0.8); padding: 6px 9px; border-radius: 6px; text-align: right; }
 
@@ -64,7 +64,7 @@ body:has(#work:not([hidden])) #messages { top: calc(max(31%, var(--top) + 292px)
 #stick { position: fixed; left: 78px; top: calc(100% - var(--bottom) - 96px); width: 126px; height: 126px; margin: -63px 0 0 -63px; background: var(--hoop) center / 100% 100%;
   opacity: 0.86; display: grid; place-items: center; pointer-events: none; }
 #stick.active { opacity: 1; }
-body:has(#bed:not([hidden])) :is(#stick, #action, #aim, #haul, #fold, #raze, #boat-open, #lift, #stroll, #split, #kindle) { visibility: hidden; }
+body:has(#bed:not([hidden])) :is(#stick, #action, #aim, #haul, #fold, #raze, #upgrade, #boat-open, #lift, #stroll, #split, #kindle) { visibility: hidden; }
 #knob { width: 64px; height: 64px; background: var(--knob) center / 100% 100%; filter: drop-shadow(0 4px 3px rgb(20 9 2 / 0.55)); }
 @media (hover: hover) and (pointer: fine) { #stick { display: none; } }
 
@@ -81,8 +81,8 @@ body:has(#bed:not([hidden])) :is(#stick, #action, #aim, #haul, #fold, #raze, #bo
 #end h2, #bed h2 { font-size: 1.9rem; line-height: 1.1; }
 #end p { margin: 8px 0 18px; line-height: 1.45; }
 /* Deski: wszystko, co się naciska kciukiem. */
-#again, #bed button, #fish, #dodge, #aim, #haul, #fold, #raze, #boat-open, #lift, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop, #work-stop) { background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); font-size: 1.15rem; }
-:is(#again, #bed button, #fish, #dodge, #aim, #haul, #fold, #raze, #boat-open, #lift, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop, #work-stop), .do):active { filter: brightness(1.12); transform: translateY(1px); }
+#again, #bed button, #fish, #dodge, #aim, #haul, #fold, #raze, #upgrade, #boat-open, #lift, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop, #work-stop) { background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); font-size: 1.15rem; }
+:is(#again, #bed button, #fish, #dodge, #aim, #haul, #fold, #raze, #upgrade, #boat-open, #lift, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop, #work-stop), .do):active { filter: brightness(1.12); transform: translateY(1px); }
 #again { min-height: 54px; padding: 0 28px; }
 
 #looks { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: radial-gradient(rgb(20 9 2 / 0.6), rgb(20 9 2 / 0.25)); text-align: center; }
@@ -114,7 +114,7 @@ body:has(#bed:not([hidden])) :is(#stick, #action, #aim, #haul, #fold, #raze, #bo
 /* Wskazówka na dole poczeka, aż rozbitek skończy myśleć. */
 body:has(#thoughts:not([hidden])) #notice { visibility: hidden; }
 /* Nim gracz wybierze zasadę i wstanie, na ekranie nie ma nic poza wyspą. */
-body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #stick, body.waking #action { visibility: hidden; }
+body.waking #sleep, body.waking #bag-open, body.waking #recipes-open, body.waking #notice, body.waking #stick, body.waking #action { visibility: hidden; }
 
 #hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 90px 30px rgb(200 30 20 / 0.85); }
 #hurt.on { animation: hurt 0.9s ease-out; }
@@ -133,7 +133,7 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 #work i { display: block; height: 9px; margin-top: 6px; border-radius: 5px; background: #ffc850; box-shadow: 0 0 0 2px #2a170c; transform-origin: left; }
 #work-stop { pointer-events: auto; border: 0; font-family: var(--brush); }
 /* Śpiący może tylko wstać. */
-.asleep #sleep, .asleep #bag-open, .asleep #stick { display: none; }
+.asleep #sleep, .asleep #bag-open, .asleep #recipes-open, .asleep #stick { display: none; }
 #bed { position: fixed; inset: auto 0 0; padding: 70px max(16px, 50% - 200px) calc(var(--bottom) + 24px); background: linear-gradient(transparent, rgb(20 9 2 / 0.72) 40%);
   display: grid; gap: 10px; text-align: center; font-size: 1.15rem; }
 #bed p { margin-top: 4px; line-height: 1.3; }
@@ -256,7 +256,7 @@ body.waking #sleep, body.waking #bag-open, body.waking #notice, body.waking #sti
 .do.sure { background-image: var(--blood); color: var(--cream); }
 a.do.wide { display: grid; place-content: center; text-align: center; text-decoration: none; }
 .do.wide { width: 100%; min-height: 52px; margin-top: 14px; }
-.cinematic :is(#action, #stick, #sleep, #bag-open, #notice) { display: none; }
+.cinematic :is(#action, #stick, #sleep, #bag-open, #recipes-open, #notice) { display: none; }
 
 .chart .sea { fill: #93c5c4; }
 .chart .coast { fill: #b9ad93; stroke: #c3e0d8; stroke-width: 26px; paint-order: stroke; stroke-linejoin: round; }
@@ -346,14 +346,14 @@ body.diving #messages { top: calc(var(--top) + 298px); left: 20px; right: 150px;
 
 #placing { position: fixed; right: calc(env(safe-area-inset-right) + 22px); bottom: calc(var(--bottom) + 172px); width: 112px; display: grid; gap: 8px; }
 #placing button { min-height: 50px; }
-body.placing :is(#sleep, #bag-open) { display: none; }
+body.placing :is(#sleep, #bag-open, #recipes-open) { display: none; }
 /* Rysowanie palisady po ziemi: palec należy wtedy do rysunku, a nie do kamery i chodzenia. */
 #fencing { position: fixed; inset: auto 0 0; padding: 0 12px calc(var(--bottom) + 14px); display: grid; gap: 8px; pointer-events: none; text-align: center; }
 #fencing[hidden] { display: none; }
 #fencing p { margin: 0 auto; max-width: 34em; color: var(--cream); text-shadow: var(--hang); font-size: 1.15rem; }
 #fencing div { display: flex; gap: 8px; justify-content: center; }
 #fencing button { flex: 1 1 0; max-width: 170px; min-height: 52px; pointer-events: auto; }
-body.fencing :is(#sleep, #bag-open, #map-open, #action, #stick, #own-eyes, #sneak, #run, #lift, #haul, #fold, #raze, #boat-open, #aim, #kindle, #split, #stroll, #messages) { display: none; }
+body.fencing :is(#sleep, #bag-open, #recipes-open, #map-open, #action, #stick, #own-eyes, #sneak, #run, #lift, #haul, #fold, #raze, #upgrade, #boat-open, #aim, #kindle, #split, #stroll, #messages) { display: none; }
 
 /* Łowienie: naprężenie żyłki albo cień ryby na górnym pasku, a na dolnym droga ryby do brzegu. */
 #fish, #dodge { position: fixed; right: calc(env(safe-area-inset-right) + 22px); bottom: calc(var(--bottom) + 172px); min-width: 112px; min-height: 50px; padding: 0 16px; }
@@ -375,10 +375,10 @@ body.fencing :is(#sleep, #bag-open, #map-open, #action, #stick, #own-eyes, #snea
 body.aiming #messages { top: auto; right: auto; bottom: calc(var(--bottom) + 184px); left: 50%; transform: translateX(-50%); width: min(420px, 100% - 40px); flex-direction: column-reverse; }
 body.aiming #messages p { font-size: 1.05rem; }
 @media (max-height: 520px) { body.aiming #messages { top: 8px; bottom: auto; flex-direction: column; } }
-.fishing :is(#stick, #sleep, #bag-open, #minimap, #messages) { visibility: hidden; }
+.fishing :is(#stick, #sleep, #bag-open, #recipes-open, #minimap, #messages) { visibility: hidden; }
 /* Celowanie: krąg zwęża się razem z naciągiem, a na celu robi się czerwony. */
 #aim, #kindle { position: fixed; right: calc(env(safe-area-inset-right) + 144px); bottom: calc(var(--bottom) + 46px); min-height: 50px; padding: 0 16px; }
-#haul, #fold, #raze, #boat-open, #lift, #stroll, #split { position: fixed; right: calc(env(safe-area-inset-right) + 144px); bottom: calc(var(--bottom) + 104px); min-height: 50px; padding: 0 16px; }
+#haul, #fold, #raze, #upgrade, #boat-open, #lift, #stroll, #split { position: fixed; right: calc(env(safe-area-inset-right) + 144px); bottom: calc(var(--bottom) + 104px); min-height: 50px; padding: 0 16px; }
 /* Nazwa rzeczy bywa długa, więc ten przycisk stoi nad joystickiem. */
 #fold { bottom: calc(var(--bottom) + 222px); }
 #raze { bottom: calc(var(--bottom) + 166px); }
@@ -389,14 +389,17 @@ body.aiming #messages p { font-size: 1.05rem; }
 #sight i { --size: calc(58px - 34px * var(--draw, 0)); position: absolute; left: calc(var(--size) / -2); top: calc(var(--size) / -2); width: var(--size); height: var(--size); border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.55), inset 0 0 0 1.5px rgb(0 0 0 / 0.55); }
 #sight.locked::before { background: #ff4a2e; }
 #sight.locked i { border-color: #ff4a2e; }
-/* Skradanie i walka. */
-#sneak { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); top: calc(var(--top) + 198px); min-height: 44px; padding: 0 6px; font-size: 1.2rem; }
-#run { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); top: calc(var(--top) + 244px); min-height: 44px; padding: 0 6px; font-size: 1.2rem; }
+/* Skradanie i walka. Bieg i skradanie to same znaczki obok siebie, żeby nie zabierały ekranu. */
+#recipes-open { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); top: calc(var(--top) + 198px); min-height: 44px; padding: 0 6px; color: var(--cream); font-family: var(--brush); text-shadow: var(--hang); font-size: 1.2rem; }
+#recipes-open:active { color: #ffc850; }
+#sneak, #run { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); top: calc(var(--top) + 246px); width: 44px; height: 44px; padding: 0; font-size: 1.5rem; }
+#sneak { right: calc(env(safe-area-inset-right) + var(--edge) + 48px); }
+:is(#sneak, #run)[aria-pressed="true"] { filter: drop-shadow(0 0 5px #ffc850) drop-shadow(0 0 3px #ffc850); }
 :is(#sneak, #run, #own-eyes)[aria-pressed="true"] { color: #ffc850; }
 #own-eyes { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge) + 90px); top: calc(var(--top) + 148px); width: 44px; height: 44px; font-size: 1.7rem; }
 #own-eyes[aria-pressed="true"] { filter: drop-shadow(0 0 5px #ffc850) drop-shadow(0 0 3px #ffc850); }
 #action.charged { background-image: var(--hot); }
-:is(.cinematic, .asleep, .placing, .fishing) :is(#own-eyes, #sneak, #run, #dodge, #aim, #sight, #haul, #fold, #raze, #boat-open, #lift, #stroll, #split, #kindle) { display: none; }
+:is(.cinematic, .asleep, .placing, .fishing) :is(#own-eyes, #sneak, #run, #dodge, #aim, #sight, #haul, #fold, #raze, #upgrade, #boat-open, #lift, #stroll, #split, #kindle) { display: none; }
 
 #split, #lift { bottom: calc(var(--bottom) + 162px); }
 #split:not([hidden]) ~ #lift { bottom: calc(var(--bottom) + 220px); }
@@ -470,7 +473,7 @@ body.aiming #messages p { font-size: 1.05rem; }
 #box-menu button[hidden] { display: none; }
 @keyframes unfold { from { opacity: 0; transform: translate(30px, 30px) scale(0.5); } }
 @media (prefers-reduced-motion: reduce) { #box-menu button { animation: none; } }
-body.choosing :is(#aim, #haul, #fold, #raze, #boat-open, #lift, #kindle, #split, #stroll) { visibility: hidden; }
+body.choosing :is(#aim, #haul, #fold, #raze, #upgrade, #boat-open, #lift, #kindle, #split, #stroll) { visibility: hidden; }
 :is(.cinematic, .asleep, .placing, .fishing, .fencing) #box-menu { display: none; }
 
 /* Menu startowe i menu w czasie gry */

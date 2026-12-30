@@ -71,10 +71,10 @@ export function digOffer(state: GameState, id: "waterHole" | "dugWell" | "well")
   return { ready: !wants && !plan.tools.length, verb: id === "waterHole" ? "Kop" : "Pogłęb", detail: wants ? `${buildings[id].name}, brakuje: ${wants}` : `${buildings[id].name} · ${Math.round(craftSeconds(id, plan.work))} s`, dig: id };
 }
 /** Studnie przy graczu: picie, a z łopatą pogłębianie. */
-export function wellOffer(state: GameState): Offer | null {
+export function wellOffer(state: GameState, /** Zwykła gra ma osobny przycisk rozbudowy, więc tu samo picie i nabieranie. */ use = false): Offer | null {
   const near = nearest(state, ({ id }) => isWell(id));
   if (!near) return null;
-  const { one, index } = near, deeper = countItem(state, "shovel") > 0 && (one.id === "waterHole" || one.id === "dugWell") ? digOffer(state, one.id === "waterHole" ? "dugWell" : "well") : null, left = portionsIn(one);
+  const { one, index } = near, deeper = !use && countItem(state, "shovel") > 0 && (one.id === "waterHole" || one.id === "dugWell") ? digOffer(state, one.id === "waterHole" ? "dugWell" : "well") : null, left = portionsIn(one);
   // Najpierw picie i nabieranie. Pogłębia ten, kto nie potrzebuje wody, a sam dołek także ten, kto wziął łopatę do ręki.
   const drinks = state.thirst < 95 || waterRoom(state) > 0;
   if (deeper && ((one.id === "waterHole" && state.hand === "shovel") || !(left > 0 && drinks))) return deeper;
