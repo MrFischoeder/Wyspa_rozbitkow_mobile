@@ -1,4 +1,4 @@
-import { countIn, hasTool, standIn, takeFrom } from "./effects";
+import { countIn, hasTool, standIn, takeFrom, byBunk, isSheltered } from "./effects";
 import { needsOpening, openers } from "./data/meals";
 import { makeOf } from "./data/upkeep";
 import { sortTanks, tanksIn } from "./air";
@@ -16,7 +16,7 @@ import { isHeavy } from "./armour";
 import { safeProblem, takeHeart, takePage } from "./journal";
 import { takeHint, takeKey } from "./locks";
 import { knows } from "./milestones";
-import { DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, WORK, STAMINA } from "./data/balance";
+import { DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, WORK, STAMINA, HEAL, BUNK } from "./data/balance";
 import { WELLS } from "./data/crops";
 import { isWell } from "./wells";
 import { BOTTLED, CUPS, husks, vessels, waters } from "./data/liquids";
@@ -47,8 +47,8 @@ export function jump(state: GameState): TurnResult {
 }
 
 /** Czas mija także wtedy, gdy gracz stoi, pracuje albo siedzi na zakotwiczonej łodzi. Przy pracy siły nie wracają. */
-export function wait(state: GameState, minutes: number, working = false): TurnResult {
-  return takeTurn(state, { minutes, effort: working ? "busy" : "idle" }, () => {});
+export function wait(state: GameState, minutes: number, working = false, lying = false): TurnResult {
+  return takeTurn(state, { minutes, effort: working ? "busy" : "idle", ...(lying && { lying: HEAL.lying * (byBunk(state) && isSheltered(state) ? BUNK.sleep : 1) }) }, () => {});
 }
 
 /** Wybiera broń, która w walce sama trafia do ręki. Null: znowu ta najsilniejsza. */

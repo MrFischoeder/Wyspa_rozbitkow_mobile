@@ -7,7 +7,7 @@ import { folkPose, gripTilt, jobPhase } from "../models/folkMoves";
 import { isArmed, isReaching, isSpearman } from "../models/people";
 import type { Bench } from "./benchView";
 import { VINE_ARM } from "./boughs";
-import { PACE, type Animal } from "./creatures";
+import { PACE, swingShare, type Animal } from "./creatures";
 import { createRiggedFlock, type RiggedFlock } from "./riggedFlock";
 import { HANGS, isSnake } from "./snakes";
 import { createPerch } from "../models/snakes";
@@ -147,7 +147,7 @@ export function createCreatureView(): CreatureView {
   /** Wąż ma trzy postacie: kłębek, pełznącą falę i zwis z konaru. Między dwiema pierwszymi płynnie się rozwija. */
   const drawSnake = (one: Animal, now: number, dt: number, ground: number, still: boolean) => {
     const dead = one.mood === "dead", dying = dead ? Math.min(1, one.time / 0.6) : 0, sink = dead ? Math.max(0, one.time - PACE.dead + 0.9) * 0.6 : 0, beat = still ? 0 : now + one.spawn.id;
-    const strike = one.mood !== "lunge" || still ? 0 : one.time < PACE.lunge * 0.6 ? -0.35 * (one.time / (PACE.lunge * 0.6)) : ((one.time / PACE.lunge - 0.6) / 0.4);
+    const strike = one.mood !== "lunge" || still ? 0 : swingShare(one) < 0.6 ? -0.35 * (swingShare(one) / 0.6) : ((swingShare(one) - 0.6) / 0.4);
     const facing = one.snake?.perch?.facing ?? one.heading, hangs = !dead && one.spawn.kind === "treeSnake" && one.lift > HANGS - 0.05;
     helper.scale.setScalar(1);
     if (hangs) {
@@ -216,7 +216,7 @@ export function createCreatureView(): CreatureView {
           const fast = Math.min(1, one.speed / 2.5), dying = one.mood === "dead" ? Math.min(1, one.time / 0.6) : 0;
           const bob = still ? 0 : (one.job && one.job !== "carry" ? 0 : Math.abs(Math.sin(one.stride)) * 0.05 * fast) + (one.speed === 0 ? Math.sin(now * 1.8 + one.spawn.id) * 0.008 : 0);
           // Zamach: najpierw cofnięcie, potem rzut do przodu.
-          const swing = one.mood === "lunge" ? one.time / PACE.lunge : 0, thrust = still ? 0 : swing < 0.6 ? -swing * 0.35 : (swing - 0.6) * 1.9;
+          const swing = one.mood === "lunge" ? swingShare(one) : 0, thrust = still ? 0 : swing < 0.6 ? -swing * 0.35 : (swing - 0.6) * 1.9;
           helper.position.set(one.x + Math.sin(one.heading) * thrust, ground + one.lift * (1 - dying) + bob + dying * 0.12 - Math.max(0, one.mood === "dead" ? one.time - PACE.dead + 0.9 : 0) * 0.6, one.z + Math.cos(one.heading) * thrust);
           // Pokonane przewraca się na bok i po chwili znika pod ziemią. Szkielet i mumia padają na twarz.
           helper.rotation.set(one.mood === "alert" && !still ? -0.12 : swing > 0.6 ? 0.2 : 0, one.heading, dying * (Math.PI / 2) * (one.spawn.id % 2 ? 1 : -1), "YXZ");

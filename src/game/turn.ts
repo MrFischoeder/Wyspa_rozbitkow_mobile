@@ -1,6 +1,6 @@
 import { airIn, nextTank, tankAir, tanksOn, useAir } from "./air";
 import { isStormProof, wears } from "./armour";
-import { DIVE, JOB, LIGHT, PER_HOUR, STAMINA, STARVING, type Effort } from "./data/balance";
+import { DIVE, JOB, LIGHT, PER_HOUR, STAMINA, HEAL, STARVING, type Effort } from "./data/balance";
 import { isWet, weathers } from "./data/weather";
 import { ail } from "./ailments";
 import { burnHearths } from "./hearth";
@@ -31,7 +31,7 @@ export const staminaCost = (work: number, effort: Effort) => (effort === "hard" 
  * Pod wodą i wpław wolno tylko to, co ma znacznik `underwater`.
  * Ciężkiej pracy nie da się zacząć o pustym żołądku ani bez wody, a ani ciężkiej pracy, ani ciosu bez staminy.
  */
-export function takeTurn(state: GameState, { minutes = 0, work = 0, effort = "light", stamina = staminaCost(work, effort), underwater = false }: { minutes?: number; work?: number; effort?: Effort; stamina?: number; underwater?: boolean }, action: (turn: TurnResult) => Rejection | void): TurnResult {
+export function takeTurn(state: GameState, { minutes = 0, work = 0, effort = "light", stamina = staminaCost(work, effort), underwater = false, lying }: { minutes?: number; work?: number; effort?: Effort; stamina?: number; underwater?: boolean; lying?: number }, action: (turn: TurnResult) => Rejection | void): TurnResult {
   const reject = (reason: Rejection): TurnResult => ({ state, events: [{ type: "actionRejected", reason }] });
   if (state.status !== "playing") return reject("gameOver");
   if (state.dive && !underwater) return reject("underwater");
@@ -40,7 +40,7 @@ export function takeTurn(state: GameState, { minutes = 0, work = 0, effort = "li
   if (effort === "hard" && state.thirst <= 0) return reject("tooThirsty");
   if (stamina > 0 && state.stamina < stamina) return reject("tooTired");
   const turn: TurnResult = { state: structuredClone(state), events: [] };
-  passTime(turn, minutes, effort);
+  passTime(turn, minutes, effort, lying);
   tire(turn, work, effort);
   changeStat(turn, "stamina", -stamina);
   if (minutes > 0) burnLight(turn, minutes);
@@ -82,6 +82,12 @@ export function climate(state: GameState): { hunger: number; thirst: number } {
   return { hunger: chilled ? hungerMod : 1, thirst: scorched ? 1 : thirstMod };
 }
 
+/** Ile zdrowia na godzinę wraca samo przy takiej sytości i napojeniu. */
+export function mends({ hunger, thirst }: Pick<GameState, "hunger" | "thirst">): number {
+  const least = Math.min(hunger, thirst);
+  return least > HEAL.fed.above ? HEAL.fed.perHour : least > HEAL.peckish.above ? HEAL.peckish.perHour : 0;
+}
+
 /** Zabiera sytość i napojenie za tyle minut wysiłku. */
 function tire(turn: TurnResult, minutes: number, effort: Effort): void {
   if (minutes <= 0) return;
@@ -93,7 +99,7 @@ function tire(turn: TurnResult, minutes: number, effort: Effort): void {
 }
 
 /** Upływ czasu: zegar, głód, pragnienie, stamina i to, co przynosi noc. */
-export function passTime(turn: TurnResult, minutes: number, effort: Effort = "light"): void {
+export function passTime(turn: TurnResult, minutes: number, effort: Effort = "light", /** Tyle razy szybciej się zdrowieje, gdy gracz leży. */ lying = 1): void {
   if (minutes <= 0) return;
   const { state } = turn, before = { ...state }, hours = minutes / 60;
   tire(turn, minutes, effort);
@@ -105,6 +111,8 @@ export function passTime(turn: TurnResult, minutes: number, effort: Effort = "li
   if (state.hunger === 0) drain(turn, STARVING.hunger * hours, "hunger");
   if (state.thirst === 0) drain(turn, STARVING.thirst * hours, "thirst");
   if (state.status !== "playing") return;
+  // We śnie zdrowie liczy `night.ts`. Ranny albo zatruty nie zdrowieje, dopóki to nie minie.
+  if (effort !== "sleep" && effort !== "sleepInShelter" && !state.ailments) changeStat(turn, "health", mends(state) * hours * lying);
   ail(turn, minutes);
   burnHearths(turn, minutes);
   seep(state.buildings, minutes, isWet(state.weather));

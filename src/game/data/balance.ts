@@ -87,6 +87,11 @@ export const STAMINA = {
   starved: 0.4,
 };
 /** Tyle zdrowia zabiera godzina z pustym żołądkiem albo bez wody. */
+/**
+ * Zdrowie wraca samo, póki gracz jest syty i napojony: ile punktów na godzinę gry powyżej progu. Poniżej ostatniego
+ * progu nie wraca wcale, a przy pustym brzuchu albo w pragnieniu spada (`STARVING`). Kto leży, zdrowieje szybciej.
+ */
+export const HEAL = { fed: { above: 60, perHour: 4 }, peckish: { above: 30, perHour: 1.5 }, lying: 2.5 };
 export const STARVING = { hunger: 2, thirst: 3 };
 /** Krwawienie i jad: od jak mocnego ciosu i ukąszenia, ile minut trwają, ile zdrowia zabierają na godzinę i poniżej ilu już nie schodzą. */
 export const AILMENTS = { deep: 14, bite: 4, lasts: { bleeding: 180, venom: 300, poison: 240 }, perHour: { bleeding: 3, venom: 3, poison: 5 }, floor: 10 };

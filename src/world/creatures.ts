@@ -1,7 +1,7 @@
 import type { FolkJob } from "../models/folkMoves";
 import { RUN } from "../game/data/balance";
 import { FARM, isFarmAnimal } from "../game/data/farm";
-import { COILED, CROCODILES, creatures, DRINKERS, LURKERS, dwellers, feathered, FIGHT, habitats, JAGUARS, nesting, PARROTS, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
+import { COILED, CROCODILES, creatures, DRINKERS, LURKERS, dwellers, feathered, CHARGE, FIGHT, habitats, JAGUARS, nesting, PARROTS, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
 import { zoneAt } from "../game/data/zones";
 import { createRng } from "../game/rng";
 import type { Position } from "../game/state";
@@ -29,6 +29,8 @@ export type Mood = "calm" | "alert" | "chase" | "lunge" | "retreat" | "flee" | "
 export interface Animal extends Position {
   readonly spawn: Spawn;
   mood: Mood;
+  /** Tyle sekund jeszcze sapie po chybionej szarży. */
+  winded?: number;
   /** Ile sekund trwa już obecny nastrój. */
   time: number;
   heading: number;
@@ -93,6 +95,11 @@ export const ALIVE = 75;
 const LEASH = 45;
 const WANDER = 10;
 /** Sekundy: ostrzeżenie przed pogonią, zamach, odskok po ataku i odpoczynek po nieudanej pogoni. */
+/** Ile z zamachu już minęło, od 0 do 1. Przy szarży do 0,6 zwierzę się zbiera, a potem pędzi z głową do przodu. */
+export function swingShare({ spawn, time }: Pick<Animal, "spawn" | "time">): number {
+  if (!creatures[spawn.kind].threat?.charge) return time / PACE.lunge;
+  return time < CHARGE.windup ? (time / CHARGE.windup) * 0.55 : 0.75;
+}
 export const PACE = { alert: 0.9, lunge: 0.45, retreat: 1.5, tired: 7, dead: 2.6 };
 const FLY = 6;
 /** Z tylu metrów stworzenia słyszą, że coś upadło. */
@@ -122,7 +129,7 @@ export interface Herd {
 
 export const wake = (spawn: Spawn): Animal => ({
   spawn, x: spawn.x, z: spawn.z, mood: spawn.stalker ? "alert" : "calm", time: 0, heading: (spawn.id * 2.4) % 6.28, stride: spawn.id, speed: 0,
-  lift: spawn.kind === "bat" ? 1.5 : spawn.kind === "bees" ? 1 : 0, goal: null, rest: (spawn.id % 5) * 0.7, stamina: creatures[spawn.kind].threat?.stamina ?? 0, hurt: 0, aware: spawn.stalker ? 1 : 0, climb: undefined, perch: undefined, follow: undefined,
+  lift: spawn.kind === "bat" ? 1.5 : spawn.kind === "bees" ? 1 : 0, goal: null, rest: (spawn.id % 5) * 0.7, stamina: creatures[spawn.kind].threat?.stamina ?? 0, winded: 0, hurt: 0, aware: spawn.stalker ? 1 : 0, climb: undefined, perch: undefined, follow: undefined,
 });
 
 /** Czy stworzenie właśnie atakuje. */
@@ -260,12 +267,29 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
         one.stamina -= dt;
         if (sees) one.goal = { x: player.x, z: player.z };
         if (safe || one.stamina <= 0 || astray > LEASH) { enter(one, "tired"); return false; }
-        if (sees && away < threat.reach * 0.85) { enter(one, "lunge"); return false; }
+        // Po chybionej szarży sapie w miejscu: to chwila, żeby uderzyć.
+        if (one.winded && one.winded > 0) { one.winded -= dt; turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 2); return false; }
+        if (sees && away < (threat.charge ? CHARGE.from : threat.reach * 0.85)) { enter(one, "lunge"); return false; }
         // Gdy gracz zniknie za rogiem, biegnie tam, gdzie widział go ostatnio.
         if (!one.goal || (!sees && distance(one, one.goal) < 0.8) || (!go(one, one.goal, threat.chase, dt, around) && !sees)) enter(one, "calm");
         return false;
       }
       case "lunge":
+        if (threat.charge) {
+          if (one.time < CHARGE.windup) {
+            // Celuje tylko na początku zamachu, więc kto potem zejdzie w bok, tego minie.
+            if (one.time < CHARGE.lock || !one.goal) {
+              turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 9);
+              const length = Math.max(0.1, away);
+              one.goal = { x: player.x + ((player.x - one.x) / length) * CHARGE.past, z: player.z + ((player.z - one.z) / length) * CHARGE.past };
+            }
+            return false;
+          }
+          const running = one.goal && distance(one, one.goal) > 0.4 && one.time < CHARGE.windup + 1.4 && go(one, one.goal, threat.charge, dt, around);
+          if (!safe && level && distance(one, player) < CHARGE.hit) { enter(one, "retreat"); return true; }
+          if (!running) { enter(one, "chase"); one.winded = CHARGE.winded; }
+          return false;
+        }
         turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 4);
         if (one.time < PACE.lunge) return false;
         enter(one, "retreat");

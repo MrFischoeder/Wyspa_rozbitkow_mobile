@@ -6,7 +6,7 @@ import { addItem, bagRoom, chance, countItem, takeTurn, useTool, type TurnResult
 
 // Tryb łowienia. Ryby pływają po całym morzu, więc łowi się wszędzie tam, gdzie jest woda: z brzegu, pomostu i tratwy. Ruch spławika to czyste liczenie, bez rysowania.
 
-const tools = ["fishingRod", "castNet", "spear", "stickSpear", "bambooSpear"] as const satisfies readonly ItemId[];
+const tools = ["fishingRod", "castNet", "spear", "stoneSpear", "stickSpear", "bambooSpear"] as const satisfies readonly ItemId[];
 export type FishingTool = (typeof tools)[number];
 export const isFishingTool = (id: unknown): id is FishingTool => tools.includes(id as FishingTool);
 /** Włócznią sięga się tylko do płytkiej wody. */

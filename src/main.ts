@@ -21,7 +21,7 @@ import { crops, sown, WELL, WELLS } from "./game/data/crops";
 import { emptyBed, plantable } from "./game/garden";
 import { daysLeft, isRipe } from "./game/growth";
 import { chooseWeapon, consume, openerOf, craft, drink, canCatchRain, catchRain, drop, enterSite, enterZone, enterWater, gather, hold, jump, leaveSite, scoopBog, paddle, stepOn, wait, walk } from "./game/actions";
-import { ARMS, BERTH, HANDS, CAMP_RANGE, CLOCK, COLLECTOR, COOKING, DIVE, ERUPTION, JUMP, LIGHT, PLACING, RUN, SLEEP, TIRED_SPEED, WORK, RAIN_CUP } from "./game/data/balance";
+import { ARMS, HANDS, CAMP_RANGE, CLOCK, COLLECTOR, COOKING, DIVE, ERUPTION, JUMP, LIGHT, PLACING, RUN, TIRED_SPEED, WORK, RAIN_CUP } from "./game/data/balance";
 import { treeKinds, gatherNodes, type NodeKind } from "./game/data/nodes";
 import { isPack, stores, type StoreKind } from "./game/data/stores";
 import { insideKey, siteAt, sites } from "./game/data/sites";
@@ -43,7 +43,7 @@ import type { Meal } from "./game/data/meals";
 import { CLIMB, isJob, jobTime, type Job } from "./models/moves";
 import { lightning } from "./world/weatherView";
 import { climbAboard, dive, emerge, holdBreath, swim } from "./game/diving";
-import { berthOf, BERTHS, claimBed, doze, nightRisk, wakesUp } from "./game/night";
+import { berthOf, BERTHS, claimBed, nightRisk } from "./game/night";
 import { items, type ItemId } from "./game/data/items";
 import { planCraft } from "./game/crafting";
 import { needsList } from "./game/parts";
@@ -51,7 +51,6 @@ import { craftSteps, handworkOf, recipeName, type CraftStep } from "./game/steps
 import { inSlots } from "./game/furnace";
 import { buildings, recipes, type BuildingId, isCrossing, onRiver, type RecipeId } from "./game/data/recipes";
 import { SIZE } from "./game/data/sizes";
-import { createBedside } from "./ui/bed";
 import { addTrunk, trunkGoesTo, upgradeNear } from "./game/upgrading";
 import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, pileOffer, filterOffer, rainOffer, slingerOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
 import { loadGame, saveGame, startNewGame, type SaveStore } from "./game/save";
@@ -82,7 +81,7 @@ import { castSpot } from "./world/angling";
 import { createAnglingBar } from "./ui/angling";
 import { QUICK, pinQuick } from "./game/quick";
 import { createQuickbar } from "./ui/quickbar";
-import { dodge, hitCreature, hurtOf, lungeOf, swingOf, isSlain, sufferBite, vigor, type Beast } from "./game/fight";
+import { hitCreature, hurtOf, lungeOf, swingOf, isSlain, sufferBite, vigor, type Beast } from "./game/fight";
 import { createRoute } from "./world/routes";
 import { canoes, createRaiders, landingFor, type Landing } from "./world/raiders";
 import { putOnPack, takeOffPack, tuckPack } from "./game/packs";
@@ -119,7 +118,7 @@ import { track, tumbles, type Tumbler } from "./world/tumble";
 import { createStoveBar } from "./ui/stove";
 import { createCompass } from "./ui/compass";
 import { createStarName } from "./ui/starName";
-import { boxLabel, canLight, causes, CLOSED, rejections, createHud, describe, hoursOf, describeRisk, describeSleep, duration, timed, sapling, tideNotice } from "./ui/hud";
+import { boxLabel, canLight, causes, CLOSED, rejections, createHud, describe, hoursOf, describeRisk, duration, timed, sapling, tideNotice } from "./ui/hud";
 import { stayAwake } from "./ui/awake";
 import { goFullscreen } from "./ui/fullscreen";
 import { createSound } from "./audio/sound";
@@ -745,7 +744,7 @@ function start(): void {
   /** Praca przy ognisku lub łodzi, którą proponuje duży przycisk. */
   let errand: (() => void) | null = null, /** Druga czynność na osobnym kółku, gdy duży przycisk ma już co innego. */ spare: (() => void) | null = null;
   /** Kółka nad dużym przyciskiem zajmują miejsca po kolei, w tej kolejności. */
-  const RING = ["dodge", "fish", "also", "aim", "upgrade", "split", "kindle", "boat-open", "stroll", "lift", "fold", "raze", "haul"] as const;
+  const RING = ["fish", "also", "aim", "upgrade", "split", "kindle", "boat-open", "stroll", "lift", "fold", "raze", "haul"] as const;
   const arrangeRing = () => {
     let slot = 0;
     for (const id of RING) {
@@ -861,7 +860,7 @@ function start(): void {
     // Plecak otwiera się też w wodzie, żeby dało się zmienić butlę albo ją założyć.
     element("bag-open").hidden = false;
     element("recipes-open").hidden = false;
-    element("sleep").hidden = element("map-open").hidden = diving || state.swimming;
+    element("map-open").hidden = diving || state.swimming;
     element("minimap").hidden = state.sailing === null || diving;
     document.body.classList.toggle("at-sea", state.sailing !== null && !diving);
     document.body.classList.toggle("diving", diving);
@@ -912,7 +911,8 @@ function start(): void {
   /** Trwająca praca. Mierzy ją pętla gry, więc zegar idzie w tym czasie zwykłym tempem i zwierzę może ją przerwać. */
   let job: { text: string; time: number; seconds: number; done: (finished: boolean) => void } | null = null;
   /** Śpiąca postać: z czym się położyła i ile czasu minęło od ostatniego kawałka snu. */
-  let dozing: { health: number; time: number; /** Drzemka: tyle minut jeszcze potrwa. */ nap?: number } | null = null;
+  /** Postać leży: zegar płynie jak zwykle, a zdrowie wraca szybciej. */
+  let dozing = false;
   const endJob = (finished: boolean) => {
     stopFishing();
     stopCooking();
@@ -2244,12 +2244,12 @@ function start(): void {
       .find((p) => walker.footing(p) > 0.2 && Math.abs(walker.footing(p) - walker.footing(player)) < 3 && walker.clearLine(player, p) && !walker.homes().some((home) => home.distance(p) < 1.5));
     if (!spot) return;
     wildlife.add([{ id: 20_000 + state.day * 10 + (stalkers++ % 10), kind, ...spot, zone: zoneUnder(spot), stalker: true }]);
-    hud.say(`${creatures[kind].icon} Z ciemności wychodzi ${creatures[kind].name.toLowerCase()}! Broń się, odskocz albo uciekaj do ognia.`);
+    hud.say(`${creatures[kind].icon} Z ciemności wychodzi ${creatures[kind].name.toLowerCase()}! Zejdź mu z drogi, uderz albo uciekaj do ognia.`);
   }
   /** Zamach, gdy przeciwnik jest jeszcze za daleko na cios. */
   const swipe = (at: Point) => { letFall(); if (!state.carrying) { sheathed ??= { hand: state.hand, since: 0 }; const armed = structuredClone(state); drawWeapon(armed); state = armed; } const now = performance.now() / 1000; if (now - struck < swingOf(weaponOf(state))) return; struck = now; scape.play({ id: "swing" }); view.strike(player, at); };
   /** Skradanie: wolniejszy, cichy chód. Nie da się skradać w wodzie ani na tratwie. */
-  let moving = false, sneaking = false, pressed = Infinity, evade: { left: number; way: Point } | null = null, safeUntil = 0;
+  let moving = false, sneaking = false, pressed = Infinity;
   const canSneak = () => state.sailing === null && !state.swimming && !state.dive;
   const sneak = (on: boolean) => {
     if (on && !canSneak()) return;
@@ -2510,17 +2510,6 @@ function start(): void {
     hud.setNotice(mark?.nut ? (mark.nut.ripe ? "🥥 Dojrzały kokos. Traf go, a spadnie." : "🥥 Zielony kokos. Jeszcze nie spadnie.") : animal ? `${creatures[animal.spawn.kind].icon} ${creatures[animal.spawn.kind].name} ❤️ ${vigor(state, beastOf(animal))}% · ${Math.round(distanceTo(animal))} m` : performance.now() > hintUntil ? "" : shooter.pull === 0 ? "Przesuń palcem, żeby mierzyć. Dotknij, żeby strzelić." : "Przytrzymaj przycisk, mierz tym samym palcem i puść.");
   }
   const unaware = (rival: Animal) => rival.mood === "calm" || rival.mood === "tired";
-  /** Unik: szybki odskok tam, dokąd gracz idzie, a gdy stoi, do tyłu od wroga. */
-  function evadeNow(): void {
-    if (busy || evade || resting() || !canSneak() || state.status !== "playing") return;
-    const wish = controls.direction(), rival = herd?.foe(player, 4), way = wish.x || wish.y ? view.toWorld(wish.x, wish.y) : rival ? { x: player.x - rival.x, z: player.z - rival.z } : null;
-    if (!way) return;
-    const result = dodge(state), length = Math.hypot(way.x, way.z) || 1, force = state.stamina < FIGHT.dodge.stamina ? FIGHT.dodge.weary : 1;
-    if (!apply(result)) return;
-    evade = { left: FIGHT.dodge.time * force, way: { x: way.x / length, z: way.z / length } };
-    safeUntil = performance.now() / 1000 + FIGHT.dodge.safe * force;
-  }
-  element("dodge").addEventListener("click", evadeNow);
   function fight(rival: Animal, heavy = false): void {
     letFall();
     const now = performance.now() / 1000;
@@ -2590,12 +2579,10 @@ function start(): void {
     });
     // Wąż syczy, zanim ukąsi: jest czas się cofnąć, odskoczyć albo uderzyć.
     const hissing = herd.near().find((one) => one.mood === "alert" && isSnake(one.spawn.kind) && distanceTo(one) < 5);
-    if (hissing && performance.now() / 1000 - hissed > 25) { hissed = performance.now() / 1000; hud.say(hissing.lift > 1 ? "🐍 Wąż syczy z drzewa! Cofnij się, odskocz albo rzuć w niego czymś." : "🐍 Wąż syczy! Cofnij się, odskocz albo go uderz."); }
+    if (hissing && performance.now() / 1000 - hissed > 25) { hissed = performance.now() / 1000; hud.say(hissing.lift > 1 ? "🐍 Wąż syczy z drzewa! Cofnij się albo rzuć w niego czymś." : "🐍 Wąż syczy! Cofnij się albo go uderz."); }
     for (const one of bites) {
       if (state.status !== "playing") return;
       if (leap && isSnake(one.spawn.kind) && one.lift < 1 && leap.y - world.walker.footing(player) > 0.35) continue;
-      // Unik w porę: cios trafia w powietrze.
-      if (performance.now() / 1000 < safeUntil) { hud.say("💨 Unik!"); continue; }
       maul(one.spawn.kind);
     }
     if (herd !== wildlife) return;
@@ -2656,8 +2643,7 @@ function start(): void {
         const miss = 0.25 + away * 0.028, to = { x: player.x + (Math.random() * 2 - 1) * miss, y: mainland.walker.footing(player) + 1.05, z: player.z + (Math.random() * 2 - 1) * miss };
         darts.push({ ...from, ...launch(from, to, 17, 9, 12), itemId: "spear", gravity: 9, straight: 12, draw: 1, gone: 0, range: 60 });
       } else if (event.type === "strike") {
-        if (performance.now() / 1000 < safeUntil) hud.say("💨 Unik!");
-        else maul(event.one.spawn.kind);
+        maul(event.one.spawn.kind);
       } else if (event.type === "spiked") { if (apply(wing(state, beastOf(event.one)))) view.quake(0.05); }
       else if (event.type === "scared") { if (performance.now() / 1000 > scaredAt + 20) hud.say("🎭 Kanibal zobaczył stracha i stanął jak wryty!"); scaredAt = performance.now() / 1000; }
       else if (event.type === "batter") {
@@ -2676,8 +2662,7 @@ function start(): void {
       if (!struck) continue;
       darts.splice(darts.indexOf(one), 1);
       if (struck === "stop") continue;
-      if (performance.now() / 1000 < safeUntil) hud.say("💨 Unik!");
-      else maul("cannibal");
+      maul("cannibal");
     }
     if (raid?.seen && alive.length === 0 && now > joinAt + 3) { darts.length = 0; apply(endRaid(state)); showCamp(); }
   }
@@ -2751,7 +2736,6 @@ function start(): void {
   window.addEventListener("keydown", (e) => {
     if (e.repeat || (e.code !== "ShiftLeft" && e.code !== "ShiftRight") || resting()) return;
     shift = true;
-    if (herd?.hunters()) evadeNow();
   });
   window.addEventListener("keyup", (e) => { if (e.code === "ShiftLeft" || e.code === "ShiftRight") shift = false; });
   window.addEventListener("blur", () => { shift = false; });
@@ -2763,21 +2747,6 @@ function start(): void {
     if (aiming) release();
   });
   window.addEventListener("keydown", (e) => { if ((e.code === "KeyE" || (e.code === "Space" && !under && !canSneak())) && !e.repeat && !(e.target instanceof HTMLButtonElement)) void (picked ? useBox("open") : act()); });
-  /** Skąd wybiega zwierzę: z przodu, trochę z boku, żeby gracz go nie zasłaniał. */
-  function ambush(): Point {
-    if (state.site !== null) {
-      // W labiryncie zwierzę nadbiega korytarzem, więc najpierw patrzymy w jego stronę.
-      const ways = [9, 6, 3.5].flatMap((away) => Array.from({ length: 24 }, (_, i) => ({ x: player.x + Math.sin((i * Math.PI) / 12) * away, z: player.z + Math.cos((i * Math.PI) / 12) * away })));
-      const from = ways.find((spot) => world.walker.clearLine(player, spot)) ?? ways.at(-1)!;
-      // Trochę z ukosa, żeby postać nie zasłaniała zwierzęcia.
-      const angle = Math.atan2(from.x - player.x, from.z - player.z) + 0.4;
-      view.lookAt(player, { x: player.x + Math.sin(angle), z: player.z + Math.cos(angle) });
-      return from;
-    }
-    const way = inFront(), facing = Math.atan2(way.x, way.z);
-    const spots = [11, 8, 5.5].flatMap((away) => [0.42, -0.42, 0.6, -0.6, 0.25, -0.25].map((side) => ({ x: player.x + Math.sin(facing + side) * away, z: player.z + Math.cos(facing + side) * away })));
-    return spots.find((spot) => world.walker.clearLine(player, spot)) ?? spots.at(-6)!;
-  }
 
   /** Pokazuje we wnętrzu albo pod wodą to, co właśnie odrosło. */
   function refresh(): void {
@@ -2791,12 +2760,13 @@ function start(): void {
     if (state.site !== null) show(Math.atan2(-way.x, -way.z));
   }
 
-  /** Postać kładzie się i śpi na oczach gracza, a zegar przyspiesza. Wstać można w każdej chwili. */
-  function lieDown(nap = false): void {
+  /** Postać kładzie się i leży, póki gracz nie wstanie. Zegar płynie jak zwykle. */
+  function lieDown(): void {
+    if (rival()) return hud.say(BRAWL);
     if (busy || state.status !== "playing") return;
     stopPlacing();
     busy = true;
-    dozing = { health: state.health, time: 0, ...(nap && { nap: BERTH.nap }) };
+    dozing = true;
     document.body.classList.add("asleep");
     // Na swoim łóżku albo w schronieniu, jeśli stoją obok. Wstaje tam, skąd podszedł.
     const berth = berthOf(state), first = berth?.bed !== undefined && !berth.mine;
@@ -2808,32 +2778,14 @@ function start(): void {
   }
   function getUp(): void {
     if (!dozing) return;
-    const before = dozing;
-    dozing = null;
+    dozing = false;
     busy = action.disabled = false;
     document.body.classList.remove("asleep");
     view.setAsleep(false);
     hud.setAction(null);
-    if (state.status === "playing") hud.say(describeSleep(state, before));
     apply({ state, events: [] });
     refresh();
   }
-  /** Śpiący budzi się dopiero wtedy, gdy zwierzę go dopadnie. */
-  async function startled(result: TurnResult, animal: AnimalId): Promise<void> {
-    const before = dozing!;
-    dozing = null;
-    hud.setAction(null);
-    document.body.classList.add("cinematic");
-    await view.attack(animal, ambush(), player, () => { dozing = before; apply(result); getUp(); busy = true; });
-    document.body.classList.remove("cinematic");
-    busy = false;
-  }
-  const bedside = createBedside(element, { say: hud.say, lieDown });
-  const askSleep = () => {
-    if (rival()) return hud.say(BRAWL);
-    if (!busy && state.status === "playing") bedside.ask(state);
-  };
-  element("sleep").addEventListener("click", askSleep);
   const quickbar = createQuickbar(element("quickbar"), (id) => {
     if (busy || resting() || state.status !== "playing") return;
     const held = isHeld(state, id);
@@ -3038,7 +2990,7 @@ function start(): void {
     if (raising) return { verb: "Napraw", detail: raising.detail, run: () => void build("Naprawiasz dużą chatę", raising.effort, () => buildHouse(state, raising.index), raising.house.place) };
     if (byLadder) return byLadder;
     const berth = berthOf(state);
-    if (berth) return { verb: isNight(state) || state.minute >= SLEEP.evening ? "Śpij" : "Połóż się", detail: berth.kind === "shelter" ? "W szałasie" : berth.mine ? "Twoje łóżko" : BERTHS[berth.kind].title, run: askSleep };
+    if (berth) return { verb: "Połóż się", detail: berth.kind === "shelter" ? "W szałasie" : berth.mine ? "Twoje łóżko" : BERTHS[berth.kind].title, run: () => lieDown() };
     const chore = offered(farmOffer(here()) ?? millOffer(here()) ?? gardenOffer(here()) ?? rackOffer(here()) ?? trapOffer(here()) ?? pileOffer(here()) ?? slingerOffer(here()));
     if (chore) return chore;
     const fencing = fenceJob();
@@ -3538,11 +3490,6 @@ function start(): void {
       else if (away > DOOR_SEEN + 20) view.approach(null);
     }
     if (onDeck && (!voyage || under || state.sailing === null)) stroll(false);
-    if (evade) {
-      for (let left = Math.min(dt, evade.left); left > 0; left -= 0.05) player = world.walker.step(player, evade.way, Math.min(left, 0.05) * FIGHT.dodge.speed);
-      evade.left -= dt;
-      if (evade.left <= 0) evade = null;
-    }
     moving = free && !under && !voyage && (wish.x !== 0 || wish.y !== 0);
     if (sneaking && !canSneak()) sneak(false);
     if (state.tunnel && world.field.place === "site" && free) swum += dt;
@@ -3581,31 +3528,22 @@ function start(): void {
       angling.now = fishOn(angling.now, dt, pulling, Math.random);
       showFishing();
     }
-    if ((free || job || angling || stove || panel.watches()) && !under && !lab?.frozen) {
+    if ((free || job || angling || stove || dozing || panel.watches()) && !under && !lab?.frozen) {
       if (moved > 0 || (voyage && voyage.speed > 0.4)) active += dt * CLOCK.perSecond;
       else idle += dt * CLOCK.perSecond;
-      if (active + idle >= 1 && (!busy || job || angling || stove)) {
-        const minutes = active + idle, result = state.swimming ? paddle(state, minutes, active >= idle) : job || angling || stove || panel.watches() ? wait(state, minutes, true) : active < idle ? wait(state, minutes) : voyage ? sail(state, minutes, nearestShore(player)) : walk(state, minutes, sprinting);
+      if (active + idle >= 1 && (!busy || job || angling || stove || dozing)) {
+        const minutes = active + idle, result = state.swimming ? paddle(state, minutes, active >= idle) : job || angling || stove || panel.watches() ? wait(state, minutes, true) : dozing ? wait(state, minutes, false, true) : active < idle ? wait(state, minutes) : voyage ? sail(state, minutes, nearestShore(player)) : walk(state, minutes, sprinting);
         active = idle = 0;
         apply(result);
       }
     }
     if (job && job.time >= job.seconds) endJob(true);
     if (dozing && !resting()) {
-      dozing.time += dt;
-      const step = SLEEP.step / SLEEP.perSecond;
-      while (dozing && dozing.time >= step) {
-        dozing.time -= step;
-        const napping = dozing.nap !== undefined;
-        if (napping && (dozing.nap! -= SLEEP.step) < 0) { getUp(); break; }
-        const result = doze(state), attack = result.events.find((e) => e.type === "attacked");
-        if (attack) { void startled(result, attack.animal); break; }
-        apply(result);
-        if (wakesUp(result, napping)) getUp();
-      }
-      if (dozing) {
+      // Kto usłyszy, że coś na niego idzie, zrywa się na nogi.
+      if (herd?.hunters()) getUp();
+      else {
         hud.setAction({ verb: "Wstań", detail: `Zdrowie ${Math.floor(state.health)}` });
-        hud.setNotice("💤 Śpisz. Zegar płynie teraz szybciej.");
+        hud.setNotice("💤 Leżysz i odpoczywasz. Zdrowie wraca szybciej.");
       }
     }
     stepVolcano(dt);
@@ -3633,7 +3571,7 @@ function start(): void {
     foe = null;
     if (!resting() && state.status === "playing") stir(dt);
     view.setCreatures(inSight(now / 1000), (herd?.hunters() ?? 0) > 0);
-    if (hauled && (inArms ? busy || state.status !== "playing" || !element("bed").hidden || state.site !== null || state.sailing !== null || state.swimming || evade : !free || busy || resting() || state.swimming || evade)) { if (inArms) settleBox(); grab(null); }
+    if (hauled && (inArms ? busy || state.status !== "playing" || !element("bed").hidden || state.site !== null || state.sailing !== null || state.swimming : !free || busy || resting() || state.swimming)) { if (inArms) settleBox(); grab(null); }
     if (hauled && !inArms) view.setLoad(hauled.kind === "raft" ? { raft: state.boats[hauled.index]! } : { store: state.stores[hauled.index]! });
     if (aiming && (!free || busy || resting())) takeAim(false);
     if (!resting()) { stepVolley(); flyShots(dt); sheathe(); }
@@ -3681,7 +3619,6 @@ function start(): void {
     element("own-eyes").hidden = !free || steering;
     document.body.dataset.view = ownEyes ? "oczy" : "plecy";
     element("sneak").hidden = !free || busy || !canSneak();
-    element("dodge").hidden = !free || busy || !canSneak() || !herd?.hunters();
     const movable = free && !busy && !placing && !aiming && loadNear();
     // Ten sam przycisk: rozłupanie pnia albo podniesienie tuszy, którą można też od razu oprawić.
     const beast = quarry() >= 0;

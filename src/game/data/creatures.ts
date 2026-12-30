@@ -38,6 +38,8 @@ export interface Threat {
   darkSight?: number;
   /** Podpowiedź, jak go podejść. */
   habit: string;
+  /** Szarżuje z taką prędkością: zbiera się chwilę, a potem pędzi prosto, więc wystarczy zejść mu z drogi. */
+  charge?: number;
   /** Tak szybko goni, w metrach na sekundę. Postać chodzi 4 m/s. */
   chase: number;
   /** Po tylu sekundach pogoni opada z sił i odpuszcza. */
@@ -73,10 +75,10 @@ export interface Creature {
 }
 
 export const creatures: Record<CreatureId, Creature> = {
-  wildBoar: { name: "Dzik", icon: "🐗", pace: 0.9, threat: { health: 60, minDamage: 7, maxDamage: 13, sight: 9, view: 1.1, hearing: 11, habit: "Ma słaby wzrok i dobry słuch.", chase: 5, stamina: 5, reach: 2.2, message: "Dzik uderzył cię szablami!", loot: [], returnDays: 25 } },
-  jaguar: { name: "Jaguar", icon: "🐆", pace: 1.1, threat: { health: 85, minDamage: 12, maxDamage: 20, sight: 13, view: 1.5, hearing: 9, habit: "Widzi szeroko i daleko. Podchodź tylko od tyłu.", chase: 5.4, stamina: 6, reach: 2.5, message: "Jaguar rzucił się na ciebie!", loot: [], returnDays: 25 } },
-  crocodile: { name: "Krokodyl", icon: "🐊", pace: 0.5, threat: { health: 110, minDamage: 14, maxDamage: 24, sight: 8, view: 3.2, hearing: 4, habit: "Leży i widzi wszystko dookoła. Obejdź go z daleka.", chase: 3.7, stamina: 5, reach: 3, message: "Krokodyl kłapnął paszczą!", loot: [], returnDays: 25 } },
-  monitor: { name: "Waran", icon: "🦎", pace: 0.8, threat: { health: 40, minDamage: 5, maxDamage: 9, sight: 7, view: 1.2, hearing: 6, habit: "Czujny, ale tylko z bliska.", chase: 4.3, stamina: 4, reach: 2.1, message: "Ugryzł cię waran!", loot: [], returnDays: 25 } },
+  wildBoar: { name: "Dzik", icon: "🐗", pace: 0.9, threat: { health: 60, minDamage: 7, maxDamage: 13, sight: 9, view: 1.1, hearing: 11, habit: "Ma słaby wzrok i dobry słuch.", charge: 9, chase: 5, stamina: 5, reach: 2.2, message: "Dzik uderzył cię szablami!", loot: [], returnDays: 25 } },
+  jaguar: { name: "Jaguar", icon: "🐆", pace: 1.1, threat: { health: 85, minDamage: 12, maxDamage: 20, sight: 13, view: 1.5, hearing: 9, habit: "Widzi szeroko i daleko. Podchodź tylko od tyłu.", charge: 10, chase: 5.4, stamina: 6, reach: 2.5, message: "Jaguar rzucił się na ciebie!", loot: [], returnDays: 25 } },
+  crocodile: { name: "Krokodyl", icon: "🐊", pace: 0.5, threat: { health: 110, minDamage: 14, maxDamage: 24, sight: 8, view: 3.2, hearing: 4, habit: "Leży i widzi wszystko dookoła. Obejdź go z daleka.", charge: 7, chase: 3.7, stamina: 5, reach: 3, message: "Krokodyl kłapnął paszczą!", loot: [], returnDays: 25 } },
+  monitor: { name: "Waran", icon: "🦎", pace: 0.8, threat: { health: 40, minDamage: 5, maxDamage: 9, sight: 7, view: 1.2, hearing: 6, habit: "Czujny, ale tylko z bliska.", charge: 8, chase: 4.3, stamina: 4, reach: 2.1, message: "Ugryzł cię waran!", loot: [], returnDays: 25 } },
   viper: { name: "Żmija", icon: "🐍", pace: 0.55, threat: { health: 14, minDamage: 5, maxDamage: 14, sight: 5, view: 1.4, hearing: 6, habit: "Atakuje tylko z bliska i jest wolna. Wystarczy ją obejść.", chase: 2.3, stamina: 3, reach: 1.7, message: "Ukąsiła cię żmija!", loot: [{ id: "rawHide", chance: 30 }], returnDays: 25 } },
   snake: { name: "Wąż", icon: "🐍", pace: 0.8, threat: { health: 18, minDamage: 5, maxDamage: 13, sight: 4.2, view: 3.2, hearing: 3.5, habit: "Syczy, zanim ukąsi. Cofnij się, a zostawi cię w spokoju.", chase: 2.6, stamina: 3, reach: 2, message: "Ukąsił cię wąż!", loot: [{ id: "rawHide", chance: 30 }], returnDays: 25 } },
   treeSnake: { name: "Wąż na drzewie", icon: "🐍", pace: 0.8, threat: { health: 16, minDamage: 5, maxDamage: 13, sight: 4.2, view: 3.2, hearing: 3.5, habit: "Zwisa z konaru i syczy. Trafiony spada i odpełza.", chase: 2.6, stamina: 3, reach: 1.9, message: "Ukąsił cię wąż zwisający z drzewa!", loot: [{ id: "rawHide", chance: 30 }], returnDays: 25 } },
@@ -107,7 +109,7 @@ export const creatures: Record<CreatureId, Creature> = {
   warrior: { name: "Wojownik z osady", icon: "🛡️", pace: 1.2, folk: true, threat: { health: 100, minDamage: 11, maxDamage: 19, sight: 24, view: 3.2, hearing: 14, habit: "Zostawia w spokoju każdego, kto nie krzywdzi osady.", chase: 4.4, stamina: 12, reach: 2.6, message: "Wojownik pchnął cię włócznią!", loot: [], returnDays: 3 } },
   chief: { name: "Wódz osady", icon: "👑", pace: 0.9, folk: true },
   cannibal: { name: "Kanibal z oszczepami", icon: "👹", pace: 1.6, threat: { health: 50, minDamage: 7, maxDamage: 12, sight: 40, view: 2.6, hearing: 25, habit: "Rzuca zza osłony i co chwilę ją zmienia. Traf go, gdy się wychyli albo przebiega.", chase: 4.3, stamina: 7, reach: 2, message: "Kanibal cię zranił!", loot: [{ id: "gold", chance: 45 }, { id: "rope", chance: 25 }], returnDays: 1 } },
-  cannibalBrute: { name: "Kanibal z maczugą", icon: "🏏", pace: 1.5, threat: { health: 85, minDamage: 11, maxDamage: 18, sight: 40, view: 2.6, hearing: 25, habit: "Podbiega na wprost. Odskocz przed zamachem i uderz, gdy się cofa.", chase: 4.1, stamina: 9, reach: 2.2, message: "Kanibal uderzył cię maczugą!", loot: [{ id: "gold", chance: 60 }, { id: "hide", chance: 35 }], returnDays: 1 } },
+  cannibalBrute: { name: "Kanibal z maczugą", icon: "🏏", pace: 1.5, threat: { health: 85, minDamage: 11, maxDamage: 18, sight: 40, view: 2.6, hearing: 25, habit: "Podbiega na wprost. Zejdź w bok przed zamachem i uderz, gdy się cofa.", chase: 4.1, stamina: 9, reach: 2.2, message: "Kanibal uderzył cię maczugą!", loot: [{ id: "gold", chance: 60 }, { id: "hide", chance: 35 }], returnDays: 1 } },
 };
 
 /** Zdrowie i zdobycz każdego, kogo da się zranić. */
@@ -132,7 +134,11 @@ export const SNEAK = {
 };
 /** Gołe pięści. Siłę broni podaje `strike` w `items.ts`. */
 export const FIST = 7;
+/** Szarża: z ilu metrów się zaczyna, ile trwa zbieranie się, kiedy kierunek przestaje się zmieniać, jak blisko trafia, jak daleko przelatuje i ile potem sapie. */
+export const CHARGE = { from: 7, windup: 0.8, lock: 0.5, hit: 1.3, past: 3.5, winded: 1.6 };
 export const FIGHT = {
+  /** Tyle razy mocniej gryzą zwierzęta i potwory, niż mówią ich liczby. */
+  fierce: 1.6,
   /** Wysiłek jednego ciosu. */
   work: 2,
   /** Tyle staminy zabiera cios, więc kto bije bez opamiętania, ten musi złapać oddech. */

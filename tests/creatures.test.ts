@@ -132,11 +132,12 @@ describe("walka", () => {
   it("broń w ręce osłabia ranę, a każda rana mieści się w granicach", () => {
     for (const kind of hostile) for (const rng of seeds(20)) {
       const { minDamage, maxDamage } = creatures[kind].threat!, bare = 100 - sufferBite(game({ rng }), kind).state.health, armed = 100 - sufferBite(game({ rng, hand: "spear", inventory: [{ id: "spear", quantity: 1 }] }), kind).state.health;
-      expect(bare).toBeGreaterThanOrEqual(minDamage);
-      expect(bare).toBeLessThanOrEqual(maxDamage);
+      const fierce = creatures[kind].folk || kind.startsWith("cannibal") ? 1 : FIGHT.fierce;
+      expect(bare).toBeGreaterThanOrEqual(Math.round(minDamage * fierce));
+      expect(bare).toBeLessThanOrEqual(Math.round(maxDamage * fierce));
       expect(armed).toBeLessThan(bare);
-      // Nikt nie zabija zdrowego gracza trzema ugryzieniami.
-      expect(maxDamage * 3).toBeLessThan(100);
+      // Nikt nie zabija zdrowego gracza dwoma ugryzieniami.
+      expect(Math.round(maxDamage * fierce) * 2).toBeLessThan(100);
     }
     expect(eventsOf(sufferBite(game({ health: 1 }), "zombie"), "gameLost")[0]?.cause).toBe("zombie");
   });

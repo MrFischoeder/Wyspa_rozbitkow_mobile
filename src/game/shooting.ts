@@ -36,7 +36,7 @@ export function waterWeapon(state: GameState): ItemId | null {
   if (own && own !== state.hand && readyShooter({ ...state, hand: own })) return own;
   if (readyShooter(state)) return null;
   if (state.swimming || state.dive) return (["speargun", "harpoon"] as const).find((id) => countItem(state, id) > 0) ?? null;
-  return (["crossbow", "bow", "spear", "bambooSpear", "stickSpear"] as const).find((id) => countItem(state, id) > 0 && readyShooter({ ...state, hand: id }) !== null) ?? null;
+  return (["crossbow", "bow", "spear", "bambooSpear", "stoneSpear", "stickSpear"] as const).find((id) => countItem(state, id) > 0 && readyShooter({ ...state, hand: id }) !== null) ?? null;
 }
 
 /** Siła i prędkość strzału zależą od naciągu od 0 do 1. */
