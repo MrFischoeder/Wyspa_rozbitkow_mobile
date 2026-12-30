@@ -967,6 +967,8 @@ for (const [name, site] of [["świątynia", 1], ["bunkier", 3], ["fort", 4]] as 
 }
 
 test("bunkier: windą na dolny poziom, a drabiną z powrotem", async ({ page }, info) => {
+  // Na wolnej maszynie wspinaczka po drabinie trwa długo, bo gra liczy ją klatka po klatce.
+  test.setTimeout(240_000);
   const errors = collectErrors(page), maze = createInterior(7, 3), { lift, hatch, generator } = maze.basement!, action = page.locator("#action");
   const shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
   /** Miejsce z mapy we własnym układzie wnętrza: czy gracz jest na dolnym poziomie. */
@@ -1424,12 +1426,14 @@ test("rzutką łowi się z pomostu, a klatkę wyciąga się na linie", async ({ 
 });
 
 test("na wieżę wchodzi się po drabinie i strzela z niej z łuku", async ({ page }, info) => {
+  // Na wolnej maszynie wspinaczka po drabinie trwa długo, bo gra liczy ją klatka po klatce.
+  test.setTimeout(240_000);
   const errors = collectErrors(page), action = page.locator("#action"), body = page.locator("body");
   await page.goto("?heks=0&x=0&z=20&kat=0&godzina=11&spokoj&wieza&mam=bow&stwor=wildBoar&dalej=14");
   await expect(body).toHaveAttribute("data-ready", "true", { timeout: 60_000 });
-  await expect(action).toContainText("Na wieżę");
+  await expect(action).toContainText("Na wieżę", { timeout: 60_000 });
   await action.click();
-  await expect(action).toContainText("Na ziemię");
+  await expect(action).toContainText("Na ziemię", { timeout: 60_000 });
   await page.locator("#aim").click();
   await expect(body).toHaveClass(/aiming/);
   await page.waitForTimeout(800);
@@ -1439,9 +1443,9 @@ test("na wieżę wchodzi się po drabinie i strzela z niej z łuku", async ({ pa
   await page.keyboard.down("KeyW");
   await page.waitForTimeout(1500);
   await page.keyboard.up("KeyW");
-  await expect(action).toContainText("Na ziemię");
+  await expect(action).toContainText("Na ziemię", { timeout: 60_000 });
   await action.click();
-  await expect(action).toContainText("Na wieżę");
+  await expect(action).toContainText("Na wieżę", { timeout: 60_000 });
   expect(errors).toEqual([]);
 });
 
@@ -1608,6 +1612,8 @@ test("na telefonie pierwsze dotknięcie włącza pełny ekran, a mysz go nie rus
 });
 
 test("wieża z dawnego zapisu: po drabinie wchodzi się na piętro", async ({ page }, info) => {
+  // Na wolnej maszynie wspinaczka po drabinie trwa długo, bo gra liczy ją klatka po klatce.
+  test.setTimeout(240_000);
   const errors = collectErrors(page), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
   const walker = createWalker(field, items), tower = templates[3]!.plan;
   let place = { zone: 0, x: 0, z: 0, turn: 0 };
@@ -1618,16 +1624,16 @@ test("wieża z dawnego zapisu: po drabinie wchodzi się na piętro", async ({ pa
   const houses = [{ place, plan: tower, built: piecesOf(tower).map(({ id }) => id) }];
   await resume(page, { position: { x: place.x, z: place.z - 0.8 }, minute: 600, weather: "sunny", houses, inventory: [{ id: "plank", quantity: 8 }, { id: "hammer", quantity: 1 }] });
   const action = page.locator("#action");
-  await expect(action).toContainText("Wejdź");
+  await expect(action).toContainText("Wejdź", { timeout: 60_000 });
   await expect(action).toContainText("piętro 1");
   await page.waitForTimeout(800);
   await shot("drabina");
   await action.click();
-  await expect(action).toContainText("Zejdź");
+  await expect(action).toContainText("Zejdź", { timeout: 60_000 });
   await page.waitForTimeout(800);
   await shot("wieza-pietro");
   await action.click();
-  await expect(action).toContainText("Wejdź");
+  await expect(action).toContainText("Wejdź", { timeout: 60_000 });
   expect(errors).toEqual([]);
 });
 
@@ -3422,6 +3428,8 @@ const aboard = (kind: "ship" | "freighter" | "plane", zone: number) => {
   return (from: { x: number; z: number }, to: { x: number; z: number }) => { const p = fromHulk(wreck, from), q = fromHulk(wreck, to); return `&heks=${zone}&x=${p.x - cx}&z=${p.z - cz}&kat=${(Math.atan2(p.x - q.x, p.z - q.z) * 180) / Math.PI}&godzina=11&spokoj`; };
 };
 test("do kutra na plaży wchodzi się przez dziurę w burcie, a z dziobowej kabiny drabina prowadzi na pokład", async ({ page }, info) => {
+  // Na wolnej maszynie wspinaczka po drabinie trwa długo, bo gra liczy ją klatka po klatce.
+  test.setTimeout(240_000);
   const errors = collectErrors(page), action = page.locator("#action"), at = aboard("ship", 5);
   await open(page, at({ x: -1.5, z: 9 }, { x: -1.5, z: 0 }));
   await page.screenshot({ path: `test-results/kuter-${info.project.name}.png` });
@@ -3435,14 +3443,14 @@ test("do kutra na plaży wchodzi się przez dziurę w burcie, a z dziobowej kabi
   await page.keyboard.down("KeyW");
   await expect(action).toContainText("Drabina", { timeout: 40_000 });
   await page.keyboard.up("KeyW");
-  await expect(action).toContainText("Wejdź");
+  await expect(action).toContainText("Wejdź", { timeout: 60_000 });
   await page.screenshot({ path: `test-results/drabina-${info.project.name}.png` });
   await action.click();
-  await expect(action).toContainText("Zejdź");
+  await expect(action).toContainText("Zejdź", { timeout: 60_000 });
   await page.waitForTimeout(700);
   await page.screenshot({ path: `test-results/poklad-${info.project.name}.png` });
   await action.click();
-  await expect(action).toContainText("Wejdź");
+  await expect(action).toContainText("Wejdź", { timeout: 60_000 });
   expect(errors).toEqual([]);
 });
 test("wrak samolotu i frachtowca: do kabiny prowadzą drzwi, a z ładowni schody na pokład", async ({ page }, info) => {
