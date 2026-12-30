@@ -1563,7 +1563,8 @@ test("upolowane zwierzę oprawia się nożem albo niesie w rękach", async ({ pa
   await page.locator("#split").click();
   await expect(action).toContainText("Połóż");
   await action.click();
-  await expect(action).toContainText("Oprawiaj");
+  // Niosąc tuszę w obu rękach, nóż się schował.
+  await expect(action).toContainText("Weź do ręki");
   expect(errors).toEqual([]);
 });
 
