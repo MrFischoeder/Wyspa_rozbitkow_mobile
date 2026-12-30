@@ -3575,18 +3575,26 @@ test("młyn wodny: jedno dotknięcie w księdze, wsypanie kukurydzy i mąka bez 
 
 /** Brzeg rzeki na pierwszej wyspie, z którego kamera po wczytaniu (200 stopni) patrzy na wodę i da się postawić most. */
 const bridgehead = (() => {
-  const yaw = (200 * Math.PI) / 180, way = { x: -Math.sin(yaw), z: -Math.cos(yaw) }, walker = createWalker(field, items);
-  for (const p of field.rivers[0]!.bends) for (const back of [7, 9, 11, 13]) {
+  const yaw = (200 * Math.PI) / 180, way = { x: -Math.sin(yaw), z: -Math.cos(yaw) }, cache = new Map<number, ReturnType<typeof createWalker>>();
+  // Wszystkie rzeki, bo prosto przed nosem postaci most wychodzi tylko na niektórych odcinkach.
+  for (const p of field.rivers.flatMap(({ bends }) => bends)) for (const back of [7, 9, 11, 13]) {
     const from = { x: p.x - way.x * back, z: p.z - way.z * back };
-    if (zoneUnder(from) !== 0 || field.inRiver(from.x, from.z) || walker.arrival(from).x !== from.x || walker.nearest(from)) continue;
+    const zone = zoneUnder(from);
+    if (zone === null || field.inRiver(from.x, from.z)) continue;
+    const walker = cache.get(zone) ?? cache.set(zone, createWalker(field, scatterField(field, zone))).get(zone)!;
+    if (walker.arrival(from).x !== from.x || walker.nearest(from)) continue;
     const spot = bridgeSpot(field, from, way, [...walker.obstacles(from), ...walker.obstacles({ x: from.x + way.x * 12, z: from.z + way.z * 12 })]);
-    if (spot) return { from, spot };
+    if (!spot) continue;
+    // Test idzie klawiszem prosto przed siebie, więc most musi leżeć na tej samej linii.
+    const along = Math.sin(spot.turn) * way.x + Math.cos(spot.turn) * way.z;
+    const aside = (from.x - spot.x) * Math.cos(spot.turn) - (from.z - spot.z) * Math.sin(spot.turn);
+    if (Math.abs(along) > 0.997 && Math.abs(aside) < 0.6) return { from, spot };
   }
   return null;
 });
 test("most: jedno dotknięcie w księdze i przejście na drugi brzeg", async ({ page }, info) => {
   const errors = collectErrors(page), found = bridgehead()!;
-  await resume(page, { position: found.from, inventory: [{ id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "wood", quantity: 3 }, { id: "plank", quantity: 4 }, { id: "rope", quantity: 2 }] });
+  await resume(page, { zone: zoneUnder(found.from)!, position: found.from, inventory: [{ id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "wood", quantity: 3 }, { id: "plank", quantity: 4 }, { id: "rope", quantity: 2 }] });
   await book(page);
   await page.getByRole("button", { name: "Obóz" }).click();
   await page.getByRole("button", { name: "Zbuduj: Most", exact: true }).click();

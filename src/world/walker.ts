@@ -268,7 +268,9 @@ export function createWalker(field: Ground, items: readonly FieldItem[]): Walker
       const to = [{ x: from.x + dx, z: from.z + dz, level: upstairs }, ...aslant, { x: from.x + dx, z: from.z, level: upstairs }, { x: from.x, z: from.z + dz, level: upstairs }].map((p) => seat(slide(p), stood)).find((p) => allowed(from, p, lift));
       if (!to) return from;
       const feet = lift > 0 ? (ruins.length ? stood : field.heightAt(from.x, from.z)) + lift : -Infinity, cleared = (o: FieldItem) => hops[o.kind] !== undefined && feet > o.y + hops[o.kind]! * o.scale;
-      const near = around(to).filter((o) => isObstacle(o) && !cleared(o) && (ruins.length === 0 || level(o, stood)));
+      // Kto idzie po moście albo pomoście, ten ma kamienie z nurtu pod nogami, a nie przed sobą.
+      const above = deckUnder(to), under = (o: FieldItem) => above !== null && o.kind === "rock" && o.y < above - 0.4;
+      const near = around(to).filter((o) => isObstacle(o) && !cleared(o) && !under(o) && (ruins.length === 0 || level(o, stood)));
       for (const o of [...near, ...blocks.filter((block) => (block.level ?? 0) === (to.level ?? 0) && (stranger || !block.gate) && !(block.store && lift > STORE_TOP))]) {
         if (o.radius === 0) continue;
         const gap = o.radius + BODY, d = Math.hypot(to.x - o.x, to.z - o.z);
