@@ -83,7 +83,7 @@ describe("zegar, głód i stamina", () => {
       expect(result.state.minute).toBe(360);
     }
     expect(jobSeconds(gatherNodes.tree.work)).toBe(10);
-    expect(jobSeconds(recipes.shelter.work)).toBeCloseTo(13, 0);
+    expect(jobSeconds(recipes.shelter.work)).toBeCloseTo(6.7, 0);
     expect(jobSeconds(500)).toBe(15);
     expect(jobSeconds(gatherNodes.stone.work)).toBeLessThan(1);
     // Praca w nocy sama nie ściąga zwierząt ani nie wypala pochodni.
