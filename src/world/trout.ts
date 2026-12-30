@@ -1,7 +1,7 @@
 import { createRng } from "../game/rng";
 import type { Land } from "./field";
 import type { Point } from "./hex";
-import type { Bend } from "./river";
+import { RIVER, type Bend } from "./river";
 
 // Pstrągi w rzece blisko gracza. Stoją pod prąd, co chwilę podpływają gdzie indziej, a przed kimś w wodzie uciekają. Bez Three.js, nie ma ich w zapisie.
 
@@ -29,7 +29,7 @@ export function createTrout(land: Pick<Land, "rivers" | "streamAt" | "inRiver">,
       if (!river || river.length < 6) return [];
       for (const one of shoal) {
         if (Number.isNaN(one.along) || Math.abs(one.along - here) > TROUT.reach + 6) {
-          one.along = one.goal = Math.max(8, Math.min(most(), here + (rng() * 2 - 1) * TROUT.reach));
+          one.along = one.goal = Math.max(RIVER.clean + 6, Math.min(most(), here + (rng() * 2 - 1) * TROUT.reach));
           one.side = one.aside = (rng() * 2 - 1) * 0.5;
           one.rest = rng() * 4;
           one.turn = spot(one.along, one.side).against;

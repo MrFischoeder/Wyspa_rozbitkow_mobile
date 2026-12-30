@@ -197,7 +197,8 @@ export function createWalker(field: Ground, items: readonly FieldItem[]): Walker
     if (ruinsAt(from).length || ruinsAt(to).length) return climbable(groundAt(from), groundAt(to), Math.hypot(to.x - from.x, to.z - from.z));
     // Kto płynie, ten jest przy powierzchni, więc nierówności dna mu nie przeszkadzają.
     const rise = Math.max(waterAt(to.x, to.z) + WADE_DEPTH, field.heightAt(to.x, to.z)) - Math.max(waterAt(from.x, from.z) + WADE_DEPTH, field.heightAt(from.x, from.z));
-    return rise <= Math.hypot(to.x - from.x, to.z - from.z) * MAX_CLIMB + 1e-6;
+    const most = Math.hypot(to.x - from.x, to.z - from.z) * MAX_CLIMB + 1e-6;
+    return rise <= most && !(field.cliffAt?.(to.x, to.z) && -rise > most * 2);
   };
   const obstacles: Walker["obstacles"] = (place, except = {}) => [
     ...ruinsAt(place, 40).flatMap(({ guards }) => guards.map((o) => ({ ...o, building: true }))),

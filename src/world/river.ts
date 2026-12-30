@@ -4,19 +4,24 @@ import { lerp, smoothstep, type Noise2D } from "./noise";
 // Rzeki: jedna na wyspę, od najwyższego miejsca do ujścia w morzu. Czysta matematyka, bez Three.js. Bieg wynika z terenu, więc nie ma go w zapisie.
 
 /** Połowa szerokości strumienia u źródła i rzeki przy ujściu, głębokość i oczko siatki, na której szuka się drogi. */
-export const RIVER = { spring: 2.9, mouth: 7.5, depth: 0.62, bank: 0.45, step: 18, /** Dłuższa rzeka nie jest już lepsza. */ long: 700, /** Tak daleko przed gracza sięga nabieranie wody. */ reach: 2.6 };
+export const RIVER = { spring: 2.9, mouth: 7.5, depth: 0.62, bank: 0.45, step: 18, /** Dłuższa rzeka nie jest już lepsza. */ long: 700, /** Tak daleko przed gracza sięga nabieranie wody. */ reach: 2.6, /** Tyle metrów od źródła woda jest czysta. */ clean: 35 };
+/** Wodospad: tyle metrów w poziomie pokonuje spadająca woda i tyle co najmniej ma wysokości. */
+export const FALL = { run: 3.5, least: 9, /** Na tylu odcinkach powyżej zbiera się spadek. */ span: 16 };
+
+/** Próg wodospadu: krawędź, stopa i kierunek nurtu. */
+export interface Fall extends Point { top: number; bottom: number; half: number; way: Point }
 
 /** Punkt koryta: poziom lustra, połowa szerokości, zasięg skarpy i to, jak wysoki brzeg trzyma wodę (przy morzu wcale). */
 export interface Bend extends Point { level: number; half: number; slope: number; lift: number; /** Droga od źródła. */ along: number; /** Jak bardzo widać wodę; bez tego całkiem. */ veil?: number }
-export interface River { island: number; bends: readonly Bend[] }
+export interface River { island: number; bends: readonly Bend[]; fall?: Fall }
 /** Miejsce przy rzece: odległość od środka nurtu i cechy koryta w tym miejscu. */
 export interface Stream { off: number; /** Głębokość w tym miejscu: raz głęboczek, raz bystrze. */ deep: number; level: number; half: number; slope: number; lift: number; along: number; /** Kierunek nurtu. */ way: Point }
 export interface Keep extends Point { r: number }
 
-interface Ask { island: number; box: { x0: number; x1: number; z0: number; z1: number }; heightAt(x: number, z: number): number; shoreAt(x: number, z: number): number; /** Miejsca, które rzeka omija. */ keeps: readonly Keep[]; /** Plaża, na której zaczyna się gra. */ home?: Point | null; noise: Noise2D }
+interface Ask { island: number; box: { x0: number; x1: number; z0: number; z1: number }; heightAt(x: number, z: number): number; shoreAt(x: number, z: number): number; /** Miejsca, które rzeka omija. */ keeps: readonly Keep[]; /** Plaża, na której zaczyna się gra. */ home?: Point | null; noise: Noise2D; /** Czy na rzece ma być wodospad. */ falls?: boolean }
 
 /** Wytycza bieg rzeki od najwyższego miejsca wyspy do jednego ujścia. */
-export function createRiver({ island, box, heightAt, shoreAt, keeps, home, noise }: Ask): River | null {
+export function createRiver({ island, box, heightAt, shoreAt, keeps, home, noise, falls }: Ask): River | null {
   const { step } = RIVER, w = Math.ceil((box.x1 - box.x0) / step) + 1, h = Math.ceil((box.z1 - box.z0) / step) + 1;
   const px = (i: number) => box.x0 + (i % w) * step, pz = (i: number) => box.z0 + Math.floor(i / w) * step;
   const high = new Float32Array(w * h), cost = new Float32Array(w * h).fill(Infinity), long = new Float32Array(w * h), up = new Int32Array(w * h).fill(-1);
@@ -72,7 +77,55 @@ export function createRiver({ island, box, heightAt, shoreAt, keeps, home, noise
   });
   // Skarpa zmienia się płynnie, żeby wąwóz nie miał uskoków.
   for (let round = 0; round < 6; round++) for (let i = 1; i < total; i++) bends[i]!.slope = Math.max(bends[i]!.slope, (bends[i - 1]!.slope + bends[i + 1]!.slope) / 2);
-  return { island, bends };
+  if (falls) settle(bends);
+  const fall = falls ? cascade(bends) : null;
+  return { island, bends, ...(fall && { fall }) };
+}
+
+/** Na tylu odcinkach od źródła woda stoi płasko. */
+const POOL = 3;
+
+/**
+ * Przesuwa źródło w dół, na pierwsze w miarę płaskie miejsce: na stromym stoku woda przy źródle byłaby po szyję,
+ * a dojść do niej trudno. Ma to być spokojne oczko, z którego da się pić.
+ */
+function settle(bends: Bend[]): void {
+  const gentle = (i: number) => [0, 1, 2, 3, 4, 5].every((n) => bends[i + n]!.level - bends[i + n + 1]!.level < 5 * 0.22);
+  let start = 0;
+  // Niżej już nie schodzi, żeby wodospad miał z czego spadać.
+  while (start < bends.length / 3 && !gentle(start) && bends[start + 1]!.level > 22) start++;
+  const from = bends[start]!.along;
+  bends.splice(0, start);
+  for (const [i, one] of bends.entries()) { one.along -= from; one.half = Math.max(one.half, RIVER.spring); if (i < 8) one.slope = Math.max(one.slope, 9); }
+  // Samo oczko jest płaskie: w stoku powstaje niecka, z której woda dopiero dalej rusza w dół.
+  const pool = bends[POOL]!.level;
+  for (let i = 0; i < POOL; i++) bends[i]!.level = pool + (POOL - i) * 0.02;
+}
+
+/**
+ * Zbiera spadek z kawałka rzeki w jeden próg: powyżej woda zostaje, jak płynęła, a niżej koryto wcina się w zbocze aż do poziomu,
+ * na którym rzeka i tak by się znalazła. Teren tylko ubywa, więc nic nie wyrasta spod rzeczy.
+ */
+function cascade(bends: Bend[]): Fall | null {
+  let lip = -1, foot = -1, best = -Infinity;
+  for (let i = POOL + 2; i < bends.length - 8; i++) for (let j = i + 3; j <= i + FALL.span && j < bends.length - 8; j++) {
+    const drop = bends[i]!.level - bends[j]!.level, worth = drop - (j - i) * 0.25;
+    if (bends[i]!.level > FALL.least && bends[j]!.lift >= 1 && worth > best) { best = worth; lip = i; foot = j; }
+  }
+  if (lip < 0) return null;
+  const top = bends[lip]!, next = bends[lip + 1]!, long = Math.hypot(next.x - top.x, next.z - top.z) || 1, way = { x: (next.x - top.x) / long, z: (next.z - top.z) / long };
+  const bottom = Math.max(0, Math.min(bends[foot]!.level, top.level - FALL.least));
+  if (top.level - bottom < FALL.least * 0.5) return null;
+  // Pod progiem ściany stoją stromo jak skała, a dalej wąwóz się otwiera. Poziom rośnie z powrotem tylko do tego, co już było.
+  for (let i = lip + 1; i < bends.length; i++) {
+    const one = bends[i]!, past = (i - lip - 1) / (foot - lip + 6);
+    if (i <= foot) one.level = bottom; else one.level = Math.min(one.level, bottom);
+    if (past < 1) one.slope = lerp(8, one.slope, past * past);
+  }
+  bends.splice(lip + 1, 0, { ...top, x: top.x + way.x * FALL.run, z: top.z + way.z * FALL.run, level: bottom, along: top.along + FALL.run, slope: 8 });
+  // Dalsze punkty nie mogą leżeć przed stopą wodospadu.
+  for (let i = lip + 2; i < bends.length; i++) if (bends[i]!.along <= top.along + FALL.run) { bends.splice(i, 1); i--; }
+  return { x: top.x, z: top.z, top: top.level, bottom, half: top.half, way };
 }
 
 /** Każdy brzeg ma własne zatoczki i przewężenia, więc koryto nie jest równe jak rynna. `side` to -1 albo 1. */
@@ -100,7 +153,9 @@ export function streamFinder(rivers: readonly River[]): (x: number, z: number) =
     const a = from!, b = to!, mix = (pick: "level" | "half" | "slope" | "lift" | "along") => lerp(a[pick], b[pick], share), along = mix("along"), side = (b.x - a.x) * (z - a.z) - (b.z - a.z) * (x - a.x) < 0 ? -1 : 1, half = mix("half") * ragged(along, side), slope = mix("slope");
     if (best > half + 2 + slope) return null;
     const long = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-    return { off: best, deep: depthAt(along), level: mix("level"), half, slope, lift: mix("lift"), along, way: { x: (b.x - a.x) / long, z: (b.z - a.z) / long } };
+    // Na progu wodospadu nie ma pochylni: woda i koryto są albo na górze, albo od razu na dole.
+    const level = a.level - b.level > FALL.least * 0.5 && long <= FALL.run + 0.5 ? (share < 0.12 ? a.level : b.level) : mix("level");
+    return { off: best, deep: depthAt(along), level, half, slope, lift: mix("lift"), along, way: { x: (b.x - a.x) / long, z: (b.z - a.z) / long } };
   };
 }
 

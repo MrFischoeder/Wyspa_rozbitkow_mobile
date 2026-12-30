@@ -310,11 +310,11 @@ export function catchRain(state: GameState): TurnResult {
   });
 }
 
-/** Picie prosto ze zbiornika. */
-export function drink(state: GameState): TurnResult {
+/** Picie prosto ze zbiornika. `spring` to źródło rzeki, którego miejsce zna świat. */
+export function drink(state: GameState, spring = false): TurnResult {
   return takeTurn(state, { work: WORK.drink }, (turn) => {
-    if (state.sailing !== null || state.site !== null || !hasFreshWater(state.zone)) return "noFreshWater";
-    if (isMurky(state.zone)) return "dirtyWater";
+    if (state.sailing !== null || state.site !== null || !(spring || hasFreshWater(state.zone))) return "noFreshWater";
+    if (!spring && isMurky(state.zone)) return "dirtyWater";
     turn.events.push({ type: "drank", thirst: changeStat(turn, "thirst", DRINK_THIRST) });
     fillHeld(turn);
   });

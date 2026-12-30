@@ -21,6 +21,7 @@ import { seaCenter } from "./ocean";
 import { smoothstep } from "./noise";
 import { palette } from "./palette";
 import { createLava, createPond, createRiverRun, createWaterMaterial, MURKY, FRESH, murkColor, swellOf, waterColor } from "./water";
+import { createFalls } from "./fallsView";
 
 // Cały archipelag naraz. Blisko gracza są dokładne kawałki terenu i pełne rośliny, a dalej uproszczone, sklejone w duże płyty.
 
@@ -226,11 +227,18 @@ export function createLandView(land: Land): LandView {
   const puddles = land.fields.flatMap(({ pond, lava, biome }) => [...(pond ? [{ at: pond as Point, look: createPond(pond, biome === "swamp") }] : []), ...(lava ? [{ at: lava as Point, look: createLava(lava) }] : [])]);
   for (const { look } of puddles) object.add(look);
   /** Budowle, które z bardzo daleka i tak giną we mgle. */
-  const sights: { mesh: Mesh; reach: number }[] = [];
+  const sights: { mesh: Object3D; reach: number; /** Gdy siatka ma wierzchołki w metrach mapy, jej położenie nic nie mówi. */ at?: Point }[] = [];
   for (const { bends } of land.rivers) for (let n = 0; n + 1 < bends.length; n += REACHES) {
     const mesh = createRiverRun(bends.slice(n, n + REACHES + 1));
     object.add(mesh);
     sights.push({ mesh, reach: 460 });
+  }
+  for (const river of land.rivers) {
+    const rocks = createFalls(river, land.heightAt);
+    object.add(rocks);
+    // Położenie do chowania we mgle bierze się z progu albo źródła.
+    const at = river.fall ?? river.bends[0]!;
+    sights.push({ mesh: rocks, reach: 460, at });
   }
 
   const models = new Map<ItemKind, Model[]>(), batches = new Map<string, Batch>();
@@ -495,7 +503,7 @@ export function createLandView(land: Land): LandView {
       } while (all);
       // Jedna rzecz na klatkę: najpierw nowe kawałki, potem płyty, żeby gra nie szarpała.
       if (queue.length > 0 || (changed && !all)) return changed;
-      for (const { mesh, reach } of sights) mesh.visible = Math.hypot(mesh.position.x - player.x, mesh.position.z - player.z) < reach;
+      for (const { mesh, reach, at } of sights) mesh.visible = Math.hypot((at ?? mesh.position).x - player.x, (at ?? mesh.position).z - player.z) < reach;
       for (const { at, look } of puddles) look.visible = Math.hypot(at.x - player.x, at.z - player.z) < 280;
       if (tide) { tide = false; for (const one of farSeas) reindex(one.mesh, one.chunks, "water"); }
       for (const tile of tiles.values()) if (tile.dirty) { refresh(tile); changed = true; if (!all) break; }

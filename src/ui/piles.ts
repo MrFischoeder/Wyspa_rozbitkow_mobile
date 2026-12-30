@@ -39,8 +39,8 @@ export const atBog = (state: GameState) => {
   return { verb: "Nabierz", detail: held ? `Brudna woda do naczynia w ręce: ${Math.min(waterRoom(state, "dirtyWater"), roomLeft(state, held, "dirtyWater"))}` : "Brudna woda · potrzebne puste naczynie" };
 };
 /** Napis na przycisku przy źródle: z wolnym naczyniem woda się do niego nabiera. */
-export const atSpring = (state: GameState) => {
-  if (isMurky(state.zone)) return atBog(state);
+export const atSpring = (state: GameState, source = false) => {
+  if (!source && isMurky(state.zone)) return atBog(state);
   const held = vesselToFill(state), room = held ? Math.min(waterRoom(state), roomLeft(state, held)) : 0;
   return room ? { verb: "Nabierz", detail: `Słodka woda do naczynia w ręce: ${room}` } : { verb: "Pij", detail: "Słodka woda" };
 };

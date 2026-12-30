@@ -254,6 +254,8 @@ export interface GameState {
   rivers?: true;
   /** Skaliste cyple. Dawny świat dostaje je przy wczytaniu, o ile nic nie stoi na ich miejscu. */
   capes?: true;
+  /** Wodospad na rzece dużej wyspy. */
+  falls?: true;
   /** Bieżący stan generatora losowego. */
   rng: number;
   status: "playing" | "won" | "lost";
@@ -386,6 +388,7 @@ export function newGame(seed: number): GameState {
     deep: true,
     rivers: true,
     capes: true,
+    falls: true,
     rng,
     status: "playing",
     day: 1,

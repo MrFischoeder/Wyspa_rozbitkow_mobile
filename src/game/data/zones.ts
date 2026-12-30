@@ -139,7 +139,7 @@ export const HEX = 600;
 /** Przesunięcie całej wyspy na siatce heksów. */
 export interface Shift { q: number; r: number }
 /** Układ wysp nowej gry. `wide` to większe wyspy. */
-export interface Layout { wide: boolean; /** Surowce rozdzielone między wyspy (od wersji 0.133). */ split?: true; /** Dodatkowe jaskinie z syfonami (od wersji 0.150). */ deep?: true; /** Rzeki (od wersji 0.9). */ rivers?: true; /** Skaliste cyple (od wersji 0.23). */ capes?: true; shifts: readonly Shift[]; /** Wspólna wyspa, z której nie da się jeszcze odpłynąć: jest na niej wszystko. */ shared?: true }
+export interface Layout { wide: boolean; /** Surowce rozdzielone między wyspy (od wersji 0.133). */ split?: true; /** Dodatkowe jaskinie z syfonami (od wersji 0.150). */ deep?: true; /** Rzeki (od wersji 0.9). */ rivers?: true; /** Skaliste cyple (od wersji 0.23). */ capes?: true; /** Wodospad na rzece dużej wyspy. */ falls?: true; shifts: readonly Shift[]; /** Wspólna wyspa, z której nie da się jeszcze odpłynąć: jest na niej wszystko. */ shared?: true }
 /** Surowce, po które w nowym świecie trzeba popłynąć: na której wyspie leżą. */
 export const SPECIAL = { clay: 5, obsidian: 6, ore: 8, rubber: 2, agave: 3 } as const;
 /** Czy na tym terenie jest surowiec, w którym specjalizuje się jedna z wysp. W dawnym świecie i na wspólnej wyspie jest wszędzie, a w świecie z wersji 0.128 osobno leży tylko glina. */
@@ -150,6 +150,8 @@ export const isSplit = (): boolean => placed?.split === true && !placed.shared;
 export const hasNewCaves = (): boolean => placed?.deep === true;
 /** Czy przez wyspy płyną rzeki. */
 export const hasRivers = (): boolean => placed?.rivers === true;
+/** Czy rzeka dużej wyspy ma wodospad. */
+export const hasFalls = (): boolean => placed?.falls === true;
 /** Czy z plaż wychodzą w morze skaliste cyple. */
 export const hasCapes = (): boolean => placed?.capes === true;
 interface Spot { x: number; z: number }

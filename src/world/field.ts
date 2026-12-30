@@ -1,6 +1,6 @@
 import { OLD_SITES, siteAt, sites } from "../game/data/sites";
 import { coneAt, VOLCANO } from "./volcano";
-import { hasNewCaves, hasCapes, hasFreshWater, hasRivers, neighborOf, sides, zoneAt, zoneCenter, zones, zoneUnder, type BiomeId, type Zone } from "../game/data/zones";
+import { hasNewCaves, hasCapes, hasFalls, hasFreshWater, hasRivers, neighborOf, sides, zoneAt, zoneCenter, zones, zoneUnder, type BiomeId, type Zone } from "../game/data/zones";
 import { hulks, isStranded, strandings } from "../game/data/hulks";
 import { capeFinder, COVER, placeHeadlands, raised, type Headland } from "./headland";
 import { createRng } from "../game/rng";
@@ -46,6 +46,8 @@ export interface Ground {
   stations?: readonly Ruin[];
   /** Czy w tym miejscu płynie rzeka. */
   inRiver?(x: number, z: number): boolean;
+  /** Próg wodospadu: z niego się nie schodzi, tylko obchodzi go bokiem. */
+  cliffAt?(x: number, z: number): boolean;
   /** Wysokość lustra wody. Morze ma zero, a zalane tunele leżą głęboko pod ziemią. Tam, gdzie wody nie ma wcale, minus nieskończoność. */
   waterAt?(x: number, z: number): number;
 }
@@ -322,7 +324,9 @@ function riversOf(seed: number, fields: readonly Field[], heightAt: (x: number, 
       const keep = (p: Point | null, r: number): Keep[] => (p ? [{ x: p.x, z: p.z, r }] : []);
       return [...o.entrances.flatMap((p) => keep(p, 45)), ...o.ruins.flatMap((p) => keep(p, 75)), ...o.stations.flatMap((p) => keep(p, 85)), ...keep(o.stoneRing, 38), ...keep(o.hill, 9), ...keep(o.cape, 24), ...(o.wrecked ? [...keep(o.start, 60), ...keep(o.wreck, 60)] : []), ...keep(o.pond, 48), ...keep(o.lava, 48)];
     });
-    return createRiver({ island, box: { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, z0: Math.min(...zs) - pad, z1: Math.max(...zs) + pad }, heightAt, shoreAt, keeps, home: mine.find(({ wrecked }) => wrecked)?.start, noise: createNoise(seed + 900 + island) }) ?? [];
+    const falls = island === 0 && hasFalls(), draw = (room: number) => createRiver({ island, box: { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, z0: Math.min(...zs) - pad, z1: Math.max(...zs) + pad }, heightAt, shoreAt, keeps: keeps.map((o) => ({ ...o, r: o.r * room })), home: mine.find(({ wrecked }) => wrecked)?.start, noise: createNoise(seed + 900 + island), falls });
+    // Rzeka z wodospadem ma być zawsze: gdy omijane miejsca zagradzają jej drogę do morza, przechodzi bliżej nich.
+    return draw(1) ?? (falls ? draw(0.6) ?? draw(0.3) : null) ?? [];
   });
 }
 
@@ -407,6 +411,7 @@ export function createLand(seed: number): Land {
   return {
     place: "land", seed, fields, blend, shapeAt, heightsOf, heightAt, shoreAt, landing, rivers, streamAt, inRiver, dry: { heightAt: dry.heightAt, shoreAt: beachAt }, capes, capeAt,
     ...(rivers.length && { waterAt: (x: number, z: number) => { const stream = streamAt(x, z); return stream && isWet(stream, heightAt(x, z)) ? Math.max(0, stream.level) : 0; } }),
+    cliffAt: (x, z) => rivers.some(({ fall }) => fall !== undefined && Math.hypot(fall.x - x, fall.z - z) < fall.half + 9),
     bogAt: (x, z) => bogs.some((o) => Math.hypot(o.x - x, o.z - z) < 480) && shoreAt(x, z) > 32 && blend(x, z).some(({ field, weight }) => field.biome === "swamp" && weight > 0.5),
     slopeAt: (x, z) => Math.hypot(heightAt(x + 1, z) - heightAt(x - 1, z), heightAt(x, z + 1) - heightAt(x, z - 1)) / 2,
     groveAt: (x, z) => mixed(x, z, (field) => field.groveAt(x, z), 0),
@@ -431,6 +436,13 @@ export function bogNear(land: Land, from: Point, way: Point): Point | null {
 /** Czy rzeka zalałaby coś, co gracz już zbudował. */
 export const floods = (land: Pick<Land, "streamAt">, { buildings, houses, stores }: { buildings: readonly Point[]; houses: readonly { place: Point }[]; stores: readonly Point[] }): boolean =>
   [...buildings.map((o) => ({ o, r: 2 })), ...stores.map((o) => ({ o, r: 1 })), ...houses.map(({ place }) => ({ o: place, r: 7 }))].some(({ o, r }) => { const stream = land.streamAt(o.x, o.z); return stream !== null && stream.off < stream.half + 1.6 + r; });
+
+/** Czy to miejsce rzeki leży przy źródle, gdzie woda jest jeszcze czysta. */
+export const atSource = (land: Pick<Land, "streamAt">, p: Point): boolean => (land.streamAt(p.x, p.z)?.along ?? Infinity) <= RIVER.clean;
+
+/** Czy przebudowa koryta pod wodospad zabrałaby coś, co gracz tam zbudował. */
+export const crowds = (land: Pick<Land, "rivers">, { buildings, houses, stores }: { buildings: readonly Point[]; houses: readonly { place: Point }[]; stores: readonly Point[] }): boolean =>
+  land.rivers.some(({ fall }) => fall !== undefined && [...buildings, ...stores, ...houses.map(({ place }) => place)].some((o) => Math.hypot(o.x - fall.x, o.z - fall.z) < 110));
 
 /** Miejsce, w którym gracz sięga naczyniem do rzeki. */
 export function riverNear(land: Pick<Land, "inRiver">, from: Point, way: Point): Point | null {

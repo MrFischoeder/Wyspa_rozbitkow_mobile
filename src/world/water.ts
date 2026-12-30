@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, CircleGeometry, Color, DoubleSide, Dyn
 import { POND } from "./field";
 import { lerp, smoothstep } from "./noise";
 import { palette } from "./palette";
-import type { Bend } from "./river";
+import { FALL, RIVER, type Bend } from "./river";
 
 /** Wspólny zegar wody dla wszystkich shaderów i wzburzenie morza od 0 do 1. */
 export const waterTime = { value: 0 }, waterRough = { value: 0 };
@@ -77,16 +77,25 @@ export function createLava({ x, z, radius, level }: { x: number; z: number; radi
 }
 
 /** Kawałek rzeki: wstęga, która schodzi z nurtem w dół. Brzegi chowają się w ziemi, więc krawędź wody wyznacza teren. */
-export function createRiverRun(bends: readonly Bend[]): Mesh {
-  const middle = bends[bends.length >> 1]!, positions: number[] = [], along: number[] = [], index: number[] = [], rapid: number[] = [], row = 4;
+/** Spadającą wodę rysuje się łukiem z dodatkowych punktów: leci przed skałę, zamiast ślizgać się po niej. */
+const poured = (bends: readonly Bend[]) => bends.flatMap((a, n): (Bend & { drop?: number; wide?: number })[] => {
+  const b = bends[n + 1];
+  if (!b || a.level - b.level < 3 || Math.hypot(b.x - a.x, b.z - a.z) > FALL.run + 0.5) return [a];
+  const high = a.level - b.level, wide = a.half + 0.7;
+  return [{ ...a, wide }, ...Array.from({ length: 8 }, (_, i) => { const t = (i + 1) / 9; return { ...a, x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), level: a.level - high * t * t, along: a.along + high * t, drop: 1, wide: wide * (1 + t * 0.25) }; })];
+});
+
+export function createRiverRun(run_: readonly Bend[]): Mesh {
+  const bends = poured(run_), middle = bends[bends.length >> 1]!, positions: number[] = [], along: number[] = [], index: number[] = [], rapid: number[] = [], row = 4;
   bends.forEach((at, n) => {
-    const a = bends[Math.max(0, n - 1)]!, b = bends[Math.min(bends.length - 1, n + 1)]!, long = Math.hypot(b.x - a.x, b.z - a.z) || 1, wide = at.half * 1.43 + 1.7, fall = Math.max(0, (a.level - b.level) / long);
+    const a = bends[Math.max(0, n - 1)]!, b = bends[Math.min(bends.length - 1, n + 1)]!, long = Math.hypot(b.x - a.x, b.z - a.z) || 1, wide = at.wide ?? at.half * 1.43 + 1.7, fall = at.drop ? 2 : Math.max(0, (a.level - b.level) / long);
     for (let i = 0; i <= row; i++) {
       const side = (i / row) * 2 - 1;
       positions.push(at.x - ((b.z - a.z) / long) * side * wide - middle.x, Math.max(at.level, 0.03) - middle.level, at.z + ((b.x - a.x) / long) * side * wide - middle.z);
       along.push(side * wide, at.along);
       // Przy samym morzu rzeka jaśnieje i znika, bo dalej jest już tylko morze.
-      rapid.push(smoothstep(0.22, 0.7, fall), Math.max(smoothstep(0, 0.2, at.lift), smoothstep(0.05, 0.3, at.level)) * (at.veil ?? 1));
+      // U źródła woda wybija spokojnie i przejrzyście.
+      rapid.push(at.drop ? 1.5 : at.along < RIVER.clean ? 0 : smoothstep(0.22, 0.7, fall), Math.max(smoothstep(0, 0.2, at.lift), smoothstep(0.05, 0.3, at.level)) * (at.veil ?? 1));
     }
     if (n > 0) for (let i = 0; i < row; i++) { const p = (n - 1) * (row + 1) + i, q = p + row + 1; index.push(p, p + 1, q, p + 1, q + 1, q); }
   });
@@ -116,7 +125,12 @@ function riverMaterial(): MeshLambertMaterial {
       float streak = sin(bent * 3.1 + sin(down * 0.4) * 1.4) * sin(down * 0.9 + bent * 1.7);
       float foam = smoothstep(0.72 - vRapid * 0.6, 0.86 - vRapid * 0.45, streak);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), foam * (0.3 + vRapid * 0.55));
-      diffuseColor.a = mix(diffuseColor.a, 0.92, foam * 0.6 + vRapid * 0.25) * vLasts;`);
+      // Spadająca woda to cienkie, rwane nitki, a nie szerokie smugi.
+      float plunge = smoothstep(1.05, 1.4, vRapid);
+      float threads = smoothstep(0.35, 0.85, 0.5 + 0.3 * sin(vStream.x * 6.3 + sin(down * 0.7) * 1.2) + 0.3 * sin(vStream.x * 2.6 - down * 1.7) * sin(down * 0.83 + vStream.x * 4.1));
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuse, vec3(1.0), 0.25 + threads * 0.75), plunge);
+      foam = mix(foam, threads, plunge);
+      diffuseColor.a = mix(diffuseColor.a, 0.92, foam * 0.6 + min(vRapid, 1.0) * 0.25) * vLasts;`);
   };
   return (flowing = material);
 }
