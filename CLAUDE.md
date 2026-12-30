@@ -65,6 +65,7 @@ Przeglądarkowa gra survivalowa 3D low-poly. Pełny plan, zasady gry i etapy: `P
 
 ## Zasady
 
+- Jedzenie i picie mają osobne dźwięki (`eat`, `drink`): jedno nagranie na cały posiłek od pierwszego kęsa, a `scape.ts` nie powtarza go, gdy rzecz znika z plecaka.
 - Pogoda a głód (`climate` w `turn.ts`): słońce w dzień pod gołym niebem przyspiesza pragnienie, a ulewa i burza bez dachu i kurtki głód (`thirstMod`, `hungerMod` w `data/weather.ts`). Praca (`light`, `hard` w `PER_HOUR`) zabiera obu dużo więcej niż chodzenie.
 - Rozbudowa (`src/game/upgrading.ts`): przycisk `#upgrade` przy rzeczy z recepturą `upgrades` (pogłębianie studni, ognisko), osobno od przycisku używania. Niesiony pień dokłada się do budowy (`added` w budowli), a `planCraft` odlicza dołożone. `#recipes-open` otwiera księgę z ekranu, a bieg i skradanie to same znaczki (nazwę trzyma `aria-label`).
 - Rozmowa i opisy commitów po polsku. Nazwy w kodzie po angielsku.

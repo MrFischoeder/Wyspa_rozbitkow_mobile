@@ -31,8 +31,10 @@ export interface Moment {
 const EARSHOT = 32, STRIDE = { walk: 1.05, run: 1.5 };
 
 /** Łączy to, co dzieje się na mapie, z dźwiękami: kroki, tło, pracę, zwierzęta i grzmoty. Ten sam dla zwykłej gry i wspólnej wyspy. */
+const isMeal = ({ id }: { id: ShotId }) => id === "eat" || id === "drink";
+
 export function createScape(sound: Sound) {
-  let gone = 0, look = 0, strokes = 0, task = 0, flashed = false, lush = false, dark = false, wild = false, singing = false, song = 5, buzz = 0, wet: boolean | null = null, under = false, /** Ile sekund temu postać była w powietrzu. */ landed = 9, levels: ReturnType<typeof ambience> | null = null, here: Moment | null = null;
+  let gone = 0, look = 0, strokes = 0, task = 0, /** Posiłek już zabrzmiał przy pierwszym kęsie, więc nie powtarza się, gdy rzecz znika z plecaka. */ fed = false, flashed = false, lush = false, dark = false, wild = false, singing = false, song = 5, buzz = 0, wet: boolean | null = null, under = false, /** Ile sekund temu postać była w powietrzu. */ landed = 9, levels: ReturnType<typeof ambience> | null = null, here: Moment | null = null;
   let /** Sekundy, przez które nie odezwie się żaden rzadki ptak. */ rest = 60, hush = 6 + Math.random() * 8, spoke: ShotId | null = null;
   const within = ([least, most]: readonly [number, number]) => least + Math.random() * (most - least);
   const moods = new WeakMap<object, boolean>(), pod = createPod();
@@ -42,7 +44,10 @@ export function createScape(sound: Sound) {
     return { gain: Math.max(0, 1 - away / reach) ** 1.5, pan: away < 1 ? 0 : (x * here.right.x + z * here.right.z) / away * Math.min(1, away / 8) };
   };
   return {
-    play: sound.play,
+    play(cue: Parameters<Sound["play"]>[0]) {
+      if (isMeal(cue) && fed) { fed = false; return; }
+      sound.play(cue);
+    },
     /** Dźwięk z miejsca na mapie. */
     at: (at: Point, cue: Parameters<Sound["play"]>[0], reach?: number, skip?: number) => sound.play(cue, { ...from(at, reach), ...(skip && { skip }) }),
     frame(now: Moment) {
@@ -85,8 +90,14 @@ export function createScape(sound: Sound) {
       if (now.work) {
         if (now.work.time < task) strokes = 0;
         task = now.work.time;
-        const done = Math.floor(task / now.work.beat);
-        if (done > strokes) { strokes = done; sound.play(jobCue(now.work.job)); }
+        const cue = jobCue(now.work.job);
+        // Jedzenie i picie to jedno nagranie na cały posiłek, od razu z pierwszym kęsem.
+        if (isMeal(cue)) { if (!strokes) { strokes = 1; fed = true; sound.play(cue); } }
+        else {
+          fed = false;
+          const done = Math.floor(task / now.work.beat);
+          if (done > strokes) { strokes = done; sound.play(cue); }
+        }
       } else strokes = task = 0;
       // Najpierw błysk, a grzmot dochodzi chwilę później.
       if (now.flash > 0.5 && !flashed) sound.play({ id: "thunder", gain: 0.9, after: 0.7 + Math.random() * 1.6 });

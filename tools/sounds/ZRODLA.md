@@ -28,7 +28,7 @@ Te są z Suno (plan Pro, własne konto właściciela), wybrane z playlisty „Wy
 
 | Dźwięk w grze | Kiedy | Numer w Suno |
 | --- | --- | --- |
-| `eat` | jedzenie | cdfca8ea-88ff-4eb3-9d26-7362064c4f16 |
+| `eat`, `drink` | jedzenie i picie | ElevenLabs (`eleven.py`: `jedz-*`, `pij-kubek`), wybór właściciela |
 | `warcry` | kanibale wysiedli na brzeg i widzą gracza | a739226f-4830-4821-ac2c-27a8a98daecf |
 
 Dźwięki dżungli są z ElevenLabs (płatny plan właściciela, wolno ich używać w grze na sprzedaż), zrobione przez `eleven.py`. Właściciel wybrał je 28 grudnia 2026:

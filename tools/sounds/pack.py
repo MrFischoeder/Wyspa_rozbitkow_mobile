@@ -35,7 +35,10 @@ sounds = {
     "punch": ("runda2/piesc-a", [(.02, .6), (.66, .6), (1.31, .6)], 1, 5), "bow": ("runda3/luk-a", [(.4, .7)], 1, 5),
     "splash": ("runda3/plusk-c", [(0, 2.5)], 1, 5), "chest": ("runda2/skrzynia-a", [(0, 1.5)], 1, 5), "treefall": ("runda3/drzewo-c", [(0, 4.5)], 1, 5), "rock": ("runda2/glaz-b", [(.01, 3)], 1, 5),
     "predator": ("runda1/drapieznik", [(.02, 1.65), (1.7, 1.9)], 1, 5), "snake": ("runda1/waz", [(.02, 1.8)], 1, 5), "boar": ("runda2/dzik-b", [(0, .88), (.9, .9)], 1, 5),
-    "hammer": ("runda4/hammer", [(0, .3)], 1, 5), "pickup": ("runda5/pickup-c", [(0, .3)], 1, 5), "eat": ("suno/eat", [(0, 1.8, .1)], 1, 5),
+    "hammer": ("runda4/hammer", [(0, .3)], 1, 5), "pickup": ("runda5/pickup-c", [(0, .3)], 1, 5), 
+    # Jedzenie losuje się z trzech nagrań, a picie ma jedno, bez westchnienia na końcu (wybór właściciela).
+    "eat": (["eleven/jedz-jablko-a~.004", "eleven/jedz-chrupanie-a~.004", "eleven/jedz-miekkie-a~.004"], [], 1, 9), "drink": (["eleven/pij-kubek-a~.004"], [], 1, 7),
+   
     "jaguar": ("runda4/jaguar", [(0, 2.1, .2)], 1, 5), "warcry": ("suno/warcry", [(0, 2.55, .5), (4.2, 1.45, .4)], 1, 5),
     "saw": ("runda5/saw-c", [(0, .6)], 1, 5), "shovel": ("runda5/shovel-a", [(0, 1.15)], 1, 5), "anvil": ("runda5/anvil-a", [(0, 1.5, .3)], 1, 5), "door": ("runda5/door-c", [(0, .8, .2)], 1, 5),
     # Bez kłapnięcia szczęk na końcu, na życzenie właściciela.
@@ -53,13 +56,14 @@ def load(name):
 
 def trimmed(name):
     """Sam głos, bez ciszy przed nim i po nim, zawsze tak samo głośny."""
+    name, _, floor = name.partition("~")
     name, _, part = name.partition("@")
     x, step = load(name), SR // 50
     if part:
         start, secs = map(float, part.split("+"))
         x = x[int(start * SR):int((start + secs) * SR)]
     loud = np.sqrt((x[:len(x) // step * step].reshape(-1, step) ** 2).mean(1))
-    on = np.nonzero(loud > loud.max() * .03)[0]
+    on = np.nonzero(loud > loud.max() * float(floor or .03))[0]
     x = x[max(0, on[0] * step - 1000):(on[-1] + 1) * step + 3000]
     return x * .12 / np.sort(loud)[-max(5, len(loud) // 4):].mean()
 

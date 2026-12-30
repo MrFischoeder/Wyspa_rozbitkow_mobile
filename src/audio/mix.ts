@@ -1,3 +1,4 @@
+import { isDrink } from "../game/data/meals";
 import type { BiomeId } from "../game/data/zones";
 import type { CreatureId } from "../game/data/creatures";
 import { isWet, type WeatherId } from "../game/data/weather";
@@ -107,7 +108,7 @@ export function surfaceOf({ place, deck, above, deep, shore, biome }: { place: S
 const jobCues: Record<string, Cue> = {
   axe: { id: "axe" }, split: { id: "axe", rate: 0.92 }, hammer: { id: "hammer", gain: 0.8 }, pickaxe: { id: "pick" }, sledge: { id: "pick", rate: 0.85 }, crowbar: { id: "pick", rate: 1.2, gain: 0.5 },
   carve: { id: "stepGrass", gain: 0.5, rate: 1.7 }, knap: { id: "pick", gain: 0.4, rate: 1.35 }, skewer: { id: "stepGrass", gain: 0.35, rate: 1.2 }, twist: { id: "stepGrass", gain: 0.35, rate: 1.4 }, join: { id: "hammer", gain: 0.3, rate: 1.25 },
-  bite: { id: "eat", gain: 0.45 }, gnaw: { id: "eat", gain: 0.45, rate: 0.9 }, munch: { id: "eat", gain: 0.35, rate: 1.2 }, spoon: { id: "eat", gain: 0.3, rate: 1.1 }, sip: { id: "stepWater", gain: 0.3, rate: 1.3 }, crackNut: { id: "hammer", gain: 0.6, rate: 1.2 },
+  bite: { id: "eat", gain: 0.7 }, gnaw: { id: "eat", gain: 0.7 }, munch: { id: "eat", gain: 0.6 }, spoon: { id: "eat", gain: 0.55 }, sip: { id: "drink", gain: 0.75 }, crackNut: { id: "hammer", gain: 0.6, rate: 1.2 },
   shovel: { id: "shovel", gain: 0.8 }, saw: { id: "saw", gain: 0.6 }, anvil: { id: "anvil", gain: 0.6 }, water: { id: "stepWater", gain: 0.7 },
 };
 export const jobCue = (job: string | null): Cue => (job && jobCues[job]) || { id: "stepGrass", rate: 0.9, gain: 0.4 };
@@ -135,7 +136,8 @@ export function cueOf(event: GameEvent, { armed, shielded }: { armed: boolean; s
     case "buildingBuilt": case "storeBuilt": case "housePiecesBuilt": case "boatBuilt": case "moduleAdded": return { id: "hammer" };
     // Woda i sok z drzewa nie szeleszczą w plecaku.
     case "itemFound": return event.itemId === "water" || event.itemId === "dirtyWater" || event.itemId === "latex" ? null : { id: "pickup", gain: 0.45 };
-    case "consumed": return items[event.itemId].restores?.hunger && !isMedicine(event.itemId) ? { id: "eat", gain: 0.7 } : null;
+    case "consumed": return isDrink(event.itemId) ? { id: "drink", gain: 0.75 } : items[event.itemId].restores?.hunger && !isMedicine(event.itemId) ? { id: "eat", gain: 0.7 } : null;
+    case "drank": return { id: "drink", gain: 0.75 };
     case "raidLanded": return { id: "warcry", gain: 0.55 };
     case "buildingFolded": return { id: "chest", rate: 0.9 };
     default: return null;

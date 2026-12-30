@@ -35,6 +35,12 @@ prompts = {
     "delfin-gwizd": ("Wild dolphins calling just above the sea surface, two or three playful high whistles and chirps, open ocean, then silence" + END, 4, False, 3),
     "delfin-swist": ("One single clear bottlenose dolphin whistle, pure clean tone sliding up and then down, soft and gentle, no distortion, then silence" + END, 2, False, 3),
     "delfin-klik": ("Dolphin chattering above water, rapid clicking and squeaky cackling burst, friendly and playful, then silence" + END, 3, False, 3),
+    "jedz-jablko": ("A person biting into a crisp juicy apple and chewing it happily with mouth closed, clear crunchy bite then three soft crunches, very close, dry, then silence, no growling, no animals" + END, 2.5, False, 1),
+    "jedz-chrupanie": ("A person eating a crunchy snack, small quick light crunching bites and gentle chewing, pleasant and quiet, very close, then silence, no growling, no animals" + END, 2.5, False, 1),
+    "jedz-miekkie": ("A person taking a bite of soft juicy fruit and chewing calmly, gentle moist chewing and one small swallow, pleasant, very close, then silence, no slurping, no growling, no animals" + END, 2.5, False, 1),
+    "pij-lyki": ("A person drinking water from a bottle, three clear round glug glug gulps with water sloshing in the bottle, very close, then silence" + END, 2.5, False, 1),
+    "pij-ahh": ("A person drinking water, two deep gulps and then a short relaxed refreshed ahh sigh, very close, then silence, clean recording, no music", 3, False, 1),
+    "pij-kubek": ("Water sipped from a wooden cup, liquid trickling and two soft swallows, clear watery sound, very close, then silence" + END, 2.5, False, 1),
     "delfin-skok": ("Dolphin surfacing: short airy blowhole breath puff, then a leap and a splash back into the sea, then silence" + END, 3, False, 3),
 }
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
