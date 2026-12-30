@@ -2544,8 +2544,8 @@ test("widok z oczu postaci: przełącza się, zapamiętuje i nie przeszkadza w p
 
 test("licznik miejsc stoi na górze plecaka, a wybrana rzecz otwiera się na swoim kafelku", async ({ page }, info) => {
   const errors = collectErrors(page), panel = page.locator("#panel"), body = page.locator("#panel-body"), count = panel.locator(".vitals .room-bar");
-  const ids = ["stone", "stick", "leaf", "vine", "fiber", "twine", "shell", "plank", "bamboo", "reed", "bark", "resin", "clay", "scrap", "metal", "rope", "coconut", "mango", "banana", "knife", "axe", "hammer", "saw", "bottle"];
-  await resume(page, { pack: "hidePack", inventory: ids.map((id) => ({ id, quantity: 1 })) });
+  const ids = ["stone", "stick", "leaf", "vine", "fiber", "twine", "shell", "plank", "bamboo", "reed", "bark", "resin", "clay", "scrap", "metal", "rope", "coconut", "mango", "banana", "knife", "axe", "hammer", "saw", "bottle"] as const;
+  await resume(page, { inventory: ids.map((id) => ({ id, quantity: 1 })) });
   await page.locator("#bag-open").click();
   await expect(count).toContainText("wolne");
   await body.evaluate((e) => (e.scrollTop = e.scrollHeight / 3));
