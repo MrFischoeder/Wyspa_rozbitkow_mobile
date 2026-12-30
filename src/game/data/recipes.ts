@@ -43,7 +43,7 @@ export interface Recipe {
 }
 
 export const buildings: Record<BuildingId, { name: string; icon: string; /** Ile może stać w jednym obozie, gdy więcej niż jedno. */ many?: number }> = {
-  shelter: { name: "Schronienie", icon: "⛺" },
+  shelter: { name: "Szałas", icon: "⛺" },
   campfire: { name: "Ognisko", icon: "🔥" },
   fireRing: { name: "Ognisko w kamieniach", icon: "🎇" },
   spit: { name: "Ruszt nad ogniem", icon: "🪔" },
@@ -104,7 +104,7 @@ export const recipes: Record<RecipeId, Recipe> = {
   agaveFiber: { category: "materials", name: "Włókno z agawy", purpose: "Zeskrobujesz miąższ nożem, więc włókien jest mało. Skrobak na korbę daje trzy razy więcej.", work: 27, requirements: { agave: 2 }, tools: ["knife"], count: 2, result: { kind: "item", id: "fiber" } },
   crankedFiber: { category: "materials", name: "Włókno ze skrobaka", purpose: "Wsuwasz liście, kręcisz korbą, a bęben sam zdziera miąższ. Z jednego liścia są 3 włókna.", work: 27, requirements: { agave: 3 }, count: 9, station: "decorticator", result: { kind: "item", id: "fiber" } },
   scrapedHide: { category: "materials", purpose: "Oczyszczona skóra już nie gnije. Potem powieś ją na stojaku.", work: 27, requirements: { rawHide: 1 }, or: [{ oldHide: 1 }], tools: ["knife"], result: { kind: "item", id: "scrapedHide" } },
-  rope: { category: "materials", purpose: "Potrzebna do schronienia, skrzyni i tratwy.", work: 27, requirements: { twine: 3 }, or: [{ vine: 3 }], result: { kind: "item", id: "rope" } },
+  rope: { category: "materials", purpose: "Potrzebna do szałasu, skrzyni i tratwy.", work: 27, requirements: { twine: 3 }, or: [{ vine: 3 }], result: { kind: "item", id: "rope" } },
   obsidianBlade: { category: "materials", purpose: "Na mocniejszy nóż, siekierę, strzały i maczugę.", work: 22, requirements: { obsidian: 1 }, tools: ["hammer"], count: 2, result: { kind: "item", id: "obsidianBlade" } },
   blade: { category: "materials", purpose: "Na nóż i siekierę.", work: 18, requirements: { stone: 2 }, result: { kind: "item", id: "blade" } },
   weave: { category: "materials", purpose: "Na kosz, plecak i żagiel.", work: 22, requirements: { leaf: 4 }, or: [{ reed: 4 }], result: { kind: "item", id: "weave" } },
@@ -128,7 +128,7 @@ export const recipes: Record<RecipeId, Recipe> = {
   obsidianClub: { category: "tools", purpose: "Najmocniejsza broń do walki z bliska.", work: 54, requirements: { plank: 1, obsidianBlade: 4, resin: 1, rope: 1 }, tools: ["knife"], result: { kind: "item", id: "obsidianClub" } },
   obsidianArrow: { category: "tools", purpose: "Ranią mocniej niż zwykłe strzały i wytrzymują więcej strzałów.", work: 27, requirements: { stick: 2, obsidianBlade: 1, leaf: 1 }, tools: ["knife"], count: 4, result: { kind: "item", id: "obsidianArrow" } },
   axe: { category: "tools", purpose: "Bez niej nie zetniesz drzewa i nie zrobisz desek.", work: 40, requirements: { blade: 1, stick: 2, rope: 1 }, tools: ["knife"], result: { kind: "item", id: "axe" } },
-  hammer: { category: "tools", purpose: "Potrzebny do budowania domu, tratwy, schronienia i skrzyń.", work: 36, requirements: { stone: 2, stick: 1, rope: 1 }, tools: ["knife"], result: { kind: "item", id: "hammer" } },
+  hammer: { category: "tools", purpose: "Potrzebny do budowania domu, tratwy, szałasu i skrzyń.", work: 36, requirements: { stone: 2, stick: 1, rope: 1 }, tools: ["knife"], result: { kind: "item", id: "hammer" } },
   castNet: { category: "tools", purpose: "Zarzucasz ją z brzegu, stojąc w wodzie, z pomostu albo z tratwy. Łapie dwie albo trzy ryby naraz.", work: 50, requirements: { twine: 6, stone: 3 }, tools: ["knife"], result: { kind: "item", id: "castNet" } },
   fishingRod: { category: "tools", purpose: "Ryby biorą częściej.", work: 40, requirements: { stick: 2, twine: 2, shell: 1 }, or: [{ bamboo: 2, twine: 2, shell: 1 }], tools: ["knife"], result: { kind: "item", id: "fishingRod" } },
   shellBlade: { category: "tools", purpose: "Rozbij muszlę kamieniem. Ostrze zastępuje nóż przy jednej robocie.", work: 9, requirements: { shell: 1 }, tools: ["stone"], result: { kind: "item", id: "shellBlade" } },
@@ -203,8 +203,8 @@ export const recipes: Record<RecipeId, Recipe> = {
   snorkel: { category: "tools", purpose: "Pod wodą oddychasz przez nią do 3 metrów głębokości. Dobra na początek nurkowania.", work: 30, requirements: { stick: 1, shell: 2, rawRubber: 1 }, or: [{ bamboo: 1, shell: 2, rawRubber: 1 }], tools: ["knife"], result: { kind: "item", id: "snorkel" } },
   fins: { category: "tools", purpose: "Gumowe płetwy. Pływasz w nich szybciej o prawie połowę.", work: 45, requirements: { rubber: 3, twine: 2 }, tools: ["knife"], station: "workshop", result: { kind: "item", id: "fins" } },
   hideFins: { category: "tools", name: "Płetwy ze skóry", purpose: "Skóra powleczona żywicą albo kauczukiem nie nasiąka i trzyma kształt. Zrobisz je bez warsztatu.", work: 54, requirements: { hide: 2, resin: 2, twine: 2 }, or: [{ hide: 2, rawRubber: 2, twine: 2 }, { hide: 2, rubber: 1, twine: 2 }], tools: ["knife"], result: { kind: "item", id: "fins" } },
-  shelter: { category: "building", purpose: "Lepszy sen i ochrona przed burzą. Zwierzęta atakują rzadziej i słabiej.", work: 58, requirements: { stick: 6, leaf: 8, rope: 2 }, or: [{ bamboo: 5, leaf: 8, rope: 2 }], tools: ["knife", "hammer"], result: { kind: "building", id: "shelter" } },
-  campfire: { category: "building", purpose: "Ułóż patyki, a potem je rozpal. Na zaostrzonym patyku upieczesz nad nim rybę, mięso i warzywa. Trzeba dokładać drewna, bo zgaśnie. Odstrasza nocne zwierzęta, a razem ze schronieniem daje pełne bezpieczeństwo.", work: 18, requirements: { stick: 5 }, fire: true, result: { kind: "building", id: "campfire" } },
+  shelter: { category: "building", purpose: "Lepszy sen i ochrona przed burzą. Zwierzęta atakują rzadziej i słabiej.", work: 30, requirements: { stick: 6, leaf: 8 }, or: [{ bamboo: 4, leaf: 8 }], result: { kind: "building", id: "shelter" } },
+  campfire: { category: "building", purpose: "Ułóż patyki, a potem je rozpal. Na zaostrzonym patyku upieczesz nad nim rybę, mięso i warzywa. Trzeba dokładać drewna, bo zgaśnie. Odstrasza nocne zwierzęta, a razem z szałasem daje pełne bezpieczeństwo.", work: 18, requirements: { stick: 5 }, fire: true, result: { kind: "building", id: "campfire" } },
   fireRing: { category: "building", purpose: "Obkładasz ognisko kamieniami. Piecze się szybciej, drewno starcza prawie dwa razy dłużej, a na kamieniach można postawić garnek i warzyć w nim leki.", work: 18, requirements: { stone: 6 }, upgrades: "campfire", result: { kind: "building", id: "fireRing" } },
   spit: { category: "building", purpose: "Dwa stojaki i kij nad ogniskiem w kamieniach. Piecze się na nim dwa razy szybciej niż nad samymi patykami. Upieczesz też szaszłyki, a pod drążkiem powiesisz garnek.", work: 22, requirements: { stick: 4 }, upgrades: "fireRing", result: { kind: "building", id: "spit" } },
   pier: { category: "building", purpose: "Odcinek pomostu od plaży w głąb morza, 3 metry. Następne dostawiasz z jego końca. Przy pomoście cumuje się tratwę i nie trzeba jej spychać z piasku.", work: 45, requirements: { wood: 2, plank: 2, rope: 1 }, or: [{ bamboo: 5, plank: 2, rope: 1 }], tools: ["axe", "hammer"], result: { kind: "building", id: "pier" } },

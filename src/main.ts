@@ -1750,7 +1750,7 @@ function start(): void {
       name, plan, effort: work,
       at: (way, quarter) => place(player, way, quarter),
       problem: (place) => world.walker.siteProblem(plan, place),
-      settle: (place) => build("Stawiasz chatkę", work, () => raiseHut(state, material, place)),
+      settle: (place) => build("Stawiasz dużą chatę", work, () => raiseHut(state, material, place)),
     };
   };
   const raftProject = (kind: BoatKind): Project => {
@@ -1795,7 +1795,7 @@ function start(): void {
     drawFence: () => { if (state.site !== null || state.sailing !== null || state.swimming || isTribal(state.zone)) return hud.say(isTribal(state.zone) ? "Na ziemi osady nie wolno budować." : "Stań na lądzie, pod gołym niebem."); drawFence(); },
     raiseHut: (material) => { if (busy) return; panel.close(); startPlacing(houseProject(material)); },
     raiseBoat: (kind) => { if (busy) return; panel.close(); startPlacing(raftProject(kind)); },
-    demolishHouse: () => { panel.close(); void build("Rozbierasz chatkę", razing(state, WORK.demolish), () => demolishHouse(state, houseNearby(state), dropSpot()), undefined, razer(state) ?? "hammer"); },
+    demolishHouse: () => { panel.close(); void build("Rozbierasz dużą chatę", razing(state, WORK.demolish), () => demolishHouse(state, houseNearby(state), dropSpot()), undefined, razer(state) ?? "hammer"); },
     hutProblem: (material) => hutProblem(state, material),
     boatProblem: (kind) => boatProblem(state, kind),
     giveProblem: (id) => (neighbour(6) ? problemOf(give(state, id)) : "notHere"),
@@ -2985,7 +2985,7 @@ function start(): void {
     }
     if (watched) { faced = facedBox(watched.index); return { ...boxLabel(faced.kind, faced.name, faced.detail), run: tapBox }; }
     const raising = houseOffer(state);
-    if (raising) return { verb: "Napraw", detail: raising.detail, run: () => void build("Naprawiasz chatkę", raising.effort, () => buildHouse(state, raising.index), raising.house.place) };
+    if (raising) return { verb: "Napraw", detail: raising.detail, run: () => void build("Naprawiasz dużą chatę", raising.effort, () => buildHouse(state, raising.index), raising.house.place) };
     if (byLadder) return byLadder;
     const berth = berthOf(state);
     if (berth) return { verb: isNight(state) || state.minute >= SLEEP.evening ? "Śpij" : "Połóż się", detail: berth.kind === "shelter" ? "W szałasie" : berth.mine ? "Twoje łóżko" : BERTHS[berth.kind].title, run: askSleep };

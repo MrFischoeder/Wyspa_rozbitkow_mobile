@@ -982,6 +982,7 @@ describe("domy na wspólnej wyspie", () => {
     const { room, heard, place } = plotted();
     goTo(room, 0, place, 9);
     arm(room, 0, "hammer");
+    room.view(0).buildings.push({ id: "workshop", zone: 0, x: 200, z: 200, turn: 0 });
     room.wish(0, { t: "house", do: "place", material: "wood", ...place });
     run(room, 40);
     expect(rejections(heard[0]!)).toEqual([]);

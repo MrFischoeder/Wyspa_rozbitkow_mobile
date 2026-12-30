@@ -355,12 +355,12 @@ test("narzędzia, obóz i powrót do zapisanej gry", async ({ page }, info) => {
   await expect(page.locator("#panel")).toContainText("Siekiera (masz)");
   await page.getByRole("button", { name: "Obóz" }).click();
 
-  await page.getByRole("button", { name: "Zbuduj: Schronienie" }).click();
+  await page.getByRole("button", { name: "Zbuduj: Szałas" }).click();
   // Najpierw cień: budowla stanie dokładnie tam, gdzie leży.
   await stepUntilFree(page);
   await shot("cien");
   await page.locator("#action").click();
-  await expect(page.locator("#log")).toContainText("Gotowe: Schronienie", { timeout: 45_000 });
+  await expect(page.locator("#log")).toContainText("Gotowe: Szałas", { timeout: 45_000 });
   await expect(page.locator("#panel")).toBeHidden();
   await book(page);
   await page.getByRole("button", { name: "Zbuduj: Ognisko", exact: true }).click();
@@ -408,7 +408,7 @@ test("narzędzia, obóz i powrót do zapisanej gry", async ({ page }, info) => {
   expect(Math.hypot(after[0] - before[0], after[1] - before[1])).toBeLessThan(3);
   // Schronienie po wczytaniu nadal stoi i działa.
   await sleep(page);
-  await expect(page.locator("#log")).toContainText("Sen w schronieniu", { timeout: 60_000 });
+  await expect(page.locator("#log")).toContainText("Sen w szałasie", { timeout: 60_000 });
   expect(errors).toEqual([]);
 });
 
@@ -1647,18 +1647,18 @@ test("chatka: wybór, miejsce, gotowa od razu i bezpieczna noc", async ({ page }
     if ([-3, 0, 3].every((dx) => [-3, 0, 3].every((dz) => walker.siteProblem(plan, { x: x + dx, z: z + dz, turn: 0 }) === null)) && !walker.nearest(before({ x, z }))) { spot = { x, z }; break search; }
   }
   const position = before(spot);
-  await resume(page, { position, minute: 1080, weather: "sunny", inventory: [...Object.entries(hutBills.bamboo.needs).map(([id, quantity]) => ({ id: id as ItemId, quantity: quantity! })), { id: "hammer", quantity: 1 }] });
+  await resume(page, { position, minute: 1080, weather: "sunny", buildings: [{ id: "workshop", zone: 0, x: position.x + 40, z: position.z + 40, turn: 0 }], inventory: [...Object.entries(hutBills.bamboo.needs).map(([id, quantity]) => ({ id: id as ItemId, quantity: quantity! })), { id: "hammer", quantity: 1 }] });
   await book(page);
   await page.getByRole("button", { name: "Obóz" }).click();
   await page.locator('[data-key="hut-bamboo"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `test-results/chatka-panel-${info.project.name}.png` });
   await page.locator('[data-key="hut-bamboo"]').click();
   const action = page.locator("#action");
-  await expect(action).toContainText("Chatka", { timeout: 60_000 });
+  await expect(action).toContainText("Duża chata", { timeout: 60_000 });
   await page.waitForTimeout(800);
   await page.screenshot({ path: `test-results/miejsce-na-dom-${info.project.name}.png` });
   await action.click();
-  await expect(page.locator("#log")).toContainText("Chatka gotowa", { timeout: 60_000 });
+  await expect(page.locator("#log")).toContainText("Duża chata gotowa", { timeout: 60_000 });
   await carries(page, "bamboo", 0);
   await expect(action).toBeHidden();
   await page.screenshot({ path: `test-results/dom-${info.project.name}.png` });

@@ -95,12 +95,14 @@ describe("plan domu", () => {
 
 describe("chatka", () => {
   const near = { x: 0, z: 0, turn: 0 }, goods = (material: HouseMaterial) => Object.entries(hutBills[material].needs).map(([id, quantity]) => ({ id: id as ItemId, quantity: quantity! }));
+  // Dużą chatę stawia ten, kto ma już warsztat.
+  const shop = { buildings: [{ id: "workshop" as const, zone: 0, x: 200, z: 200, turn: 0 }] };
   it("staje od razu cała z każdego materiału i pobiera całą cenę", () => {
     expect(planProblem(only)).toBeNull();
     expect(tidy(only)).toEqual(only);
     expect(only.rooms.slice(1).every((cells) => cells.length === 0)).toBe(true);
     for (const material of materialIds) {
-      const result = raiseHut(game({ inventory: [...tools, ...goods(material)] }), material, near), [house] = result.state.houses;
+      const result = raiseHut(game({ ...shop, inventory: [...tools, ...goods(material)] }), material, near), [house] = result.state.houses;
       expect(rejection(result), material).toBeUndefined();
       expect(missingPieces(house!)).toEqual([]);
       expect(house).toEqual(finishedHut(material, { zone: 0, ...near }));
@@ -118,8 +120,9 @@ describe("chatka", () => {
     }
   });
   it("bez materiałów, młotka albo miejsca nie powstaje", () => {
-    const rich = game({ inventory: [...tools, ...goods("palm")] });
-    expect(rejection(raiseHut(game({ inventory: tools }), "palm", near))).toBe("missingMaterials");
+    const rich = game({ ...shop, inventory: [...tools, ...goods("palm")] });
+    expect(rejection(raiseHut({ ...rich, buildings: [] }, "palm", near))).toBe("noWorkshopYet");
+    expect(rejection(raiseHut(game({ ...shop, inventory: tools }), "palm", near))).toBe("missingMaterials");
     expect(rejection(raiseHut({ ...rich, inventory: goods("palm") }, "palm", near))).toBe("needsHammer");
     expect(rejection(raiseHut({ ...rich, site: 0 }, "palm", near))).toBe("insideSite");
     expect(rejection(raiseHut({ ...rich, sailing: 0 }, "palm", near))).toBe("atSea");

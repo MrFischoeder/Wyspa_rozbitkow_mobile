@@ -133,9 +133,9 @@ describe("zużywanie się narzędzi", () => {
     }
   });
   it("młotek z pojemnika obok też wystarcza do budowania", () => {
-    const materials = Object.entries(hutBills.palm.needs).map(([id, count]) => slot(id as ItemId, count!)), place = { x: 0, z: 0, turn: 0 };
-    expect(rejection(raiseHut(game({ inventory: materials }), "palm", place))).toBe("needsHammer");
-    const { state } = raiseHut(game({ inventory: materials, stores: [{ kind: "chest", items: [slot("hammer")], zone: 0, x: 2, z: 0, turn: 0 }] }), "palm", place);
+    const materials = Object.entries(hutBills.palm.needs).map(([id, count]) => slot(id as ItemId, count!)), place = { x: 0, z: 0, turn: 0 }, buildings = [{ id: "workshop" as const, zone: 0, x: 200, z: 200, turn: 0 }];
+    expect(rejection(raiseHut(game({ buildings, inventory: materials }), "palm", place))).toBe("needsHammer");
+    const { state } = raiseHut(game({ buildings, inventory: materials, stores: [{ kind: "chest", items: [slot("hammer")], zone: 0, x: 2, z: 0, turn: 0 }] }), "palm", place);
     expect(state.stores[0]!.items).toEqual([slot("hammer", 1, 4 * items.hammer.wear!.craft!)]);
   });
 });

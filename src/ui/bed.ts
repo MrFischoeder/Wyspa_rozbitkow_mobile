@@ -29,7 +29,7 @@ export function createBedside(element: (id: string) => HTMLElement, { say, lieDo
       element("bed-text").textContent = [
         tells(state) ? `Zdrowie ${Math.ceil(state.health)} → ${Math.min(100, Math.ceil(state.health + (health * minutes) / 60))}.` : "",
         "Wstać możesz w każdej chwili.",
-        !sleptWell ? "Głód albo pragnienie nie dadzą ci się wyspać." : berth?.kind === "bunk" && sheltered ? "Wygodnie, więc siły wrócą szybciej." : berth && !sheltered ? "Nad łóżkiem nie ma dachu." : sheltered || state.sailing !== null ? "" : "W schronieniu sen jest lepszy.",
+        !sleptWell ? "Głód albo pragnienie nie dadzą ci się wyspać." : berth?.kind === "bunk" && sheltered ? "Wygodnie, więc siły wrócą szybciej." : berth && !sheltered ? "Nad łóżkiem nie ma dachu." : sheltered || state.sailing !== null ? "" : "W szałasie sen jest lepszy.",
         !calm && tells(state) && sleepsAtNight(state) ? describeRisk(nightRisk(state)) : "",
         tells(state) && sleepsPastDawn(state) && [state.inventory, ...containersNearby(state).map((box) => box.items)].flat().some(({ old }) => (old ?? 0) > 0) ? "Wczorajsze jedzenie zepsuje się do rana, zjedz je teraz." : "",
       ].filter(Boolean).join(" ");

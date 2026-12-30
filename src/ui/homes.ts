@@ -30,7 +30,7 @@ export const wants = (needs: Needs) => `Potrzeba: ${needsList(needs).map(([id, c
 /** Czego brakuje do dokończenia domu obok. */
 export function houseLack(state: GameState): string | null {
   const house = state.houses[houseNearby(state)], left = house ? missingPieces(house) : [];
-  return !house || left.length === 0 || nextPieces(state, house).length ? null : `🏠 Chatka ${house.built.length}/${house.built.length + left.length}. ${wants(houseCost(house, left).needs)}`;
+  return !house || left.length === 0 || nextPieces(state, house).length ? null : `🏠 Duża chata ${house.built.length}/${house.built.length + left.length}. ${wants(houseCost(house, left).needs)}`;
 }
 /** Drabina przy graczu w gotowym domu, napis na przycisku i miejsce, w którym się na niej stoi. */
 export function ladderOffer(state: GameState): { level: Level; away: number; verb: string; detail: string; stand: Point; face: number } | null {
@@ -61,7 +61,7 @@ export function createHouseRows({ button, careful, row, problem, place, demolish
     book(s) {
       const house = s.houses[houseNearby(s)], all = house ? piecesOf(house.plan).length : 0;
       return [
-        ...(house ? [row("🏠", `Twoja chatka ${house.built.length}/${all}`, house.built.length < all ? "Stań obok i naprawiaj dużym przyciskiem." : "Stoi cała. Rozbierzesz ją z młotkiem albo łomem w ręce, a materiały wrócą.", [], razer(s) ? [careful("raze-house", "Rozbierz", "Na pewno?", demolish)] : [])] : []),
+        ...(house ? [row("🏠", `Twoja duża chata ${house.built.length}/${all}`, house.built.length < all ? "Stań obok i naprawiaj dużym przyciskiem." : "Stoi cała. Rozbierzesz ją z młotkiem albo łomem w ręce, a materiały wrócą.", [], razer(s) ? [careful("raze-house", "Rozbierz", "Na pewno?", demolish)] : [])] : []),
         ...hutMaterials.map((material) => {
           const { name, needs } = hutBills[material], no = problem(s, material);
           return row(houseMaterials[material].icon, name, houseMaterials[material].about, [...needsList(needs).map(([id, count]) => need(id, ownedNow(s, id), count)), need("hammer", ownedNow(s, "hammer"), 1)], [button(`hut-${material}`, "Postaw", () => place(material), no)], no && no !== "missingMaterials" && no !== "needsHammer" ? reason(no) : undefined);

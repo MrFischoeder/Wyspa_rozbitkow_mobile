@@ -123,6 +123,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   needsFire: "Nie masz czym zapalić ognia. Wystarczą dwa patyki.",
   tooWetForFire: "W burzy patyki nie zapłoną. Potrzebne są zapałki, zapalniczka albo krzesiwo z hubką.",
   needsHammer: "Do budowania potrzebny jest młotek. Zrobisz go w księdze receptur.",
+  noWorkshopYet: "Najpierw postaw warsztat. Na początek wystarczy szałas z patyków i liści.",
   raftUnfinished: "Tratwa jeszcze nie pływa. Dokończ pokład i napęd.",
   boatHasEnough: "Więcej nie trzeba.",
   notOceanGoing: "Ta tratwa nie przepłynie oceanu.",
@@ -281,7 +282,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "buildingTaken": return `Rozebrane: ${buildings[event.buildingId].name}.${event.returned.length ? ` Wraca: ${event.returned.map(({ id, quantity }) => `${items[id].icon} ${quantity}`).join(" ")}` : ""}`;
     case "storeTaken": return `Rozebrane: ${stores[event.kind].name}.${event.returned.length ? ` Wraca: ${event.returned.map(({ id, quantity }) => `${items[id].icon} ${quantity}`).join(" ")}` : ""}`;
     case "itemsMoved": return null;
-    case "housePiecesBuilt": return event.left === 0 ? "🏠 Chatka gotowa! W środku nic ci nie grozi." : `🔨 Naprawione części: ${event.count}. Zostało: ${event.left}.`;
+    case "housePiecesBuilt": return event.left === 0 ? "🏠 Duża chata gotowa! W środku nic ci nie grozi." : `🔨 Naprawione części: ${event.count}. Zostało: ${event.left}.`;
     case "housePiecesTaken": return `Rozebrane części: ${event.count}.${event.returned.length ? ` Wraca: ${event.returned.map(({ id, quantity }) => `${items[id].icon} ${quantity}`).join(" ")}` : ""}`;
     case "boatSupplied": return `Na tratwę: ${items[event.itemId].icon} ${event.quantity}`;
     case "boatBuilt": return event.canoe ? "🛶 Dłubanka gotowa! Zepchnij ją na wodę. Tylko nie w burzę." : "🛶 Tratwa gotowa! Zepchnij ją na wodę i wypłyń.";
@@ -306,9 +307,9 @@ export function describeRisk({ animal, atSea, chance, shelter, campfire, weapon,
   if (atSea) return "Na wodzie zwierzęta ci nie grożą.";
   if (indoors) return "Dom jest zamknięty. Nic tu nie wejdzie.";
   if (frail) return chance === 0 ? "Dom jest zamknięty, a ogień odstrasza zwierzęta. Tu jest bezpiecznie." : "Ściany z liści są słabe. Zwierzę może się przedrzeć, ryzyko małe. Rozpal obok ognisko albo wzmocnij ściany.";
-  if (chance === 0) return "Ogień i schronienie odstraszą zwierzęta. Tu jest bezpiecznie.";
+  if (chance === 0) return "Ogień i szałas odstraszą zwierzęta. Tu jest bezpiecznie.";
   const level = chance >= 50 ? "duże" : chance >= 20 ? "średnie" : "małe";
-  const missing = shelter ? "Obok nie ma ogniska." : campfire ? "Obok nie ma schronienia." : "Obok nie ma schronienia ani ogniska.";
+  const missing = shelter ? "Obok nie ma ogniska." : campfire ? "Obok nie ma szałasu." : "Obok nie ma szałasu ani ogniska.";
   return `${missing} ${animals[animal].icon} ${animals[animal].name} może zaatakować, ryzyko ${level}.${weapon ? ` Masz broń (${items[weapon].icon} ${items[weapon].name.toLowerCase()}), więc zrani słabiej.` : ""}`;
 }
 
@@ -334,7 +335,7 @@ export const sapling = { verb: "Połam", detail: "Młody krzak · jeszcze nic ni
 export const timed = (name: string, work: number) => (jobSeconds(work) < 2 ? name : `${name} · ${duration(work).replace(" ", "\u00a0")}`);
 /** Podsumowanie snu po wstaniu. */
 export function describeSleep(state: GameState, before: { health: number }): string {
-  const place = state.sailing !== null ? (isSheltered(state) ? "Sen w kajucie" : "Sen na kotwicy") : state.site !== null ? "Sen na zimnej podłodze" : isSheltered(state) ? "Sen w schronieniu" : "Sen pod gołym niebem";
+  const place = state.sailing !== null ? (isSheltered(state) ? "Sen w kajucie" : "Sen na kotwicy") : state.site !== null ? "Sen na zimnej podłodze" : isSheltered(state) ? "Sen w szałasie" : "Sen pod gołym niebem";
   const health = Math.round(state.health - before.health);
   return `${place}: ${health >= 1 ? `zdrowie +${health}` : "odpoczynek"}`;
 }

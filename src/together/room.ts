@@ -551,13 +551,13 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
       const { material } = wish, plan = hutPlan(material), place = { x, z, turn: wish.turn };
       if (Math.hypot(x - here.x, z - here.z) > PLOT) return;
       if (isle.walker.siteProblem(plan, place)) return void cramped();
-      return begin(one, said("Stawiasz chatkę"), hutBills[material].work, "hammer", place, () => (isle.walker.siteProblem(plan, place) ? { state: now(), events: [{ type: "actionRejected", reason: "badPlan" }] } : raiseHut(now(), material, place)));
+      return begin(one, said("Stawiasz dużą chatę"), hutBills[material].work, "hammer", place, () => (isle.walker.siteProblem(plan, place) ? { state: now(), events: [{ type: "actionRejected", reason: "badPlan" }] } : raiseHut(now(), material, place)));
     }
     const same = () => common().houses.findIndex(({ place }) => Math.abs(place.x - x) < 0.01 && Math.abs(place.z - z) < 0.01), house = common().houses[same()];
     if (!house) return gone(one);
     switch (wish.do) {
-      case "build": return begin(one, said("Naprawiasz chatkę"), houseCost(house, nextPieces(now(), house)).work, "hammer", house.place, () => buildHouse(now(), same()));
-      case "raze": return razer(now()) ? begin(one, said("Rozbierasz chatkę"), razing(now(), WORK.demolish), razer(now()), house.place, () => demolishHouse(now(), same(), underfoot(one))) : undefined;
+      case "build": return begin(one, said("Naprawiasz dużą chatę"), houseCost(house, nextPieces(now(), house)).work, "hammer", house.place, () => buildHouse(now(), same()));
+      case "raze": return razer(now()) ? begin(one, said("Rozbierasz dużą chatę"), razing(now(), WORK.demolish), razer(now()), house.place, () => demolishHouse(now(), same(), underfoot(one))) : undefined;
     }
   };
   /** Łodzie: na brzegu stawia się je tak samo jak chatki. */

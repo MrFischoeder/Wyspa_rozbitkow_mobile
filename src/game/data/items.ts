@@ -211,7 +211,7 @@ export const items: Record<ItemId, Item> = {
   gold: { name: "Złote monety", icon: "🪙", category: "material", stack: 50, purpose: "Skarb z zatopionych statków. Zabierz go do domu." },
   pearl: { name: "Perła", icon: "⚪", category: "material", stack: 20, purpose: "Skarb z małży na dnie morza. Zabierz go do domu." },
   axe: { name: "Siekiera", icon: "🪓", category: "tool", stack: 1, hold: 0.85, strike: 24, swing: 0.8, purpose: "Weź ją do ręki, żeby ścinać drzewa. Do robienia desek wystarczy mieć ją przy sobie.", wear: { gather: 4, craft: 8, hit: 5 } },
-  hammer: { name: "Młotek", icon: "🔨", category: "tool", stack: 1, hold: 0.9, strike: 16, purpose: "Potrzebny do budowania domu, tratwy, schronienia i skrzyń.", wear: { craft: 2 } },
+  hammer: { name: "Młotek", icon: "🔨", category: "tool", stack: 1, hold: 0.9, strike: 16, purpose: "Potrzebny do budowania domu, tratwy, szałasu i skrzyń.", wear: { craft: 2 } },
   woodShield: { name: "Drewniana tarcza", icon: "🔰", category: "tool", stack: 1, hold: 1, block: 0.55, wear: { hit: 5 }, purpose: "Trzyma się ją w lewej ręce. Zatrzymuje prawie połowę ciosu, a prawa ręka dalej walczy." },
   castNet: { name: "Rzutka", icon: "🕸️", category: "tool", stack: 1, hold: 1, both: true, wear: { gather: 5 }, purpose: "Okrągła sieć do rzucania. Nakrywa dużo wody, więc łapie kilka ryb naraz. Weź ją do ręki, żeby łowić nią zamiast wędką." },
   fishingRod: { name: "Wędka", icon: "🎣", category: "tool", stack: 1, hold: 1, both: true, wear: { gather: 4 } },

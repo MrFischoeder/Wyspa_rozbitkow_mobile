@@ -11,10 +11,10 @@ import { countOwned, spend, takeTurn, useTool, type Rejection, type TurnResult }
 // Chatka i łodzie: wybiera się miejsce, a budowla staje od razu cała, za jednym razem.
 
 export const hutBills: Record<HouseMaterial, PartType> = {
-  palm: { name: "Chatka z liści", work: 70, needs: { stick: 16, leaf: 16, rope: 2 } },
-  bamboo: { name: "Chatka z bambusa", work: 80, needs: { bamboo: 16, leaf: 12, rope: 2 } },
-  wood: { name: "Chatka z desek", work: 90, needs: { plank: 20, stick: 6, leaf: 12 } },
-  brick: { name: "Chatka z cegły", work: 110, needs: { brick: 20, clay: 4, plank: 6, leaf: 12 } },
+  palm: { name: "Duża chata z liści", work: 90, needs: { wood: 4, stick: 30, leaf: 30, rope: 5 } },
+  bamboo: { name: "Duża chata z bambusa", work: 100, needs: { wood: 4, bamboo: 30, leaf: 24, rope: 5 } },
+  wood: { name: "Duża chata z desek", work: 110, needs: { plank: 36, stick: 12, leaf: 20, rope: 4 } },
+  brick: { name: "Duża chata z cegły", work: 130, needs: { brick: 36, clay: 8, plank: 12, leaf: 20 } },
 };
 export type BoatKind = "raft" | "canoe";
 export const boatPlans = { raft: baseRaft, canoe: canoePlan } as const;
@@ -57,6 +57,8 @@ export function hutProblem(state: GameState, material: HouseMaterial): Rejection
   if (state.sailing !== null) return "atSea";
   if (state.site !== null) return "insideSite";
   if (isTribal(state.zone)) return "tribalLand";
+  // Duża chata to dalszy etap: na początek jest szałas, a chatę stawia ten, kto ma już warsztat.
+  if (!state.buildings.some(({ id }) => id === "workshop")) return "noWorkshopYet";
   if (lacks(state, hutBills[material])) return "missingMaterials";
   return countOwned(state, "hammer") ? null : "needsHammer";
 }

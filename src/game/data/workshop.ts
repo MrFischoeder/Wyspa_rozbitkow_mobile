@@ -58,7 +58,7 @@ export const shelves: readonly Shelf[] = [
   { id: "camp", icon: "⛺", name: "Budowle", all: true, wares: [
     ...keys(buildings).map((id): Listed => ({ icon: buildings[id].icon, name: buildings[id].name, ware: { type: "building", id } })),
     ...keys(stores).filter((id) => id !== "bundle").map((id): Listed => ({ icon: stores[id].icon, name: stores[id].name, ware: { type: "store", id } })),
-    ...materialIds.map((material): Listed => ({ icon: "🏠", name: `Chatka: ${houseMaterials[material].name.toLowerCase()}`, ware: { type: "house", material } })),
+    ...materialIds.map((material): Listed => ({ icon: "🏠", name: `Duża chata: ${houseMaterials[material].name.toLowerCase()}`, ware: { type: "house", material } })),
     { icon: "🛶", name: "Tratwa z wiosłem", ware: { type: "raft", id: "raft" } }, { icon: "🛶", name: "Tratwa ze wszystkim", ware: { type: "raft", id: "fullRaft" } }, { icon: "🛶", name: "Dłubanka", ware: { type: "raft", id: "canoe" } },
   ] },
   { id: "tools", icon: "🪓", name: "Narzędzia i broń", all: true, wares: keys(items).filter((id) => items[id].category === "tool").map(item) },

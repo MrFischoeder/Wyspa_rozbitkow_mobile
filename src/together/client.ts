@@ -446,7 +446,7 @@ function play(first: ToPhone & { t: "room" }): void {
       house!.checked = now;
       placing = { ...placing!, place, ok: problem === null };
       view.preview(plan, place, problem === null);
-      hud.setAction({ verb: "Postaw tu", detail: problem === null ? "Chatka" : "Tu się nie da" });
+      hud.setAction({ verb: "Postaw tu", detail: problem === null ? "Duża chata" : "Tu się nie da" });
       errand = () => {
         if (problem) return hud.say(siteProblems[problem]);
         stopPlacing();
