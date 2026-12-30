@@ -52,6 +52,7 @@ export function sourcesOf(id: ItemId, atlas: Atlas): Source[] {
     return { text: `${name}: ${amount} szt.${odds ? `, szansa ${odds}%` : ""}${needs ? `, potrzebne: ${items[needs].name.toLowerCase()}${orNeeds ? ` albo ${items[orNeeds].name.toLowerCase()}` : ""}` : ""}`, where: placesOf(kind, atlas) };
   });
   const beasts = (Object.keys(creatures) as CreatureId[]).flatMap((kind) => { const drop = lifeOf(kind)?.loot.find((one) => one.id === id); return drop ? [{ text: `${creatures[kind].name}: szansa ${drop.chance}%`, where: haunts(kind, atlas) }] : []; });
+  const caught = id === "liveHen" || id === "liveRooster" ? [{ text: "Łapie się gołymi rękami", where: haunts(id === "liveHen" ? "hen" : "rooster", atlas) }] : [];
   const cut = carcassIds.flatMap((one) => { const part = carcasses[one].gives.find((given) => given.id === id); return part ? [{ text: `${items[one].name}: ${part.count} szt. po oprawieniu`, where: haunts(carcasses[one].kind, atlas) }] : id === one ? [{ text: `Upolowane zwierzę: ${creatures[carcasses[one].kind].name.toLowerCase()}`, where: haunts(carcasses[one].kind, atlas) }] : []; });
   const grown = isSown(id) ? [{ text: `Grządka: ${crops[id].yields} szt. po ${crops[id].days} dniach podlewania`, where: "w obozie" }] : [];
   const crop = cropOf(id), seeded = crop ? [...nodeIds.filter((kind) => gatherNodes[kind].seeds && gatherNodes[kind].gives.includes(crop)).map((kind) => ({ text: `${gatherNodes[kind].name}: wypada przy zbieraniu`, where: placesOf(kind, atlas) })), { text: `Grządka: ${SEEDS.bed} szt. przy każdych zbiorach`, where: "w obozie" }] : [];
@@ -63,7 +64,7 @@ export function sourcesOf(id: ItemId, atlas: Atlas): Source[] {
   });
   const left = id === "tuna" ? [{ text: "Łowienie z tratwy: czasem zamiast zwykłych ryb", where: "otwarte morze" }] : id === "dirtyWater" ? [{ text: "Nabierana pustym naczyniem z rozlewiska", where: biomes.swamp.name.toLowerCase() }] : id === "coconutCup" ? [{ text: "Zostaje po zjedzonym kokosie", where: "w plecaku" }] : id === "gourdFlask" ? [{ text: "Zostaje po zjedzonej tykwie", where: "w plecaku" }] : id === "oldHide" ? [{ text: "Surowa skóra po jednej nocy", where: "w plecaku i skrzyniach" }] : id === "hide" ? [{ text: "Oczyszczona skóra po dwóch suchych dniach na stojaku", where: "w obozie" }] : [];
   const ware = wares.find((one) => one.id === id), sold = ware ? [{ text: `Osada tubylców: ${ware.price} monet za ${ware.count} szt.`, where: "Wyspa Ognia" }] : [];
-  return [...from, ...beasts, ...cut, ...grown, ...farmed, ...milled, ...seeded, ...trapped, ...sold, ...left];
+  return [...from, ...beasts, ...caught, ...cut, ...grown, ...farmed, ...milled, ...seeded, ...trapped, ...sold, ...left];
 }
 /** Gdzie spotyka się stworzenie. */
 export function haunts(kind: CreatureId, atlas: Atlas): string {

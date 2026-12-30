@@ -1914,9 +1914,8 @@ test("hodowla: kura trafia do kurnika, karmienie i zbieranie jednym przyciskiem"
   await expect.poll(async () => (await saved())?.fed).toBe(true);
   await page.goto("./?heks=1&x=95&z=128&kat=0&hodowla=0&stwor=hen&dalej=1.6&spokoj");
   await expect(action).toContainText("Złap", { timeout: 45_000 });
-  // Kura czeka na kogoś, kto stoi spokojnie, więc jedno dotknięcie wystarcza.
-  await action.click();
-  await expect(page.locator("body")).toContainText("Kura złapana", { timeout: 30_000 });
+  // Przy kurze są dwa przyciski, a ona sama nie czeka: trzeba ją dogonić.
+  await expect(page.locator("#also")).toContainText("Zabij");
   await page.screenshot({ path: `test-results/hodowla-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });

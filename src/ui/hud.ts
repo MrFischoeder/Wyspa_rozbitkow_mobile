@@ -47,6 +47,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   needsSail: "Najpierw dołóż żagiel, bo ster zajmie miejsce wiosła.",
   needsCoop: "Zbuduj kurnik albo powiększ hodowlę: nie ma wolnego miejsca dla kury.",
   needsGoatPen: "Zbuduj zagrodę: nie ma wolnego miejsca dla kozy.",
+  needsEmptyHands: "Kurę łapie się gołymi rękami. Najpierw schowaj to, co trzymasz.",
   needsTreat: "Koza przyjdzie do liścia palmowego albo warzywa.",
   needsCampfire: "Stań przy ognisku.",
   needsRing: "Do tego trzeba ogniska w kamieniach. Obłóż ognisko sześcioma kamieniami.",
@@ -214,9 +215,13 @@ export function describe(event: GameEvent, told = true): string | null {
     case "trapMended": return `${buildings[event.trap].icon} Naprawione: ${buildings[event.trap].name.toLowerCase()}.`;
     case "bedsWatered": return "💧 Grządki podlane do rana.";
     case "gutterLaid": return "🚧 Rynienka gotowa. Woda ze studni sama podleje grządkę.";
-    case "tamed": return event.kind === "hen" ? "🐔 Kura złapana. Od rana będzie znosić jajka w kurniku." : "🐐 Koza idzie z tobą. Od rana będzie dawać mleko w zagrodzie.";
-    case "herdFed": return event.kind === "hen" ? "🐔 Kury najedzone. Rano będzie więcej jajek." : "🐐 Kozy najedzone. Rano będzie więcej mleka.";
-    case "youngBorn": return event.kind === "hen" ? "🐔 W kurniku wykluła się nowa kura!" : "🐐 W zagrodzie urodziło się koźlę!";
+    case "tamed": return event.kind === "rooster" ? "🐓 Kogut w kurniku. Teraz z jajek będą się wykluwać pisklęta." : event.kind === "hen" ? "🐔 Kura złapana. Od rana będzie znosić jajka w kurniku." : "🐐 Koza idzie z tobą. Od rana będzie dawać mleko w zagrodzie.";
+    case "henCaught": return event.kind === "rooster" ? "🐓 Masz go! Trzymaj mocno i zanieś do kurnika." : "🐔 Masz ją! Trzymaj mocno i zanieś do kurnika.";
+    case "chickHatched": return "🐤 W kurniku wykluło się pisklę!";
+    case "chickGrown": return "🐔 Pisklę wyrosło na dorosłą kurę.";
+    case "henFled": return "🐔 Kura wyrwała się i pobiegła w swoją stronę.";
+    case "herdFed": return event.kind !== "goat" ? "🐔 Kury najedzone. Rano będzie więcej jajek." : "🐐 Kozy najedzone. Rano będzie więcej mleka.";
+    case "youngBorn": return "🐐 W zagrodzie urodziło się koźlę!";
     case "henStolen": return "🦎 W nocy waran porwał kurę. Odstraszy go ogień albo palisada przy kurniku.";
     case "stung": return "🐝 Pszczoły cię użądliły. Z zapaloną pochodnią w ręce dadzą ci spokój.";
     case "gutterCleared": return "💦 Rynienka oczyszczona, woda znowu płynie.";
@@ -240,7 +245,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "raidSighted": return `🔔 Łodzie kanibali na horyzoncie! Fala ${event.wave}, płynie ich ${event.size}. Przygotuj się do obrony.`;
     case "raidLanded": return "⚔️ Kanibale są na brzegu! Podchodzą z kilku stron.";
     case "raidLoot": return `🏃 Kanibal ukradł: ${items[event.itemId].icon} ${items[event.itemId].name} × ${event.quantity}. Dogoń go albo rozbij cały najazd!`;
-    case "raidOver": return event.won ? "🏆 Najazd odparty! Kanibale uciekli w popłochu i porzucili zdobycz. Następnym razem wrócą w większej sile." : event.stolen.length ? `🛶 Kanibale odpłynęli i zabrali: ${taken(event.stolen)}.` : "🛶 Kanibale odpłynęli z pustymi rękami.";
+    case "raidOver": return event.won ? "🏆 Najazd odparty! Żaden kanibal nie wrócił do łodzi, a zdobycz jest twoja. Następnym razem przypłynie ich więcej." : event.stolen.length ? `🛶 Kanibale odpłynęli i zabrali: ${taken(event.stolen)}.` : "🛶 Kanibale odpłynęli z pustymi rękami.";
     case "raidReport": return event.stolen.length ? `🛶 Pod twoją nieobecność bazę napadli kanibale. Zabrali: ${taken(event.stolen)}.` : "🛶 Pod twoją nieobecność kanibale próbowali napaść na bazę, ale obrona wytrzymała.";
     case "fenceBroken": return `💥 ${buildings[event.id].name} nie wytrzymała!`;
     case "slingerLoaded": return `🪨 Miotacz gotowy do obrony. Kamieni w środku: ${event.quantity}.`;

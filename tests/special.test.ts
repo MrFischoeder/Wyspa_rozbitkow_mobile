@@ -8,7 +8,7 @@ import { loadGame, saveGame } from "../src/game/save";
 import { newGame, type GameState } from "../src/game/state";
 import { countItem } from "../src/game/turn";
 import { createLand } from "../src/world/field";
-import { scatterField } from "../src/world/fieldItems";
+import { BIG_CLAY, scatterField } from "../src/world/fieldItems";
 import { findsOn } from "../src/world/finds";
 import { eventsOf, game, memoryStore, rejection } from "./helpers";
 
@@ -24,7 +24,11 @@ describe("surowce rozdzielone między wyspy", () => {
     const land = createLand(seed), counts = islands.map((): Record<string, number> => ({}));
     zones.forEach(({ island }, zone) => { for (const { kind } of scatterField(land, zone)) counts[island]![kind] = (counts[island]![kind] ?? 0) + 1; });
     const on = (kind: string) => counts.map((one) => one[kind] ?? 0), only = (kind: string, island: number, least: number) => on(kind).forEach((count, i) => (i === island ? expect(count, kind).toBeGreaterThanOrEqual(least) : expect(count, `${kind} ${i}`).toBe(0)));
-    only("clayPit", SPECIAL.clay, 20);
+    // Glina ma swoją wyspę, a na dużej jest od trzech do pięciu dołów.
+    expect(on("clayPit")[SPECIAL.clay]).toBeGreaterThanOrEqual(20);
+    expect(on("clayPit")[0]).toBeGreaterThanOrEqual(BIG_CLAY[0]);
+    expect(on("clayPit")[0]).toBeLessThanOrEqual(BIG_CLAY[1]);
+    on("clayPit").forEach((count, i) => { if (i && i !== SPECIAL.clay) expect(count, `glina ${i}`).toBe(0); });
     only("obsidianRock", SPECIAL.obsidian, 5);
     only("oreVein", SPECIAL.ore, 20);
     const rubber = on("rubberTree");

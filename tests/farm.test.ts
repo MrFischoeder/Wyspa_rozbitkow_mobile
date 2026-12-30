@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { FARM, farms } from "../src/game/data/farm";
 import { farmOffer } from "../src/game/chores";
-import { collectGoods, feedHerd, isTamed, tame } from "../src/game/farm";
+import { breaksFree, collectGoods, coopAtHand, cullHen, feedHerd, houseHen, isTamed, tame } from "../src/game/farm";
+import { putDown } from "../src/game/shooting";
 import { farmMorning, flowersNear, isGoodHome, morningGift } from "../src/game/herd";
 import { loadGame, SAVE_KEY, SAVE_VERSION } from "../src/game/save";
 import type { Building, GameState } from "../src/game/state";
@@ -19,13 +20,56 @@ const dawn = (state: GameState) => { const turn = { state: structuredClone(state
 const give = (state: GameState, id: ItemId, quantity: number): GameState => ({ ...state, inventory: [...state.inventory, { id, quantity }] });
 const hen = { id: 7, kind: "hen" as const, zone: 0 }, goat = { id: 8, kind: "goat" as const, zone: 0 };
 
-test("kura trafia do kurnika, a bez miejsca podpowiedź mówi, co zbudować", () => {
-  expect(rejection(tame(farm(), hen))).toBe("needsCoop");
-  expect(rejection(tame(farm(at("coop", 3, 0, { herd: farms.coop.holds })), hen))).toBe("needsCoop");
-  const { state } = tame(farm(at("coop", 60, 0), at("coop", 5, 0)), hen);
+test("kurę łapie się gołymi rękami i niesie, także bez kurnika", () => {
+  expect(rejection(tame({ ...farm(), hand: "knife" }, hen))).toBe("needsEmptyHands");
+  const { state } = tame(farm(), hen);
+  expect([state.carrying, state.caught, isTamed(state, hen)]).toEqual(["liveHen", { id: 7, zone: 0 }, true]);
+  expect(rejection(tame(state, { ...hen, id: 9 }))).toBe("needsEmptyHands");
+});
+
+test("kura wpuszczona do kurnika zostaje w hodowli", () => {
+  const carried = tame(farm(at("coop", 60, 0), at("coop", 2, 0)), hen).state;
+  expect([coopAtHand(carried), breaksFree(carried)]).toEqual([1, false]);
+  const { state } = houseHen(carried);
   expect(state.buildings.map(({ herd }) => herd)).toEqual([undefined, 1]);
-  expect(isTamed(state, hen)).toBe(true);
-  expect(rejection(tame(state, hen))).toBe("notHere");
+  expect([state.carrying, state.caught, isTamed(state, hen)]).toEqual([null, undefined, true]);
+});
+
+test("w obozie bez kurnika kura się wyrywa i wraca na wolność", () => {
+  expect(breaksFree(tame(farm(at("campfire", 40, 0)), hen).state)).toBe(false);
+  const home = tame(farm(at("campfire", 3, 0)), hen).state;
+  expect(breaksFree(home)).toBe(true);
+  expect(breaksFree(tame(farm(at("campfire", 3, 0), at("coop", 20, 0)), hen).state)).toBe(false);
+  const { state, events } = putDown(home, { x: 1, y: 0, z: 0 });
+  expect([state.carrying, state.caught, state.dropped, isTamed(state, hen)]).toEqual([null, undefined, [], false]);
+  expect(events.map(({ type }) => type)).toEqual(["henFled"]);
+});
+
+test("z kogutem z jajek wykluwają się pisklęta, które dorastają", () => {
+  const cock = tame(farm(at("coop", 2, 0, { herd: 2 }), at("campfire", 2, 1)), { ...hen, kind: "rooster" }).state;
+  expect(cock.carrying).toBe("liveRooster");
+  let state = houseHen(cock).state;
+  expect([state.buildings[0]!.rooster, state.buildings[0]!.herd]).toEqual([true, 2]);
+  expect(coopAtHand({ ...state, carrying: "liveRooster" })).toBe(-1);
+  const dawn = (day: number) => { const turn = { state: structuredClone({ ...state, day }), events: [] as { type: string }[] }; farmMorning(turn as Parameters<typeof farmMorning>[0]); state = turn.state; return turn.events.map(({ type }) => type); };
+  const events = Array.from({ length: FARM.hatch + FARM.grow + 1 }, (_, n) => dawn(2 + n)).flat();
+  expect(events).toContain("chickHatched");
+  expect(events).toContain("chickGrown");
+  expect(state.buildings[0]!.herd).toBeGreaterThan(2);
+  expect(isGoodHome(state.buildings[0]!)).toBe(true);
+});
+
+test("same kury dają tylko jajka", () => {
+  const turn = { state: structuredClone(farm(at("coop", 2, 0, { herd: 4, fed: true }), at("campfire", 2, 1))), events: [] };
+  farmMorning(turn as Parameters<typeof farmMorning>[0]);
+  expect([turn.state.buildings[0]!.goods, turn.state.buildings[0]!.nest, turn.state.buildings[0]!.herd]).toEqual([4, undefined, 4]);
+});
+
+test("kura z kurnika idzie na mięso, gdy gracz trzyma nóż", () => {
+  const start = farm(at("coop", 2, 0, { herd: 2 }));
+  expect(rejection(cullHen(start, 0))).toBe("needsKnife");
+  const { state } = cullHen({ ...start, inventory: [{ id: "knife", quantity: 1 }], hand: "knife" }, 0);
+  expect([state.buildings[0]!.herd, countItem(state, "meat")]).toEqual([1, FARM.meat]);
 });
 
 test("koza idzie za liściem albo warzywem", () => {
@@ -79,7 +123,7 @@ test("hodowla przechodzi przez zapis, a zły wpis go psuje", () => {
   const store = memoryStore();
   store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state }));
   expect(loadGame(store)?.buildings).toEqual(state.buildings);
-  expect([isGoodHome({ id: "bed", herd: 1 }), isGoodHome({ id: "coop", herd: 5 }), isGoodHome({ id: "coop", fed: true }), isGoodHome({ id: "goatPen" })]).toEqual([false, false, false, true]);
+  expect([isGoodHome({ id: "bed", herd: 1 }), isGoodHome({ id: "coop", herd: 9 }), isGoodHome({ id: "coop", fed: true }), isGoodHome({ id: "goatPen" })]).toEqual([false, false, false, true]);
 });
 
 test("zwierzęta widać przy domkach, a na wyspie startowej są dzikie kury i kozy", () => {

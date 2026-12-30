@@ -1,6 +1,6 @@
 import type { ItemId } from "./items";
 
-export type CropId = "sweetPotato" | "corn" | "pineapple" | "strawberry" | "tomato" | "pumpkin" | "watermelon" | "sunflower" | "gourd" | "aloe" | "agave" | "bamboo";
+export type CropId = "sweetPotato" | "corn" | "pineapple" | "strawberry" | "tomato" | "pumpkin" | "watermelon" | "sunflower" | "gourd" | "fiber" | "aloe" | "agave" | "bamboo";
 
 export interface Crop {
   name: string;
@@ -25,6 +25,7 @@ export const crops: Record<CropId, Crop> = {
   watermelon: { name: "Arbuzy", days: 6, yields: 5, seed: "watermelonSeed" },
   sunflower: { name: "Słoneczniki", days: 5, yields: 6, seed: "sunflowerSeed" },
   gourd: { name: "Tykwy", days: 5, yields: 5, seed: "gourdSeed" },
+  fiber: { name: "Włóknista trawa", days: 3, yields: 8, seed: "grassSeed" },
   aloe: { name: "Aloes", days: 4, yields: 6, seed: "aloePup" },
   bamboo: { name: "Bambus", days: 3, yields: 8, seed: "bambooShoot" },
   agave: { name: "Agawa", days: 6, yields: 5, wild: true },

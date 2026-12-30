@@ -23,6 +23,7 @@ function shaft(length: number, thick: number, wood: number, tip: number, tail?: 
 }
 const models: Partial<Record<ItemId, (burning: boolean) => BufferGeometry>> = {
   arrow: () => shaft(0.8, 0.018, palette.trunk, palette.rockDark, palette.flag),
+  featherArrow: () => shaft(0.8, 0.018, palette.trunk, palette.rockDark, palette.sail),
   obsidianArrow: () => shaft(0.8, 0.018, palette.trunk, palette.obsidianLight, palette.flag),
   bolt: () => shaft(0.45, 0.024, palette.trunkDark, palette.iron, palette.flag),
   spear: () => meshy("spear", { at: [0, 0, -1.2], rotate: [Math.PI / 2, 0, 0], scale: [2, 2.45, 2] }),

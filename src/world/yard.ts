@@ -14,6 +14,7 @@ export function yardOf({ buildings }: Pick<GameState, "buildings">): Spawn[] {
     const { id } = one;
     if (!isHome(id)) return [];
     const kind = farms[id].lives ?? "bees", count = id === "hive" ? (one.goods ? 1 : 0) : one.herd ?? 0;
-    return Array.from({ length: count }, (_, n): Spawn => ({ id: YARD + index * 10 + n, kind, x: one.x, z: one.z, yard: rings[id] }));
+    const kinds: Spawn["kind"][] = [...Array.from({ length: count }, () => kind), ...(one.rooster ? ["rooster" as const] : []), ...(one.chicks ?? []).map(() => "chick" as const)];
+    return kinds.map((kind, n): Spawn => ({ id: YARD + index * 20 + n, kind, x: one.x, z: one.z, yard: rings[id] }));
   });
 }

@@ -1,3 +1,4 @@
+import { isHeldBird } from "./data/farm";
 import { countIn, hasTool, standIn, takeFrom, byBunk, isSheltered } from "./effects";
 import { needsOpening, openers } from "./data/meals";
 import { makeOf } from "./data/upkeep";
@@ -90,7 +91,7 @@ export function enterWater(state: GameState, swimming: boolean): TurnResult {
     if (state.sailing !== null || state.dive) return "notHere";
     turn.state.swimming = swimming;
     // Z pniem się nie popłynie: zostaje na brzegu.
-    if (swimming && state.carrying && layDown(turn, { itemId: state.carrying, site: state.site, x: state.position?.x ?? 0, y: 0, z: state.position?.z ?? 0 })) { turn.state.carrying = null; turn.events.push({ type: "putDown", itemId: state.carrying }); }
+    if (swimming && state.carrying && layDown(turn, { itemId: state.carrying, site: state.site, x: state.position?.x ?? 0, y: 0, z: state.position?.z ?? 0 })) { turn.state.carrying = null; if (!isHeldBird(state.carrying)) turn.events.push({ type: "putDown", itemId: state.carrying }); }
     turn.state.tunnel = swimming && state.site !== null ? { breath: DIVE.lungs, under: false } : null;
     if (!swimming || state.light <= 0) return;
     turn.state.light = 0;

@@ -3,8 +3,8 @@ import { windAhead } from "./game/mills";
 import { millNews } from "./game/milling";
 import { waterLook } from "./world/levels";
 import { yardOf } from "./world/yard";
-import { FARM, homeOf, isFarmAnimal, type FarmAnimal } from "./game/data/farm";
-import { foodFor, isTamed, tame } from "./game/farm";
+import { FARM, isBird, isFarmAnimal, isHeldBird } from "./game/data/farm";
+import { breaksFree, coopAtHand, foodFor, houseHen, isTamed, tame } from "./game/farm";
 import { makeOf } from "./game/data/upkeep";
 import { tapLabel } from "./game/tapping";
 import { burnsFor, fuelIn, type Log } from "./game/hearth";
@@ -589,10 +589,32 @@ function start(): void {
     : wildlife.near().filter((one) => isPerson(one.spawn) && one.peace && !one.hidden && !one.asleep && one.mood !== "dead" && distanceTo(one) < reach).sort((a, b) => distanceTo(a) - distanceTo(b))[0] ?? null);
   /** Dzika kura albo koza, którą gracz może teraz oswoić. */
   const stray = (): Animal | null => (herd !== wildlife || state.sailing !== null || state.swimming || state.carrying ? null
-    : wildlife.near().filter((one) => isFarmAnimal(one.spawn.kind) && !one.spawn.yard && !one.hidden && distanceTo(one) < FARM.reach).sort((a, b) => distanceTo(a) - distanceTo(b))[0] ?? null);
+    : wildlife.near().filter((one) => one.spawn.kind === "goat" && !one.spawn.yard && !one.hidden && distanceTo(one) < FARM.reach).sort((a, b) => distanceTo(a) - distanceTo(b))[0] ?? null);
+  /** Dzika kura albo kogut w pobliżu: przy niej są dwa przyciski, „Złap” i „Zabij”. */
+  const HEN_CLOSE = 3;
+  const wildBird = (): Animal | null => (herd !== wildlife || state.sailing !== null || state.swimming || state.carrying ? null
+    : wildlife.near().filter((one) => isBird(one.spawn.kind) && !one.spawn.yard && !one.hidden && one.mood !== "dead" && distanceTo(one) < FARM.offer).sort((a, b) => distanceTo(a) - distanceTo(b))[0] ?? null);
+  /** Łapanie: ręce same się opróżniają, a kurę chwyta się, gdy jest dość blisko. */
+  function catchBird(one: Animal): void {
+    if (busy) return;
+    sheathed = null;
+    const armed = state.hand !== null || state.offhand !== null;
+    for (const side of ["right", "left"] as const) if (state[side === "right" ? "hand" : "offhand"] && !apply(hold(state, null, side))) return;
+    if (distanceTo(one) < FARM.grab) { if (apply(tame(state, beastOf(one)))) countSlain(); }
+    else hud.say(armed ? "Broń schowana. Dogoń kurę i jeszcze raz dotknij „Złap”." : "Za daleko. Dogoń kurę i jeszcze raz dotknij „Złap”.");
+  }
+  /** Zabijanie: wyjmuje się broń przygotowana do walki, a z bliska od razu pada cios. */
+  function slay(one: Animal): void {
+    if (busy) return;
+    if (distanceTo(one) < lungeOf(weaponOf(state)) + FIGHT.reach + FARM.strike) return fight(one);
+    sheathed = null;
+    const weapon = weaponOf(state);
+    if (weapon && weapon !== state.hand) apply(hold(state, weapon));
+    hud.say("Dogoń kurę i uderz.");
+  }
   async function befriend(one: Animal): Promise<void> {
     if (busy) return;
-    const beast = beastOf(one), result = await toil(one.spawn.kind === "hen" ? "Łapiesz kurę…" : "Karmisz kozę…", FARM.tame, () => tame(state, beast), one);
+    const beast = beastOf(one), result = await toil("Karmisz kozę…", FARM.tame, () => tame(state, beast), one);
     if (result && apply(result)) { countSlain(); penIn(); }
   }
   /** Zwierzęta przy domkach, takie jak w stanie gry. */
@@ -820,6 +842,8 @@ function start(): void {
       if (text) hud.say(text);
       if (event.type === "damaged") hud.flash();
       if (event.type === "stalked") stalk(event.animal);
+      // Kura, która wyrwała się z rąk, wraca na łąkę i ucieka od gracza.
+      if (event.type === "henFled" && event.id !== undefined) { countSlain(); wildlife.release(event.zone!, event.id, { x: player.x + inFront().x, z: player.z + inFront().z }); }
       const cue = cueOf(event, { armed: state.hand !== null, shielded: state.offhand !== null && items[state.offhand].block !== undefined });
       if (cue) scape.play(cue);
       if (event.type === "torchLit" && !event.source) view.swapTorch();
@@ -2953,8 +2977,10 @@ function start(): void {
   const findErrand = (): { verb: string; detail: string; run: () => void } | null => {
     if (state.site !== null) return findMachine();
     if (state.tribe.angry && distanceTo(giftStone) < 2.4) return { verb: "Przeproś", detail: amendsFor(state) ? "Połóż dary na kamieniu" : "4 perły albo 20 monet", run: () => void apply(apologize(state)) };
+    const fowl = wildBird();
+    if (fowl) return { verb: "Złap", detail: creatures[fowl.spawn.kind].name, run: () => catchBird(fowl) };
     const lamb = stray();
-    if (lamb) { const { kind } = lamb.spawn, treat = foodFor(state, homeOf[kind as FarmAnimal]); return { verb: kind === "hen" ? "Złap" : "Oswój", detail: `${creatures[kind].name}${kind === "goat" && treat ? ` · ${items[treat].name.toLowerCase()}` : ""}`, run: () => void befriend(lamb) }; }
+    if (lamb) { const treat = foodFor(state, "goatPen"); return { verb: "Oswój", detail: `${creatures.goat.name}${treat ? ` · ${items[treat].name.toLowerCase()}` : ""}`, run: () => void befriend(lamb) }; }
     const local = neighbour();
     if (local && !state.tribe.angry) { const { person } = local.spawn; return { verb: state.tribe.met ? "Porozmawiaj" : "Przywitaj się", detail: people[person!]!.name, run: () => talk(local.spawn) }; }
     // Serce Góry wrzuca się z brzegu krateru.
@@ -3182,14 +3208,21 @@ function start(): void {
     // Drabina wraku wygrywa ze skrzynią obok, gdy gracz patrzy na nią.
     const rungs = target && !still ? world.walker.rungsBy(player) : null;
     if (rungs && gaze(player, way, rungs.at) <= gaze(player, way, target!)) target = null;
-    // Kura tuż obok jest ważniejsza niż drzewo za nią.
+    // Kura obok jest ważniejsza niż to, co można zebrać.
+    let quarry = wildBird();
+    // Z daleka kura nie zabiera przycisku temu, co leży pod ręką.
+    if (quarry && target && distanceTo(quarry) > HEN_CLOSE) quarry = null;
+    if (target && !still && quarry) target = null;
     if (target && !still) { const lamb = stray(); if (lamb && distanceTo(lamb) < distanceTo(target)) target = null; }
     // Zwierzę w zasięgu wygrywa z drzewem i z każdą robotą narzędziem.
     foe = herd?.foe(player, lungeOf(weaponOf(state)), state.carrying && !brawl ? 0 : target && !(isGatherable(target.kind) && gatherNodes[target.kind].needs) ? distanceTo(target) : Infinity) ?? null;
     const blade = isHeld(state, "knife") || isHeld(state, "shellBlade") ? null : countItem(state, "knife") > 0 ? ("knife" as const) : ("shellBlade" as const);
     const rock = countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0 && laid < 0 && !target && !foe && !still ? world.walker.rockAt(player) : null;
     const heap = laid >= 0 ? handful(state, laid).reduce((sum, i) => sum + state.dropped[i]!.quantity!, 0) : 0;
-    const job = state.carrying && !brawl ? { verb: "Połóż", detail: items[state.carrying].name, run: () => void apply(putDown(state, { ...dropSpot(), turn: Math.atan2(inFront().x, inFront().z) + Math.PI / 2 })) }
+    const bird = isHeldBird(state.carrying), coop = bird ? coopAtHand(state) : -1;
+    if (breaksFree(state) && !busy) apply(putDown(state, { ...dropSpot() }));
+    const job = bird && !brawl ? (coop >= 0 ? { verb: "Wpuść", detail: "Do kurnika", run: () => { if (apply(houseHen(state))) penIn(); } } : { verb: "Wypuść", detail: items[state.carrying!].name, run: () => void apply(putDown(state, { ...dropSpot() })) })
+      : state.carrying && !brawl ? { verb: "Połóż", detail: items[state.carrying].name, run: () => void apply(putDown(state, { ...dropSpot(), turn: Math.atan2(inFront().x, inFront().z) + Math.PI / 2 })) }
       : laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && hasTool(state, "knife") && blade && countItem(state, blade) > 0 ? { verb: "Weź do ręki", detail: items[blade].name, run: () => void apply(hold(state, blade)) }
       : laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && hasTool(state, "knife") ? { verb: "Oprawiaj", detail: `${items[state.dropped[laid]!.itemId].name} · ${duration(HIDES.dress)}`, run: () => void butcher(laid) }
       : laid >= 0 ? { verb: "Podnieś", detail: `${pileName({ id: state.dropped[laid]!.itemId, inside: state.dropped[laid]!.filled ?? {}, slot: { id: state.dropped[laid]!.itemId, quantity: 1, make: state.dropped[laid]!.make } })}${heap > 1 ? ` ×${heap}` : ""}`, run: () => void apply(pickUp(state, laid)) } : rock ? (isHeld(state, "shell") ? { verb: "Rozbij", detail: "Muszla o skałę", run: () => { view.strike(player, rock); void apply(crackShell(state)); } } : { verb: "Weź do ręki", detail: "Muszla", run: () => void apply(hold(state, "shell")) })
@@ -3210,6 +3243,9 @@ function start(): void {
     if (feed) also = { verb: "Dołóż", detail: items[feed.log].name, run: () => { if (apply(feedHearth(state, feed.index, feed.log))) showCamp(); } };
     // Nikt nie zaczepia spokojnego zwierzęcia, gdy obok jest coś do zrobienia.
     if (foe && job && !still && !creatures[foe.spawn.kind].threat) foe = null;
+    // Kury nie bije się z rozpędu: są do niej osobne przyciski „Złap” i „Zabij”.
+    if (foe && isBird(foe.spawn.kind)) foe = null;
+    if (quarry && !foe && !brawl && !still && !busy) also = { verb: "Zabij", detail: creatures[quarry.spawn.kind].name, run: () => slay(quarry) };
     errand = job?.run ?? null;
     // Krzak dopiero wtedy, gdy obok nie ma nic innego do zrobienia.
     if (!target && !job && !foe && !still) target = world.walker.bushAt(player);

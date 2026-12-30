@@ -31,7 +31,7 @@ import type { Bin, GameState, InventorySlot, Place } from "./state";
 export type Rejection =
   | "toolNotHeld" | "tribalLand" | "tribeAngry" | "giftToday" | "fedToday" | "noTrust" | "tooPoor" | "soldOut" | "emptyPurse"
   | "gameOver" | "notWorn" | "tooHungry" | "tooThirsty" | "tooTired" | "noFreshWater" | "missingItem" | "notFood"
-  | "missingMaterials" | "needsSail" | "needsCoop" | "needsGoatPen" | "needsTreat" | "furnaceCold" | "slotBusy" | "needsFlame" | "stillBurning" | "needsOpener" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "noRain" | "needsDirtyWater" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsPot" | "needsVessel" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "needsSeaWater" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
+  | "missingMaterials" | "needsSail" | "needsCoop" | "needsEmptyHands" | "needsGoatPen" | "needsTreat" | "furnaceCold" | "slotBusy" | "needsFlame" | "stillBurning" | "needsOpener" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "noRain" | "needsDirtyWater" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsPot" | "needsVessel" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "needsSeaWater" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
   | "foodWouldSpoil" | "notOnBeach" | "farFromBoat" | "alreadyGathered" | "boatHasEnough"
   | "needsFire" | "tooWetForFire"
   | "needsCup" | "sapSlow" | "missingTools" | "needsAxe" | "needsKnife" | "needsShovel" | "needsPickaxe" | "needsHammer" | "noWorkshopYet" | "raftUnfinished" | "notOceanGoing" | "needsProvisions" | "boatDamaged" | "atSea" | "notAtSea"
@@ -103,6 +103,9 @@ export type GameEvent =
   | { type: "carcassLeft"; itemId: ItemId }
   | { type: "shouldered"; itemId: ItemId }
   | { type: "putDown"; itemId: ItemId }
+  | { type: "henCaught"; kind: "hen" | "rooster" }
+  | { type: "chickHatched" | "chickGrown" }
+  | { type: "henFled"; id?: number; zone?: number }
   | { type: "stormPassed" }
   | { type: "crateGone"; /** Ile rzeczy i pojemników leżało w strefie kontenera. */ lost: number }
   | { type: "drank"; thirst: number }

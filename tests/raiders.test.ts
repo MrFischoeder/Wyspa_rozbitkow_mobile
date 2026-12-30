@@ -79,14 +79,23 @@ describe("napastnicy", () => {
     } });
     expect(widest).toBeGreaterThan(1);
   }, 30_000);
-  it("po stratach uciekają do łodzi", () => {
+  it("dopóki żyje choć jeden, nie uciekają, a po ostatnim nikt nie zostaje", () => {
     const { all } = battle({ size: 4, seconds: 60, each: (_, time, state) => {
+      if (time < 10 || fallen(state).length >= 4) return;
+      const turn = { state: structuredClone(state) as GameState, events: [] };
+      for (const nth of [0, 1, 2, 3]) wound(turn, { id: raiderId(state.raid!, nth), kind: "cannibal", zone: 3 }, 500);
+      return turn.state;
+    } });
+    expect(all.filter((one) => one.mood !== "dead").every((one) => one.hidden)).toBe(true);
+  }, 30_000);
+  it("po połowie strat walczą dalej", () => {
+    const { all } = battle({ size: 4, seconds: 40, each: (_, time, state) => {
       if (time < 10 || fallen(state).length >= 2) return;
       const turn = { state: structuredClone(state) as GameState, events: [] };
       for (const nth of [0, 2]) wound(turn, { id: raiderId(state.raid!, nth), kind: "cannibal", zone: 3 }, 500);
       return turn.state;
     } });
-    expect(all.filter((one) => one.mood !== "dead").every((one) => one.hidden)).toBe(true);
+    expect(all.filter((one) => one.mood !== "dead" && !one.hidden)).toHaveLength(2);
   }, 30_000);
   it("wyważają palisadę, która zagradza drogę", () => {
     const heart = createWalker(land, items).arrival({ x: center.x + 66, z: center.z - 30 });

@@ -1,5 +1,6 @@
 import { WORK_BEAT } from "../models/folkMoves";
 import { creatures } from "../game/data/creatures";
+import { CLOCK } from "../game/data/balance";
 import { RAID, SCARE } from "../game/data/raid";
 import { baseHeart, fallen, isRouted, loot, raiderId, raiderKindOf } from "../game/raid";
 import { createRng } from "../game/rng";
@@ -48,12 +49,17 @@ export function landingFor(field: Pick<Ground, "heightAt">, heart: Point): Landi
   }
   return best ?? { x: heart.x, z: heart.z + 300, out: { x: 0, z: 1 }, away: 300 };
 }
-/** Gdzie są teraz łodzie: na morzu płyną do brzegu, a potem na nim leżą. */
+/** Po tylu sekundach na brzegu łodzie odbijają, a tyle metrów od brzegu giną z oczu. */
+const UNLOAD = 4, GONE = 110;
+/** Gdzie są teraz łodzie: płyną do brzegu, wysadzają napastników i od razu wracają w morze. Nie da się ich przejąć. */
 export function canoes(state: Pick<GameState, "raid">, landing: Landing): (Point & { turn: number; crewed: boolean })[] {
   const { raid } = state;
   if (!raid) return [];
-  const coming = raid.phase === "coming", off = coming ? Math.min(raid.left, RAID.warning + RAID.lookout) * 3.2 : -1.2, turn = Math.atan2(-landing.out.x, -landing.out.z);
-  return [-1, 1].map((side) => ({ x: landing.x + landing.out.x * (off + (side > 0 ? 4 : 0) * (coming ? 1 : 0.2)) + landing.out.z * side * 2.6, z: landing.z + landing.out.z * (off + (side > 0 ? 4 : 0) * (coming ? 1 : 0.2)) - landing.out.x * side * 2.6, turn: turn + side * 0.08, crewed: coming }));
+  const coming = raid.phase === "coming", waited = coming ? 0 : Math.max(0, (RAID.stays - raid.left) / CLOCK.perSecond - UNLOAD), off = coming ? Math.min(raid.left, RAID.warning + RAID.lookout) * 3.2 : -1.2 + waited * 3;
+  if (!coming && off > GONE) return [];
+  // Odpływając, obracają się dziobem w morze.
+  const leaving = waited > 0, turn = Math.atan2(-landing.out.x, -landing.out.z) + (leaving ? Math.PI : 0), apart = coming || leaving ? 1 : 0.2;
+  return [-1, 1].map((side) => ({ x: landing.x + landing.out.x * (off + (side > 0 ? 4 : 0) * apart) + landing.out.z * side * 2.6, z: landing.z + landing.out.z * (off + (side > 0 ? 4 : 0) * apart) - landing.out.x * side * 2.6, turn: turn + side * 0.08, crewed: coming || leaving }));
 }
 
 export interface Raiders {

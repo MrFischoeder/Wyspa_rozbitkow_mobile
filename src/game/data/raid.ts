@@ -20,27 +20,25 @@ export const isFence = (id: string): id is "palisade" | "gate" | "spikes" => fen
 export const RAID = {
   /** Tyle odcinków muru można zaznaczyć na ziemi naraz. */
   plan: 80,
-  /** Najwcześniejszy dzień i tyle musi być warta baza, żeby ktoś się nią zainteresował. */
-  from: 12, worth: 8,
-  /** Przerwa między najazdami w dniach. */
-  pause: [6, 10],
+  /** Przypływają co tyle dni, pierwszy raz tego dnia. */
+  every: 7,
   /** Przypływają tylko o tych godzinach. */
-  hours: [8, 21],
+  hours: [10, 19],
   /** Tyle wcześniej widać łodzie, a tyle dłużej z wieży strażniczej. */
   warning: 45, lookout: 45,
-  /** Tyle najwyżej są na brzegu. */
-  stays: 220,
+  /** Tyle najwyżej są na brzegu. Dłużej czekają tylko na gracza, który uciekł daleko. */
+  stays: 600,
   /** Ilu ich jest w pierwszej fali i najwyżej, i ilu przybywa z każdą następną. Najwyżej 10, bo tyle numerów ma najazd. */
   size: [2, 10], grows: 1,
-  /** Gdy ubędzie taka część, reszta ucieka. */
-  rout: 0.5,
+  /** Gdy ubędzie taka część, reszta ucieka. Łodzie odpłynęły, więc walczą do ostatniego. */
+  rout: 1,
   /** Tak blisko bazy gracz broni jej sam. */
   near: 75,
   /** Rana od zaostrzonych pali. */
   spikes: 16,
   /** Ile porcji zabiera jeden napastnik. */
   grabs: 5,
-  /** Co zostaje w porzuconych łodziach po wygranej. */
+  /** Co mają przy sobie pokonani. */
   gold: [6, 14], pearl: 40,
 } as const;
 

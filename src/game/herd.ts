@@ -25,13 +25,38 @@ export function farmMorning(turn: TurnResult): void {
     const { room, holds, lives } = farms[one.id], goods = Math.min(room, (one.goods ?? 0) + morningGift(buildings, one)), fed = one.fed, herd = one.herd ?? 0;
     if (goods > 0) one.goods = goods;
     delete one.fed;
-    if (lives && fed && herd >= 2 && herd < holds && chance(turn, FARM.young)) { one.herd = herd + 1; turn.events.push({ type: "youngBorn", kind: lives }); }
+    if (one.id === "coop") breed(turn, one);
+    // Kozy rodzą się same, a kurczęta tylko przy kogucie.
+    if (one.id === "goatPen" && lives && fed && herd >= 2 && herd < holds && chance(turn, FARM.young)) { one.herd = herd + 1; turn.events.push({ type: "youngBorn", kind: lives }); }
     else if (one.id === "coop" && herd >= 2 && !isGuarded(buildings, one) && chance(turn, FARM.thief)) { one.herd = herd - 1; turn.events.push({ type: "henStolen" }); }
   }
 }
+/** Kogut w kurniku: co kilka dni z jajka wychodzi pisklę, a po paru tygodniach jest z niego dorosła kura. */
+function breed(turn: TurnResult, coop: Building): void {
+  const { day } = turn.state;
+  let herd = coop.herd ?? 0;
+  const nest = coop.nest ?? [], chicks = coop.chicks ?? [];
+  const grown = chicks.filter((from) => day - from >= FARM.grow).slice(0, FARM.flock - herd).length;
+  const young = chicks.slice(grown), hatched = nest.filter((from) => day - from >= FARM.hatch).length, waiting = nest.slice(hatched);
+  herd += grown;
+  for (let i = 0; i < hatched; i++) young.push(day);
+  if (grown) turn.events.push({ type: "chickGrown" });
+  if (hatched) turn.events.push({ type: "chickHatched" });
+  // Jajko do gniazda bierze się z porannego zbioru.
+  if (coop.rooster && (coop.herd ?? 0) > 0 && coop.goods && herd + young.length + waiting.length < FARM.flock && young.length + waiting.length < FARM.brood) {
+    waiting.push(day);
+    if (coop.goods > 1) coop.goods--;
+    else delete coop.goods;
+  }
+  if (herd) coop.herd = herd;
+  if (waiting.length) coop.nest = waiting; else delete coop.nest;
+  if (young.length) coop.chicks = young; else delete coop.chicks;
+}
 /** Zapis: czy domek ma sens. */
-export function isGoodHome({ id, herd, goods, fed }: { id: string; herd?: unknown; goods?: unknown; fed?: unknown }): boolean {
+export function isGoodHome({ id, herd, goods, fed, rooster, nest, chicks }: { id: string; herd?: unknown; goods?: unknown; fed?: unknown; rooster?: unknown; nest?: unknown; chicks?: unknown }): boolean {
+  const days = (value: unknown) => value === undefined || (Array.isArray(value) && value.length >= 1 && value.length <= FARM.brood && value.every((day) => Number.isInteger(day) && day >= 1));
+  if (id !== "coop" ? rooster !== undefined || nest !== undefined || chicks !== undefined : !(rooster === undefined || rooster === true) || !days(nest) || !days(chicks)) return false;
   const upTo = (value: unknown, most: number) => value === undefined || (Number.isInteger(value) && (value as number) >= 1 && (value as number) <= most);
   if (!isHome(id)) return herd === undefined && (goods === undefined || isMill(id)) && fed === undefined;
-  return upTo(herd, farms[id as HomeId].holds) && upTo(goods, farms[id as HomeId].room) && (fed === undefined || (fed === true && herd !== undefined));
+  return upTo(herd, id === "coop" ? FARM.flock : farms[id as HomeId].holds) && upTo(goods, farms[id as HomeId].room) && (fed === undefined || (fed === true && herd !== undefined));
 }

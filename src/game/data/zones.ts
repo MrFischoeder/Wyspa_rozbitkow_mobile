@@ -21,12 +21,12 @@ export interface Zone {
 
 /** Wyspy archipelagu. Każda ma coś, czego brakuje na innych. */
 export const islands: readonly { name: string; about: string }[] = [
-  { name: "Wyspa Rozbitków", about: "Największa. Są tu jaskinie i materiały na pierwszą tratwę." },
+  { name: "Wyspa Rozbitków", about: "Największa. Są tu jaskinie, materiały na pierwszą tratwę i kilka dołów z gliną." },
   { name: "Wyspa Mahoniowa", about: "Stary las z twardym drewnem na mocną tratwę." },
   { name: "Wyspa Jaguara", about: "Dżungla ze świątyniami, otoczona rafami. Najwięcej drzew kauczukowych." },
   { name: "Wyspa Fortów", about: "Hiszpańskie twierdze z płótnem na żagle. Tylko na jej suchych zboczach rośnie agawa." },
   { name: "Wyspa Bunkrów", about: "Daleka i zaminowana. Wojskowe zapasy." },
-  { name: "Wyspa Żółwia", about: "Najbliższa. Tylko tu jest glina na piec, garnki i cegły, a do tego dużo kokosów." },
+  { name: "Wyspa Żółwia", about: "Najbliższa. Tu jest najwięcej gliny na piec, garnki i cegły, a do tego dużo kokosów." },
   { name: "Wyspa Ognia", about: "Zielona wyspa tubylców z osadą i wielkim wulkanem. Tylko tu jest obsydian." },
   { name: "Wyspa Pereł", about: "Ciepła laguna i namorzyny. Wokół są małże z perłami i wrak łodzi poławiaczy." },
   { name: "Wyspa Mgieł", about: "Wzgórza i góry daleko od domu. Dużo zwierzyny i jedyne żyły rudy żelaza." },

@@ -76,7 +76,7 @@ describe.each([1, 7, 42])("statek ze startu: seed %i", (seed) => {
   const at = (across: number, along: number) => ({ x: ship.x + Math.cos(ship.turn) * across + Math.sin(ship.turn) * along, z: ship.z - Math.sin(ship.turn) * across + Math.cos(ship.turn) * along });
   it("leży dziobem w stronę lądu, a po kadłubie są już tylko zioła, worek, kompas z mapą, kokosy i drobiazgi przy plaży", () => {
     expect(land.shoreAt(at(0, 5).x, at(0, 5).z)).toBeGreaterThan(land.shoreAt(at(0, -5).x, at(0, -5).z) + 4);
-    expect(items.filter(({ kind, x, z }) => !land.streamAt(x, z) && !["seaSlab", "seaCliff", "musselBed", "boulder", "gourdVine", "washedPlank", "sewingBox", "agavePlant", "aloePlant", "guacoPlant", "firstAidBox", "oldSack", "coconut", "redBerryBush", "wolfBerryBush", "mintPatch", "plantainPatch", "boleteRing", "amanitaRing", ...STRAND.finds.map(([one]) => one as string)].includes(kind)).slice(-5).map(({ kind }) => kind)).toEqual(Array(5).fill("hull"));
+    expect(items.filter(({ kind, x, z }) => !land.streamAt(x, z) && !["clayPit", "seaSlab", "seaCliff", "musselBed", "boulder", "gourdVine", "washedPlank", "sewingBox", "agavePlant", "aloePlant", "guacoPlant", "firstAidBox", "oldSack", "coconut", "redBerryBush", "wolfBerryBush", "mintPatch", "plantainPatch", "boleteRing", "amanitaRing", ...STRAND.finds.map(([one]) => one as string)].includes(kind)).slice(-5).map(({ kind }) => kind)).toEqual(Array(5).fill("hull"));
   });
   it("nie da się przez niego przejść, a nic w nim nie leży", () => {
     for (const along of [-4, 0, 4]) {

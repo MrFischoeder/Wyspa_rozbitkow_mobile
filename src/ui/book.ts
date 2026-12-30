@@ -2,7 +2,7 @@ import { bakeProblem, isOut, rawOf } from "../game/cooking";
 import { AT_ONCE, atWindow, inBulk, mostTimes, ownedOf, planCraft, stationOf } from "../game/crafting";
 import { items, type ItemId } from "../game/data/items";
 import { buildings, recipes, type BuildingId, type Recipe, type RecipeId } from "../game/data/recipes";
-import { atStation, countItem } from "../game/effects";
+import { atStation, countItem, countOwned } from "../game/effects";
 import { inSlots, slotFor, slotProblem } from "../game/furnace";
 import { hearthFor, inPot } from "../game/kettle";
 import { knows } from "../game/milestones";
@@ -40,6 +40,8 @@ interface Look { id: RecipeId; missing: [ItemId, number][]; tools: ItemId[]; /**
 export function createBook({ button, redraw, allowed, problemOf, craft, cook, bake }: BookView) {
   /** Receptura, o której gracz chce wiedzieć więcej. */
   let open: RecipeId | null = null;
+  /** Receptury półproduktów otwarte dotknięciem czerwonego składnika, od pierwszej do ostatniej. */
+  const trail: RecipeId[] = [];
   const known = (s: GameState) => all.filter((id) => isListed(id) && allowed(id) && knows(s, id));
 
   const lookAt = (s: GameState, id: RecipeId): Look => {
@@ -65,14 +67,33 @@ export function createBook({ button, redraw, allowed, problemOf, craft, cook, ba
     return [loose.length ? `Nazbieraj: ${names(loose)}.` : "", places.length ? `Najpierw zrób: ${places.join(", ")}.` : ""].filter(Boolean).join(" ");
   };
 
+  /** Czerwony znaczek brakującej rzeczy. Gdy da się ją zrobić, dotknięcie otwiera jej recepturę. */
+  const want = (s: GameState, label: string, recipe: RecipeId | undefined): HTMLElement => {
+    if (!recipe || !knows(s, recipe)) return make("span", "need", label);
+    const chip = button(`want-${recipe}`, `${label} ›`, () => { if (trail.at(-1) !== recipe) trail.push(recipe); redraw(); });
+    chip.className = "need link";
+    chip.addEventListener("click", (event) => event.stopPropagation());
+    chip.addEventListener("keydown", (event) => event.stopPropagation());
+    return chip;
+  };
+  const makes = (item: ItemId) => all.find((id) => isListed(id) && recipes[id].result.kind === "item" && recipes[id].result.id === item);
+  /** Składniki wprost z receptury: ile jest, a ile trzeba. Z kilku sposobów ten, do którego jest najbliżej. */
+  const ingredients = (s: GameState, id: RecipeId) => {
+    const sets = [recipes[id].requirements, ...(recipes[id].or ?? [])].map(needsList), short = (set: [ItemId, number][]) => set.reduce((sum, [item, count]) => sum + Math.max(0, count - countOwned(s, item)), 0);
+    return sets.reduce((best, set) => (short(set) < short(best) ? set : best)).map(([item, count]) => {
+      const have = countOwned(s, item), label = `${items[item].icon} ${items[item].name} ${Math.min(have, count)}/${count}`;
+      return have >= count ? make("span", "need ok", label) : want(s, label, makes(item));
+    });
+  };
+
   /** Jedna receptura. `full` pokazuje od razu opis i zamienniki, a bez tego otwiera je dotknięcie. */
   const drawOne = (s: GameState, look: Look, full = false): HTMLElement => {
     const { id, missing, tools, away, problem, ready, spent, between, work } = look, recipe = recipes[id], { icon } = madeBy(id), name = recipeName(id), owned = ownedOf(s, id), raw = rawOf(id), pot = inPot(id) && recipe.category === "food", wide = full || open === id;
     const title = `${name}${recipe.count ? ` × ${recipe.count}` : ""}${owned > 0 ? ` (masz${owned > 1 ? ` ${owned}` : ""})` : ""}`, about = make("div", "about", make("h4", "", title));
     if (wide) about.append(make("p", "", recipe.purpose));
-    const chips = missing.length ? [] : needsList(spent).map(([item, count]) => make("span", "need ok", `${items[item].icon} ${items[item].name} ${count}`));
-    chips.push(...tools.map((tool) => { const { icon: look, name: called } = items[standIn(s, tool)]; return make("span", "need", `${look} ${called}`); }));
-    if (away) chips.push(make("span", "need", `${buildings[away].icon} ${buildings[away].name}`));
+    const chips = missing.length ? ingredients(s, raw ?? id) : needsList(spent).map(([item, count]) => make("span", "need ok", `${items[item].icon} ${items[item].name} ${count}`));
+    chips.push(...tools.map((tool) => { const { icon: look, name: called } = items[standIn(s, tool)]; return want(s, `${look} ${called}`, makes(standIn(s, tool))); }));
+    if (away) chips.push(want(s, `${buildings[away].icon} ${buildings[away].name}`, all.find((one) => recipes[one].result.kind === "building" && recipes[one].result.id === away)));
     if (chips.length) about.append(make("div", "needs", ...chips));
     const note = missing.length ? lacking(missing) : reason(problem);
     if (note) about.append(make("p", "note", note));
@@ -116,6 +137,12 @@ export function createBook({ button, redraw, allowed, problemOf, craft, cook, ba
 
   return {
     known,
+    /** Czy otwarta jest receptura półproduktu. */
+    following: () => trail.length > 0,
+    /** Zamyka półprodukty: o jeden krok albo wszystkie. */
+    back(all = false): void { if (all) trail.length = 0; else trail.pop(); },
+    /** Droga do półproduktu: przycisk powrotu i jego receptura. */
+    trail: (s: GameState): HTMLElement[] => [button("want-back", "← Wróć", () => { trail.pop(); redraw(); }), drawOne(s, lookAt(s, trail.at(-1)!), true)],
     one: (s: GameState, id: RecipeId) => drawOne(s, lookAt(s, id), true),
     list,
     group: (s: GameState, category: Recipe["category"]) => list(s, known(s).filter((id) => recipes[id].category === category)),

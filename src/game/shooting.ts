@@ -1,3 +1,4 @@
+import { isHeldBird } from "./data/farm";
 import { crops, isSown } from "./data/crops";
 import { bagSlots, bagUsed, stow } from "./effects";
 import { makeOf } from "./data/upkeep";
@@ -24,7 +25,8 @@ export const throwerOf = (state: GameState): ItemId | null => state.hand ?? (sta
 export function readyShooter(state: GameState): Shooter | null {
   const by = throwerOf(state), shooter = by && shooters[by];
   if (!shooter || state.carrying || (state.sailing !== null && !state.dive && !onRaft(state)) || ((state.dive || state.swimming) && !shooter.water)) return null;
-  if (shooter.best && countItem(state, shooter.best.ammo) > 0) return upgraded(shooter);
+  const better = shooter.best?.find(({ ammo }) => countItem(state, ammo) > 0);
+  if (better) return upgraded(shooter, better);
   return (shooter.fire ? state.light > 0 : countItem(state, shooter.ammo) > 0) ? shooter : null;
 }
 
@@ -77,8 +79,16 @@ export function leaveShot(state: GameState, shot: Dropped): void {
   state.dropped = [...state.dropped.filter((_, i) => i !== old), shot];
 }
 /** Kładzie rzeczy z plecaka na ziemi. Takie same leżące obok układa na jednym stosie. Zwraca false, gdy leży już za dużo. */
-export function layDown({ state }: TurnResult, one: Dropped, apart = false): boolean {
+export function layDown({ state, events }: TurnResult, one: Dropped, apart = false): boolean {
   const { itemId, site, x, y, z, quantity = 1 } = one;
+  // Żywej kury nie da się położyć: ucieka i wraca na wolność.
+  if (isHeldBird(itemId)) {
+    const caught = state.caught;
+    if (caught) state.hunted[caught.zone] = (state.hunted[caught.zone] ?? []).filter((o) => o.id !== caught.id);
+    delete state.caught;
+    events.push({ type: "henFled", ...caught });
+    return true;
+  }
   const loose = state.dropped.filter((o) => o.quantity !== undefined).length, pile = items[itemId].stack > 1 && !(apart && loose < SHOOTING.loose) ? state.dropped.findIndex((o) => o.quantity !== undefined && o.itemId === itemId && o.site === site && Math.hypot(o.x - x, o.z - z) < 1.5 && Math.abs(o.y - y) < 1) : -1;
   if (pile >= 0) { state.dropped = state.dropped.map((o, i) => (i === pile ? { ...o, quantity: o.quantity! + quantity, ...((o.old ?? 0) + (one.old ?? 0) > 0 && { old: (o.old ?? 0) + (one.old ?? 0) }), ...((o.filled || one.filled) && { filled: { water: (o.filled?.water ?? 0) + (one.filled?.water ?? 0) } }) } : o)); return true; }
   if (loose >= SHOOTING.laid) return false;
@@ -227,7 +237,7 @@ export function putDown(state: GameState, at: { x: number; y: number; z: number;
     if (!carrying) return "missingItem";
     if (!layDown(turn, { itemId: carrying, site: state.site, ...at })) return "tooMuchLying";
     turn.state.carrying = null;
-    turn.events.push({ type: "putDown", itemId: carrying });
+    if (!isHeldBird(carrying)) turn.events.push({ type: "putDown", itemId: carrying });
   });
 }
 /** Trafiony brązowy kokos spada wcześniej, niż spadłby sam. */

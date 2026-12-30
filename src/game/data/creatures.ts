@@ -19,7 +19,7 @@ export type CreatureId =
   // Węże (`world/snakes.ts`): żmija goni, zwykły pilnuje swojego miejsca, a trzeci zwisa z drzewa.
   | "viper" | "snake" | "treeSnake"
   // Hodowla (`farm.ts`): dzikie da się oswoić, a pszczoły krążą przy ulu.
-  | "hen" | "goat" | "bees"
+  | "hen" | "rooster" | "chick" | "goat" | "bees"
   // Papugi większa i mniejsza od zwykłej (`world/parrots.ts`).
   | "macaw" | "parakeet";
 
@@ -89,7 +89,9 @@ export const creatures: Record<CreatureId, Creature> = {
   parakeet: { name: "Papużka", icon: "🦜", pace: 0.45, shy: 4.5, flies: true, game: { health: 5, loot: [{ id: "meat", chance: 25 }], returnDays: 14 } },
   capybara: { name: "Kapibara", icon: "🦫", pace: 0.6, shy: 2.2, game: { health: 35, loot: [], returnDays: 14 } },
   monkey: { name: "Małpa", icon: "🐒", pace: 1.4, shy: 4.5, game: { health: 22, loot: [], returnDays: 14 } },
-  hen: { name: "Dzika kura", icon: "🐔", pace: 0.6, shy: 1.4 },
+  hen: { name: "Dzika kura", icon: "🐔", pace: 0.6, shy: 1.4, game: { health: 8, loot: [{ id: "meat", chance: 100 }, { id: "feather", chance: 100, most: 3 }], returnDays: 12 } },
+  rooster: { name: "Dziki kogut", icon: "🐓", pace: 0.6, shy: 1.4, game: { health: 10, loot: [{ id: "meat", chance: 100 }, { id: "feather", chance: 100, most: 4 }], returnDays: 12 } },
+  chick: { name: "Pisklę", icon: "🐤", pace: 0.4 },
   goat: { name: "Dzika koza", icon: "🐐", pace: 0.7 },
   bees: { name: "Pszczoły", icon: "🐝", pace: 0.9, flies: true },
   skeleton: { name: "Szkielet", icon: "💀", pace: 0.7, threat: { health: 45, minDamage: 7, maxDamage: 12, sight: 11, view: 0.9, hearing: 6, habit: "Widzi tylko to, co ma przed sobą.", chase: 3.3, stamina: 14, reach: 1.8, message: "Szkielet ciął cię zardzewiałym ostrzem!", loot: [{ id: "bone", chance: 100, most: 3 }, { id: "cutlass", chance: 25, worn: [35, 65] }, { id: "scrap", chance: 35 }], returnDays: 8 } },
@@ -193,6 +195,13 @@ export const strays: Partial<Record<BiomeId, readonly Habitat[]>> = {
   savanna: [{ kind: "goat", groups: 3, size: [1, 3], shore: [20, 1000] }, { kind: "hen", groups: 2, size: [1, 2], shore: [15, 1000] }],
   hills: [{ kind: "goat", groups: 4, size: [1, 2], shore: [15, 1000] }, { kind: "hen", groups: 3, size: [1, 2], shore: [15, 1000] }],
   mountains: [{ kind: "goat", groups: 5, size: [1, 3], shore: [15, 1000] }],
+};
+/** Dodatkowe kury, o które trudno było wcześniej, i koguty. `spawnLand` dodaje je za wszystkim innym. */
+export const moreHens: Partial<Record<BiomeId, readonly Habitat[]>> = {
+  beach: [{ kind: "hen", groups: 3, size: [1, 2], shore: [15, 260] }, { kind: "rooster", groups: 2, size: [1, 1], shore: [15, 1000] }],
+  jungle: [{ kind: "hen", groups: 5, size: [1, 3], shore: [12, 1000] }, { kind: "rooster", groups: 3, size: [1, 1], shore: [15, 1000] }],
+  savanna: [{ kind: "hen", groups: 2, size: [1, 2], shore: [15, 1000] }, { kind: "rooster", groups: 1, size: [1, 1], shore: [15, 1000] }],
+  hills: [{ kind: "hen", groups: 2, size: [1, 2], shore: [15, 1000] }, { kind: "rooster", groups: 1, size: [1, 1], shore: [15, 1000] }],
 };
 /** Ary latają parami, a papużki stadkami. Doszły jeszcze później niż zwierzęta do oswojenia. */
 export const feathered: Partial<Record<BiomeId, readonly Habitat[]>> = {

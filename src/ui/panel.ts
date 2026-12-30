@@ -227,6 +227,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
   };
   const fillCraft = (s: GameState) => {
     shelf.replaceChildren();
+    if (book.following()) return void shelf.append(...book.trail(s));
     const found = search(seek.text(), (id) => isListed(id) && knows(s, id));
     if (found) return drawFound(s, found);
     // Receptur jest dużo, więc widać jedną grupę naraz.
@@ -345,7 +346,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
       packs: { own: pack && free ? [button("pack-off", "Zdejmij", () => actions.packOff(pack, false)), ...(s.sailing === null ? [button("pack-arms", "W ręce", () => actions.packOff(pack, true))] : [])] : [], near },
     }));
   };
-  const show = (next: Tab) => { tab = next; asked = null; body.scrollTop = 0; draw(); };
+  const show = (next: Tab) => { tab = next; asked = null; book.back(true); body.scrollTop = 0; draw(); };
   /** Rzeczy z plecaka są na samej górze: najpierw to, co bierze się do ręki, potem reszta. Wszystko inne jest pod nimi. */
   const drawBag = (s: GameState) => {
     const shelf = chest.draw(s);
@@ -426,7 +427,9 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
   function draw(): void {
     if (!state) return;
     // Póki gracz pisze, zmieniają się tylko wyniki, żeby klawiatura nie znikała.
-    if (tab === "craft" && seek.typing()) return fillCraft(state);
+    if (tab === "craft" && seek.typing()) { book.back(true); return fillCraft(state); }
+    // Czerwony składnik dotknięty przy stanowisku prowadzi do księgi.
+    if (tab === "station" && book.following()) tab = "craft";
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.key : undefined, top = body.scrollTop;
     for (const name of ["bag", "clothes", "craft"] as const) find(`tab-${name}`).setAttribute("aria-selected", String(name === (ofBag() ? "bag" : tab === "station" ? "craft" : tab)));
     body.setAttribute("aria-labelledby", `tab-${ofBag() ? "bag" : tab === "station" ? "craft" : tab}`);
@@ -452,6 +455,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     watches: () => !root.hidden && tab === "station" && state !== null && station.watches(state),
     speak(next) { words = next; },
     open(next, category, move = false, into) {
+      book.back(true);
       if (next === "bag" || into) chest.open(move, into);
       if (next === "bag") { pack.clear(); body.scrollTop = 0; }
       if (category) group = category;

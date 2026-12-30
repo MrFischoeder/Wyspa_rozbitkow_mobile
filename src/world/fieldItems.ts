@@ -76,6 +76,15 @@ const flora: Record<BiomeId, Flora> = {
 };
 
 /** Rozstawia wszystko, co stoi na heksie. Numery rzeczy są stałe dla danego seeda. */
+/** Tereny dużej wyspy, na których jest dół z gliną: w każdym świecie od `BIG_CLAY[0]` do `BIG_CLAY[1]`. */
+function bigClay(seed: number): Set<number> {
+  const rng = createRng(seed * 131 + 17), spots = zones.flatMap(({ island }, id) => (island === 0 ? [id] : [])), count = BIG_CLAY[0] + Math.floor(rng() * (BIG_CLAY[1] - BIG_CLAY[0] + 1));
+  const chosen = new Set<number>();
+  while (chosen.size < Math.min(count, spots.length)) chosen.add(spots[Math.floor(rng() * spots.length)]!);
+  return chosen;
+}
+export const BIG_CLAY = [3, 5] as const;
+
 export function scatterField(land: Land, zone: number): FieldItem[] {
   const field = { ...land.fields[zone]!, heightAt: land.dry.heightAt, shoreAt: land.dry.shoreAt, groveAt: land.groveAt }, { center } = field;
   /** Czy to miejsce leży poza korytem i skarpami rzeki. */
@@ -513,6 +522,11 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
     const ship = items.find((o) => o.kind === kind && o.x === at.x && o.z === at.z)!, cargo = items.filter((o) => STOWED.has(o.kind) && !far(o, at, hulkShapes[kind].room));
     holds[kind].berths.forEach((berth, i) => { const one = cargo[i]; if (one) Object.assign(one, fromHulk(at, berth), { y: ship.y + berth.y, turn: at.turn + berth.turn }); });
   }
+  // Na dużej wyspie też jest glina, ale mało: kilka dołów na całą wyspę.
+  if (currentLayout()?.wide && !currentLayout()?.shared && bigClay(land.seed).has(zone)) litter("clayPit", 1, 30, anywhere, (p) => {
+    const stream = land.streamAt(p.x, p.z);
+    return shore(p) > 16 && (!stream || stream.off > stream.half + 3) && land.capeAt(p.x, p.z) < -5;
+  });
   // Rzeka zabiera to, co stało w korycie, razem z lianami i grzybami na zabranych drzewach. Reszta przy brzegu opada na nowy grunt.
   const washed = new Set<FieldItem>();
   if (land.rivers.length) {

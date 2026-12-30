@@ -1,3 +1,4 @@
+import { isHeld } from "./hands";
 import { drawWater, filterWater } from "./actions";
 import { CHARCOAL, COLLECTOR, WORK } from "./data/balance";
 import { crops, GUTTER, WELL, WELLS } from "./data/crops";
@@ -7,7 +8,7 @@ import { buildings } from "./data/recipes";
 import { SIZE } from "./data/sizes";
 import type { Feet } from "./shooting";
 import { FARM, farms, isHome } from "./data/farm";
-import { collectGoods, feedHerd, foodFor } from "./farm";
+import { collectGoods, cullHen, feedHerd, foodFor } from "./farm";
 import { isTrap, preys, TRAPPING, traps } from "./data/traps";
 import { planCraft } from "./crafting";
 import { canInHand, clearGutter, drinkFromWell, gutterCost, harvest, isThirsty, layGutter, plant, plantable, waterBeds } from "./garden";
@@ -30,7 +31,7 @@ import { hoursToDrink, isWell, portionsIn } from "./wells";
 
 // Codzienne prace przy budowlach obozu: co proponuje duży przycisk i co z tego wynika. To samo w zwykłej grze i na wspólnej wyspie.
 
-export const choreIds = ["sow", "water", "harvest", "well", "rain", "filter", "hang", "unhang", "haul", "mendTrap", "bait", "gutter", "unclog", "feed", "collect", "sails", "unjam", "mendMill", "load", "unload", "arm", "char", "rake"] as const;
+export const choreIds = ["sow", "water", "harvest", "well", "rain", "filter", "hang", "unhang", "haul", "mendTrap", "bait", "gutter", "unclog", "feed", "collect", "cull", "sails", "unjam", "mendMill", "load", "unload", "arm", "char", "rake"] as const;
 export interface Chore { what: (typeof choreIds)[number]; index: number; /** Co posadzić. */ kind?: ItemId }
 /** `dig` to kopanie studni, czyli zwykła receptura. Bez niczego gracz wybiera nasiona w plecaku. */
 export interface Offer { verb: string; detail: string; chore?: Chore; dig?: "waterHole" | "dugWell" | "well" }
@@ -107,7 +108,9 @@ export function farmOffer(state: GameState): Offer | null {
   if (!near || !isHome(near.one.id)) return null;
   const { one, index } = near, { gives, room } = farms[near.one.id], food = foodFor(state, one.id);
   if (one.goods) return { verb: "Zbierz", detail: `${items[gives].icon} ${items[gives].name} ${one.goods}/${room}`, chore: { what: "collect", index } };
-  return one.herd && !one.fed && food ? { verb: "Nakarm", detail: `${items[food].icon} ${items[food].name}`, chore: { what: "feed", index } } : null;
+  if (one.herd && !one.fed && food) return { verb: "Nakarm", detail: `${items[food].icon} ${items[food].name}`, chore: { what: "feed", index } };
+  // Kto trzyma przy kurniku nóż, ten przyszedł po mięso.
+  return one.id === "coop" && one.herd && (isHeld(state, "knife") || isHeld(state, "shellBlade")) ? { verb: "Weź kurę", detail: "Na mięso", chore: { what: "cull", index } } : null;
 }
 
 /** Wiatrak: najpierw naprawa, potem skrzydła, gdy idzie wichura, a na końcu mielenie i cięcie. */
@@ -167,6 +170,7 @@ export function choreWork(state: GameState, { what, index }: Chore): { text: str
     case "unclog": return { text: "Wyjmujesz liście", work: GUTTER.clear };
     case "feed": return { text: "Karmisz", work: FARM.feed };
     case "collect": return { text: "Zbierasz", work: FARM.collect };
+    case "cull": return { text: "Sprawiasz kurę", work: FARM.collect };
     case "sails": return { text: state.buildings[index]?.sails ? "Rozwijasz skrzydła" : "Zwijasz skrzydła", work: MILL.sails };
     case "unjam": return { text: "Odblokowujesz wiatrak", work: MILL.unjam };
     case "mendMill": return { text: "Naprawiasz skrzydła", work: MILL.mend };
@@ -194,6 +198,7 @@ export function doChore(state: GameState, { what, index, kind }: Chore, feet?: F
     case "unclog": return clearGutter(state, index);
     case "feed": return feedHerd(state, index);
     case "collect": return collectGoods(state, index);
+    case "cull": return cullHen(state, index);
     case "sails": return setSails(state, index);
     case "unjam": return unjam(state, index);
     case "mendMill": return mendMill(state, index);

@@ -262,15 +262,23 @@ describe("ruch", () => {
     herd.stagger(monkey, start);
     expect(monkey.mood).toBe("flee");
   });
-  it("kura i koza czekają na kogoś, kto podchodzi krokiem, a przed biegiem kura ucieka", () => {
-    for (const kind of ["hen", "goat"] as const) {
-      const herd = meet(kind, 1.2);
-      run(herd, 30, () => around());
-      const one = herd.near()[0]!;
-      expect([one.mood, Math.hypot(one.x - start.x, one.z - start.z) < 1.3]).toEqual(["calm", true]);
-      run(herd, 1, () => around({ running: true }));
-      expect(one.mood).toBe(kind === "hen" ? "flee" : "calm");
-    }
+  it("koza czeka na kogoś, kto podchodzi krokiem, a kura ucieka od razu", () => {
+    const goat = meet("goat", 1.2);
+    run(goat, 30, () => around());
+    const one = goat.near()[0]!;
+    expect([one.mood, Math.hypot(one.x - start.x, one.z - start.z) < 1.3]).toEqual(["calm", true]);
+    run(goat, 1, () => around({ running: true }));
+    expect(one.mood).toBe("calm");
+    // Kura zrywa się, biegnie kawałek i przystaje, więc w końcu da się ją dogonić.
+    const hen = meet("hen", 1.2);
+    run(hen, 0.5, () => around());
+    const bird = hen.near()[0]!;
+    expect(bird.mood).toBe("flee");
+    run(hen, 1, () => around());
+    expect(bird.mood).toBe("calm");
+    const before = { x: bird.x, z: bird.z };
+    run(hen, 1, () => around({ player: { ...start, x: bird.x, z: bird.z + 2 } }));
+    expect(Math.hypot(bird.x - before.x, bird.z - before.z)).toBeLessThan(0.1);
   });
   it("pokonany po ostatnim ciosie już nie wstaje", () => {
     const herd = meet("wildBoar", 2), around = { player: start, prey: true, caution: 1, isSafe: () => false } as unknown as Parameters<typeof herd.update>[1];

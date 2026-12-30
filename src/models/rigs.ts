@@ -404,7 +404,7 @@ const skeletons = {
   giantSpider: () => crawler([{ parent: -1, at: [0, 0.45, 0.1], tip: [0, 0.45, 0.35], r: 0.22 }, { parent: 0, at: [0, 0.48, -0.2], tip: [0, 0.52, -0.75], r: 0.33 }], [[[0.2, 0.42, 0.3], [0.52, 0.64, 0.62], [0.88, 0.02, 1]], [[0.22, 0.42, 0.16], [0.68, 0.64, 0.19], [1.17, 0.02, 0.24]], [[0.22, 0.42, 0.02], [0.66, 0.64, -0.13], [1.12, 0.02, -0.29]], [[0.2, 0.42, -0.1], [0.52, 0.64, -0.5], [0.86, 0.02, -0.94]]], 0.05, 0.08, { lift: 0.2, stride: 0.95 },
     (stance, { time, step, go }) => stance.turn(1, Math.sin(time * 1.7) * 0.03 + Math.sin(step * TAU * 2) * 0.03 * go, Math.sin(step * TAU) * 0.06 * go)),
   macaw: () => bird(birds.macaw), parrot: () => bird(birds.parrot), parakeet: () => bird(birds.parakeet), gull: () => bird(birds.gull), frigate: () => bird(birds.frigate), albatross: () => bird(birds.albatross),
-  bat, turtle: () => turtle(true), seaTurtle: () => turtle(false), manta, reefShark: () => swimmer([0.35, -0.2, -0.7, -1.05], -1.6, -0.1, 0.35, 4.2), dolphin: () => swimmer([0.25, -0.2, -0.55, -0.85], -1.1, 0, 0.25, 6.5, true), monkey, hen, bees,
+  bat, turtle: () => turtle(true), seaTurtle: () => turtle(false), manta, reefShark: () => swimmer([0.35, -0.2, -0.7, -1.05], -1.6, -0.1, 0.35, 4.2), dolphin: () => swimmer([0.25, -0.2, -0.55, -0.85], -1.1, 0, 0.25, 6.5, true), monkey, hen, rooster: hen, chick: hen, bees,
 } satisfies Partial<Record<CreatureId | SeabirdKind, () => Moving>>;
 export type RiggedKind = keyof typeof skeletons;
 export const isRigged = (kind: CreatureId | SeabirdKind): kind is RiggedKind => Object.hasOwn(skeletons, kind);

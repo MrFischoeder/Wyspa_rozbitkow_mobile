@@ -3,28 +3,19 @@ import { GUARD, isDefenceId, isFence, RAID, raiderKind, RATTLE, tooHeavy, toughn
 import { zoneAt } from "./data/zones";
 import { creatures } from "./data/creatures";
 import { chance, countIn, put, randomInt, stow, takeFrom, type TurnResult } from "./effects";
-import type { Building, GameState, House, InventorySlot, Position, Raid, Store } from "./state";
+import type { Building, GameState, InventorySlot, Position, Raid, Store } from "./state";
 
 // Najazdy kanibali bez akcji gracza: kiedy przypływają, co robią, gdy nikogo nie ma, i jak silna jest obrona. Woła to zegar.
 // Walkę, którą gracz widzi, prowadzi świat (`src/world/raiders.ts`), a jej skutki liczą akcje z `defence.ts`.
 
-const DAY = 24 * 60;
 /** Serce bazy, na które idą napastnicy: dom albo pierwsza porządna budowla. */
 export function baseHeart(state: Pick<GameState, "stores" | "houses" | "buildings">): (Position & { zone: number }) | null {
-  const one = state.houses[0]?.place ?? state.buildings.find(({ id }) => id === "workshop" || id === "shelter");
+  const one = state.houses[0]?.place ?? state.buildings.find(({ id }) => id === "workshop" || id === "shelter") ?? state.buildings.find((built) => !isDefence(built));
   return one ? { x: one.x, z: one.z, zone: one.zone } : null;
 }
 const around = (heart: Position, p: Position, reach: number) => Math.hypot(heart.x - p.x, heart.z - p.z) <= reach;
 const REACH = 40;
 export const isDefence = ({ id }: Building) => id === "pier" || isDefenceId(id);
-/** Ile jest warta baza. Obrona i pomost się nie liczą, żeby nikt nie bał się jej stawiać. */
-export function baseWorth(state: GameState): number {
-  const heart = baseHeart(state);
-  if (!heart) return 0;
-  const rooms = (house: House) => house.built.filter((id) => id.startsWith("floor")).length;
-  return state.buildings.filter((one) => !isDefence(one) && around(heart, one, REACH)).length + state.houses.filter(({ place }) => around(heart, place, REACH)).reduce((sum, house) => sum + rooms(house), 0) +
-    state.stores.filter((one) => one.items.length > 0 && around(heart, one, REACH)).length;
-}
 /** Z każdą kolejną falą jest ich trochę więcej. */
 export const raidSize = ({ raids = 0 }: Pick<GameState, "raids">) => Math.min(RAID.size[1], RAID.size[0] + raids * RAID.grows);
 const standing = (state: GameState, id: Building["id"], heart: Position) => state.buildings.filter((one) => one.id === id && around(heart, one, REACH)).length;
@@ -58,7 +49,6 @@ export const add = (list: InventorySlot[], one: InventorySlot) => put(list, one.
 export function closeRaid(turn: TurnResult): void {
   delete turn.state.raid;
   turn.state.raids = (turn.state.raids ?? 0) + 1;
-  turn.state.raidIn = randomInt(turn, RAID.pause[0] * DAY, RAID.pause[1] * DAY);
 }
 /** Gracza nie było przy bazie: wynik zależy od obrony. */
 function unseen(turn: TurnResult): void {
@@ -101,15 +91,12 @@ export function stirRaid(turn: TurnResult, minutes: number): void {
     turn.events.push({ type: "raidOver", won: false, stolen: raid.loot });
     return closeRaid(turn);
   }
-  if (state.raidIn === undefined) {
-    // Pierwszy najazd grozi dopiero komuś, kto ma już coś do stracenia.
-    if (state.day >= RAID.from && baseWorth(state) >= RAID.worth) state.raidIn = randomInt(turn, DAY, 3 * DAY);
-    return;
-  }
-  state.raidIn = Math.max(0, state.raidIn - minutes);
+  // Dawne zapisy liczyły odstęp w minutach. Teraz liczą się dni od ostatniego najazdu.
+  delete state.raidIn;
   const hour = state.minute / 60;
-  if (state.raidIn > 0 || !heart || hour < RAID.hours[0] || hour > RAID.hours[1] || baseWorth(state) < RAID.worth || state.weather === "storm") return;
+  if (state.day < (state.raidDay ?? 0) + RAID.every || !heart || hour < RAID.hours[0] || hour > RAID.hours[1] || state.weather === "storm") return;
   const lookout = standing(state, "watchtower", heart) > 0;
+  state.raidDay = state.day;
   state.raid = { day: state.day, zone: heart.zone, phase: "coming", size: raidSize(state), left: RAID.warning + (lookout ? RAID.lookout : 0), loot: [] };
   if (isWarned(state, heart)) turn.events.push({ type: "raidSighted", size: state.raid.size, wave: (state.raids ?? 0) + 1, minutes: state.raid.left });
 }

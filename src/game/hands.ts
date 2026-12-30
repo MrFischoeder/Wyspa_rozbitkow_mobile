@@ -73,7 +73,7 @@ export const favourite = (state: GameState): ItemId | null => (state.weapon && c
 /** Wybrany łuk albo kusza, gdy jest z czego strzelać. Włócznię i harpun rzuca tylko sam gracz, bo zostają potem na ziemi. */
 export function chosenBow(state: GameState): ItemId | null {
   const id = favourite(state), shooter = id && shooters[id];
-  return id && shooter && shooter.ammo !== id && (countItem(state, shooter.ammo) > 0 || (shooter.best !== undefined && countItem(state, shooter.best.ammo) > 0)) ? id : null;
+  return id && shooter && shooter.ammo !== id && (countItem(state, shooter.ammo) > 0 || shooter.best?.some(({ ammo }) => countItem(state, ammo) > 0)) ? id : null;
 }
 /** Broń, którą gracz bije: wybrana, a bez niej najsilniejsza, jaką ma przy sobie. Do walki wyjmuje się sama. Nie wypiera światła ani tarczy, a kruche ostrze z muszli zostaje na robotę. */
 export function weaponOf(state: GameState): ItemId | null {

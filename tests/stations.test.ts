@@ -74,12 +74,12 @@ describe("łopata, kilof i glina", () => {
 });
 
 describe("wyspy ze specjalizacją", () => {
-  it("w nowym świecie glina jest tylko na Wyspie Żółwia, a na wspólnej wyspie wszędzie", () => {
+  it("w nowym świecie najwięcej gliny ma Wyspa Żółwia, na dużej jest jej trochę, a na wspólnej wyspie wszędzie", () => {
     const layout = rollLayout(7);
     try {
       placeIslands(layout);
       const land = createLand(7), clayOn = (zone: number) => scatterField(land, zone).filter((o) => o.kind === "clayPit").length;
-      for (let zone = 0; zone < zones.length; zone++) if (islands[zones[zone]!.island]!.name === "Wyspa Żółwia") expect(clayOn(zone), `glina ${zone}`).toBeGreaterThanOrEqual(8); else expect(clayOn(zone), `glina ${zone}`).toBe(0);
+      for (let zone = 0; zone < zones.length; zone++) if (islands[zones[zone]!.island]!.name === "Wyspa Żółwia") expect(clayOn(zone), `glina ${zone}`).toBeGreaterThanOrEqual(8); else if (zones[zone]!.island) expect(clayOn(zone), `glina ${zone}`).toBe(0); else expect(clayOn(zone), `glina ${zone}`).toBeLessThanOrEqual(1);
       placeIslands({ ...layout, shared: true });
       expect(clayOn(0)).toBeGreaterThanOrEqual(3);
     } finally { placeIslands(null); }

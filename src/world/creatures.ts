@@ -1,7 +1,7 @@
 import type { FolkJob } from "../models/folkMoves";
 import { RUN } from "../game/data/balance";
-import { FARM, isFarmAnimal } from "../game/data/farm";
-import { COILED, CROCODILES, creatures, DRINKERS, LURKERS, dwellers, feathered, CHARGE, FIGHT, habitats, JAGUARS, nesting, PARROTS, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
+import { FARM, isBird, isFarmAnimal } from "../game/data/farm";
+import { COILED, CROCODILES, creatures, DRINKERS, LURKERS, dwellers, feathered, CHARGE, FIGHT, habitats, JAGUARS, moreHens, nesting, PARROTS, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
 import { zoneAt } from "../game/data/zones";
 import { createRng } from "../game/rng";
 import type { Position } from "../game/state";
@@ -19,6 +19,8 @@ import { WALK_SPEED, type Walker } from "./walker";
 // Stworzenia, które same się ruszają. Czysta matematyka, bez Three.js. Rany i śmierć liczy `src/game/fight.ts`.
 
 /** Skąd pochodzi stworzenie. Numer jest stały dla danego miejsca, więc zapis pamięta, kto został pokonany. */
+/** Zryw dzikiej kury: z tylu metrów się płoszy, tyle sekund biegnie z tą prędkością i tyle potem stoi. */
+export const HEN = { near: 3.6, dash: 1.1, run: 4.6, rest: 1.5 };
 export interface Spawn extends Point { id: number; kind: CreatureId; zone?: number; /** Mieszkaniec osady z listy `people`. */ person?: number; /** Który to napastnik w najeździe (`raiders.ts`). */ raider?: number; /** Tubylec z wersji deweloperskiej: chodzi spokojnie i nie walczy. */ tame?: true; /** Nocny łowca: od razu wie, gdzie jest gracz, a rano odchodzi. */ stalker?: true; /** Zwierzę z hodowli: `x` i `z` to jego domek, a chodzi w tej odległości od niego. Płot i ściany mu nie przeszkadzają. */ yard?: readonly [number, number] }
 
 /** Człowiek, którym rządzi osada, a nie zwykłe zachowanie zwierząt. */
@@ -121,6 +123,8 @@ export interface Herd {
   /** Coś upadło: płochliwe uciekają, a groźne odwracają się w tamtą stronę. */
   noise(at: Point): void;
   /** Uzgadnia z zapisem, kto nie żyje. Pozostali wracają do siebie. */
+  /** Kura, która wyrwała się z rąk, ucieka od tego miejsca. */
+  release(zone: number, id: number, at: Point): void;
   setSlain(gone: (spawn: Spawn) => boolean): void;
   add(spawns: readonly Spawn[]): void;
   /** Usuwa napastników z poprzedniego najazdu albo wszystkich, których wskaże warunek. */
@@ -237,6 +241,17 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
     if (PARROTS.has(one.spawn.kind) && parrots(one, dt, around, shy ?? 5)) return false;
     if (isSnake(one.spawn.kind)) { const bitten = snakes.live(one, dt, around); if (bitten !== null) return bitten; }
     if (!threat || one.spawn.tame) {
+      // Dzika kura ucieka zrywami i po każdym przystaje, więc za którymś razem da się ją dogonić.
+      if (isBird(one.spawn.kind)) {
+        if (one.mood === "flee") {
+          const angle = Math.atan2(one.x - player.x, one.z - player.z) + Math.sin(one.spawn.id * 7 + Math.floor(one.stride / 9)) * 0.8;
+          if (one.time < HEN.dash) go(one, { x: one.x + Math.sin(angle) * 4, z: one.z + Math.cos(angle) * 4 }, HEN.run, dt, around);
+          else { enter(one, "calm"); one.winded = HEN.rest; one.rest = 1; }
+        } else if (one.winded && one.winded > 0) { one.winded -= dt; turnTo(one, Math.atan2(one.x - player.x, one.z - player.z), dt * 2); }
+        else if (away < HEN.near * (around.sneaking ? SNEAK.shy : 1)) enter(one, "flee");
+        else stroll(one, dt, around);
+        return false;
+      }
       if (one.mood === "flee") {
         if (flies) one.lift += ((one.time < 6 ? FLY : 0) - one.lift) * Math.min(1, dt * (one.time < 6 ? 1.3 : 0.7));
         const run = flies ? 5 : 4.6, angle = Math.atan2(one.x - player.x, one.z - player.z) + Math.sin(one.spawn.id * 7) * 0.6;
@@ -245,7 +260,7 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
         else if (one.lift < 0.15) { one.lift = 0; enter(one, "calm"); one.rest = 2; }
         return false;
       }
-      // Kura i koza przystają, gdy ktoś podchodzi spokojnie, żeby dało się je złapać. Kurę płoszy tylko bieg.
+      // Koza przystaje, gdy ktoś podchodzi spokojnie. Płoszy ją tylko bieg.
       const farm = isFarmAnimal(one.spawn.kind);
       if (farm && !around.running && away < FARM.reach + 1) { one.goal = null; turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 3); }
       else if (shy && away < shy * (around.sneaking ? SNEAK.shy : 1)) enter(one, "flee");
@@ -355,6 +370,12 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
         else if (creatures[one.spawn.kind].threat) { one.goal = { ...at }; one.rest = one.time = 0; }
       }
     },
+    release(zone, id, at) {
+      const one = all.find((o) => isBird(o.spawn.kind) && !o.spawn.yard && o.spawn.zone === zone && o.spawn.id === id);
+      if (!one) return;
+      Object.assign(one, { x: at.x, z: at.z, hidden: false, winded: 0 });
+      enter(one, "flee");
+    },
     setSlain(next) {
       gone = next;
       for (const one of all) {
@@ -433,6 +454,7 @@ export function spawnLand(land: Land, zone: number): Spawn[] {
   for (let n = 0; n < trees; n++) group("treeSnake", 1, [25, 1000]);
   // Ary i papużki doszły jeszcze później.
   if (!village) for (const { kind, groups, size, shore } of feathered[biome] ?? []) for (let n = 0; n < groups; n++) group(kind, size[0] + Math.floor(rng() * (size[1] - size[0] + 1)), shore);
+  if (!village) for (const { kind, groups, size, shore } of moreHens[biome] ?? []) for (let n = 0; n < groups; n++) group(kind, size[0] + Math.floor(rng() * (size[1] - size[0] + 1)), shore);
   return spawns;
 }
 

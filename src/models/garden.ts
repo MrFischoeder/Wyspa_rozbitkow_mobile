@@ -4,7 +4,7 @@ import { createRng } from "../game/rng";
 import { palette as c } from "../world/palette";
 import { merge, part } from "./mesh";
 import { meshy } from "./meshy";
-import { createAgave, createAloe, createCornPlant, createGourdVine, createPineapple, createPotatoPlant } from "./plants";
+import { createAgave, createAloe, createCornPlant, createGourdVine, createPineapple, createFiberPlant, createPotatoPlant } from "./plants";
 
 // Rośliny z grządek i ze starych ogródków oraz bambusowe rynienki.
 
@@ -41,6 +41,7 @@ export const sunflowerAt = (x: number, y: number, z: number, size: number): Part
 const sunflower = (): Parts => [part(new CylinderGeometry(0.025, 0.04, 1.3, 5), c.palmLeaf, { at: [0, 0.65, 0] }), ...[0.35, 0.6, 0.85].map((y, i) => part(new ConeGeometry(0.1, 0.32, 4), i % 2 ? c.bigLeaf : c.palmLeaf, { at: [i % 2 ? 0.14 : -0.14, y, 0.02], rotate: [0, 0, i % 2 ? -1.1 : 1.1], scale: [1, 1, 0.3] })), ...sunflowerAt(0, 1.32, 0.05, 1.15)];
 
 const grown: Record<CropId, () => BufferGeometry> = {
+  fiber: () => createFiberPlant().scale(0.8, 0.8, 0.8),
   sweetPotato: () => createPotatoPlant({ seed: 40 }), corn: () => createCornPlant({ seed: 40 }), pineapple: () => createPineapple().scale(0.75, 0.9, 0.75), agave: () => createAgave().scale(0.5, 0.75, 0.5),
   aloe: () => createAloe().scale(0.8, 0.8, 0.8), gourd: () => createGourdVine({ seed: 40 }).scale(0.5, 0.75, 0.4),
   bamboo: () => meshy("bambooClump", { at: [0, -0.08, 0], scale: [0.62, 1.7, 0.62] }), strawberry: () => merge(strawberries()), tomato: () => merge(tomatoes()), sunflower: () => merge(sunflower()),

@@ -93,7 +93,7 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   /** Krzaków jest pełno, więc gałązek na ognisko nigdy nie zabraknie. */
   bush: { name: "Krzak", action: "Połam", work: 16, effort: "light", gives: ["stick"], min: 2, max: 3, regrowDays: 7, roams: true },
   fallenFrond: { name: "Liść palmowy", action: "Podnieś", work: 3, effort: "light", gives: ["leaf"], min: 1, max: 1 },
-  fiberPlant: { name: "Włóknista trawa", action: "Zbierz", work: 10, effort: "light", gives: ["fiber"], min: 4, max: 6, regrowDays: 4 },
+  fiberPlant: { name: "Włóknista trawa", action: "Zbierz", work: 10, effort: "light", gives: ["fiber"], min: 4, max: 6, regrowDays: 4, seeds: true },
   vestCase: { name: "Skrzynia z kamizelką", action: "Otwórz", work: 10, effort: "light", gives: ["kevlar"], min: 1, max: 1, box: "crate" },
   armourStand: { name: "Zbroja konkwistadora", action: "Zdejmij", work: 15, effort: "light", gives: ["cuirass", "morion"], all: true, min: 1, max: 1 },
   oldSack: { name: "Stary worek", action: "Weź", work: 5, effort: "light", gives: ["sack"], min: 1, max: 1 },

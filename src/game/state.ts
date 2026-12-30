@@ -110,6 +110,10 @@ export interface Building extends Place {
   clogged?: true;
   /** Hodowla (`farm.ts`): ile zwierząt tu mieszka, ile jajek, mleka albo miodu czeka i czy dziś już jadły. */
   herd?: number;
+  /** Kurnik: czy mieszka w nim kogut, od którego dnia leżą jajka w gnieździe i od którego dnia żyje każde pisklę. */
+  rooster?: true;
+  nest?: number[];
+  chicks?: number[];
   goods?: number;
   fed?: true;
   /** Wiatrak (`mills.ts`): surowiec w środku, zrobiona część następnej sztuki, zwinięte albo połamane skrzydła i zacięta maszyna. Gotowe czeka w `goods`. */
@@ -345,6 +349,8 @@ export interface GameState {
   /** Najazd, który właśnie trwa, i za ile minut będzie następny. Brak drugiego oznacza, że nikt jeszcze nie wie o bazie. */
   raid?: Raid;
   raidIn?: number;
+  /** Dzień ostatniego najazdu. */
+  raidDay?: number;
   /** Ile najazdów już było. Z każdym następnym kanibali jest więcej. */
   raids?: number;
   /** Tratwy gracza. */
@@ -359,6 +365,8 @@ export interface GameState {
   dropped: Dropped[];
   /** Ciężka rzecz niesiona w obu rękach. */
   carrying: ItemId | null;
+  /** Która dzika kura jest teraz w rękach, żeby po ucieczce wróciła na łąkę. */
+  caught?: { id: number; zone: number };
   /** Znalezione strony dziennika, w kolejności znajdowania. */
   journal: PageId[];
   /** Serce Góry: przy graczu albo oddane górze. Brak oznacza, że leży w sejfie. */

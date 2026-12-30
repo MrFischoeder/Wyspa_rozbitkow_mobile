@@ -1,4 +1,4 @@
-import { BufferAttribute, type BufferGeometry, CircleGeometry, Color, Euler, OctahedronGeometry, Quaternion, Vector3 } from "three";
+import { BufferAttribute, type BufferGeometry, CircleGeometry, Color, ConeGeometry, Euler, OctahedronGeometry, Quaternion, Vector3 } from "three";
 import { palette as c } from "../world/palette";
 import { merge, part } from "./mesh";
 import { meshy, type MeshyId } from "./meshy";
@@ -106,6 +106,10 @@ export const createEel = (): BufferGeometry => { const body = meshy("morayBody")
 export const createCapybara = () => withEyes(beast("capybaraBody"), c.eyeDark, 0.72, 0.5, 0.024);
 export const createGoat = () => withEyes(beast("goatBody"), c.eyeDark, 0.95, 0.47, 0.02);
 export const createHen = () => withEyes(beast("henBody"), c.eyeDark, 0.61, 0.25, 0.013);
+/** Kogut: większa kura w rdzawych piórach, z ciemnozielonym ogonem i wysokim czerwonym grzebieniem. */
+export const createRooster = () => merge([dye(createHen(), (color, y, z) => { if (z < -0.08 && y > 0.3) color.set(0x1f4a3a); else if (color.r > 0.3 && color.g > 0.2) color.multiply(new Color(1.15, 0.6, 0.35)); }), lit(part(new ConeGeometry(0.035, 0.1, 4), 0xc0262b, { at: [0, 0.71, 0.2], scale: [0.5, 1, 1.6] }))]);
+/** Pisklę: mała żółta kulka. */
+export const createChick = () => dye(createHen(), (color) => { if (color.r + color.g + color.b > 0.35) color.set(0xf2cf4a); });
 /** Małpa: środek ciężaru jest w tułowiu, a nie w połowie długiego ogona. */
 export const createMonkey = () => withEyes(lit(meshy("monkeyBody", { at: [0, 0, MONKEY] })), c.eyeDark, 0.72, 0.36, 0.02);
 const MONKEY = -0.4;

@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { CLOCK } from "../src/game/data/balance";
 import { creatures } from "../src/game/data/creatures";
 import { fences, GUARD, RAID, raiderKind, SLINGER, toughness } from "../src/game/data/raid";
+import { canoes } from "../src/world/raiders";
 import { batter, endRaid, joinRaid, loadSlinger, markFence, mendFence, pelt, pillage, sling, wing } from "../src/game/defence";
 import { hitCreature } from "../src/game/fight";
-import { baseHeart, baseWorth, fallen, isRouted, isWarned, raiderId, raidSize } from "../src/game/raid";
+import { baseHeart, fallen, isRouted, isWarned, raiderId, raidSize } from "../src/game/raid";
 import { loadGame, saveGame } from "../src/game/save";
 import type { GameState, Raid, Store } from "../src/game/state";
 import { craft, wait } from "../src/game/actions";
@@ -60,18 +61,31 @@ describe("proste sposoby obrony", () => {
 });
 
 describe("kiedy przypływają", () => {
-  it("nie grożą przed dwunastym dniem ani biednemu obozowi", () => {
-    expect(wait(base({ day: RAID.from - 1 }), 60).state.raidIn).toBeUndefined();
-    expect(wait(base({ buildings: [thing("campfire", 0)] }), 60).state.raidIn).toBeUndefined();
-    const later = wait(base(), 60).state.raidIn!;
-    expect(later).toBeGreaterThan(12 * 60);
+  it("przypływają co tydzień, pierwszy raz siódmego", () => {
+    expect(wait(base({ day: RAID.every - 1, minute: 600, weather: "cloudy" }), 6).state.raid).toBeUndefined();
+    const first = wait(base({ day: RAID.every, minute: 600, weather: "cloudy" }), 6).state;
+    expect([first.raid?.size, first.raidDay]).toEqual([2, RAID.every]);
+    const { raid: _, ...after } = first;
+    expect(wait({ ...after, day: first.raidDay! + RAID.every - 1 }, 6).state.raid).toBeUndefined();
+    expect(wait({ ...after, day: first.raidDay! + RAID.every }, 6).state.raid).toBeDefined();
   });
-  it("obrona nie zwiększa wartości bazy", () => {
-    const state = base(), more = base({ buildings: [...state.buildings, thing("palisade", 1), thing("watchtower", 5), thing("bell", 7), thing("rattle", 8), thing("scarecrow", 9), thing("slinger", 10)] });
-    expect(baseWorth(more)).toBe(baseWorth(state));
+  it("wystarczy ognisko, a bez niczego nie ma po co przypływać", () => {
+    const poor = { day: RAID.every, minute: 600, weather: "cloudy" as const, houses: [], stores: [] };
+    expect(wait(base({ ...poor, buildings: [thing("campfire", 0)] }), 6).state.raid).toBeDefined();
+    expect(wait(base({ ...poor, buildings: [] }), 6).state.raid).toBeUndefined();
+  });
+  it("łodzie wysadzają napastników i odpływają", () => {
+    const landing = { x: 0, z: 100, out: { x: 0, z: 1 }, away: 100 }, at = (left: number) => canoes({ raid: raid({ left }) }, landing);
+    expect(at(RAID.stays)).toHaveLength(2);
+    expect(at(RAID.stays - 30 * CLOCK.perSecond)[0]!.z).toBeGreaterThan(at(RAID.stays)[0]!.z + 20);
+    expect(at(RAID.stays - 120 * CLOCK.perSecond)).toEqual([]);
+  });
+  it("sama obrona to jeszcze nie baza", () => {
+    const only = base({ houses: [], stores: [], buildings: [thing("palisade", 1), thing("watchtower", 5), thing("bell", 7), thing("pier", 9)] });
+    expect(baseHeart(only)).toBeNull();
   });
   it("łodzie widać wcześniej, z wieży dwa razy wcześniej, a potem lądują", () => {
-    const plain = wait(base({ raidIn: 5 }), 6), tower = wait(base({ raidIn: 5, buildings: [...base().buildings, thing("watchtower", 5)] }), 6);
+    const plain = wait(base({ day: 20 }), 6), tower = wait(base({ day: 20, buildings: [...base().buildings, thing("watchtower", 5)] }), 6);
     expect(types(plain)).toContain("raidSighted");
     expect(plain.state.raid!.left).toBe(RAID.warning);
     expect(tower.state.raid!.left).toBe(RAID.warning + RAID.lookout);
@@ -80,8 +94,8 @@ describe("kiedy przypływają", () => {
     expect(ashore.state.raid).toMatchObject({ phase: "ashore", size: raidSize(plain.state) });
   });
   it("w nocy i w burzę czekają", () => {
-    expect(wait(base({ raidIn: 5, minute: 23 * 60 }), 6).state.raid).toBeUndefined();
-    expect(wait(base({ raidIn: 5, weather: "storm" }), 6).state.raid).toBeUndefined();
+    expect(wait(base({ day: 20, minute: 23 * 60 }), 6).state.raid).toBeUndefined();
+    expect(wait(base({ day: 20, weather: "storm" }), 6).state.raid).toBeUndefined();
   });
   it("z daleka ostrzega tylko dzwon", () => {
     const far = base({ position: { x: 300, z: 0 } }), heart = baseHeart(far)!;
@@ -95,7 +109,7 @@ describe("kiedy przypływają", () => {
     let state = base({ position: { x: 300, z: 0 } });
     const seen: number[] = [];
     for (let wave = 0; wave < 3; wave++) {
-      state = wait({ ...state, raidIn: 5, minute: 600, weather: "cloudy" }, 6).state;
+      state = wait({ ...state, day: state.day + RAID.every, minute: 600, weather: "cloudy" }, 6).state;
       seen.push(state.raid!.size);
       state = wait(wait(state, RAID.warning + RAID.lookout + 1).state, RAID.stays + 1).state;
       expect(state.raid).toBeUndefined();
@@ -110,13 +124,13 @@ describe("walka o bazę", () => {
     expect(robbed.stores[0]!.items.find(({ id }) => id === "smokedFish")!.quantity).toBe(12 - RAID.grabs);
     expect(robbed.raid!.loot).toEqual([{ id: "smokedFish", quantity: RAID.grabs }]);
     let state = robbed;
-    for (const nth of [0, 1]) while (!fallen(state).includes(nth)) state = hitCreature({ ...state, stamina: 100 }, { id: raiderId(state.raid!, nth), kind: raiderKind(nth), zone: 1 }).state;
+    expect(isRouted(state)).toBe(false);
+    for (const nth of [0, 1, 2, 3]) while (!fallen(state).includes(nth)) state = hitCreature({ ...state, stamina: 100 }, { id: raiderId(state.raid!, nth), kind: raiderKind(nth), zone: 1 }).state;
     expect(isRouted(state)).toBe(true);
     const won = endRaid(state), count = (s: GameState) => [...s.inventory, ...s.stores.flatMap(({ items }) => items)].filter(({ id }) => id === "smokedFish").reduce((sum, { quantity }) => sum + quantity, 0);
     expect(won.events.find(({ type }) => type === "raidOver")).toMatchObject({ won: true });
     expect(count(won.state)).toBe(12);
     expect(won.state.raid).toBeUndefined();
-    expect(won.state.raidIn).toBeGreaterThanOrEqual(RAID.pause[0] * 1440);
     const lost = endRaid(robbed);
     expect(lost.events).toContainEqual({ type: "raidOver", won: false, stolen: robbed.raid!.loot });
     expect(count(lost.state)).toBe(12 - RAID.grabs);

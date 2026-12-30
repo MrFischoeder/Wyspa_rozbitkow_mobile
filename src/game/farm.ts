@@ -1,8 +1,10 @@
-import { FARM, farms, homeOf, isFarmAnimal, isHome } from "./data/farm";
+import { isHeld } from "./hands";
+import { handOver, type Feet } from "./shooting";
+import { FARM, farms, homeOf, isBird, birdItem, isHeldBird, isFarmAnimal, isHome } from "./data/farm";
 import type { ItemId } from "./data/items";
 import { hasLight } from "./effects";
 import type { Beast } from "./fight";
-import type { GameState } from "./state";
+import type { Building, GameState } from "./state";
 import { addItem, countItem, damage, isNear, removeItem, takeTurn, type TurnResult } from "./turn";
 
 // Hodowla: oswajanie, karmienie i zbieranie jajek, mleka i miodu. Co dzieje się o świcie, liczy `herd.ts`.
@@ -22,15 +24,58 @@ export function tame(state: GameState, beast: Beast): TurnResult {
   return takeTurn(state, { work: FARM.tame }, (turn) => {
     const { kind, id, zone = state.zone } = beast, home = freeHome(state, kind);
     if (!isFarmAnimal(kind) || state.sailing !== null || state.site !== null || isTamed(state, beast)) return "notHere";
-    if (home < 0) return kind === "hen" ? "needsCoop" : "needsGoatPen";
-    if (kind === "goat") {
-      const treat = foodFor(state, "goatPen");
-      if (!treat || !removeItem(turn, treat, 1)) return "needsTreat";
+    // Kurę łapie się gołymi rękami i niesie. Kurnika do tego nie trzeba.
+    if (isBird(kind)) {
+      if (state.carrying || state.hand !== null || state.offhand !== null) return "needsEmptyHands";
+      turn.state.carrying = birdItem[kind];
+      turn.state.caught = { id, zone };
+      (turn.state.hunted[zone] ??= []).push({ id, hurt: 1, day: state.day + FARM.back });
+      return void turn.events.push({ type: "henCaught", kind });
     }
+    if (home < 0) return "needsGoatPen";
+    const treat = foodFor(state, "goatPen");
+    if (!treat || !removeItem(turn, treat, 1)) return "needsTreat";
     const house = turn.state.buildings[home]!;
     house.herd = (house.herd ?? 0) + 1;
     (turn.state.hunted[zone] ??= []).push({ id, hurt: 1, day: state.day + FARM.back });
     turn.events.push({ type: "tamed", kind });
+  });
+}
+
+/** Czy w tym kurniku jest jeszcze miejsce na ptaka, którego gracz niesie. Kogut wystarczy jeden. */
+const takes = (one: Building, carried: ItemId | null) => one.id === "coop" && (carried === "liveRooster" ? !one.rooster : (one.herd ?? 0) < farms.coop.holds);
+/** Kurnik z wolnym miejscem, przy którym stoi gracz z ptakiem w rękach. */
+export const coopAtHand = (state: GameState): number => state.buildings.findIndex((one) => takes(one, state.carrying) && isNear(state, one));
+/** Czy ptak w rękach wyrwie się sam: gracz doniósł go do obozu, w którym nie ma dla niego kurnika. */
+export function breaksFree(state: GameState): boolean {
+  const me = state.position;
+  if (!isHeldBird(state.carrying) || !me || state.sailing !== null || state.site !== null) return false;
+  const away = ({ x, z }: { x: number; z: number }) => Math.hypot(x - me.x, z - me.z);
+  return state.buildings.some((one) => away(one) < FARM.camp) && !state.buildings.some((one) => takes(one, state.carrying) && away(one) < FARM.yard);
+}
+/** Wpuszcza niesionego ptaka do kurnika obok. */
+export function houseHen(state: GameState): TurnResult {
+  return takeTurn(state, { work: FARM.feed }, (turn) => {
+    const index = coopAtHand(state), home = turn.state.buildings[index], cock = state.carrying === "liveRooster";
+    if (!isHeldBird(state.carrying) || !home) return "needsCoop";
+    if (cock) home.rooster = true;
+    else home.herd = (home.herd ?? 0) + 1;
+    turn.state.carrying = null;
+    delete turn.state.caught;
+    turn.events.push({ type: "tamed", kind: cock ? "rooster" : "hen" });
+  });
+}
+/** Kura z kurnika idzie na mięso. Trzeba trzymać nóż. */
+export function cullHen(state: GameState, index: number, feet?: Feet): TurnResult {
+  return takeTurn(state, { work: FARM.collect }, (turn) => {
+    const home = turn.state.buildings[index];
+    if (state.sailing !== null || state.site !== null || home?.id !== "coop" || !home.herd || !isNear(state, home)) return "notHere";
+    if (!isHeld(state, "knife") && !isHeld(state, "shellBlade")) return "needsKnife";
+    if (!handOver(turn, "meat", FARM.meat, feet)) return "inventoryFull";
+    if (home.herd > 1) home.herd--;
+    else { delete home.herd; delete home.fed; }
+    turn.events.push({ type: "itemFound", itemId: "meat", quantity: FARM.meat });
+    if (handOver(turn, "feather", FARM.feathers, feet)) turn.events.push({ type: "itemFound", itemId: "feather", quantity: FARM.feathers });
   });
 }
 

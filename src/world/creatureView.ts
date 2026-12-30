@@ -15,9 +15,9 @@ import { createPerch } from "../models/snakes";
 /** Najwyżej tylu przedstawicieli jednego gatunku widać naraz. */
 const MOST = 14;
 /** Z tylu metrów widać najmniejsze stworzenia. */
-const SEEN: Partial<Record<CreatureId, number>> = { parakeet: 38, parrot: 48, macaw: 58, crab: 40, hen: 45, bees: 32, bat: 45, turtle: 50 };
+const SEEN: Partial<Record<CreatureId, number>> = { parakeet: 38, parrot: 48, macaw: 58, crab: 40, hen: 45, rooster: 45, chick: 30, bees: 32, bat: 45, turtle: 50 };
 /** Ile razy większe od modelu są w grze niektóre stworzenia. */
-const SIZES: Partial<Record<RiggedKind, number>> = { reefShark: 1.55, dolphin: 1.25, macaw: 1.25, parrot: 1.3, parakeet: 1.35 };
+const SIZES: Partial<Record<RiggedKind, number>> = { reefShark: 1.55, dolphin: 1.25, macaw: 1.25, parrot: 1.3, parakeet: 1.35, rooster: 1.18, chick: 0.45 };
 /** Człowiek leży na wznak, a nie jak pokonane zwierzę. */
 const LYING = { pitch: -Math.PI / 2, up: 0.32 };
 

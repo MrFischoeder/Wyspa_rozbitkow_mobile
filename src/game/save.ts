@@ -209,7 +209,7 @@ function isPlayableState(value: unknown): value is GameState {
     (value.heart === undefined || value.heart === "carried" || value.heart === "returned") &&
     (value.volcano === undefined || (isNumber(value.volcano, -ERUPTION.lasts, ERUPTION.pause[1] * 24 * 60) && value.heart !== "returned")) &&
     isGoodTribe(value.tribe) &&
-    isGoodRaid(value.raid) && (value.raidIn === undefined || isNumber(value.raidIn, 0, 100 * 24 * 60)) && (value.raids === undefined || isInt(value.raids, 0)) &&
+    isGoodRaid(value.raid) && (value.raidIn === undefined || isNumber(value.raidIn, 0, 100 * 24 * 60)) && (value.raids === undefined || isInt(value.raids, 0)) && (value.raidDay === undefined || isInt(value.raidDay, 0)) &&
     (value.heirs === undefined || isInt(value.heirs, 0)) &&
     (value.mode === undefined || (isMode(value.mode) && (value.mode === "real") === (value.heirs === undefined))) &&
     (value.look === undefined || isLook(value.look)) &&

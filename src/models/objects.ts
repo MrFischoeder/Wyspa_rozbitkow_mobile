@@ -1,4 +1,5 @@
 import { createTorchFlame, flameMaterial } from "./flames";
+import { createHen, createRooster } from "./beasts";
 import { belts, caps, gloves, shoes, trousers, vests } from "./armour";
 import { packs, type Torso } from "./packs";
 import type { WornIds } from "../game/armour";
@@ -485,7 +486,7 @@ export function createCastaway(): Castaway {
       one.mesh.geometry.dispose();
       one.mesh.geometry = merge(sew(one.limb.from, one.limb.to, i, one.limb.wide));
     });
-    const plates = [...(plate?.() ?? []), ...(girdle in belts ? belts[girdle as keyof typeof belts]() : [])], load = !wet ? onBack(skin.torso) : [], cap = worn.cap !== null && worn.cap in caps ? caps[worn.cap as keyof typeof caps]() : [];
+    const plates = [...(plate?.() ?? []), ...(girdle in belts ? belts[girdle as keyof typeof belts]() : [])], load = !wet || packed ? onBack(skin.torso) : [], cap = worn.cap !== null && worn.cap in caps ? caps[worn.cap as keyof typeof caps]() : [];
     for (const one of [kit, topper]) one.geometry.dispose();
     kit.visible = plates.length + load.length > 0;
     topper.visible = cap.length > 0;
@@ -493,9 +494,9 @@ export function createCastaway(): Castaway {
     // Rzecz na plecach leży na wierzchu plecaka, a bez niego na samych plecach.
     if (topper.visible) topper.geometry = fitted(merge(cap), [0.6, 0.6, 0.64], 1.72, 1.9, 0);
   };
-  /** Woda i sen: plecak znika z pleców. */
-  let paddling: Move["legs"];
-  const soak = (on: boolean) => { if (wet !== on) { wet = on; outfit(); } };
+  /** Do snu plecak znika z pleców, a w wodzie zostaje (`packed`). */
+  let paddling: Move["legs"], packed = false;
+  const soak = (on: boolean, keep = false) => { if (wet !== on || packed !== keep) { wet = on; packed = keep; outfit(); } };
   /** Figurka znika, a zostają jej ręce, bo trzymają broń i widać je z oczu. */
   const swap = () => {
     if (!skin) return;
@@ -590,6 +591,17 @@ export function createCastaway(): Castaway {
         return;
       }
       if (!load) return;
+      if (load === "liveHen" || load === "liveRooster") {
+        // Kura przy brzuchu, łbem w bok, trzymana z obu stron.
+        log.geometry = (loads[load] ??= load === "liveHen" ? createHen() : createRooster());
+        log.position.set(0, 0.86, 0.34);
+        log.rotation.y = Math.PI / 2;
+        clasp = { ...LUGGING, grip: [-0.16, 0.98, 0.3], free: [0.16, 0.98, 0.3], lean: -0.08 };
+        return;
+      }
+      clasp = LUGGING;
+      log.position.set(0, 0.98, 0.5);
+      log.rotation.y = 0;
       log.geometry = (loads[load] ??= isCarcass(load) ? createLoad(load) : meshy("log", { scale: [1.9, 1.05, 1.05] }));
     },
     carry(kind) {
@@ -769,10 +781,9 @@ export function createCastaway(): Castaway {
       scaling = false;
       stride = null;
       hat.visible = false;
-      soak(true);
+      soak(true, true);
       showHands();
-      // Pod wodą na plecach jest miejsce na butlę.
-      torso.geometry = plain;
+      torso.geometry = bag ? loaded : plain;
       hair.visible = true;
       body.position.y = 0;
       const stroke = !moving ? (deep ? "hover" : "tread") : !deep ? "crawl" : gear.fins ? "fins" : "frog", move = swimming(stroke, phase);

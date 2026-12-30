@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { craft } from "../src/game/actions";
 import { isCoastal, zoneCenter, zones } from "../src/game/data/zones";
-import { baseWorth } from "../src/game/raid";
+import { baseHeart } from "../src/game/raid";
 import { embark, land as goAshore } from "../src/game/sailing";
 import type { Building } from "../src/game/state";
 import { createLand } from "../src/world/field";
@@ -100,7 +100,7 @@ describe("pomost", () => {
     expect(built.state.inventory.map(({ id }) => id)).toEqual(["axe", "hammer"]);
     expect(rejection(craft(game({ zone, position: spot, inventory }), "pier", { ...spot, turn: 1 }))).toBe("missingTools");
     const camp = { stores: [{ kind: "chest" as const, items: [], zone, turn: 0, ...spot }] };
-    expect(baseWorth(game({ ...camp, buildings: long }))).toBe(baseWorth(game(camp)));
+    expect(baseHeart(game({ ...camp, buildings: long }))).toEqual(baseHeart(game(camp)));
   });
   it("tratwę cumuje się i odbija nią bez spychania", () => {
     const { place, ashore } = mooring(land, long, [], raftOf(), long.at(-1)!)!, tied = goAshore(game({ sailing: 0, boats: [raftOf()], position: place, buildings: long }), shores[0]!, place);
