@@ -255,29 +255,32 @@ a.do.wide { display: grid; place-content: center; text-align: center; text-decor
 .do.wide { width: 100%; min-height: 52px; margin-top: 14px; }
 .cinematic :is(#action, #stick, #sleep, #bag-open, #notice) { display: none; }
 
-.chart .sea { fill: #2f86b8; }
-.chart .coast { fill: #8fa3ab; stroke: #7fc4d6; stroke-width: 26px; paint-order: stroke; stroke-linejoin: round; }
-.chart .known .coast { fill: #ecd699; }
-.chart .river { display: none; fill: none; stroke: #4f9fb8; stroke-width: 11px; stroke-linecap: round; stroke-linejoin: round; }
+.chart .sea { fill: #93c5c4; }
+.chart .coast { fill: #b9ad93; stroke: #c3e0d8; stroke-width: 26px; paint-order: stroke; stroke-linejoin: round; }
+.chart .known .coast { fill: #efdca8; }
+.chart .river { display: none; fill: none; stroke: #5aa7bd; stroke-width: 11px; stroke-linecap: round; stroke-linejoin: round; }
 .chart .known .river { display: inline; }
 .chart .terrain { display: none; }
 .chart .known .terrain { display: inline; }
-.chart .jungle { fill: #4f9447; }
-.chart .swamp { fill: #6b7a48; }
-.chart .savanna { fill: #d3a94c; }
-.chart .hills { fill: #9ccb5b; }
-.chart .mountains { fill: #a9a39c; }
-.chart .volcano { fill: #5d4a47; }
-.chart .glowwood { fill: #8a63c4; }
+.chart .jungle { fill: #a5c173; }
+.chart .swamp { fill: #a3a878; }
+.chart .savanna { fill: #e3c272; }
+.chart .hills { fill: #c6d48a; }
+.chart .mountains { fill: #c9bba4; }
+.chart .volcano { fill: #b58b76; }
+.chart .glowwood { fill: #bd9fcb; }
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: 8px 0; font-size: 14px; }
-.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 5px; border-radius: 50%; background: #ecd699; vertical-align: -1px; }
-.legend .jungle::before { background: #4f9447; }
-.legend .swamp::before { background: #6b7a48; }
-.legend .savanna::before { background: #d3a94c; }
-.legend .hills::before { background: #9ccb5b; }
-.legend .mountains::before { background: #a9a39c; }
-.legend .volcano::before { background: #5d4a47; }
-.legend .glowwood::before { background: #8a63c4; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 5px; border-radius: 50%; background: #efdca8; vertical-align: -1px; }
+.legend .jungle::before { background: #a5c173; }
+.legend .swamp::before { background: #a3a878; }
+.legend .savanna::before { background: #e3c272; }
+.legend .hills::before { background: #c6d48a; }
+.legend .mountains::before { background: #c9bba4; }
+.legend .volcano::before { background: #b58b76; }
+.legend .glowwood::before { background: #bd9fcb; }
+.chart .terrain { stroke: #8a6a3a; stroke-opacity: 0.35; stroke-width: 9px; stroke-linejoin: round; }
+.chart .ink { display: none; fill: none; stroke: #6b431d; stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
+.chart .known .ink { display: inline; }
 .chart text { fill: #fff; font-family: var(--brush); paint-order: stroke; stroke: #3a2212; stroke-width: 40px; }
 .chart .marks text { stroke: none; }
 .chart .me { fill: #ffc850; stroke: #3a2212; stroke-width: 14px; }
@@ -289,7 +292,7 @@ a.do.wide { display: grid; place-content: center; text-align: center; text-decor
 #map-open { position: fixed; left: calc(env(safe-area-inset-left) + var(--edge)); top: calc(var(--top) + 212px); min-height: 44px; padding: 0 6px; color: var(--cream); font-size: 1.2rem; text-shadow: var(--hang); }
 #map-open:active { color: #ffc850; }
 body:has(#minimap:not([hidden])) #map-open { top: calc(var(--top) + 254px); }
-.land-map { display: block; width: 100%; max-width: 480px; aspect-ratio: 1; margin: 6px auto 0; border-radius: 10px; background: #dcc48e; box-shadow: inset 0 0 40px rgb(120 76 30 / 0.5), 0 0 0 3px #4a2c14; touch-action: none; cursor: grab; }
+.land-map { display: block; width: 100%; max-width: 480px; aspect-ratio: 1; margin: 6px auto 0; border-radius: 10px; background: #dcc48e var(--parchment) center / 100% 100%; box-shadow: inset 0 0 40px rgb(120 76 30 / 0.5), 0 0 0 3px #4a2c14; touch-action: none; cursor: grab; }
 .cave-map { cursor: default; touch-action: auto; }
 .cave-map .floor { fill: #f0dcab; }
 .cave-map .floor.low { fill: #cdbb95; }
@@ -298,6 +301,7 @@ body:has(#minimap:not([hidden])) #map-open { top: calc(var(--top) + 254px); }
 .cave-map .onward { stroke: #a9793f; stroke-width: 0.5; stroke-dasharray: 0.5 1.1; }
 .cave-map .bars { fill: none; stroke: #3d3a38; stroke-width: 1.1; stroke-dasharray: 0.45 0.45; }
 .cave-map .way { stroke: #c0392b; stroke-width: 0.9; stroke-linejoin: round; stroke-dasharray: 0.01 1.9; }
+.land-map .scenery, .land-map .north { pointer-events: none; }
 .land-map .edge { fill: none; stroke: #6b431d; stroke-opacity: 0.7; }
 .land-map .marks text { fill: #fff2d2; stroke: #2a170c; paint-order: stroke; font-family: var(--brush); }
 .land-map .pins text { fill: #ffe9a8; stroke: #2a170c; paint-order: stroke; font-family: var(--brush); }

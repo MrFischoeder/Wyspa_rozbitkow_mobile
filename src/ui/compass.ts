@@ -1,4 +1,5 @@
 import type { GameState } from "../game/state";
+import { art } from "./stamps";
 
 // Kompas na ekranie: widać go zawsze i nie zajmuje miejsca w plecaku. Północ to -z, a wschód to +x, tak samo jak w podpowiedziach i na mapie morza.
 
@@ -16,13 +17,11 @@ export function homeOf({ houses, buildings }: GameState, at: { x: number; z: num
 }
 
 const degrees = (angle: number) => ((angle * 180) / Math.PI).toFixed(1);
-const ticks = Array.from({ length: 24 }, (_, i) => `<line x1="50" y1="13" x2="50" y2="${i % 6 ? 17 : 14}" transform="rotate(${i * 15} 50 50)"/>`).join("");
-
 export function createCompass(element: HTMLElement) {
-  element.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#2a170c"/><circle cx="50" cy="50" r="45" fill="#b98232"/><circle cx="50" cy="50" r="39" fill="#f0dfb4" stroke="#2a170c" stroke-width="2"/>
-<g class="rose"><g stroke="#2a170c" stroke-width="2">${ticks}</g><g fill="#5a3517"><path d="M50 34 54 47 50 50 46 47Z" fill="#c23a1e"/><path d="M50 66 54 53 50 50 46 53Z"/><path d="M34 50 47 46 50 50 47 54Z"/><path d="M66 50 53 46 50 50 53 54Z"/></g>
-<g font-size="17" text-anchor="middle" fill="#2a170c"><text x="50" y="33" fill="#a62c12" font-size="20">N</text><text x="50" y="33" transform="rotate(90 50 50)">E</text><text x="50" y="33" transform="rotate(180 50 50)">S</text><text x="50" y="33" transform="rotate(270 50 50)">W</text></g>
-<g class="home"><path d="M50 1 58 9 55 9 55 15 45 15 45 9 42 9Z" fill="#ffc850" stroke="#2a170c" stroke-width="1.5"/></g></g><path d="M50 12 45 2 55 2Z" fill="#fff2d2" stroke="#2a170c" stroke-width="1.5"/></svg><b></b>`;
+  element.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" fill="#f3e3b8"/><image href="${art("ring")}" x="0" y="0" width="100" height="100"/>
+<g class="rose"><image href="${art("rose")}" x="28" y="28" width="44" height="44"/>
+<g font-size="15" text-anchor="middle" fill="#2a170c"><text x="50" y="27" fill="#a62c12" font-size="18">N</text><text x="50" y="27" transform="rotate(90 50 50)">E</text><text x="50" y="27" transform="rotate(180 50 50)">S</text><text x="50" y="27" transform="rotate(270 50 50)">W</text></g>
+<g class="home"><path d="M50 0 59 10 55 10 55 16 45 16 45 10 41 10Z" fill="#ffc850" stroke="#2a170c" stroke-width="1.5"/></g></g><path d="M50 13 45 2 55 2Z" fill="#c23a1e" stroke="#2a170c" stroke-width="1.5"/></svg><b></b>`;
   const rose = element.querySelector<SVGGElement>(".rose")!, home = element.querySelector<SVGGElement>(".home")!, text = element.querySelector("b")!;
   let shown = "", last = "";
   return {

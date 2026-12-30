@@ -2706,7 +2706,7 @@ test("plan podziemi rysuje się w drodze, prowadzi do wyjścia i otwiera się z 
   await key("cave-back").click();
   await expect(plan).toHaveCount(0);
   await page.screenshot({ path: `test-results/plan-wejscie-${info.project.name}.png` });
-  await page.locator(".land-map .marks text", { hasText: "🕳️" }).first().click({ force: true });
+  await page.locator('.land-map .marks image[data-icon="🕳️"]').first().click({ force: true });
   await expect(plan).toBeVisible();
   await key("cave-back").click();
   await key("cave-0").click();

@@ -3,6 +3,7 @@ import type { GameState } from "../game/state";
 import type { Point } from "../world/hex";
 import type { IslandOutline } from "../world/outline";
 import { islandCenters, seaCenter } from "../world/ocean";
+import { art, islandStamps } from "./stamps";
 
 const NS = "http://www.w3.org/2000/svg";
 export const shape = <K extends keyof SVGElementTagNameMap>(tag: K, attributes: Record<string, string | number>, text = ""): SVGElementTagNameMap[K] => {
@@ -51,14 +52,19 @@ function placeNames(unit: number, size: number): Point[] {
 export function createChart(names: boolean, outlines: readonly IslandOutline[]): Chart {
   const size = archipelago.radius * (names ? 0.92 : 1), unit = archipelago.radius / 1250, svg = shape("svg", { viewBox: `${seaCenter.x - size} ${seaCenter.z - size} ${size * 2} ${size * 2}`, class: names ? "chart big" : "chart", role: "img", "aria-label": "Mapa archipelagu" });
   svg.append(shape("circle", { cx: seaCenter.x, cy: seaCenter.z, r: archipelago.radius, class: "sea" }));
+  // Ozdoby na otwartym morzu dużej mapy: rogi kartki są zawsze dalej niż wyspy.
+  if (names) for (const [name, dx, dz] of [["serpent", -0.66, -0.5], ["whale", 0.68, -0.44], ["ship", -0.56, 0.68], ["rose", 0.56, 0.68]] as const) {
+    const wide = 190 * unit;
+    svg.append(shape("image", { href: art(name), x: seaCenter.x + dx * size - wide / 2, y: seaCenter.z + dz * size - wide / 2, width: wide, height: wide }));
+  }
   const spots = names ? placeNames(unit, size) : [];
   const labels = islandCenters.map((center, island) => {
     const { coast, terrains, river } = outlines[island]!, lands = [shape("path", { d: trace(coast), class: "coast" }), ...terrains.map(({ biome, areas }) => shape("path", { d: trace(areas), class: `terrain ${biome}` })), riverLine(river)];
     const spot = names ? spots[island]! : { x: center.x, z: center.z + 45 * unit };
-    const label = shape("text", { x: spot.x, y: spot.z, "font-size": (names ? 76 : 150) * unit, "text-anchor": "middle" }), group = shape("g", {});
-    group.append(...lands, label);
+    const label = shape("text", { x: spot.x, y: spot.z, "font-size": (names ? 76 : 150) * unit, "text-anchor": "middle" }), group = shape("g", {}), scenery = shape("g", { class: "scenery" });
+    group.append(...lands, scenery, label);
     svg.append(group);
-    return { group, label };
+    return { group, label, scenery };
   });
   const crosses = shape("g", { class: "wreck" });
   svg.append(crosses);
@@ -78,8 +84,10 @@ export function createChart(names: boolean, outlines: readonly IslandOutline[]):
       const seen = landmarks.filter(({ zone }) => state.discovered[zone]);
       marks.replaceChildren(...seen.map(({ x, z, icon }) => shape("text", { x, y: z, "font-size": 64 * unit, "text-anchor": "middle", "dominant-baseline": "central" }, icon)));
       const now = islands.map((_, island) => Number(known(state, island))).join("");
-      if (now !== shown) labels.forEach(({ group, label }, island) => {
+      if (now !== shown) labels.forEach(({ group, label, scenery }, island) => {
         group.setAttribute("class", known(state, island) ? "known" : "");
+        // Duża mapa rysuje na odwiedzonej wyspie te same kawałki co mapa lądu.
+        if (names && known(state, island) && !scenery.childElementCount) scenery.append(...islandStamps(outlines[island]!, 80 * unit).map(({ name, x, z, size }) => shape("image", { href: art(name), x: x - size * 0.75, y: z - size * 0.75, width: size * 1.5, height: size * 1.5 })));
         const [first, second] = islands[island]!.name.split(" "), x = label.getAttribute("x")!;
         if (names && known(state, island)) label.replaceChildren(shape("tspan", { x }, first), shape("tspan", { x, dy: "1em" }, second));
         else label.textContent = names || !known(state, island) ? "?" : "";
