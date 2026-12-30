@@ -1327,7 +1327,9 @@ test("łowienie wędką z brzegu i z tratwy", async ({ page }, info) => {
   };
   await resume(page, { position: spot, inventory: [{ id: "fishingRod", quantity: 1 }] });
   const fish = page.getByRole("button", { name: "Łów ryby" });
-  // Wędka w plecaku wystarcza.
+  // Z wędką w plecaku przycisk najpierw podaje ją do ręki.
+  await expect(page.locator("#action")).toContainText("Weź do ręki");
+  await page.locator("#action").click();
   await expect(fish).toBeVisible();
   expect((await fish.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await fish.click();
@@ -1341,7 +1343,7 @@ test("łowienie wędką z brzegu i z tratwy", async ({ page }, info) => {
   await carries(page, "fish", 1, 90_000);
   await expect(page.locator("#angling")).toBeHidden();
 
-  await resume(page, { sailing: 0, boats: [raftOf()], position: launchPoint(ocean, zoneCenter(0)), inventory: [{ id: "fishingRod", quantity: 1 }] });
+  await resume(page, { sailing: 0, boats: [raftOf()], position: launchPoint(ocean, zoneCenter(0)), hand: "fishingRod", inventory: [{ id: "fishingRod", quantity: 1 }] });
   await fishUntil(page, fish, reelIn);
   await expect(body).toHaveAttribute("data-bag", /fish:/);
   expect(errors).toEqual([]);
@@ -1547,6 +1549,9 @@ test("upolowane zwierzę oprawia się nożem albo niesie w rękach", async ({ pa
   const errors = collectErrors(page), action = page.locator("#action"), body = page.locator("body");
   await page.goto("?heks=0&x=0&z=20&kat=0&godzina=11&spokoj&tusze");
   await expect(body).toHaveAttribute("data-ready", "true", { timeout: 60_000 });
+  // Nóż jest w plecaku: pierwszy przycisk bierze go do ręki.
+  await expect(action).toContainText("Weź do ręki");
+  await action.click();
   await expect(action).toContainText("Oprawiaj");
   await page.screenshot({ path: `test-results/tusze-${info.project.name}.png` });
   const laid = async () => (await body.getAttribute("data-laid"))!.match(/Carcass/g)?.length ?? 0, before = await laid();
@@ -1815,8 +1820,10 @@ test("pierwsze narzędzie powstaje z tego, co leży na ziemi", async ({ page }, 
   await resume(page, { position: { x: tree.x, z: tree.z + 1.9 }, inventory: [{ id: "wood", quantity: 6 }, { id: "fiber", quantity: 7 }] });
   await page.waitForTimeout(1000);
   await expect(action).not.toContainText(/Rąb|siekiera/);
-  // Siekiera w plecaku wystarcza.
+  // Siekierę z plecaka trzeba najpierw wziąć do ręki.
   await resume(page, { position: { x: tree.x, z: tree.z + 1.9 }, inventory: [{ id: "axe", quantity: 1 }] });
+  await expect(action).toContainText("Weź do ręki");
+  await action.click();
   await expect(action).toContainText("Rąb");
   await resume(page, { position: { x: tree.x, z: tree.z + 1.9 }, hand: "axe", inventory: [{ id: "wood", quantity: 6 }, { id: "fiber", quantity: 7 }, { id: "axe", quantity: 1, wear: 55 }] });
   await book(page);
@@ -1853,7 +1860,7 @@ test("pień nosi się w obu rękach i rąbie na patyki, a kamienie z głazu leż
   await expect(body).toHaveAttribute("data-laid", "");
 
   const rock = items.find((o) => o.kind === "boulder" && walker.nearest({ x: o.x, z: o.z + o.radius + 0.9 })?.id === o.id)!;
-  await resume(page, { position: { x: rock.x, z: rock.z + rock.radius + 0.9 }, inventory: [{ id: "pickaxe", quantity: 1 }] });
+  await resume(page, { position: { x: rock.x, z: rock.z + rock.radius + 0.9 }, hand: "pickaxe", inventory: [{ id: "pickaxe", quantity: 1 }] });
   await action.click();
   await expect.poll(() => body.getAttribute("data-laid"), { timeout: 60_000 }).toMatch(/^(stone:1 ?){8,}$/);
   await page.waitForTimeout(2500);
@@ -1888,6 +1895,9 @@ test("bambus ścina się nożem", async ({ page }, info) => {
   await expect(log).toContainText("Potrzebny jest nóż");
   await page.screenshot({ path: `test-results/bambus-${info.project.name}.png` });
   await resume(page, { position: spot(clump), inventory: [{ id: "knife", quantity: 1 }] });
+  await expect(action).toContainText("Weź do ręki");
+  await action.click();
+  await expect(action).not.toContainText("Weź do ręki");
   await action.click();
   await carries(page, "bamboo", undefined, 45_000);
 });
@@ -2571,7 +2581,8 @@ test("licznik miejsc stoi na górze plecaka, a wybrana rzecz otwiera się na swo
 
 test("spragniony łapie deszczówkę do kokosa, stojąc w miejscu", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action");
-  await resume(page, { weather: "rain", thirst: 8, inventory: [{ id: "coconutCup", quantity: 2 }] });
+  // Pragnienie nie ma znaczenia, liczy się kokos w ręce.
+  await resume(page, { weather: "rain", thirst: 90, hand: "coconutCup", inventory: [{ id: "coconutCup", quantity: 2 }] });
   await expect(action).toContainText("Nałap deszczówkę");
   await action.click();
   await expect(page.locator("#work")).toContainText("Łapiesz deszczówkę");
@@ -3343,10 +3354,10 @@ test("łopata w ręce: dołek na wodę, pogłębianie i picie", async ({ page },
   expect(errors).toEqual([]);
 });
 
-test("płot rozbiera się młotkiem z plecaka, a materiały wracają", async ({ page }, info) => {
+test("płot rozbiera się młotkiem z ręki, a materiały wracają", async ({ page }, info) => {
   const errors = collectErrors(page), land = createLand(7), walker = createWalker(land, scatterField(land, 1)), { x: cx, z: cz } = zoneCenter(1);
   const spot = Array.from({ length: 1600 }, (_, i) => ({ x: cx + (i % 40) * 5 - 100, z: cz + Math.floor(i / 40) * 5 - 100 })).find((p) => land.shoreAt(p.x, p.z) > 45 && walker.arrival(p).x === p.x && walker.arrival(p).z === p.z && !walker.nearest(p))!;
-  await resume(page, { zone: 1, position: spot, minute: 660, weather: "sunny", hand: null, inventory: [{ id: "hammer", quantity: 1 }], buildings: [{ id: "palisade", zone: 1, x: spot.x, z: spot.z - 1.6, turn: 0 }] });
+  await resume(page, { zone: 1, position: spot, minute: 660, weather: "sunny", hand: "hammer", inventory: [{ id: "hammer", quantity: 1 }], buildings: [{ id: "palisade", zone: 1, x: spot.x, z: spot.z - 1.6, turn: 0 }] });
   await expect(page.locator("#fold")).toContainText("Przenieś: palisada");
   await expect(page.locator("#raze")).toHaveText(/Rozbierz$/);
   await page.waitForTimeout(500);
@@ -3363,8 +3374,8 @@ test("płot rozbiera się młotkiem z plecaka, a materiały wracają", async ({ 
 test("stojak na skóry składa się, przenosi cieniem i rozstawia w nowym miejscu", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action"), land = createLand(7), walker = createWalker(land, scatterField(land, 1)), { x: cx, z: cz } = zoneCenter(1);
   const spot = Array.from({ length: 1600 }, (_, i) => ({ x: cx + (i % 40) * 5 - 100, z: cz + Math.floor(i / 40) * 5 - 100 })).find((p) => land.shoreAt(p.x, p.z) > 45 && walker.arrival(p).x === p.x && !walker.nearest(p) && [0, 1, 2, 3].every((i) => walker.spotProblem({ x: p.x + Math.sin(i * 1.57) * 2.3, z: p.z + Math.cos(i * 1.57) * 2.3 }, 0.9) === null))!;
-  await resume(page, { zone: 1, position: spot, inventory: [{ id: "hammer", quantity: 1 }], buildings: [{ id: "rack", zone: 1, x: spot.x, z: spot.z - 2, turn: 0, hides: { count: 2, dried: 0 } }, { id: "spikes", zone: 1, x: spot.x + 2.4, z: spot.z, turn: 0 }] });
-  // Młotek wystarczy mieć w plecaku.
+  await resume(page, { zone: 1, position: spot, hand: "hammer", inventory: [{ id: "hammer", quantity: 1 }], buildings: [{ id: "rack", zone: 1, x: spot.x, z: spot.z - 2, turn: 0, hides: { count: 2, dried: 0 } }, { id: "spikes", zone: 1, x: spot.x + 2.4, z: spot.z, turn: 0 }] });
+  // Przyciski przenoszenia pokazują się z młotkiem w ręce.
   const rack = () => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).buildings[0]!, SAVE_KEY);
   // Z dwóch rzeczy obok przycisk składa tę, na którą patrzy gracz, i ona świeci.
   const { width, height } = page.viewportSize()!, facing = (name: string) => expect(async () => {
@@ -3502,7 +3513,7 @@ test("dźwięki: kroki słychać, a głośność zmienia się w menu i zostaje",
 test("brudna woda: nabieranie na bagnie i mieszanie w beczce", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action"), panel = page.locator("#panel");
   await page.goto("?seed=7&heks=32&x=-56&z=-64&spokoj&mam=bucket&kat=0");
-  await expect(action).toContainText("Brudna woda do pustych naczyń", { timeout: 45_000 });
+  await expect(action).toContainText("Brudna woda do naczynia w ręce", { timeout: 45_000 });
   await page.screenshot({ path: `test-results/bagno-${info.project.name}.png` });
   await action.click();
   await expect(page.locator("body")).toHaveAttribute("data-bag", /dirtyWater/, { timeout: 20_000 });
@@ -3589,7 +3600,7 @@ test("most: jedno dotknięcie w księdze i przejście na drugi brzeg", async ({ 
 test("rzeka: nabieranie wody, łowienie z brzegu i filtr", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action"), bank = "?seed=7&heks=29&x=-86&z=126&kat=137&spokoj&godzina=11";
   await page.goto(`${bank}&mam=bucket`);
-  await expect(action).toContainText("Brudna woda do pustych naczyń", { timeout: 45_000 });
+  await expect(action).toContainText("Brudna woda do naczynia w ręce", { timeout: 45_000 });
   await page.screenshot({ path: `test-results/rzeka-${info.project.name}.png` });
   await action.click();
   await expect(page.locator("body")).toHaveAttribute("data-bag", /dirtyWater/, { timeout: 20_000 });
