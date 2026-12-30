@@ -230,3 +230,15 @@ describe("po obozie idą śladem rozbitka", () => {
     expect(loadGame(store)?.raid).toEqual(state.raid);
   });
 });
+
+it("napadają najbogatszy obóz i trzymają się go do końca", () => {
+  const far = (id: GameState["buildings"][number]["id"], x: number) => ({ ...thing(id, x), z: 0 });
+  const poor = base({ buildings: [far("workshop", 0), far("campfire", 2)], stores: [] });
+  expect(baseHeart(poor)).toMatchObject({ x: 0 });
+  const two = base({ buildings: [...poor.buildings, far("shelter", 200), far("campfire", 202), far("loom", 204)], stores: [box("chest", 205, [["smokedFish", 60]])] });
+  expect(baseHeart(two)).toMatchObject({ x: 200 });
+  expect(baseHeart({ ...two, raid: raid({ camp: { x: 0, z: 4 } }) })).toMatchObject({ x: 0, z: 4 });
+  const store = memoryStore(), state = { ...two, raid: raid({ camp: { x: 200, z: 4 } }) };
+  saveGame(store, state);
+  expect(loadGame(store)?.raid?.camp).toEqual({ x: 200, z: 4 });
+});

@@ -2666,6 +2666,7 @@ function start(): void {
       if (struck !== "stop" && apply(pelt(state, beastOf(struck.animal)))) wildlife.stagger(struck.animal, one);
     }
   }
+  const directionTo = (o: Point) => directions[(Math.round(Math.atan2(o.z - player.z, o.x - player.x) / (Math.PI / 4)) + 8) % 8]!;
   function stirRaiders(dt: number): void {
     const heart = state.raid ? baseHeart(state) : null, { raid } = state;
     const boats = heart && herd === wildlife ? canoes(state, landingNow(heart)) : [];
@@ -2676,7 +2677,9 @@ function start(): void {
     chip.hidden = !warned || state.status !== "playing";
     if (warned) {
       const text = raid.hunt && !raid.seen ? `🥁 Tropią cię: ${Math.ceil(raid.left / CLOCK.perSecond)} s` : raid.phase === "coming" ? `🛶 Kanibale za ${Math.ceil(raid.left / CLOCK.perSecond)} s` : `⚔️ Kanibale: ${raid.size - fallen(state).length} z ${raid.size}`;
-      if (chip.textContent !== text) chip.textContent = text;
+      // Kto jest daleko od napadanego obozu, ten widzi, w którą stronę ma iść.
+      const where = !raid.hunt && distanceTo(heart) > RAID.near ? `${text} · obóz na ${directionTo(heart)}` : text;
+      if (chip.textContent !== where) chip.textContent = where;
     }
     if (herd !== wildlife) return;
     if (raid?.phase === "ashore" && heart && !raid.seen && !raid.hunt && state.site === null && !state.dive && distanceTo(heart) < RAID.near) { apply(joinRaid(state)); scape.play({ id: "warcry" }); }
@@ -3071,7 +3074,6 @@ function start(): void {
     if (mill) return millNews(state, mill);
     return houseLack(state);
   };
-  const directionTo = (o: Point) => directions[(Math.round(Math.atan2(o.z - player.z, o.x - player.x) / (Math.PI / 4)) + 8) % 8]!;
   /** Czy pod graczem jest dość wody, żeby się zanurzyć. Tuż przy plaży się tylko pływa. */
   const canDuck = () => state.site === null && seabed.heightAt(player.x, player.z) < DUCK;
   /** Jak głęboko jest dno pod graczem. */

@@ -8,10 +8,25 @@ import type { Building, GameState, InventorySlot, Position, Raid, Store } from "
 // Najazdy kanibali bez akcji gracza: kiedy przypływają, co robią, gdy nikogo nie ma, i jak silna jest obrona. Woła to zegar.
 // Walkę, którą gracz widzi, prowadzi świat (`src/world/raiders.ts`), a jej skutki liczą akcje z `defence.ts`.
 
-/** Serce bazy, na które idą napastnicy: dom albo pierwsza porządna budowla. */
-export function baseHeart(state: Pick<GameState, "stores" | "houses" | "buildings">): (Position & { zone: number }) | null {
-  const one = state.houses[0]?.place ?? state.buildings.find(({ id }) => id === "workshop" || id === "shelter") ?? state.buildings.find((built) => !isDefence(built));
-  return one ? { x: one.x, z: one.z, zone: one.zone } : null;
+type Camp = Position & { zone: number };
+/** Obozy gracza: najpierw domy, potem warsztaty i szałasy, potem reszta. Co stoi w zasięgu obozu, należy do niego. */
+export function camps(state: Pick<GameState, "houses" | "buildings">): Camp[] {
+  const built = state.buildings.filter((one) => !isDefence(one)), main = built.filter(({ id }) => id === "workshop" || id === "shelter");
+  const found: Camp[] = [];
+  for (const { x, z, zone } of [...state.houses.map(({ place }) => place), ...main, ...built]) if (!found.some((camp) => around(camp, { x, z }, REACH))) found.push({ x, z, zone });
+  return found;
+}
+/** Jak bogaty jest obóz: budowle i domy, a do tego zapasy w pojemnikach. */
+const wealth = (state: Pick<GameState, "stores" | "houses" | "buildings">, camp: Camp) =>
+  state.houses.filter(({ place }) => around(camp, place, REACH)).length * 5 + state.buildings.filter((one) => !isDefence(one) && around(camp, one, REACH)).length +
+  state.stores.filter((one) => one.kind !== "bundle" && around(camp, one, REACH)).reduce((sum, { items }) => sum + items.reduce((all, { quantity }) => all + quantity, 0), 0) / 20;
+/**
+ * Serce bazy, na które idą napastnicy: najbogatszy obóz (życzenie właściciela).
+ * Trwający najazd trzyma się obozu, który wybrał, choćby po grabieży inny stał się bogatszy.
+ */
+export function baseHeart(state: Pick<GameState, "stores" | "houses" | "buildings" | "raid">): Camp | null {
+  if (state.raid?.camp) return { ...state.raid.camp, zone: state.raid.zone };
+  return camps(state).reduce<Camp | null>((best, camp) => (best && wealth(state, best) >= wealth(state, camp) ? best : camp), null);
 }
 const around = (heart: Position, p: Position, reach: number) => Math.hypot(heart.x - p.x, heart.z - p.z) <= reach;
 const REACH = 40;
@@ -80,7 +95,7 @@ function unseen(turn: TurnResult): void {
     for (const bed of state.buildings) if (left > 0 && bed.crop && around(heart, bed, REACH)) { delete bed.crop; left--; crops++; }
     turn.events.push({ type: "raidReport", stolen, fences, crops });
     if (willTrack(state, heart)) {
-      state.raid = { day: raid.day, zone: raid.zone, phase: "ashore", size: RAID.trackers, left: RAID.trail, loot: stolen, hunt: true };
+      state.raid = { day: raid.day, zone: raid.zone, camp: { x: heart.x, z: heart.z }, phase: "ashore", size: RAID.trackers, left: RAID.trail, loot: stolen, hunt: true };
       turn.events.push({ type: "raidHunt" });
       return;
     }
@@ -132,7 +147,7 @@ export function stirRaid(turn: TurnResult, minutes: number): void {
   if (state.day < (state.raidDay ?? 0) + RAID.every || !heart || hour < RAID.hours[0] || hour > RAID.hours[1] || state.weather === "storm") return;
   const lookout = standing(state, "watchtower", heart) > 0;
   state.raidDay = state.day;
-  state.raid = { day: state.day, zone: heart.zone, phase: "coming", size: raidSize(state), left: RAID.warning + (lookout ? RAID.lookout : 0), loot: [] };
+  state.raid = { day: state.day, zone: heart.zone, camp: { x: heart.x, z: heart.z }, phase: "coming", size: raidSize(state), left: RAID.warning + (lookout ? RAID.lookout : 0), loot: [] };
   if (isWarned(state, heart)) turn.events.push({ type: "raidSighted", size: state.raid.size, wave: (state.raids ?? 0) + 1, minutes: state.raid.left });
 }
 /** Wyrzuca zdobycz pokonanych z powrotem do pojemników albo plecaka. */
@@ -147,12 +162,13 @@ export function giveBackLoot(turn: TurnResult): InventorySlot[] {
   return back;
 }
 
+const isSpot = (at: unknown) => typeof at === "object" && at !== null && Number.isFinite((at as Position).x) && Number.isFinite((at as Position).z);
 const isCount = (n: unknown, most = Infinity) => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= most;
 /** Zapis: czy najazd ma sens. */
 export function isGoodRaid(value: unknown): boolean {
   if (value === undefined) return true;
   if (typeof value !== "object" || value === null) return false;
-  const { day, zone, phase, size, left, loot: taken, seen, hunt, broken } = value as Record<string, unknown>;
-  return Number.isInteger(day) && isCount(day) && Number.isInteger(zone) && isCount(zone) && (phase === "coming" || phase === "ashore") && Number.isInteger(size) && isCount(size, 10) && isCount(left, 1000) && (seen === undefined || seen === true) && (hunt === undefined || hunt === true) && (broken === undefined || isCount(broken, 100)) &&
+  const { day, zone, phase, size, left, loot: taken, seen, hunt, broken, camp } = value as Record<string, unknown>;
+  return Number.isInteger(day) && isCount(day) && Number.isInteger(zone) && isCount(zone) && (phase === "coming" || phase === "ashore") && Number.isInteger(size) && isCount(size, 10) && isCount(left, 1000) && (seen === undefined || seen === true) && (hunt === undefined || hunt === true) && (broken === undefined || isCount(broken, 100)) && (camp === undefined || isSpot(camp)) &&
     Array.isArray(taken) && taken.every((one: InventorySlot | null) => one && Object.hasOwn(items, one.id as ItemId) && one.quantity > 0);
 }

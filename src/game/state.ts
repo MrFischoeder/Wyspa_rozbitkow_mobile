@@ -154,6 +154,8 @@ export interface Raid {
   size: number;
   /** Gracz broni bazy sam. */
   seen?: true;
+  /** Obóz, który napadają. Dawne zapisy go nie mają. */
+  camp?: { x: number; z: number };
   /** Poszli śladem gracza. Dopóki nie ma `seen`, dopiero się zbliżają. */
   hunt?: true;
   /** Ile już zniszczyli w tym najeździe. */
