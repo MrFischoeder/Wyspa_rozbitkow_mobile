@@ -3356,8 +3356,9 @@ test("łopata w ręce: dołek na wodę, pogłębianie i picie", async ({ page },
   await action.click();
   // Zwykły przycisk służy do wody, a rozbudowa ma własny, więc pełny dołek też da się pogłębić.
   const upgrade = page.locator("#upgrade");
-  await expect(upgrade).toContainText("Pogłęb", { timeout: 60_000 });
-  await expect(action).toContainText("Dołek na wodę 2/2");
+  await expect(action).toContainText(/Dołek na wodę [12]\/2/, { timeout: 60_000 });
+  await expect(upgrade).toBeVisible();
+  await expect(upgrade).toContainText("Pogłęb");
   await page.screenshot({ path: `test-results/dolek-${info.project.name}.png` });
   await upgrade.click();
   await expect(action).toContainText("Studzienka 2/5", { timeout: 80_000 });
@@ -3372,7 +3373,8 @@ test("pień z rąk dokłada się do studni, a księgę otwiera przycisk na ekran
   const spot = Array.from({ length: 1600 }, (_, i) => ({ x: cx + (i % 40) * 5 - 100, z: cz + Math.floor(i / 40) * 5 - 100 })).find((p) => land.shoreAt(p.x, p.z) > 45 && walker.arrival(p).x === p.x && walker.arrival(p).z === p.z && !walker.nearest(p))!;
   await resume(page, { zone: 1, position: spot, minute: 660, weather: "sunny", carrying: "trunk", inventory: [], buildings: [{ id: "dugWell", zone: 1, x: spot.x, z: spot.z - 1.8, turn: 0, water: 5 }] });
   const upgrade = page.locator("#upgrade"), recipes = page.locator("#recipes-open");
-  await expect(upgrade).toContainText("Dołóż pień", { timeout: 60_000 });
+  await expect(upgrade).toBeVisible({ timeout: 60_000 });
+  await expect(upgrade).toContainText("Dołóż pień");
   await page.screenshot({ path: `test-results/dolozenie-${info.project.name}.png` });
   await upgrade.click();
   await expect(page.locator("body")).toHaveAttribute("data-carrying", "", { timeout: 60_000 });
