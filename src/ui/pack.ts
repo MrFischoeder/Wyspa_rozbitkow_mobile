@@ -46,6 +46,24 @@ interface Tools {
 const spoilText = ({ quantity, old = 0 }: { quantity: number; old?: number } = { quantity: 0 }) => (old === 0 ? "Wytrzyma jeszcze jedną noc, po drugiej się zepsuje." : old >= quantity ? "Zepsuje się tej nocy." : `Tej nocy zepsuje się ${old} szt., a reszta po następnej.`);
 /** Powietrze w butlach. Bez podpowiedzi widać tylko, które są puste. */
 export const airOf = (state: GameState | null, list: readonly InventorySlot[]) => (!state || tells(state) ? airText(list) : tanksIn(list).map((one) => (airIn(one) > 0 ? "jest" : "pusta")).join(", "));
+/**
+ * Kładzie kartę wybranej rzeczy na jej kafelku. Wołane po przywróceniu przewinięcia. Przy nowym wyborze okno
+ * przewija się tak, żeby cała karta była widoczna, a potem karta stoi w miejscu razem z rzeczami.
+ */
+export function pinCard(body: HTMLElement): void {
+  const card = body.querySelector<HTMLElement>(".picked"), tile = body.querySelector<HTMLElement>('.picks [aria-pressed="true"]');
+  if (!card) return void delete body.dataset.pinned;
+  const head = body.querySelector<HTMLElement>(".vitals")?.offsetHeight ?? 0;
+  const at = tile ? tile.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop : body.scrollTop + head;
+  card.style.top = `${at}px`;
+  const key = tile?.dataset.key ?? "";
+  if (body.dataset.pinned === key) return;
+  body.dataset.pinned = key;
+  const below = at + card.offsetHeight + 8 - body.scrollTop - body.clientHeight;
+  if (below > 0) body.scrollTop += Math.min(below, at - head - body.scrollTop);
+  else if (at - head < body.scrollTop) body.scrollTop = at - head;
+}
+
 /** Krótki napis na osobnym okienku: stan narzędzia, powietrze w butli albo jedzenie, które zepsuje się o świcie. */
 export const stateText = (state: GameState | null, slot: InventorySlot): string => (slot.id === "airTank" ? airOf(state, [slot]) : wearsOut(slot.id) && items[slot.id].stack === 1 ? `stan ${Math.max(1, Math.floor(conditionOf(slot)))}` : slot.old && slot.old >= slot.quantity && (!state || tells(state)) ? "do świtu" : "");
 
@@ -98,17 +116,27 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
     const pick = (key: string, id: ItemId | null, on: boolean, name: string, icon: string) => { const tile = tileOf(key, id ?? own[0]!, 1, name, () => { arming = false; taken = null; actions.arm(id); draw(); }, name, icon); tile.setAttribute("aria-pressed", String(on)); return tile; };
     return [box, make("div", "tiles", ...own.map((id) => pick(`weapon-${id}`, id, chosen === id, items[id].name, items[id].icon)), pick("weapon-best", null, chosen === null, "Najlepsza", "🏆"))];
   };
-  /** Zdrowie, głód, pragnienie i stamina na górze okna, a przy wybranym jedzeniu także to, ile go przybędzie. */
+  /** Nazwa schowka i ile ma zajętych miejsc. */
+  const heading = (s: GameState, pouch: Pouch) => {
+    const { lists, slots } = pouches(s), pack = wornPack(s), one = pouch === "pack" ? pack : pouch === "sheath" ? "sheath" as const : pouchItem(s, pouch);
+    return `${one ? items[one].icon : "🎒"} ${pouch === "pack" ? (pack ? "Plecak" : "Kieszenie") : items[one!].name} ${slotsUsed(lists[pouch])}/${slots[pouch]}`;
+  };
+  /**
+   * Pasek u góry okna, pod którym przewijają się rzeczy: zdrowie, głód, pragnienie i stamina, a niżej miejsca
+   * w każdym schowku. Przy wybranym jedzeniu widać też, ile go przybędzie.
+   */
   const vitals = (s: GameState): HTMLElement => {
     const kinds = taken ? (vessels[taken] ? kindsIn(piles(s.inventory).find(({ id, wet }) => id === taken && wet === takenWet)?.inside ?? {}) : [taken]) : [], gives = kinds.map((id) => items[id].restores).find(Boolean);
-    return make("div", "vitals", ...([["health", "❤️", "Zdrowie"], ["hunger", "🍖", "Głód"], ["thirst", "💧", "Pragnienie"], ["stamina", "💪", "Stamina"]] as const).map(([stat, icon, title]) => {
+    const { lists, slots } = pouches(s);
+    const room = (["pack", ...bins] as const).filter((pouch) => slots[pouch]).map((pouch) => make("span", slotsUsed(lists[pouch]) >= slots[pouch] ? "low" : "", `${heading(s, pouch)} · wolne ${Math.max(0, slots[pouch] - slotsUsed(lists[pouch]))}`));
+    return make("div", "vitals", make("div", "stats", ...([["health", "❤️", "Zdrowie"], ["hunger", "🍖", "Głód"], ["thirst", "💧", "Pragnienie"], ["stamina", "💪", "Stamina"]] as const).map(([stat, icon, title]) => {
       const now = Math.ceil(s[stat]), more = stat === "stamina" ? 0 : Math.max(-now, Math.min(100 - now, gives?.[stat] ?? 0)), one = make("span", now < 25 ? "low" : "", `${icon} ${now}`);
       one.title = title;
       if (more !== 0 && tells(s)) one.append(make("b", more > 0 ? "" : "less", more > 0 ? `+${more}` : `−${-more}`));
       return one;
-    }));
+    })), make("div", "room-bar", ...room));
   };
-  /** Wybrana rzecz: opis i wszystko, co da się z nią zrobić. Karta trzyma się dołu okna, więc nie trzeba jej szukać pod listą. */
+  /** Wybrana rzecz: opis i wszystko, co da się z nią zrobić. Karta otwiera się na samym kafelku, patrz `pinCard`. */
   const card = (s: GameState): HTMLElement | null => {
     const id = taken, lit = id === "torch" && s.light > 0;
     if (!id || !(s.inventory.some((one) => one.id === id) || lit)) return null;
@@ -181,10 +209,9 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
     const found: HTMLElement[] = armory(s);
     const pack = wornPack(s), { lists, slots } = pouches(s), order = ["food", "tool", "material"], rank = (id: ItemId) => (canHold(s, id) && (items[id].category === "tool" || (items[id].strike ?? 0) > 9) ? -1 : order.indexOf(items[id].category));
     // Plecak i kieszenie kurtki to osobne schowki, każdy ze swoim licznikiem.
-    const heading = (pouch: Pouch) => { const one = pouch === "pack" ? pack : pouch === "sheath" ? "sheath" as const : pouchItem(s, pouch); return `${one ? items[one].icon : "🎒"} ${pouch === "pack" ? (pack ? "Plecak" : "Kieszenie") : items[one!].name} ${slotsUsed(lists[pouch])}/${slots[pouch]}`; };
     for (const pouch of ["pack", ...bins] as const) {
       if (!slots[pouch]) continue;
-      found.push(make("h3", "", heading(pouch)));
+      found.push(make("h3", "", heading(s, pouch)));
       // Skąd biorą się miejsca, żeby liczba zgadzała się z tą w zakładce „Ubranie”.
       if (pouch === "pack" && pack) found.push(make("p", "room", `Kieszenie ${slots.pack - items[pack].carry!} + plecak ${items[pack].carry}`));
       // Zapalonej pochodni nie ma już na liście rzeczy.

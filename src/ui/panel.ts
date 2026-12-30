@@ -36,7 +36,7 @@ import type { IslandOutline } from "../world/outline";
 import { createChart, type Landmark } from "./chart";
 import { createBook, isListed } from "./book";
 import { reason } from "./chips";
-import { createPack, stateText, type PackActions } from "./pack";
+import { createPack, pinCard, stateText, type PackActions } from "./pack";
 import { createShelf, type ShelfActions } from "./shelf";
 import { createStation } from "./station";
 import { createSearch, groups, MOST_USES, search } from "./search";
@@ -432,6 +432,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     body.replaceChildren();
     ({ craft: drawCraft, boats: drawBoats, bag: drawBag, journal: drawJournal, tribe: drawTribe, map: drawMap, clothes: drawClothes, station: station.draw })[tab](state);
     body.scrollTop = top;
+    pinCard(body);
     if (focused) body.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   }
   const close = () => {

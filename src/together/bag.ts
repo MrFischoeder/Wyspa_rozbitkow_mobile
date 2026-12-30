@@ -18,7 +18,7 @@ import { isTogether } from "./isle";
 import { createStation, isStation } from "../ui/station";
 import { conditionOf, wearsOut } from "../game/upkeep";
 import { inHand } from "../game/hands";
-import { createPack } from "../ui/pack";
+import { pinCard, createPack } from "../ui/pack";
 import { createShelf } from "../ui/shelf";
 import { wornPack, containersNearby, type ContainerRef } from "../game/effects";
 import { packProblem } from "../game/packs";
@@ -196,6 +196,7 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     body.replaceChildren();
     if (tab === "bag") drawBag(state); else if (tab === "clothes") drawClothes(state); else if (tab === "craft") drawCraft(state); else if (tab === "station") station.draw(state); else if (tab === "map") drawMap(state); else body.append(...isleTab());
     body.scrollTop = top;
+    pinCard(body);
   };
   const close = () => { if (!panel.hidden) ask({ t: "shut" }); panel.hidden = true; shelf.open(false); };
   for (const id of ["bag", "clothes", "craft", "isle"] as const) tabs[id].addEventListener("click", () => show(id));

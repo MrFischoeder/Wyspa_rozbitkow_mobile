@@ -2542,6 +2542,31 @@ test("widok z oczu postaci: przełącza się, zapamiętuje i nie przeszkadza w p
   expect(errors).toEqual([]);
 });
 
+test("licznik miejsc stoi na górze plecaka, a wybrana rzecz otwiera się na swoim kafelku", async ({ page }, info) => {
+  const errors = collectErrors(page), panel = page.locator("#panel"), body = page.locator("#panel-body"), count = panel.locator(".vitals .room-bar");
+  const ids = ["stone", "stick", "leaf", "vine", "fiber", "twine", "shell", "plank", "bamboo", "reed", "bark", "resin", "clay", "scrap", "metal", "rope", "coconut", "mango", "banana", "knife", "axe", "hammer", "saw", "bottle"];
+  await resume(page, { pack: "hidePack", inventory: ids.map((id) => ({ id, quantity: 1 })) });
+  await page.locator("#bag-open").click();
+  await expect(count).toContainText("wolne");
+  await body.evaluate((e) => (e.scrollTop = e.scrollHeight / 3));
+  await expect(count).toBeInViewport();
+  const tile = panel.locator('[data-key="pick-mango"]');
+  await tile.scrollIntoViewIfNeeded();
+  await tile.click();
+  const card = panel.locator(".picked");
+  await expect(card).toContainText("Mango");
+  const [over, under, view] = [(await card.boundingBox())!, (await tile.boundingBox())!, (await body.boundingBox())!];
+  // Karta przykrywa kafelek i mieści się w oknie.
+  expect(over.y).toBeLessThanOrEqual(under.y + 2);
+  expect(over.y + over.height).toBeGreaterThan(under.y + under.height / 2);
+  expect(over.y + over.height).toBeLessThanOrEqual(view.y + view.height + 1);
+  await expect(count).toBeInViewport();
+  await page.screenshot({ path: `test-results/karta-na-rzeczy-${info.project.name}.png` });
+  await card.getByRole("button", { name: "✕" }).click();
+  await expect(card).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("spragniony łapie deszczówkę do kokosa, stojąc w miejscu", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action");
   await resume(page, { weather: "rain", thirst: 8, inventory: [{ id: "coconutCup", quantity: 2 }] });
