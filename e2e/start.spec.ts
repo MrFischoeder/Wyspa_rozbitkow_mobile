@@ -3320,6 +3320,24 @@ test("palisada: rysowanie po ziemi zostawia znacznik, a pale wkopuje się przy n
   expect(errors).toEqual([]);
 });
 
+test("pasek szybkiego dostępu: dotknięcie bierze narzędzie do ręki, a w plecaku przestawia się jego miejsce", async ({ page }, info) => {
+  const errors = collectErrors(page), bar = page.locator("#quickbar");
+  await open(page, "&heks=1&x=95&z=128&kat=0&godzina=11&spokoj&mam=axe,spear");
+  await expect(bar).toBeVisible();
+  const spear = bar.getByRole("button", { name: "Włócznia" });
+  await spear.click();
+  await expect(spear).toHaveAttribute("aria-pressed", "false");
+  await spear.click();
+  await expect(spear).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: `test-results/pasek-${info.project.name}.png` });
+  await page.locator("#bag-open").click();
+  await page.locator('button[data-key="pick-axe"]').click();
+  await page.locator('button[data-key="quick-4"]').click();
+  await expect(bar.locator("button").nth(4)).toHaveAttribute("aria-label", "Siekiera");
+  await page.screenshot({ path: `test-results/pasek-plecak-${info.project.name}.png` });
+  expect(errors).toEqual([]);
+});
+
 test("łóżko: pyta, czy się zdrzemnąć, i postać kładzie się na posłaniu", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action"), body = page.locator("body");
   await open(page, "&heks=1&x=95&z=128&kat=0&godzina=11&spokoj&lozka=cot");

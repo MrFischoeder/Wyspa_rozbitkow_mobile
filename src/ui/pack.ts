@@ -17,6 +17,7 @@ import { canHold, countItem } from "../game/turn";
 import { conditionOf, honeProblem, mendNeeds, mendProblem, wearsOut, worthMending } from "../game/upkeep";
 import { make, need } from "./chips";
 import { useVerb } from "./hud";
+import { quickSlots } from "../game/quick";
 import { iconOf, kindsIn, level, lookOf, pileKey, pileName, piles, type Pile } from "./piles";
 
 // Plecak: kafelki z rzeczami i karta wybranej rzeczy. To samo okno widać w zwykłej grze i na wspólnej wyspie, więc każda zmiana działa w obu.
@@ -36,6 +37,8 @@ export interface PackActions {
   mend(index: number): void;
   /** Zdejmuje plecak z rzeczami. Bez tego plecak zostaje na plecach. */
   packOff?(id: ItemId, carry: boolean): void;
+  /** Kładzie narzędzie na pasku szybkiego dostępu. Wspólna wyspa nie ma jeszcze paska. */
+  pin?(index: number, id: ItemId): void;
 }
 interface Tools {
   button(key: string, label: string, run: () => void): HTMLButtonElement;
@@ -99,6 +102,16 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
     back.classList.add("plain");
     const pick = slider("part", most, count, (next) => { amount = next; parting = { id, count: next }; go.textContent = `Wydziel ${next}`; });
     return make("div", "toss", pick, make("div", "ends", go, button("part-each", "Każda osobno", () => { parting = null; taken = null; actions.split(id, 1, { each: true }); }), back));
+  };
+  /** Które miejsce na pasku szybkiego dostępu ma zająć ta rzecz. */
+  const pinRow = (s: GameState, id: ItemId) => {
+    const slots = quickSlots(s);
+    return make("div", "pins-row", make("p", "", "Miejsce na pasku:"), make("div", "pins-slots", ...slots.map((one, at) => {
+      const pick = button(`quick-${at}`, one === id ? items[id].icon : String(at + 1), () => actions.pin!(at, id));
+      pick.setAttribute("aria-pressed", String(one === id));
+      pick.setAttribute("aria-label", `Miejsce ${at + 1}`);
+      return pick;
+    })));
   };
   /** „Użyj” albo „Schowaj”. Broni i narzędzi nie układa się w rękach: rzecz jest w użyciu albo nie. */
   const useButton = (s: GameState, id: ItemId, inUse: boolean, key = "", which: { apart?: number | undefined; index?: number } = {}) => !usable(id) || !canHold(s, id) ? [] : [inUse
@@ -201,6 +214,7 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
     });
     if (!own && stack === 1 && id !== "airTank" && splittable(id) && common > 1) card.append(make("div", "ends", button("part-each", "Rozdziel: każda osobno", () => { taken = null; actions.split(id, 1, { each: true }); })));
     if (!card.childElementCount) card.append(row(icon, name, `Pali się. ${weapon}`, [], []), make("div", "ends", ...grip));
+    if (actions.pin && usable(id) && canHold(s, id)) card.append(pinRow(s, id));
     return card;
   };
   /** Wszystkie schowki, każdy z kafelkami. */

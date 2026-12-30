@@ -14,8 +14,8 @@ export function sleepQuality(state: GameState): { sleptWell: boolean; sheltered:
   return { sleptWell, sheltered, health: rest.health * (inBrickHouse(state) ? BRICK_SLEEP : 1) * (!sheltered ? 1 : byBunk(state) ? BUNK.sleep : berthOf(state)?.kind === "cot" ? BUNK.cot : 1) };
 }
 
-/** Wysokość posłania, ułożenie i nazwa. */
-export const BERTHS = { bunk: { high: 0.5, along: false, title: "Łóżko" }, cot: { high: 0.3, along: false, title: "Posłanie" }, shelter: { high: 0.06, along: true, title: "Szałas" } };
+/** Wysokość leża, ułożenie i nazwa. */
+export const BERTHS = { bunk: { high: 0.5, along: false, title: "Łóżko" }, cot: { high: 0.14, along: false, title: "Legowisko" }, shelter: { high: 0.06, along: true, title: "Szałas" } };
 /** Gdzie gracz się położy: jego łóżko, wolne łóżko albo legowisko w schronieniu. `bed` to numer w `stores`. */
 export interface Berth extends Position { kind: "bunk" | "cot" | "shelter"; turn: number; bed?: number; mine: boolean }
 export function berthOf(state: GameState): Berth | null {

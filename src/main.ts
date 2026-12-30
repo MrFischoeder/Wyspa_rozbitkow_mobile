@@ -80,6 +80,8 @@ import { endFishing, fishingTool, fishOn, isPole, startAngling, strikeFish, tire
 import type { FishingTool } from "./game/fishing";
 import { castSpot } from "./world/angling";
 import { createAnglingBar } from "./ui/angling";
+import { QUICK, pinQuick } from "./game/quick";
+import { createQuickbar } from "./ui/quickbar";
 import { dodge, hitCreature, hurtOf, lungeOf, swingOf, isSlain, sufferBite, vigor, type Beast } from "./game/fight";
 import { createRoute } from "./world/routes";
 import { canoes, createRaiders, landingFor, type Landing } from "./world/raiders";
@@ -854,6 +856,7 @@ function start(): void {
     view.setWeather(state.weather, houseCover(state) !== null);
     view.setBreeze(windAhead(state));
     showHands();
+    quickbar.draw(state);
     const diving = state.dive !== null;
     // Plecak otwiera się też w wodzie, żeby dało się zmienić butlę albo ją założyć.
     element("bag-open").hidden = false;
@@ -1881,6 +1884,7 @@ function start(): void {
     putMaterials: (ref) => { if (!busy) apply(putMaterials(state, ref)); },
     dismantleStore: (index) => { panel.close(); void build("Rozbierasz pojemnik", razing(state, WORK.takeApart), () => dismantleStore(state, index, dropSpot()), undefined, razer(state) ?? "hammer"); },
     arm: (id) => { if (apply(chooseWeapon(state, id)) && rival(true)) arm(); },
+    pin: (index, id) => { if (!busy) apply({ state: pinQuick(state, index, id), events: [] }); },
     hold: (id, side, apart, index) => { if (busy) return; sheathed = null; if (id) letFall(); apply(hold(state, id, side, apart, index)); },
     inArms: () => (inArms && hauled ? state.stores[hauled.index] ?? null : null),
     packOff: (id, carry) => {
@@ -2800,7 +2804,7 @@ function start(): void {
     view.setAsleep(true, berth && { ...berth, ...BERTHS[berth.kind] });
     document.body.dataset.berth = berth?.kind ?? "ground";
     apply({ state, events: [] });
-    if (first) hud.say("🛏️ To teraz twoje łóżko. Pracownicy go nie zajmą.");
+    if (first) hud.say("🛏️ To teraz twoje miejsce do spania.");
   }
   function getUp(): void {
     if (!dozing) return;
@@ -2830,6 +2834,14 @@ function start(): void {
     if (!busy && state.status === "playing") bedside.ask(state);
   };
   element("sleep").addEventListener("click", askSleep);
+  const quickbar = createQuickbar(element("quickbar"), (id) => {
+    if (busy || resting() || state.status !== "playing") return;
+    const held = isHeld(state, id);
+    sheathed = null;
+    if (!held) letFall();
+    apply(held ? hold(state, null, state.hand === id ? "right" : "left") : hold(state, id));
+  });
+  addEventListener("keydown", (event) => { const at = Number(event.key) - 1; if (at >= 0 && at < QUICK && !(event.target instanceof HTMLInputElement) && !panel.isOpen()) quickbar.press(at); });
   element("again").addEventListener("click", again);
 
   /** Menu wersji deweloperskiej. */

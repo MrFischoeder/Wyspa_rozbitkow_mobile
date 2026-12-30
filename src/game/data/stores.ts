@@ -17,7 +17,7 @@ export const stores: Record<StoreKind, { name: string; icon: string; slots: numb
   /** Mebel, w którym nic się nie trzyma. */
   bunk: { name: "Łóżko", icon: "🛏️", slots: 0, size: 0.75 },
   /** Najprostsze łóżko, dla pracownika. */
-  cot: { name: "Posłanie", icon: "🛌", slots: 0, size: 0.75 },
+  cot: { name: "Legowisko", icon: "🛌", slots: 0, size: 0.75 },
   /** Dół wyłożony kamieniami. Chłodzi, ale nie da się go przesunąć. */
   cellar: { name: "Piwniczka", icon: "🧊", slots: 12, size: 0.8 },
   /** Regał: sam nic nie mieści, ale na każdej półce stoi skrzynia. Zasady są w `shelving.ts`. */

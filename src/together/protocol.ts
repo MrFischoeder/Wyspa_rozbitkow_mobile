@@ -48,7 +48,7 @@ export const ROOM = {
 /** To, co każdy ma swoje. Reszta stanu gry jest wspólna dla całej wyspy. */
 export const OWN = [
   "status", "zone", "site", "sailing", "dive", "air", "light", "hand", "offhand", "weapon", "worn", "swimming", "tunnel", "bitten", "position", "health", "hunger", "thirst", "stamina",
-  "inventory", "shotWear", "carrying", "journal", "heart", "look", "ailments", "hearty", "stickWear", "heirs", "stats",
+  "inventory", "shotWear", "carrying", "journal", "heart", "look", "ailments", "hearty", "stickWear", "quick", "heirs", "stats",
 ] as const satisfies readonly (keyof GameState)[];
 export type OwnKey = (typeof OWN)[number];
 const own: ReadonlySet<string> = new Set(OWN);

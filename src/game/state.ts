@@ -279,6 +279,8 @@ export interface GameState {
   hand: ItemId | null;
   /** Lewa ręka: światło albo tarcza. */
   offhand: ItemId | null;
+  /** Narzędzia, które gracz sam ułożył na pasku szybkiego dostępu (`quick.ts`). */
+  quick?: (ItemId | null)[];
   /** Broń wybrana do walki. Brak oznacza, że gracz bierze najsilniejszą, jaką ma. */
   weapon?: ItemId;
   /** Pancerz na sobie. Brak oznacza, że gracz nic nie nosi. */

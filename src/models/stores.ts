@@ -51,11 +51,15 @@ export function createBunk(): BufferGeometry {
   return merge(parts);
 }
 
-/** Posłanie: rama z patyków, plecionka i koc. */
+/** Legowisko: wymoszczone liśćmi leże między dwiema żerdziami, ze zwiniętą wiązką pod głowę. */
 export function createCot(): BufferGeometry {
-  const parts = [part(new BoxGeometry(1.8, 0.06, 0.78), c.thatch, { at: [0, 0.27, 0] }), part(new BoxGeometry(1.1, 0.05, 0.82), c.sail, { at: [0.3, 0.31, 0] }), part(new BoxGeometry(0.34, 0.11, 0.56), c.thatchDark, { at: [-0.68, 0.34, 0] })];
-  for (const z of [-0.4, 0.4]) parts.push(part(new CylinderGeometry(0.045, 0.045, 1.95, 5), c.trunk, { at: [0, 0.27, z], rotate: [0, 0, Math.PI / 2] }));
-  for (const x of [-0.85, 0.85]) for (const z of [-0.4, 0.4]) parts.push(part(new CylinderGeometry(0.045, 0.05, 0.42, 5), c.trunkDark, { at: [x, 0.2, z] }));
+  const parts = [part(new BoxGeometry(1.8, 0.08, 0.76), c.thatch, { at: [0, 0.05, 0] }), part(new CylinderGeometry(0.11, 0.11, 0.62, 6), c.thatchDark, { at: [-0.72, 0.16, 0], rotate: [Math.PI / 2, 0, 0] })];
+  for (const z of [-0.43, 0.43]) parts.push(part(new CylinderGeometry(0.06, 0.07, 1.95, 6), c.trunk, { at: [0, 0.07, z], rotate: [0, 0, Math.PI / 2] }));
+  // Liście leżą na zakładkę, trochę krzywo, i wystają poza żerdzie.
+  for (let i = 0; i < 14; i++) {
+    const side = i % 2 ? 1 : -1, x = -0.55 + (i >> 1) * 0.23;
+    parts.push(part(new BoxGeometry(0.2, 0.025, 0.6), i % 3 ? c.jungleLeafLight : c.jungleLeaf, { at: [x, 0.1 + (i % 4) * 0.008, side * 0.22], rotate: [0, side * (0.35 + (i % 3) * 0.12), 0] }));
+  }
   return merge(parts);
 }
 

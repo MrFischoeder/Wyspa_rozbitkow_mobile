@@ -528,3 +528,16 @@ body.menu > :not(#scene, #menu, #fade, #version, script) { display: none !import
 #also b { display: block; font-size: 0.95rem; }
 #also span { display: block; font-size: 0.68rem; max-height: 2.1em; overflow: hidden; }
 body:has(#box-menu:not([hidden])) :is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #fold, #raze, #haul) { visibility: hidden; }
+
+/* Pasek szybkiego dostępu: sześć narzędzi przy dolnej krawędzi. Joystick i przyciski przesuwają się nad niego. */
+#quickbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 6px); display: grid; grid-template-columns: repeat(6, 52px); gap: 6px; }
+#quickbar[hidden] { display: none; }
+#quickbar button { width: 52px; height: 52px; min-width: 0; min-height: 0; padding: 0; background: var(--plank) center / 100% 100%; font-size: 1.7rem; }
+#quickbar button:disabled { opacity: 0.4; }
+#quickbar button[aria-pressed="true"] { filter: drop-shadow(0 0 5px #ffc850) drop-shadow(0 0 3px #ffc850); }
+body.quick :is(#stick, #action, #placing, #dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #fold, #raze, #haul) { --bottom: calc(env(safe-area-inset-bottom) + 58px); }
+:is(.cinematic, .asleep, .placing, .fishing, .fencing, .waking, .diving) #quickbar, body:has(#bed:not([hidden])) #quickbar, body.choosing #quickbar { visibility: hidden; }
+.pins-row p { margin: 6px 0 2px; }
+.pins-slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.pins-slots button { min-width: 0; min-height: 44px; padding: 0; }
+.pins-slots button[aria-pressed="true"] { outline: 3px solid #4d7a2a; outline-offset: -3px; }
