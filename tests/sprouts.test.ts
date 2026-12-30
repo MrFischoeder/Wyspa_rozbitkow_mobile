@@ -11,7 +11,7 @@ import { eventsOf, game, memoryStore, rejection } from "./helpers";
 import { worldOf } from "./world";
 
 const ZONE = 1, { land, itemsOf } = worldOf(7), fixed = itemsOf(ZONE), knife = { id: "knife" as const, quantity: 1 };
-const fresh = (state: GameState): GameState => ({ ...state, minute: 355, health: 100, hunger: 100, thirst: 100, stamina: 100, hand: null, inventory: [knife], weather: "sunny" });
+const fresh = (state: GameState): GameState => ({ ...state, minute: 355, health: 100, hunger: 100, thirst: 100, stamina: 100, hand: "knife", inventory: [knife], weather: "sunny" });
 const dawn = (state: GameState) => wait(fresh(state), 10).state;
 /** Wszystko, co teraz rośnie na heksie. */
 const growing = (state: GameState, kind: NodeKind, ZONE = 1, fixed = itemsOf(ZONE)) => { const gone = new Set((state.gathered[ZONE] ?? []).map((id) => worldId(ZONE, id))); return [...fixed, ...findsOn(land, ZONE, fixed, state, gone)].filter((o) => o.kind === kind && !gone.has(o.id)); };

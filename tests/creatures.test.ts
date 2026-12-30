@@ -487,9 +487,10 @@ describe("polowanie i proste włócznie", () => {
 });
 
 describe("walka ma pierwszeństwo", () => {
-  it("drzewa ścina siekiera z plecaka, a bez niej przycisk ich nie widzi", () => {
+  it("drzewa ścina tylko siekiera z ręki, a bez siekiery przycisk ich nie widzi", () => {
     const tree = { id: 1, kind: "tree" as const }, own = game({ inventory: [{ id: "axe", quantity: 1 }], hand: null });
-    expect(rejection(gather(own, tree))).toBeUndefined();
+    expect(rejection(gather(own, tree))).toBe("toolNotHeld");
+    expect(rejection(gather({ ...own, hand: "axe" }, tree))).toBeUndefined();
     expect(rejection(gather(game(), tree))).toBe("needsAxe");
     expect([ignores(own, "tree"), ignores(game(), "tree"), ignores(game(), "bambooClump")]).toEqual([false, true, false]);
   });

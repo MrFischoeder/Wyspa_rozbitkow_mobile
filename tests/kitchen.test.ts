@@ -29,7 +29,7 @@ describe("woda", () => {
     expect(countItem(drawWater(full, 0).state, "water")).toBe(3);
   });
   it("woda z jeziora, ze zbieracza i ze studni to ta sama woda pitna", () => {
-    const lake = drink(game({ zone: 1, inventory: [slot("bucket")] })).state;
+    const lake = drink(game({ zone: 1, hand: "bucket", inventory: [slot("bucket")] })).state;
     expect(countItem(lake, "water")).toBe(5);
     const both = drawWater({ ...lake, inventory: [...lake.inventory, slot("bucket")], buildings: [{ ...nearby("collector", 1), water: 3 }], position: { x: 3, z: 0 } }, 0).state;
     expect(both.inventory.filter(({ id }) => id === "water")).toEqual([slot("water", 8)]);

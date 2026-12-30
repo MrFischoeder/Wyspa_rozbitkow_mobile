@@ -17,8 +17,8 @@ const later = (state: GameState, minutes: number): GameState => ({ ...state, day
 
 describe("kauczuk", () => {
   it("nacięte drzewo z kubkiem daje sok z czasem, a drzewo i kubek zostają", () => {
-    const start = game({ minute: 600, inventory: [slot("knife"), slot("coconutCup")] });
-    expect(rejection(gather({ ...start, inventory: [slot("coconutCup")] }, tree))).toBe("needsKnife");
+    const start = game({ minute: 600, hand: "knife", inventory: [slot("knife"), slot("coconutCup")] });
+    expect(rejection(gather({ ...start, hand: null, inventory: [slot("coconutCup")] }, tree))).toBe("needsKnife");
     expect(rejection(gather({ ...start, inventory: [slot("knife")] }, tree))).toBe("needsCup");
     const hung = gather(start, tree).state;
     expect([countItem(hung, "coconutCup"), sapIn(hung, 0, 7), hung.gathered[0] ?? []]).toEqual([0, 0, []]);

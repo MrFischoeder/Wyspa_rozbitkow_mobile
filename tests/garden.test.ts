@@ -52,7 +52,7 @@ describe("grządki", () => {
   });
   it("z dzikich roślin wypadają nasiona, samego owocu nie da się posadzić, a przy pełnym plecaku nasiona spadają pod nogi", () => {
     const corn = gather(game({ inventory: [] }), { id: 3, kind: "wildCorn" }).state, old = gather(game({ inventory: [slot("hidePack")] }), { id: 4, kind: "wildGarden" }).state;
-    expect(countItem(gather(game({ inventory: [slot("knife")] }), { id: 5, kind: "bambooClump" }).state, "bambooShoot")).toBeGreaterThanOrEqual(SEEDS.bamboo[0]);
+    expect(countItem(gather(game({ hand: "knife", inventory: [slot("knife")] }), { id: 5, kind: "bambooClump" }).state, "bambooShoot")).toBeGreaterThanOrEqual(SEEDS.bamboo[0]);
     expect(countItem(corn, "cornSeed")).toBeGreaterThanOrEqual(1);
     expect(["strawberryRunner", "tomatoSeed", "pumpkinSeed", "watermelonSeed", "sunflowerSeed"].map((id) => countItem(old, id as ItemId))).toEqual([1, 1, 1, 1, 1]);
     expect(rejection(plant(game({ buildings: [bed()], inventory: [slot("corn")] }), 0, "corn"))).toBe("missingItem");
@@ -73,16 +73,16 @@ describe("grządki", () => {
     const { state } = plant(game({ buildings: [bed()], inventory: [slot("cornSeed"), slot("compost", 2)] }), 0, "cornSeed");
     expect([state.buildings[0]!.crop!.compost, countItem(state, "compost")]).toEqual([true, 1]);
   });
-  it("podlewa naczynie z wodą, z ręki albo z plecaka: jedna porcja na wszystkie grządki obok", () => {
+  it("podlewa naczynie z wodą trzymane w ręce: jedna porcja na wszystkie grządki obok", () => {
     const beds = [bed({}), bed({}), { ...bed({}), x: 90 }], bag = [slot("bucket"), slot("water", 3)];
-    for (const hands of [{}, { hand: "bucket" as const }, { offhand: "bucket" as const }]) {
+    for (const hands of [{ hand: "bucket" as const }, { offhand: "bucket" as const }]) {
       const watered = waterBeds(game({ buildings: beds, inventory: bag, ...hands }));
       expect(watered.state.buildings.map(({ crop }) => crop!.watered)).toEqual([true, true, false]);
       expect(countItem(watered.state, "water")).toBe(2);
       expect(rejection(waterBeds(watered.state))).toBe("notHere");
     }
     // Puste wiadro i studnia obok nie wystarczą.
-    expect([canInHand(game({ inventory: bag })), canInHand(game({ inventory: [slot("bucket")], hand: "bucket" })), canInHand(game({ inventory: bag, hand: "bucket" }))]).toEqual(["bucket", null, "bucket"]);
+    expect([canInHand(game({ inventory: bag })), canInHand(game({ inventory: [slot("bucket")], hand: "bucket" })), canInHand(game({ inventory: bag, hand: "bucket" }))]).toEqual([null, null, "bucket"]);
     expect(rejection(waterBeds(game({ buildings: [...beds, { ...nearby("dugWell"), water: 2 }], inventory: [slot("bucket")], hand: "bucket" })))).toBe("needsWater");
   });
   it("deszcz podlewa sam, także świeżo posadzone", () => {
@@ -102,7 +102,7 @@ describe("grządki", () => {
 
 describe("studnia", () => {
   it("poi, napełnia naczynia i opróżnia się", () => {
-    const well = (water: number) => ({ ...nearby("dugWell"), water }), { state } = drinkFromWell(game({ thirst: 20, buildings: [well(4)], inventory: [slot("pot")] }), 0);
+    const well = (water: number) => ({ ...nearby("dugWell"), water }), { state } = drinkFromWell(game({ thirst: 20, buildings: [well(4)], hand: "pot", inventory: [slot("pot")] }), 0);
     expect([state.thirst > 50, countItem(state, "water"), state.buildings[0]!.water]).toEqual([true, 2, 1]);
     const last = drinkFromWell(game({ thirst: 20, buildings: [well(1)], inventory: [slot("pot")] }), 0).state;
     expect([countItem(last, "water"), last.buildings[0]!.water]).toEqual([0, 0]);
@@ -130,7 +130,7 @@ describe("studnia", () => {
       expect([list[0]!.water! / holds, portionsIn(wet[0]!)]).toEqual([expect.closeTo(0.5, 5), holds]);
       expect(hoursToDrink({ ...nearby(id), water: 0 })).toBeCloseTo(fills / holds / 60);
     }
-    let state = game({ thirst: 20, buildings: [{ ...nearby("well"), water: WELLS.well.holds }], inventory: [slot("pot")] });
+    let state = game({ thirst: 20, buildings: [{ ...nearby("well"), water: WELLS.well.holds }], hand: "pot", inventory: [slot("pot")] });
     for (let i = 0; i < 9 && portionsIn(state.buildings[0]!); i++) state = drinkFromWell({ ...state, thirst: 20, inventory: [slot("pot")] }, 0).state;
     expect([state.buildings[0]!.water! < 1, rejection(drinkFromWell(state, 0))]).toEqual([true, "wellEmpty"]);
     // Zegar sam napełnia dołek.

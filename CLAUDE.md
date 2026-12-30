@@ -247,3 +247,5 @@ Przeglądarkowa gra survivalowa 3D low-poly. Pełny plan, zasady gry i etapy: `P
 - `npm run e2e`: test w przeglądarce na wyniku builda, zrzuty w `test-results/`. Gdy Chromium jest już w systemie, ustaw `CHROMIUM_PATH`.
 
 Push na `main` publikuje grę przez `.github/workflows/deploy.yml`, o ile testy przejdą.
+- Narzędzie działa tylko w ręce (życzenie właściciela od 0.41.0): zbieranie (`toolsFor`, `toTake` w `hands.ts`), oprawianie, nacinanie, muszla o skałę, łowienie, podlewanie, młotek i łom przy przenoszeniu i rozbieraniu, a wodę nabiera się tylko do naczynia z ręki (`vesselToFill`, `fillHeld`). Gdy rzecz jest w plecaku, główny przycisk mówi „Weź do ręki”. Narzędzia do wytwarzania z księgi i przy budowaniu domu i tratwy wystarczy mieć przy sobie, a broń w walce wyjmuje się sama. Deszczówkę łapie się do kokosa w ręce przy każdym pragnieniu.
+- Karta wybranej rzeczy otwiera się na jej kafelku (`pinCard` w `pack.ts`), a licznik miejsc stoi stale na górze plecaka (`room-bar` w `vitals`).

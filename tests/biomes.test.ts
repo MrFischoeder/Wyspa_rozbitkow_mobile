@@ -58,7 +58,7 @@ it("obsydian i ruda wymagają kilofa, a gorąca szczelina parzy", () => {
   const zone = zoneOf("volcano"), rock = itemsOf(zone).find((o) => o.kind === "obsidianRock")!;
   const bare = gather(game({ zone, position: rock }), { id: 5, kind: "obsidianRock" });
   expect(bare.events[0]).toMatchObject({ type: "actionRejected" });
-  const { state } = gather(game({ zone, position: rock, inventory: [{ id: "pickaxe", quantity: 1 }] }), { id: 5, kind: "obsidianRock" });
+  const { state } = gather(game({ zone, position: rock, hand: "pickaxe", inventory: [{ id: "pickaxe", quantity: 1 }] }), { id: 5, kind: "obsidianRock" });
   expect(state.dropped.filter(({ itemId }) => itemId === "obsidian").length).toBeGreaterThan(0);
   expect(hazards.vent.maxDamage).toBeLessThan(20);
   expect(itemsOf(zone).filter((o) => o.kind === "vent").length).toBeGreaterThan(12);

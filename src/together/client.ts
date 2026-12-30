@@ -1129,7 +1129,7 @@ function play(first: ToPhone & { t: "room" }): void {
     if (boat && (!boat.boat.crew || fromHull(boat.boat, player) < BOARDING)) return offer(boat.boat.crew ? "Wsiądź" : "Wypłyń", boat.detail, { t: "embark" });
     if (!state.carrying && offEdge(land, piersOf(state.buildings), player, inFront())) return offer("Do wody", "Zejdź z pomostu", { t: "hop", turn: wayOf() });
     if (waterRoom(here, "dirtyWater") > 0 && isMurky(here.zone) && bogNear(isle.land, player, inFront())) {
-      const spare = vesselToFill(here) ? null : emptyVessel(here);
+      const spare = vesselToFill(here, "dirtyWater") ? null : emptyVessel(here, "dirtyWater");
       return offer(atBog(here).verb, atBog(here).detail, spare ? { t: "hold", item: spare } : { t: "scoop" });
     }
     if (state.hand === "shovel" && !isTribal(state.zone) && !state.buildings.some((one) => one.id === "waterHole" && Math.hypot(one.x - player.x, one.z - player.z) <= CAMP_RANGE)) return propose(digOffer(here, "waterHole"));

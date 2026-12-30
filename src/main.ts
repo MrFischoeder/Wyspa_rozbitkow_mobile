@@ -2049,7 +2049,7 @@ function start(): void {
   /** Rozlewisko bagna albo rzeka tuż przed graczem. Bez pustego naczynia i z łopatą w ręce przycisk się nie pojawia. */
   const bogJob = () => {
     if (waterRoom(state, "dirtyWater") <= 0 || state.hand === "shovel" || state.site !== null || state.swimming) return null;
-    const spare = vesselToFill(state) ? null : emptyVessel(state);
+    const spare = vesselToFill(state, "dirtyWater") ? null : emptyVessel(state, "dirtyWater");
     const pool = isMurky(state.zone) ? bogNear(isles, player, inFront()) : null, at = pool ?? riverNear(isles, player, inFront());
     return at && { ...atBog(state), run: () => void (spare ? apply(hold(state, spare)) : scoop(at, !pool)) };
   };

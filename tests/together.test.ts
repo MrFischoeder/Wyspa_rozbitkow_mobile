@@ -91,7 +91,7 @@ describe("wspólna wyspa", () => {
     expect(room.view(0).inventory.some(({ id }) => id === "dirtyWater")).toBe(false);
     const edge = Array.from({ length: 2601 }, (_, i) => ({ x: c.x - 100 + (i % 51) * 4, z: c.z - 100 + Math.floor(i / 51) * 4 })).find((p) => { const y = isle.land.heightAt(p.x, p.z); return y > 0.05 && y < 0.4 && bogNear(isle.land, p, { x: 0, z: -1 }) !== null; })!;
     const pack = room.pack(), one = pack.players[0]!;
-    room.load({ ...pack, players: [{ ...one, own: { ...one.own, zone, position: { ...one.own.position!, ...edge }, inventory: [...one.own.inventory!, { id: "bottle", quantity: 1 }] } }, pack.players[1]!] });
+    room.load({ ...pack, players: [{ ...one, own: { ...one.own, zone, position: { ...one.own.position!, ...edge }, hand: "bottle", inventory: [...one.own.inventory!, { id: "bottle", quantity: 1 }] } }, pack.players[1]!] });
     room.wish(0, { t: "scoop" });
     run(room, 12);
     expect(rejections(heard[0]!)).toEqual([]);
@@ -712,6 +712,7 @@ describe("zwierzęta na wspólnej wyspie", () => {
     run(room, 0.3);
     expect(look().get(key)?.[5] ?? "dead").toBe("dead");
     goTo(room, 0, body, 0.6);
+    room.wish(0, { t: "hold", item: "knife" });
     room.wish(0, { t: "dress" });
     run(room, 12);
     expect(room.view(0).inventory.some(({ id }) => id === "rawHide")).toBe(true);

@@ -141,6 +141,6 @@ describe("tryb łowienia", () => {
   it("granika pod wodą łapie się tylko włócznią", () => {
     const deep = game({ swimming: true, position: { x: 0, z: 0 }, dive: { wreck: 10_500, y: -6, breath: 30 } }), fish = { id: 5, kind: "grouper" as const };
     expect(rejection(gather(deep, fish))).toBe("needsSpear");
-    expect(gather({ ...deep, inventory: [spear] }, fish).state.inventory).toContainEqual({ id: "fish", quantity: 1 });
+    expect(gather({ ...deep, hand: "spear", inventory: [spear] }, fish).state.inventory).toContainEqual({ id: "fish", quantity: 1 });
   });
 });

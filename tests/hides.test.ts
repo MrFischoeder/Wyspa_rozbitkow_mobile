@@ -16,7 +16,7 @@ const dawn = (state: GameState, weather: GameState["weather"] = "sunny") => {
   // Pogodę losuje świt, więc próbuje się kolejnych ziaren, aż wypadnie ta potrzebna.
   for (let seed = 1; ; seed++) { const next = wait({ ...state, seed, stormDay: 99, minute: 355, health: 100, hunger: 100, thirst: 100, stamina: 100, buildings: [...state.buildings] }, 10).state; if (next.weather === weather) return { ...next, seed: state.seed, stormDay: 99 }; }
 };
-const lying = (itemId: ItemId): GameState => game({ position: at, inventory: [knife], dropped: [{ itemId, site: null, x: 1, y: 0, z: 0, quantity: 1 }] });
+const lying = (itemId: ItemId): GameState => game({ position: at, hand: "knife", inventory: [knife], dropped: [{ itemId, site: null, x: 1, y: 0, z: 0, quantity: 1 }] });
 const rack = (count = 0, dried = 0) => ({ id: "rack" as const, zone: 0, x: 1, z: 0, turn: 0, ...(count && { hides: { count, dried } }) });
 
 describe("tusze", () => {
@@ -32,7 +32,7 @@ describe("tusze", () => {
       const state = lying(id), carried = pickUp(state, 0).state;
       expect(carried.carrying).toBe(id);
       expect(putDown(carried, { x: 2, y: 0, z: 2 }).state.dropped).toMatchObject([{ itemId: id, x: 2 }]);
-      expect(rejection(dress({ ...state, inventory: [] }, 0))).toBe("needsKnife");
+      expect(rejection(dress({ ...state, hand: null, inventory: [] }, 0))).toBe("needsKnife");
       const done = dress(state, 0);
       for (const { id: part, count } of carcasses[id].gives) expect(countItem(done.state, part), `${id} ${part}`).toBe(count);
       expect(done.state.dropped).toEqual([]);

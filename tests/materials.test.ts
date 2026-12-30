@@ -24,7 +24,7 @@ describe("bambus, trzcina, kora i żywica", () => {
   it("bez noża nie da się ich zebrać", () => {
     for (const [kind, id] of [["bambooClump", "bamboo"], ["reedBed", "reed"], ["fallenLog", "bark"], ["resinStump", "resin"]] as const) {
       expect(rejection(gather(game(), { id: 1, kind }))).toBe("needsKnife");
-      const { state } = gather(game({ inventory: tools }), { id: 1, kind });
+      const { state } = gather(game({ hand: "knife", inventory: tools }), { id: 1, kind });
       expect(countItem(state, id)).toBeGreaterThan(0);
       expect(state.inventory.find((one) => one.id === "knife")!.wear).toBe(items.knife.wear!.gather);
     }

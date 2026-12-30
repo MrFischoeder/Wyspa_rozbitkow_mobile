@@ -2,7 +2,7 @@ import { items, type ItemId } from "./data/items";
 import { gatherNodes, type NodeKind } from "./data/nodes";
 import { shooterFor, shooters } from "./data/ranged";
 import { vessels } from "./data/liquids";
-import { canGrip, countItem, fillings, holdable } from "./effects";
+import { canGrip, countItem, fillings, holdable, type Water } from "./effects";
 import type { GameState } from "./state";
 
 // Czego postać teraz używa: `hand` to broń albo narzędzie, `offhand` światło albo tarcza. Gracz nie układa rzeczy w rękach: dotyka „Użyj” w plecaku, a w walce broń i tarcza wyjmują się same.
@@ -54,11 +54,15 @@ export const toTake = (state: GameState, kind: NodeKind): ItemId | null => {
   const tools = toolsFor(kind);
   return tools.some((id) => isHeld(state, id)) ? null : tools.find((id) => countItem(state, id) > 0) ?? null;
 };
-/** Naczynie z którejś ręki, w którym jest jeszcze puste miejsce. */
-export const vesselToFill = (state: GameState): ItemId | null => [state.hand, state.offhand].find((id) => id !== null && fillings(state.inventory).some((one) => one.id === id && one.empty > 0)) ?? null;
-
-/** Pierwsze puste naczynie z plecaka. */
-export const emptyVessel = (state: GameState): ItemId | null => fillings(state.inventory).find(({ empty }) => empty > 0)?.id ?? null;
+/** Ile porcji wejdzie jeszcze do naczyń tego rodzaju: do pustych i do niedopełnionych tą samą wodą. */
+export function roomLeft(state: GameState, id: ItemId, kind: Water = "water"): number {
+  const one = fillings(state.inventory).find((vessel) => vessel.id === id);
+  return one ? (one.empty + (kind === "water" ? one.wet : one.foul)) * vessels[id]! - (one.inside[kind] ?? 0) : 0;
+}
+/** Naczynie z którejś ręki, do którego coś jeszcze wejdzie. */
+export const vesselToFill = (state: GameState, kind: Water = "water"): ItemId | null => [state.hand, state.offhand].find((id) => id !== null && roomLeft(state, id, kind) > 0) ?? null;
+/** Pierwsze takie naczynie z plecaka. */
+export const emptyVessel = (state: GameState, kind: Water = "water"): ItemId | null => fillings(state.inventory).find(({ id }) => roomLeft(state, id, kind) > 0)?.id ?? null;
 
 /** Czy przycisk ma w ogóle pomijać tę rzecz. Drzewa istnieją dla niego dopiero, gdy gracz ma siekierę, choćby w plecaku. */
 export const ignores = (state: GameState, kind: NodeKind): boolean => gatherNodes[kind].needs === "axe" && countItem(state, "axe") === 0;

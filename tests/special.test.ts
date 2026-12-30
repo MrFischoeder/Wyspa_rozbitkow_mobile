@@ -13,7 +13,7 @@ import { findsOn } from "../src/world/finds";
 import { eventsOf, game, memoryStore, rejection } from "./helpers";
 
 const slot = (id: string, quantity = 1, wear?: number) => ({ id: id as "stick", quantity, ...(wear !== undefined && { wear }) });
-const fresh = (state: GameState): GameState => ({ ...state, minute: 355, health: 100, hunger: 100, thirst: 100, stamina: 100, inventory: [slot("knife")], weather: "sunny" });
+const fresh = (state: GameState): GameState => ({ ...state, minute: 355, health: 100, hunger: 100, thirst: 100, stamina: 100, hand: "knife", inventory: [slot("knife")], weather: "sunny" });
 const dawn = (state: GameState) => wait(fresh(state), 10).state;
 const standing = (state: GameState) => state.sprouts.filter(({ kind }) => kind === "agavePlant");
 

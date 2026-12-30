@@ -1,5 +1,5 @@
 import { items, type ItemId } from "../game/data/items";
-import { emptyVessel, vesselToFill } from "../game/hands";
+import { emptyVessel, roomLeft, vesselToFill } from "../game/hands";
 import { vessels } from "../game/data/liquids";
 import { countCommon, fillings, looseWater, portions, waterIn, waterRoom, type Filling, type Water, type Wet } from "../game/effects";
 import { makes, type Make } from "../game/data/upkeep";
@@ -34,16 +34,14 @@ export const iconOf = ({ id, inside, slot }: Pick<Pile, "id" | "inside" | "slot"
 export const level = ({ id, count, inside }: Pile) => `${kindsIn(inside).map((kind) => `${short[kind]} ${inside[kind]}`).join(", ")} z ${count * vessels[id]!}`;
 /** Napis przy bagnie. Brudnej wody nie da się pić, więc bez pustego naczynia nie ma tu nic do zrobienia. */
 export const atBog = (state: GameState) => {
-  const held = vesselToFill(state), spare = held ? null : emptyVessel(state);
+  const held = vesselToFill(state, "dirtyWater"), spare = held ? null : emptyVessel(state, "dirtyWater");
   if (spare) return { verb: "Weź do ręki", detail: items[spare].name };
-  return { verb: "Nabierz", detail: held ? `Brudna woda do naczynia w ręce: ${heldRoom(state, held, "dirtyWater")}` : "Brudna woda · potrzebne puste naczynie" };
+  return { verb: "Nabierz", detail: held ? `Brudna woda do naczynia w ręce: ${Math.min(waterRoom(state, "dirtyWater"), roomLeft(state, held, "dirtyWater"))}` : "Brudna woda · potrzebne puste naczynie" };
 };
-/** Ile porcji wejdzie jeszcze do naczynia z ręki. */
-const heldRoom = (state: GameState, held: ItemId, kind: "water" | "dirtyWater") => Math.min(waterRoom(state, kind), fillings(state.inventory).find(({ id }) => id === held)!.empty * vessels[held]!);
 /** Napis na przycisku przy źródle: z wolnym naczyniem woda się do niego nabiera. */
 export const atSpring = (state: GameState) => {
   if (isMurky(state.zone)) return atBog(state);
-  const held = vesselToFill(state), room = held ? heldRoom(state, held, "water") : 0;
+  const held = vesselToFill(state), room = held ? Math.min(waterRoom(state), roomLeft(state, held)) : 0;
   return room ? { verb: "Nabierz", detail: `Słodka woda do naczynia w ręce: ${room}` } : { verb: "Pij", detail: "Słodka woda" };
 };
 /** Woda w naczyniu, które gracz trzyma w ręce. */

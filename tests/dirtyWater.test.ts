@@ -21,16 +21,17 @@ const resaved = (state: GameState) => { const store = memoryStore(); store.setIt
 
 describe("brudna woda", () => {
   it("nabiera się jej tylko na bagnach i tylko do pustych naczyń", () => {
-    const state = game({ zone: swamp, inventory: [slot("bottle", 2), slot("bucket"), slot("water", 1)] }), after = scoopBog(state).state;
+    const state = game({ zone: swamp, hand: "bucket", inventory: [slot("bottle", 2), slot("bucket"), slot("water", 1)] }), after = scoopBog(state).state;
     expect(rejection(scoopBog({ ...state, zone: 0 }))).toBe("notHere");
-    expect([countItem(after, "water"), countItem(after, "dirtyWater")]).toEqual([1, 7]);
-    expect(seen(after).sort()).toEqual(["Butelka: brudna woda ×1", "Butelka: woda ×1", "Wiadro: brudna woda ×1"]);
-    expect(rejection(scoopBog(after))).toBe("needsEmptyVessel");
+    expect([countItem(after, "water"), countItem(after, "dirtyWater")]).toEqual([1, 5]);
+    expect(seen(after).sort()).toEqual(["Butelka ×1", "Butelka: woda ×1", "Wiadro: brudna woda ×1"]);
+    expect(rejection(scoopBog(after))).toBe("toolNotHeld");
+    expect(rejection(scoopBog({ ...after, inventory: [slot("bucket"), slot("dirtyWater", 5)] }))).toBe("needsEmptyVessel");
     expect(resaved(after)?.inventory).toEqual(after.inventory);
   });
   it("najpierw wchodzi do naczynia w ręce", () => {
     const after = scoopBog(game({ zone: swamp, hand: "bucket", inventory: [slot("bottle"), slot("bucket")] })).state;
-    expect(countItem(after, "dirtyWater")).toBe(7);
+    expect(countItem(after, "dirtyWater")).toBe(5);
     expect(after.inventory.find(({ id }) => id === "bucket")!.foul).toBe(1);
   });
   it("nie da się jej wypić: ani z naczynia, ani z bagna, ani z beczki", () => {
@@ -50,7 +51,7 @@ describe("brudna woda", () => {
     expect([countItem(out, "water"), countItem(out, "dirtyWater")]).toEqual([1, 5]);
   });
   it("idzie razem ze swoim naczyniem: na ziemię, z powrotem i do skrzyni", () => {
-    const full = scoopBog(game({ zone: swamp, inventory: [slot("bottle", 3), slot("water", 2)] })).state;
+    const full = scoopBog(game({ zone: swamp, hand: "bottle", inventory: [slot("bottle", 3), slot("water", 2)] })).state;
     const laid = drop(full, "bottle", undefined, 1, "dirty").state;
     expect(laid.dropped[0]!.filled).toEqual({ dirtyWater: 2 });
     expect([countItem(laid, "water"), countItem(laid, "dirtyWater")]).toEqual([2, 2]);

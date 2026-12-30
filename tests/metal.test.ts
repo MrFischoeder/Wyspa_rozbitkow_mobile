@@ -29,7 +29,7 @@ describe("odzysk z wraków", () => {
     expect(rejection(refused)).toBe("inventoryFull");
     expect(refused.state).toEqual(full);
     expect(rejection(gather(game(), { id: 5, kind: "plating" }))).toBe("needsWrench");
-    expect(countItem(gather(game({ inventory: [slot("wrench")] }), { id: 5, kind: "plating" }).state, "sheet")).toBeGreaterThan(0);
+    expect(countItem(gather(game({ hand: "wrench", inventory: [slot("wrench")] }), { id: 5, kind: "plating" }).state, "sheet")).toBeGreaterThan(0);
   });
   it.each([1, 7, 42])("przy każdym wraku są narzędzia i złom, do których da się dojść (seed %i)", (seed) => {
     const { land, itemsOf } = worldOf(seed);

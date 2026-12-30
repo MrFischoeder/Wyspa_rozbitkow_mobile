@@ -83,7 +83,7 @@ describe("okienka pieca, kuźni i suszarni", () => {
     expect([idle.state.buildings[0]!.cold, idle.state.buildings[0]!.fuel, eventsOf(idle, "fireOut")]).toEqual([true, 300, []]);
   });
   it("suszarni z robotą w środku nie da się rozebrać, ale można ją przenieść", () => {
-    const { state } = start(at("dryer", [slot("banana", 2), slot("hammer")]), "driedFruit");
+    const { state: started } = start(at("dryer", [slot("banana", 2), slot("hammer")]), "driedFruit"), state = { ...started, hand: "hammer" as const };
     expect(rejection(breakDown(state, 0))).toBe("storeNotEmpty");
     expect(rejection(foldUp(state, 0))).toBeUndefined();
   });

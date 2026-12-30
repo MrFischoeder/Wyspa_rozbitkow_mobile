@@ -125,7 +125,7 @@ describe("ostrze z muszli", () => {
     expect(events).toContainEqual({ type: "toolBroke", itemId: "shellBlade" });
   });
   it("zastępuje nóż przy zbieraniu i robieniu rzeczy, ale tylko raz", () => {
-    const reeds = { id: 1, kind: "reedBed" as const }, cut = gather(game({ inventory: [slot("shellBlade", 2)] }), reeds);
+    const reeds = { id: 1, kind: "reedBed" as const }, cut = gather(game({ hand: "shellBlade", inventory: [slot("shellBlade", 2)] }), reeds);
     expect([countItem(cut.state, "shellBlade"), countItem(cut.state, "reed") > 0]).toEqual([1, true]);
     expect(rejection(gather(game({ inventory: [] }), reeds))).toBe("needsKnife");
     const fiber = craft(game({ inventory: [slot("shellBlade"), slot("agave", 2)] }), "agaveFiber");
@@ -133,7 +133,7 @@ describe("ostrze z muszli", () => {
     expect(planCraft(game({ inventory: [slot("agave", 2)] }), "agaveFiber").tools).toEqual(["knife"]);
   });
   it("prawdziwy nóż ma pierwszeństwo", () => {
-    const { state } = gather(game({ inventory: [slot("shellBlade"), slot("knife")] }), { id: 1, kind: "reedBed" });
+    const { state } = gather(game({ hand: "knife", inventory: [slot("shellBlade"), slot("knife")] }), { id: 1, kind: "reedBed" });
     expect(countItem(state, "shellBlade")).toBe(1);
     expect(state.inventory.find(({ id }) => id === "knife")!.wear).toBeGreaterThan(0);
   });

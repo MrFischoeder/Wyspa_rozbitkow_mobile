@@ -132,12 +132,12 @@ describe("budowa mostu", () => {
 });
 
 describe("filtr do wody", () => {
-  const filter = { id: "waterFilter" as const, zone: 0, x: 1, z: 0, turn: 0 }, dry = game({ thirst: 40, inventory: [{ id: "bucket", quantity: 1 }, { id: "bottle", quantity: 1 }], position: { x: 0, z: 0 } });
-  it("z rzeki nabiera się brudną wodę do każdego naczynia, a filtr zamienia ją całą w pitną", () => {
+  const filter = { id: "waterFilter" as const, zone: 0, x: 1, z: 0, turn: 0 }, dry = game({ thirst: 40, hand: "bucket", inventory: [{ id: "bucket", quantity: 1 }, { id: "bottle", quantity: 1 }], position: { x: 0, z: 0 } });
+  it("z rzeki nabiera się brudną wodę do naczynia w ręce, a filtr zamienia ją całą w pitną", () => {
     expect(rejection(scoopBog(dry))).toBe("notHere");
     const full = scoopBog(dry, true).state, clean = filterWater({ ...full, buildings: [filter] }, 0).state;
-    expect([countItem(full, "dirtyWater"), countItem(full, "water")]).toEqual([7, 0]);
-    expect([countItem(clean, "dirtyWater"), countItem(clean, "water")]).toEqual([0, 7]);
+    expect([countItem(full, "dirtyWater"), countItem(full, "water")]).toEqual([5, 0]);
+    expect([countItem(clean, "dirtyWater"), countItem(clean, "water")]).toEqual([0, 5]);
     expect(clean.inventory.some(({ foul }) => foul)).toBe(false);
   });
   it("proponuje się tylko temu, kto niesie brudną wodę i stoi obok", () => {

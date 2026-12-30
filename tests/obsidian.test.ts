@@ -45,7 +45,7 @@ it("koniec erupcji zostawia skały, które da się zapisać, a stare kiedyś zni
 it("skałę łupie się młotkiem, a z obsydianu robi się ostrza i lepsze narzędzia", () => {
   const rock = { id: FINDS.rocks, kind: "fallenObsidian" as const };
   expect(eventsOf(gather(game(), rock), "actionRejected")).toHaveLength(1);
-  const { state } = gather(game({ inventory: [slot("hammer")] }), rock);
+  const { state } = gather(game({ hand: "hammer", inventory: [slot("hammer")] }), rock);
   expect(state.dropped.filter(({ itemId }) => itemId === "obsidian").length).toBeGreaterThan(0);
   const blades = craft(game({ inventory: [slot("hammer"), slot("obsidian")] }), "obsidianBlade").state.inventory;
   expect(blades).toContainEqual({ id: "obsidianBlade", quantity: 2 });

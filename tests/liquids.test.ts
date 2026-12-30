@@ -19,7 +19,7 @@ const by = (kind: StoreKind, items: InventorySlot[], inventory: InventorySlot[] 
 
 describe("naczynia", () => {
   it("każde ma swoją pojemność, a woda nie wchodzi ponad nią", () => {
-    for (const [id, holds] of Object.entries(vessels) as [ItemId, number][]) expect(countItem(drink(game({ zone: 1, inventory: [slot(id)] })).state, "water"), id).toBe(holds);
+    for (const [id, holds] of Object.entries(vessels) as [ItemId, number][]) expect(countItem(drink(game({ zone: 1, hand: id, inventory: [slot(id)] })).state, "water"), id).toBe(holds);
     expect(waterRoom(game({ inventory: [slot("bucket"), slot("coconutCup", 2), slot("water", 4)] }))).toBe(3);
     expect(waterRoom(game({ inventory: [slot("water", 9)] }))).toBe(0);
   });
@@ -155,8 +155,8 @@ describe("woda zawsze stoi w naczyniu", () => {
 });
 
 it("pełny plecak nie przeszkadza nabrać wody do pustych kokosów", () => {
-  const loot = (["wood", "stone", "stick", "fiber", "leaf", "scrap", "clay", "shell"] as const).map((id) => ({ id, quantity: 1000 })), state = game({ zone: 1, inventory: [{ id: "coconutCup", quantity: 3 }, ...loot] });
-  expect(atSpring(state)).toEqual({ verb: "Nabierz", detail: "Słodka woda do naczyń: 3" });
+  const loot = (["wood", "stone", "stick", "fiber", "leaf", "scrap", "clay", "shell"] as const).map((id) => ({ id, quantity: 1000 })), state = game({ zone: 1, hand: "coconutCup", inventory: [{ id: "coconutCup", quantity: 3 }, ...loot] });
+  expect(atSpring(state)).toEqual({ verb: "Nabierz", detail: "Słodka woda do naczynia w ręce: 3" });
   const after = drink(state).state, full = piles(after.inventory).find(({ id }) => id === "coconutCup")!;
   expect(countItem(after, "water")).toBe(3);
   expect(pileName(full)).toBe("Kokos: woda");

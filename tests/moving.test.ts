@@ -7,7 +7,7 @@ import { eventsOf, game as plain, rejection } from "./helpers";
 import { createWalker } from "../src/world/walker";
 import { worldOf } from "./world";
 
-const game = (changes: Parameters<typeof plain>[0] = {}) => plain({ inventory: [{ id: "hammer", quantity: 1 }], ...changes });
+const game = (changes: Parameters<typeof plain>[0] = {}) => plain({ hand: "hammer", inventory: [{ id: "hammer", quantity: 1 }], ...changes });
 const rack = { id: "rack", zone: 0, x: 3, z: 0, turn: 0, hides: { count: 2, dried: 1 } } as Building, collector = { id: "collector", zone: 0, x: -3, z: 0, turn: 0, water: 4 } as Building;
 
 describe("przenoszenie budowli", () => {
@@ -34,17 +34,17 @@ describe("przenoszenie budowli", () => {
   });
 });
 
-it("składa się młotkiem, który wystarczy mieć w plecaku", () => {
+it("składa się młotkiem trzymanym w ręce", () => {
   for (const id of ["spikes", "palisade", "gate", "rack", "workshop"] as BuildingId[]) for (const own of [true, false]) {
-    const state = game({ buildings: [{ id, zone: 0, x: 2, z: 0, turn: 0 } as Building], inventory: own ? [{ id: "hammer", quantity: 1 }] : [{ id: "axe", quantity: 1 }] });
+    const state = game({ buildings: [{ id, zone: 0, x: 2, z: 0, turn: 0 } as Building], hand: own ? "hammer" : "axe", inventory: own ? [{ id: "hammer", quantity: 1 }] : [{ id: "axe", quantity: 1 }] });
     expect(rejection(foldUp(state, 0))).toBe(own ? undefined : "missingTools");
   }
 });
 
 describe("rozbieranie", () => {
   const near = (id: BuildingId, more: Partial<Building> = {}) => ({ id, zone: 0, x: 2, z: 0, turn: 0, ...more }) as Building;
-  const at = (thing: Building, tool: "crowbar" | "hammer" | "axe" = "hammer") => game({ buildings: [thing], inventory: [{ id: tool, quantity: 1 }] });
-  it("młotek z plecaka rozbiera wszystko, a wszystkie materiały wracają", () => {
+  const at = (thing: Building, tool: "crowbar" | "hammer" | "axe" = "hammer") => game({ buildings: [thing], hand: tool, inventory: [{ id: tool, quantity: 1 }] });
+  it("młotek w ręce rozbiera wszystko, a wszystkie materiały wracają", () => {
     for (const id of ["palisade", "gate", "spikes", "workshop", "oven", "watchtower", "pier", "well", "waterHole", "pit", "bed", "windPump"] as BuildingId[]) {
       const done = breakDown(at(near(id, { cold: true })), 0), got = (item: string) => [...done.state.inventory, ...done.state.dropped.map((one) => ({ id: one.itemId, quantity: one.quantity ?? 1 }))].filter((one) => one.id === item).reduce((sum, { quantity }) => sum + quantity, 0);
       expect(rejection(done), id).toBeUndefined();

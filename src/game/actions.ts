@@ -7,7 +7,7 @@ import { AGAVE, isAgaveSpot } from "./agave";
 import { payFor } from "./pay";
 import { tapTree } from "./tapping";
 import { lightInDark } from "./fire";
-import { fits, isHeld, isWeapon, setHand, sideOf, toolsFor, toTake, vesselToFill, type Side } from "./hands";
+import { fits, isHeld, isWeapon, setHand, sideOf, toolsFor, toTake, emptyVessel, roomLeft, vesselToFill, type Side } from "./hands";
 import { cure, fallIll } from "./ailments";
 import { dropSeeds, layDown, handOver, type Feet } from "./shooting";
 import { isTribal } from "./data/tribe";
@@ -284,7 +284,7 @@ export function fillPots(turn: TurnResult, limit = Infinity): number {
 export function fillHeld(turn: TurnResult, limit = Infinity): number {
   const { state } = turn, held = vesselToFill(state);
   if (!held) return 0;
-  const before = fillings(state.inventory), own = before.find(({ id }) => id === held)!, amount = Math.min(limit, own.empty * vessels[held]!, bagRoom(state, "water"));
+  const before = fillings(state.inventory), own = before.find(({ id }) => id === held)!, amount = Math.min(limit, roomLeft(state, held), bagRoom(state, "water"));
   if (amount <= 0) return 0;
   // Woda rozlewa się po naczyniach w kolejności z plecaka, więc układamy je tak, żeby nowa trafiła do tego z ręki, a reszta została, gdzie była.
   const full = (id: ItemId) => before.some((one) => one.id === id && one.inside.water > 0 && one.empty === 0), wet = (id: ItemId) => before.some((one) => one.id === id && one.inside.water > 0);
@@ -324,9 +324,9 @@ export function drink(state: GameState): TurnResult {
 export function scoopBog(state: GameState, river = false): TurnResult {
   return takeTurn(state, { work: WORK.drink }, (turn) => {
     if (state.sailing !== null || state.site !== null || !(river || isMurky(state.zone))) return "notHere";
-    const held = vesselToFill(state), { inventory } = turn.state;
-    if (!held) return fillings(inventory).some(({ empty }) => empty > 0) ? "toolNotHeld" : "needsEmptyVessel";
-    const room = fillings(inventory).find(({ id }) => id === held)!.empty * vessels[held]!, quantity = Math.min(room, waterRoom(state, "dirtyWater"), bagRoom(state, "dirtyWater"));
+    const held = vesselToFill(state, "dirtyWater"), { inventory } = turn.state;
+    if (!held) return emptyVessel(state, "dirtyWater") ? "toolNotHeld" : "needsEmptyVessel";
+    const quantity = Math.min(roomLeft(state, held, "dirtyWater"), waterRoom(state, "dirtyWater"), bagRoom(state, "dirtyWater"));
     const slot = pieceOf(inventory, held, true);
     if (slot) slot.foul = Math.min(slot.quantity, (slot.foul ?? 0) + 1);
     if (quantity <= 0 || !addItem(turn, "dirtyWater", quantity)) return "needsEmptyVessel";

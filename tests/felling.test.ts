@@ -20,7 +20,7 @@ const trunk = (x = 1): Dropped => ({ itemId: "trunk", site: null, x, y: 0, z: 0,
 
 describe("ścinanie i rozbijanie", () => {
   it("głaz rozpada się na wiele osobnych kamieni, a młot daje ich więcej niż kilof", () => {
-    const stones = (tool: "pickaxe" | "sledge") => seeds(200).map((rng) => gather(game({ rng, inventory: [slot(tool)] }), { id: 4, kind: "boulder" }).state);
+    const stones = (tool: "pickaxe" | "sledge") => seeds(200).map((rng) => gather(game({ rng, hand: tool, inventory: [slot(tool)] }), { id: 4, kind: "boulder" }).state);
     for (const state of stones("pickaxe")) { expect(state.dropped.length).toBeGreaterThanOrEqual(8); expect(state.dropped.every(({ quantity }) => quantity === 1)).toBe(true); expect(countItem(state, "stone")).toBe(0); }
     const mean = (tool: "pickaxe" | "sledge") => stones(tool).reduce((sum, state) => sum + lies(state, "stone"), 0) / 200;
     expect(mean("sledge") - mean("pickaxe")).toBeGreaterThan(3);
@@ -28,7 +28,7 @@ describe("ścinanie i rozbijanie", () => {
   });
   it("drzewa i głazy nigdy nie odrastają", () => {
     for (const kind of [...treeKinds, "boulder"] as NodeKind[]) {
-      const { state } = gather(game({ hand: "axe", inventory: [slot("axe"), slot("pickaxe")] }), { id: 4, kind });
+      const { state } = gather(game({ hand: kind === "boulder" ? "pickaxe" : "axe", inventory: [slot("axe"), slot("pickaxe")] }), { id: 4, kind });
       expect([gatherNodes[kind].regrowDays, state.regrowing, state.gathered[0]], kind).toEqual([undefined, [], [4]]);
     }
   });

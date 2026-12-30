@@ -124,7 +124,7 @@ describe("części przyczepione do wraków", () => {
     expect(Object.values(hulkShapes).filter(({ parts }) => parts)).toHaveLength(3);
   });
   it("oddają złom, a blacha wymaga klucza", () => {
-    const state = game({ inventory: [slot("wrench")] }), taken = gather(state, { id: CRATE_IDS.parts, kind: "cratePlate" }).state;
+    const state = game({ hand: "wrench", inventory: [slot("wrench")] }), taken = gather(state, { id: CRATE_IDS.parts, kind: "cratePlate" }).state;
     expect(taken.inventory.find(({ id }) => id === "scrap")?.quantity).toBe(1);
     expect(eventsOf(gather(game({ inventory: [] }), { id: 5, kind: "crateDoor" }), "actionRejected")).toHaveLength(1);
   });

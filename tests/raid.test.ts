@@ -44,7 +44,7 @@ describe("proste sposoby obrony", () => {
     const state = base({ raid: raid({ seen: true }) }), hit = pelt(state, { id: raiderId(state.raid!, 0), kind: raiderKind(0), zone: 1 });
     expect(hit.state.hunted[1]![0]!.hurt).toBe(SLINGER.hurts);
   });
-  it("rozebrany oddaje kamienie", () => expect(stones(breakDown(armed(7, 1), 0).state)).toBe(8));
+  it("rozebrany oddaje kamienie", () => expect(stones(breakDown({ ...armed(7, 1), hand: "hammer" }, 0).state)).toBe(8));
   it("kołatki słychać dalej, niż widać łodzie, ale nie na całej wyspie", () => {
     const at = (x: number, extra: GameState["buildings"] = []) => { const state = base({ position: { x, z: 0 }, buildings: [...base().buildings, ...extra] }); return isWarned(state, baseHeart(state)!); };
     expect([at(150), at(150, [thing("rattle", 3)]), at(200, [thing("rattle", 3)]), at(200, [thing("bell", 3)])]).toEqual([false, true, false, true]);

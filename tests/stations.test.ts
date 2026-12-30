@@ -50,14 +50,14 @@ describe("stanowiska", () => {
 
 describe("łopata, kilof i glina", () => {
   it("łopatę robi się w rękach samym nożem, z desek wyrzuconych przez morze", () => {
-    const found = gather(game({ inventory: [slot("knife"), slot("plank"), slot("stick"), slot("rope")] }), { id: 1, kind: "washedPlank" }).state;
+    const found = gather(game({ hand: "knife", inventory: [slot("knife"), slot("plank"), slot("stick"), slot("rope")] }), { id: 1, kind: "washedPlank" }).state;
     expect(countItem(found, "plank")).toBeGreaterThan(1);
     expect(countItem(craft(found, "shovel").state, "shovel")).toBe(1);
   });
   it("bez narzędzia nic z tego, a z nim łup jest duży", () => {
     for (const [kind, tool, reason, id] of [["clayPit", "shovel", "needsShovel", "clay"], ["boulder", "pickaxe", "needsPickaxe", "stone"]] as const) {
       expect(rejection(gather(game(), { id: 1, kind }))).toBe(reason);
-      const { state } = gather(game({ inventory: [slot(tool)] }), { id: 1, kind });
+      const { state } = gather(game({ hand: tool, inventory: [slot(tool)] }), { id: 1, kind });
       // Glina trafia do plecaka, a kamienie z głazu leżą na ziemi.
       expect(countItem(state, id) + state.dropped.filter(({ itemId }) => itemId === id).length).toBeGreaterThanOrEqual(5);
     }
@@ -88,7 +88,7 @@ describe("wyspy ze specjalizacją", () => {
 
 describe("naczynie i płaszcz", () => {
   it("przy piciu napełnia naczynia, ale nie ponad miarę", () => {
-    const thirsty = (inventory: ReturnType<typeof slot>[]) => countItem(drink(game({ zone: 1, thirst: 20, inventory })).state, "water");
+    const thirsty = (inventory: ReturnType<typeof slot>[]) => countItem(drink(game({ zone: 1, thirst: 20, hand: inventory.length ? "pot" : null, inventory })).state, "water");
     expect([thirsty([]), thirsty([slot("pot")]), thirsty([slot("pot", 2)]), thirsty([slot("pot"), slot("water", 1)]), thirsty([slot("pot"), slot("water", 5)])]).toEqual([0, 2, 4, 2, 5]);
   });
   it("w płaszczu burza nie rani", () => {
