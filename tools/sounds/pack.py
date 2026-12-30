@@ -37,7 +37,7 @@ sounds = {
     "predator": ("runda1/drapieznik", [(.02, 1.65), (1.7, 1.9)], 1, 5), "snake": ("runda1/waz", [(.02, 1.8)], 1, 5), "boar": ("runda2/dzik-b", [(0, .88), (.9, .9)], 1, 5),
     "hammer": ("runda4/hammer", [(0, .3)], 1, 5), "pickup": ("runda5/pickup-c", [(0, .3)], 1, 5), 
     # Jedzenie losuje się z trzech nagrań, a picie ma jedno, bez westchnienia na końcu (wybór właściciela).
-    "eat": (["eleven/jedz-jablko-a~.004", "eleven/jedz-chrupanie-a~.004", "eleven/jedz-miekkie-a~.004"], [], 1, 9), "drink": (["eleven/pij-kubek-a~.004"], [], 1, 7),
+    "eat": (["eleven/jedz-jablko-a~.004", "eleven/jedz-chrupanie-a~.004", "eleven/jedz-miekkie-a~.004"], [], 1, 9), "drink": (["eleven/pij-kubek-a~.004"], [], 1, 8),
    
     "jaguar": ("runda4/jaguar", [(0, 2.1, .2)], 1, 5), "warcry": ("suno/warcry", [(0, 2.55, .5), (4.2, 1.45, .4)], 1, 5),
     "saw": ("runda5/saw-c", [(0, .6)], 1, 5), "shovel": ("runda5/shovel-a", [(0, 1.15)], 1, 5), "anvil": ("runda5/anvil-a", [(0, 1.5, .3)], 1, 5), "door": ("runda5/door-c", [(0, .8, .2)], 1, 5),
