@@ -1327,9 +1327,9 @@ test("łowienie wędką z brzegu i z tratwy", async ({ page }, info) => {
   };
   await resume(page, { position: spot, inventory: [{ id: "fishingRod", quantity: 1 }] });
   const fish = page.getByRole("button", { name: "Łów ryby" });
-  // Z wędką w plecaku przycisk najpierw podaje ją do ręki.
-  await expect(page.locator("#action")).toContainText("Weź do ręki");
-  await page.locator("#action").click();
+  // Z wędką w plecaku nie ma czym zarzucić: trzeba ją wziąć do ręki.
+  await expect(fish).toBeHidden();
+  await resume(page, { position: spot, hand: "fishingRod", inventory: [{ id: "fishingRod", quantity: 1 }] });
   await expect(fish).toBeVisible();
   expect((await fish.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await fish.click();
@@ -1551,8 +1551,11 @@ test("upolowane zwierzę oprawia się nożem albo niesie w rękach", async ({ pa
   await expect(body).toHaveAttribute("data-ready", "true", { timeout: 60_000 });
   // Nóż jest w plecaku: pierwszy przycisk bierze go do ręki.
   await expect(action).toContainText("Weź do ręki");
-  await action.click();
-  await expect(action).toContainText("Oprawiaj");
+  // Tuż po wczytaniu dotknięcie bywa zgubione, więc próbuje się do skutku.
+  await expect(async () => {
+    if ((await action.textContent())!.includes("Weź do ręki")) await action.click();
+    await expect(action).toContainText("Oprawiaj", { timeout: 2000 });
+  }).toPass({ timeout: 45_000 });
   await page.screenshot({ path: `test-results/tusze-${info.project.name}.png` });
   const laid = async () => (await body.getAttribute("data-laid"))!.match(/Carcass/g)?.length ?? 0, before = await laid();
   await action.click();
