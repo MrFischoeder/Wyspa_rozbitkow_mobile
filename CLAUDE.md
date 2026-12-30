@@ -255,6 +255,8 @@ Przeglądarkowa gra survivalowa 3D low-poly. Pełny plan, zasady gry i etapy: `P
 - Plecak na postaci: `torso` w `builds` (`looks.ts`) mówi, gdzie ciało ma plecy, klatkę i barki. Plecak przylega do pleców, a szelki rysuje `straps` w `packs.ts`, nie pętle z modelu Meshy.
 - Morze w głębi lądu: dalej niż `HOLLOW` metrów od brzegu `landMesh.ts` chowa wodę morską pod ziemię (poza bagnami i rzekami), bo teren bywa tam niżej niż zero. Samego terenu nie podnoś: zmieniłby numery rzeczy w zapisach.
 
+- Polowanie na rekiny: harpun (kij, kość, lina) i kusza podwodna ranią rekina przy powierzchni (`spearShark` w `shooting.ts`); rany trzyma `seaLife.ts`, nie zapis. Wchodząc do wody, gracz sam bierze harpun do ręki (`armSwimmer` w `main.ts`).
+
 ## Sprawdzanie
 
 - `npm test`: testy zasad. `BALANCE=1 npx vitest run tests/playthrough.test.ts --silent=false --reporter=verbose` pokazuje, jak często i jak szybko wygrywa bot

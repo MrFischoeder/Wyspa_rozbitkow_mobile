@@ -16,7 +16,7 @@ describe("pliki dźwięków", () => {
     expect(readdirSync("src/assets/sounds").length).toBe(ids.length);
   });
   it("razem ważą mało, żeby telefon szybko je pobrał", () => {
-    expect(ids.reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(2_400_000);
+    expect(ids.reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(3_100_000);
     // Zaraz po starcie idą tylko krótkie dźwięki: pętle i głosy dżungli dochodzą później.
     expect(ids.filter((id) => !(loops as readonly string[]).includes(id) && !layers.some((one) => one.id === id) && !(dolphinVoices as readonly string[]).includes(id)).reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(700_000);
   });
@@ -81,11 +81,17 @@ describe("tło", () => {
   it("w burzę słychać deszcz i sztorm, a pod dachem ciszej", () => {
     const out = ambience({ ...beach, weather: "storm" }), inside = ambience({ ...beach, weather: "storm", indoors: true });
     expect(out.storm).toBeGreaterThan(out.waves);
-    expect(inside.rain).toBeLessThan(out.rain);
+    expect(inside.rainHeavy).toBeLessThan(out.rainHeavy);
     expect(inside.storm).toBeLessThan(out.storm);
   });
+  it("zwykły deszcz brzmi na zmianę na trzy sposoby, a ulewa i wodospad mają swój", () => {
+    const drizzles = [1, 2, 3].map((day) => { const all = ambience({ ...beach, weather: "rain", day }); return (["rainSoft", "rain", "rainShifting", "rainHeavy"] as const).filter((id) => all[id] > 0).join(); });
+    expect(new Set(drizzles)).toEqual(new Set(["rainSoft", "rain", "rainShifting"]));
+    expect(ambience({ ...beach, weather: "downpour" }).rainHeavy).toBeGreaterThan(0.9);
+    expect(ambience({ ...beach, falls: 10 }).rainHeavy).toBeGreaterThan(0.5);
+  });
   it("pod wodą i pod ziemią nie słychać wyspy", () => {
-    for (const place of ["dive", "site"] as const) { const { waves, rain, leaves, wind } = ambience({ ...beach, place, weather: "storm" }); expect([waves, rain, leaves, wind]).toEqual([0, 0, 0, 0]); }
+    for (const place of ["dive", "site"] as const) { const { waves, rainHeavy, leaves, wind } = ambience({ ...beach, place, weather: "storm" }); expect([waves, rainHeavy, leaves, wind]).toEqual([0, 0, 0, 0]); }
   });
   it("ogień słychać tylko z bliska", () => {
     expect(ambience({ ...beach, fire: 1 }).fire).toBeGreaterThan(0.4);

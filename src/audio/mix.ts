@@ -8,7 +8,7 @@ import pack from "./pack.json";
 
 /** Co i jak głośno słychać. Same liczby, bez przeglądarki, więc da się to sprawdzić w testach. */
 export type SoundId = keyof typeof pack;
-export const loops = ["waves", "storm", "wind", "rain", "night", "cave", "fire", "underwater", "leaves", "cicadas"] as const satisfies readonly SoundId[];
+export const loops = ["waves", "storm", "wind", "rain", "rainSoft", "rainHeavy", "rainShifting", "night", "cave", "fire", "underwater", "leaves", "cicadas"] as const satisfies readonly SoundId[];
 export type LoopId = (typeof loops)[number];
 export type ShotId = Exclude<SoundId, LoopId>;
 export interface Cue { id: ShotId; gain?: number; /** Szybkość odtwarzania: poniżej 1 niżej i wolniej. */ rate?: number; /** Opóźnienie w sekundach. */ after?: number }
@@ -23,6 +23,8 @@ export interface Scene {
   /** Wysokość nad morzem. */
   height: number;
   weather: WeatherId;
+  /** Dzień gry: od niego zależy, jak brzmi zwykły deszcz. */
+  day?: number;
   dark: boolean;
   /** Rośnie tu dżungla. */
   lush: boolean;
@@ -76,17 +78,20 @@ export const CRICKETS = { least: 0.015, most: 0.11, rate: 0.82, soften: -12 } as
 /** Głośność każdej pętli, od 0 do 1. */
 export function ambience(scene: Scene): Record<LoopId, number> {
   const { place, shore, height, weather, dark, lush, indoors, gust = 0.5, buzz = 0.5, falls } = scene, fire = clamp(1 - scene.fire / 14) ** 2 * 0.8;
-  const quiet = { waves: 0, storm: 0, wind: 0, rain: 0, night: 0, cave: 0, fire: 0, underwater: 0, leaves: 0, cicadas: 0 };
+  const quiet = { waves: 0, storm: 0, wind: 0, rain: 0, rainSoft: 0, rainHeavy: 0, rainShifting: 0, night: 0, cave: 0, fire: 0, underwater: 0, leaves: 0, cicadas: 0 };
   if (place === "dive") return { ...quiet, underwater: 0.9 };
   if (place === "site") return { ...quiet, cave: 0.75, fire };
   const wall = indoors ? 0.45 : 1, near = shore < 0 ? 1 : clamp(1 - shore / SEA_REACH) ** 2, bad = isWet(weather), gale = weather === "storm", blows = gale || weather === "windy";
+  const falling = bad ? (gale ? 0.85 : weather === "downpour" ? 0.95 : 0.42) * (indoors ? 0.6 : 1) : 0;
+  // Zwykły deszcz brzmi każdego dnia trochę inaczej, a w ulewę i burzę gra najmocniejszy. Wodospad szumi jak ulewa, tym głośniej, im bliżej.
+  const drizzle = (["rainSoft", "rain", "rainShifting"] as const)[(scene.day ?? 1) % 3]!, pouring = gale || weather === "downpour";
   return {
     ...quiet,
+    ...(!pouring && { [drizzle]: falling }),
+    rainHeavy: Math.max(place === "land" ? Math.max(0, 1 - (falls ?? Infinity) / 90) ** 2 : 0, pouring ? falling : 0),
     waves: near * (gale ? 0.4 : 0.7) * wall,
     storm: gale ? clamp(1 - Math.max(0, shore) / 60) * 0.85 * wall : 0,
     wind: Math.min(0.9, (gale ? 0.75 : blows ? 0.62 : weather === "sunny" ? 0.05 : weather === "downpour" ? 0.3 : 0.16) + clamp((height - 8) / 26) * 0.45) * wall,
-    // Wodospad szumi jak ulewa, tym głośniej, im bliżej.
-    rain: Math.max(place === "land" ? Math.max(0, 1 - (falls ?? Infinity) / 90) ** 2 : 0, bad ? (gale ? 0.85 : weather === "downpour" ? 0.95 : 0.42) * (indoors ? 0.6 : 1) : 0),
     night: dark && !bad ? (CRICKETS.least + (CRICKETS.most - CRICKETS.least) * buzz) * (1 - near * 0.5) * wall : 0,
     leaves: shore > 0 ? (lush ? 0.22 : 0.11) * (weather === "sunny" ? 1 : blows ? 1.7 : 1.3) * (0.45 + 0.9 * gust) * (1 - near * 0.5) * wall : 0,
     cicadas: !dark && !bad && shore > 0 ? (lush ? 0.12 : 0.05) * buzz * (1 - near * 0.7) * wall : 0,

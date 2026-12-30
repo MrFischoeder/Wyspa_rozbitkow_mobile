@@ -206,7 +206,7 @@ export const items: Record<ItemId, Item> = {
   oldHide: { name: "Skóra, która gnije", icon: "🐃", category: "material", stack: 6, purpose: "Śmierdzi. Oczyść ją nożem jeszcze dziś, bo rano będzie do wyrzucenia." },
   scrapedHide: { name: "Oczyszczona skóra", icon: "🐂", category: "material", stack: 6, purpose: "Już nie zgnije. Powieś ją na stojaku, a po dwóch suchych dniach będzie gotowa." },
   hide: { name: "Wyprawiona skóra", icon: "🦬", category: "material", stack: 6, purpose: "Na pancerz, czapkę i ubrania. Schnie na stojaku." },
-  bone: { name: "Kość", icon: "🦴", category: "material", stack: 10, purpose: "Z oprawionych zwierząt. Na igłę." },
+  bone: { name: "Kość", icon: "🦴", category: "material", stack: 10, purpose: "Z oprawionych zwierząt. Na igłę i harpun." },
   sinew: { name: "Ścięgno", icon: "🦵", category: "material", stack: 10, purpose: "Mocna nić do szycia skór." },
   thread: { name: "Nić", icon: "🧵", category: "material", stack: 20, purpose: "Do szycia. Z włókna albo ze ścięgien." },
   agave: { name: "Liść agawy", icon: "🪴", category: "material", stack: 12, purpose: "Z kolca na jego końcu jest igła, a ze środka włókno do szycia. Rośnie tylko dziko." },

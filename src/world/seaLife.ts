@@ -10,7 +10,8 @@ import { DIVE_RADIUS, type Underwater } from "./underwater";
  * Sekundy i metry. Rekina widać z daleka: przypływa z `far` metrów, krąży coraz bliżej i dopiero po `patience` atakuje, więc jest czas, żeby zawrócić.
  * Czasem kręci się też przy brzegu, pomoście albo tratwie (`lurk` to szansa na pół minuty), i widać go z góry, zanim ktoś wejdzie do wody.
  */
-export const HUNT = { deep: -14, soak: 8, patience: 16, far: 46, circle: 12, back: 26, bite: 1.9, leave: -7, lurk: 0.3, lurks: 45, coast: 14 };
+/** `wary`: tyle sekund odpływa trafiony, zanim wróci. `after`: tyle spokoju po upolowanym. */
+export const HUNT = { wary: 7, after: 240, deep: -14, soak: 8, patience: 16, far: 46, circle: 12, back: 26, bite: 1.9, leave: -7, lurk: 0.3, lurks: 45, coast: 14 };
 /** `shore` i `out`: stado widać też z plaży, gdy przepływa w tej odległości od gracza. */
 const DOLPHINS = { every: 45, stay: 26, speed: 2, shore: 50, out: 38, pace: 4.5 };
 
@@ -29,6 +30,10 @@ export interface SeaLife {
   update(dt: number, sea: AtSea): boolean;
   /** Trafiony harpunem rekin odpływa na dłużej. */
   repel(): void;
+  /** Rany krążącego rekina, a `strike` je zmienia: dostaje nowe po trafieniu i odskakuje, a zabity znika. */
+  wounds(): number;
+  strike(hurt: number): void;
+  slay(): void;
   /** Czy rekin krąży albo atakuje. */
   threatened(): boolean;
   /** Czy rekin kręci się w pobliżu, choć nikt nie pływa. */
@@ -39,7 +44,7 @@ const born = (kind: CreatureId, id: number, p: Point): Animal => ({ ...wake({ id
 
 export function createSeaLife(seed: number): SeaLife {
   const rng = createRng(seed + 120_011);
-  let shark: Animal | null = null, soaked = 0, angle = 0, idle = 0, home: Point = { x: 0, z: 0 }, phase: "lurk" | "circle" | "charge" | "away" = "circle", time = 0;
+  let shark: Animal | null = null, soaked = 0, angle = 0, idle = 0, wounds = 0, calm = 0, home: Point = { x: 0, z: 0 }, phase: "lurk" | "circle" | "charge" | "away" = "circle", time = 0;
   let pod: Animal[] = [], since = 25, side = 1, passing: (Point & { heading: number }) | null = null;
   const near = () => (shark ? [shark, ...pod] : pod);
   const moveTo = (one: Animal, to: Point, speed: number, dt: number) => {
@@ -59,7 +64,10 @@ export function createSeaLife(seed: number): SeaLife {
   const hunt = (dt: number, { player, swimming, ship, shoreAt, waveAt }: AtSea): boolean => {
     const shore = shoreAt(player.x, player.z), deep = swimming && shore < HUNT.deep;
     soaked = deep ? soaked + dt : 0;
+    calm = Math.max(0, calm - dt);
     if (!shark) {
+      if (calm > 0) return false;
+      wounds = 0;
       idle += dt;
       const lurks = !swimming && (ship || shore < HUNT.coast) && idle > 30;
       if (soaked < HUNT.soak && !lurks) return false;
@@ -158,6 +166,9 @@ export function createSeaLife(seed: number): SeaLife {
       return bitten;
     },
     repel() { phase = "away"; time = -HUNT.back; },
+    wounds: () => wounds,
+    strike(hurt) { wounds = hurt; phase = "away"; time = HUNT.back - HUNT.wary; },
+    slay() { shark = null; idle = 0; calm = HUNT.after; },
     threatened: () => shark !== null && (phase === "circle" || phase === "charge"),
     lurks: () => shark !== null && phase === "lurk",
   };

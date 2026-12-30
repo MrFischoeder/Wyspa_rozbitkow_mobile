@@ -49,7 +49,7 @@ Pozostałe wolno używać w grze na sprzedaż, bez podpisu. Nagrania mają licen
 | fale, sztorm, wiatr, siekiera, kilof, zamach, ostrze, tarcza, mewa, drapieżnik, wąż | `make.py`, zrobione od zera |
 | podniesienie rzeczy, piła, łopata, kowadło, drzwi, krokodyl (bez kłapnięcia), zombi | `runda5.py`, zrobione od zera, wybór właściciela z 27 grudnia 2026 |
 | młotek, ryk jaguara | `runda4.py`, zrobione od zera (właściciel wybrał je zamiast wersji z Suno) |
-| deszcz | [AMB Rain Loop 1](https://opengameart.org/content/amb-rain-loop-1), Kresiek The Furry |
+| deszcz (cztery: `rainSoft`, `rain`, `rainShifting`, `rainHeavy`) | zrobione od zera przez `rain.py`, wybrane przez właściciela |
 | grzmot | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), rubberduck |
 | jaskinia | freesound 433887, jodybruchon |
 | ognisko | [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop), PagDev |

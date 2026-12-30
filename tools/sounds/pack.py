@@ -16,7 +16,7 @@ STEPS = [(.03 + k * .52, .5) for k in range(6)]
 # nazwa: (próbka, kawałki albo None dla pętli, kanały, jakość MP3)
 sounds = {
     "waves": ("runda1/fale", None, 1, 6), "storm": ("runda1/sztorm", None, 1, 7), "wind": ("runda1/wiatr", None, 1, 7),
-    "rain": ("runda2/deszcz-a", None, 1, 7), "night": ("eleven/noc-a", None, 1, 7), "cave": ("runda2/jaskinia-b", None, 1, 6),
+    "night": ("eleven/noc-a", None, 1, 7), "cave": ("runda2/jaskinia-b", None, 1, 6),
     "fire": ("runda2/ognisko-a", None, 1, 6), "underwater": ("runda2/podwoda-a", None, 1, 7),
     "leaves": ("eleven/wiatr-a", None, 1, 7), "cicadas": ("eleven/cykady-c", None, 1, 7),
     # Głosy dżungli: każda wersja to osobny kawałek, przycięty tam, gdzie zaczyna się i kończy dźwięk.
@@ -111,4 +111,6 @@ for name, (sample, slices, _, quality) in sounds.items():
     pack[name] = info
 (out / "x.wav").unlink()
 (root / "src/audio").mkdir(exist_ok=True)
+# Cztery deszcze robi `rain.py`, więc zostają takie, jakie są.
+pack.update({name: one for name, one in known.items() if name.startswith("rain")})
 book.write_text("{\n" + ",\n".join(f'  "{k}": {json.dumps(v)}' for k, v in pack.items()) + "\n}\n")

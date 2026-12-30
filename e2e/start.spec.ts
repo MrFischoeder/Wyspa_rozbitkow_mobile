@@ -2882,7 +2882,8 @@ test("o świcie i o zmroku napisy wiszą tak długo, żeby zdążyć je przeczyt
   await resume(page, { day: 3, minute: 20 * 60 - 1 });
   const lines = page.locator("#log p"), night = lines.filter({ hasText: "Zapadła noc" });
   await expect(night).toBeVisible({ timeout: 30_000 });
-  const lives = await lines.evaluateAll((all) => all.map((one) => ({ length: one.textContent!.length, life: parseFloat(getComputedStyle(one).getPropertyValue("--life")) })));
+  // Jednym zapytaniem w stronie, bo między wyszukaniem a odczytem najstarszy napis potrafi zniknąć.
+  const lives = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("#log p")].map((one) => ({ length: one.textContent!.length, life: parseFloat(one.style.getPropertyValue("--life")) })));
   // Zwykłe czytanie to kilkanaście znaków na sekundę.
   for (const { length, life } of lives) expect(life).toBeGreaterThanOrEqual(Math.max(3200, length * 70));
   expect(Math.max(...lives.map(({ life }) => life))).toBeGreaterThan(5000);

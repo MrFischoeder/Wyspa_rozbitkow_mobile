@@ -73,7 +73,7 @@ import { holdable, razer, razing } from "./game/effects";
 import { canHold } from "./game/turn";
 import { atBog, atSpring, heldWater, pileName } from "./ui/piles";
 import { chosenBow, drawWeapon, emptyHands, emptyVessel, ignores, inHand, isHeld, setHand, sideOf, toTake, vesselToFill, weaponOf } from "./game/hands";
-import { handful, harpoonHazard, knockNut, laidNear, landShot, lyingNear, onRaft, pickUp, pullOf, putDown, readyShooter, shoot, throwerOf, waterWeapon } from "./game/shooting";
+import { handful, harpoonHazard, knockNut, laidNear, landShot, lyingNear, onRaft, pickUp, pullOf, putDown, readyShooter, shoot, spearShark, throwerOf, waterWeapon } from "./game/shooting";
 import { aimedAt, bodyOf, fly, launch, lineOfSight, WATER_DRAG, type Flight, type Mark } from "./world/projectiles";
 import { endFishing, fishingTool, fishOn, isPole, startAngling, strikeFish, tiredness, waterOf, type Angling } from "./game/fishing";
 import type { FishingTool } from "./game/fishing";
@@ -830,6 +830,21 @@ function start(): void {
   view.onDoor(({ kind, middle }, opens) => scape.at(middle, doorCue(kind, opens)));
   /** Czy postać była w wodzie przy ostatnim rysowaniu. */
   let wasWet = false;
+  /** Do wody wskakuje się z harpunem w ręce, a na brzegu wraca to, co było wcześniej. */
+  let dryHand: { hand: ItemId | null } | null = null;
+  function armSwimmer(): void {
+    if (state.carrying) return;
+    const wet = state.swimming || state.dive !== null;
+    if (wet && !dryHand) {
+      const spear = (["speargun", "harpoon"] as const).find((id) => countItem(state, id) > 0);
+      dryHand = { hand: state.hand };
+      if (spear && state.hand !== "speargun" && state.hand !== "harpoon") apply(hold(state, spear));
+    } else if (!wet && dryHand) {
+      const { hand } = dryHand;
+      dryHand = null;
+      if (hand !== state.hand && (hand === null || countItem(state, hand) > 0) && (state.hand === "harpoon" || state.hand === "speargun")) apply(hold(state, hand));
+    }
+  }
   const apply = (result: TurnResult): boolean => {
     if (state.minute < EVENING && result.state.minute >= EVENING && !isNight(result.state)) hud.say("Robi się późno. O 20:00 zapadnie noc i zaczną krążyć zwierzęta.");
     const before = state.gathered, { hunted } = state;
@@ -2487,7 +2502,15 @@ function start(): void {
         if (apply(harpoonHazard(state, seabedThing(hit.hazard.id, hit.hazard.kind)))) { seaBeasts()?.remove(hit.hazard.id); view.sea.remove(hit.hazard.id); }
       } else if (hit?.animal) {
         const { animal } = hit;
-        if (animal.spawn.kind === "reefShark") { seaLife.repel(); hud.say("🪝 Trafiony rekin odpływa."); }
+        if (animal.spawn.kind === "reefShark") {
+          if (!shooter.water) { seaLife.repel(); hud.say("🪝 Trafiony rekin odpływa."); }
+          else {
+            const result = spearShark(state, seaLife.wounds(), by, pullOf(shooter.ammo === "bolt" ? 1 : one.draw)), hit = result.events.find((e) => e.type === "creatureHit");
+            apply(result);
+            if (hit) seaLife.strike(creatures.reefShark.threat!.health * (1 - hit.left / 100));
+            else seaLife.slay();
+          }
+        }
         else if (apply(hitCreature(state, beastOf(animal), { ambush: unaware(animal), shot: { by, with: one.itemId, pull: pullOf(shooter.ammo === "bolt" ? 1 : one.draw) } }))) {
           herd?.stagger(animal, player);
           if (shooter.fire) herd?.frighten(animal);
@@ -2531,7 +2554,7 @@ function start(): void {
     element("sight").style.setProperty("--draw", drawn().toFixed(2));
     hud.setAction(wait > 0 ? { verb: shooter.pull === 0 ? "Ładujesz" : "Chwila", detail: `${items[shooter.ammo].name} × ${left}` } : { verb: shooter.ammo === throwerOf(state) ? "Rzuć" : "Strzel", detail: pullSince !== null && shooter.pull > 0 ? (drawn() < 1 ? "Naciągasz…" : "Puść!") : shooter.rope ? "Na linie" : `${items[shooter.ammo].name} × ${left}` });
     const animal = mark?.animal;
-    hud.setNotice(mark?.nut ? (mark.nut.ripe ? "🥥 Dojrzały kokos. Traf go, a spadnie." : "🥥 Zielony kokos. Jeszcze nie spadnie.") : animal ? `${creatures[animal.spawn.kind].icon} ${creatures[animal.spawn.kind].name} ❤️ ${vigor(state, beastOf(animal))}% · ${Math.round(distanceTo(animal))} m` : performance.now() > hintUntil ? "" : shooter.pull === 0 ? "Przesuń palcem, żeby mierzyć. Dotknij, żeby strzelić." : "Przytrzymaj przycisk, mierz tym samym palcem i puść.");
+    hud.setNotice(mark?.nut ? (mark.nut.ripe ? "🥥 Dojrzały kokos. Traf go, a spadnie." : "🥥 Zielony kokos. Jeszcze nie spadnie.") : animal ? `${creatures[animal.spawn.kind].icon} ${creatures[animal.spawn.kind].name} ❤️ ${animal.spawn.kind === "reefShark" ? Math.max(1, Math.round(100 - (100 * seaLife.wounds()) / creatures.reefShark.threat!.health)) : vigor(state, beastOf(animal))}% · ${Math.round(distanceTo(animal))} m` : performance.now() > hintUntil ? "" : shooter.pull === 0 ? "Przesuń palcem, żeby mierzyć. Dotknij, żeby strzelić." : "Przytrzymaj przycisk, mierz tym samym palcem i puść.");
   }
   const unaware = (rival: Animal) => rival.mood === "calm" || rival.mood === "tired";
   function fight(rival: Animal, heavy = false): void {
@@ -3408,7 +3431,7 @@ function start(): void {
         const foot = walker.footing(player), ground = field.heightAt(player.x, player.z);
         return surfaceOf({ place, deck: place === "land" && (houseCover(state) !== null || !!pierUnder(piersOf(state.buildings), player)), above: foot - ground, deep: (field.waterAt?.(player.x, player.z) ?? 0) - foot, shore: shore(), biome: zoneAt(state.zone).biome });
       },
-      scene: () => ({ place, shore: shore(), height: place === "land" ? walker.footing(player) : 0, weather: state.weather, dark: isNight(state), lush: biomes[zoneAt(state.zone).biome].lush, indoors: houseCover(state) !== null, fire: nearestFire(), falls: Math.min(Infinity, ...isles.rivers.flatMap(({ fall }) => (fall ? [Math.hypot(fall.x - player.x, fall.z - player.z)] : []))) }),
+      scene: () => ({ place, shore: shore(), height: place === "land" ? walker.footing(player) : 0, weather: state.weather, day: state.day, dark: isNight(state), lush: biomes[zoneAt(state.zone).biome].lush, indoors: houseCover(state) !== null, fire: nearestFire(), falls: Math.min(Infinity, ...isles.rivers.flatMap(({ fall }) => (fall ? [Math.hypot(fall.x - player.x, fall.z - player.z)] : []))) }),
     });
     if (herd && !resting()) scape.beasts(herd.near());
     if (!resting() && world.field.place === "land") scape.dolphins(seaLife.near());
@@ -3606,6 +3629,7 @@ function start(): void {
     }
     foe = null;
     if (!resting() && state.status === "playing") stir(dt);
+    armSwimmer();
     view.setCreatures(inSight(now / 1000), (herd?.hunters() ?? 0) > 0);
     if (hauled && (inArms ? busy || state.status !== "playing" || !element("bed").hidden || state.site !== null || state.sailing !== null || state.swimming : !free || busy || resting() || state.swimming)) { if (inArms) settleBox(); grab(null); }
     if (hauled && !inArms) view.setLoad(hauled.kind === "raft" ? { raft: state.boats[hauled.index]! } : { store: state.stores[hauled.index]! });

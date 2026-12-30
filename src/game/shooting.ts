@@ -1,4 +1,5 @@
 import { isHeldBird } from "./data/farm";
+import { creatures } from "./data/creatures";
 import { crops, isSown } from "./data/crops";
 import { bagSlots, bagUsed, stow } from "./effects";
 import { makeOf } from "./data/upkeep";
@@ -10,7 +11,7 @@ import { shooterFor, shooters, SHOOTING, upgraded, type Shooter } from "./data/r
 import { vessels, waters } from "./data/liquids";
 import { placeKey, type Dropped, type GameState } from "./state";
 import { emptyHands, favourite, inHand, setHand, sideOf } from "./hands";
-import { pieceOf, addItem, bagRoom, countItem, put, removeItem, takeTurn, useTool, waterRoom, type TurnResult, type Water } from "./turn";
+import { pieceOf, addItem, bagRoom, countItem, put, randomInt, removeItem, takeTurn, useTool, waterRoom, type TurnResult, type Water } from "./turn";
 
 // Strzelanie i rzucanie. Lot pocisku liczy świat, a tu jest to, co ubywa, trafia i zostaje na ziemi.
 
@@ -253,6 +254,22 @@ export function knockNut(state: GameState, { id, zone }: { id: number; zone: num
 
 /** Ryby, które zostają po trafionych drapieżnikach pod wodą. */
 const catches: Partial<Record<HazardKind, number>> = { barracuda: 1, moray: 1, shark: 2 };
+/** Co zostaje z upolowanego rekina. Czego nie zmieści plecak, to zabiera morze. */
+const SHARK_LOOT = [["fish", 3], ["rawHide", 1]] as const;
+/** Harpun albo kusza podwodna trafiły rekina przy powierzchni. `hurt` to rany, które rekin już ma. */
+export function spearShark(state: GameState, hurt: number, by: ItemId, pull: number): TurnResult {
+  const threat = creatures.reefShark.threat!, power = shooterFor(by)!.shooter.power * pull;
+  return takeTurn(state, { underwater: true }, (turn) => {
+    const strength = randomInt(turn, Math.round(power * 0.8), Math.round(power * 1.2)), total = hurt + strength;
+    if (total < threat.health) return void turn.events.push({ type: "creatureHit", kind: "reefShark", left: Math.max(1, Math.round((1 - total / threat.health) * 100)) });
+    turn.events.push({ type: "creatureSlain", kind: "reefShark" });
+    for (const [itemId, most] of SHARK_LOOT) {
+      const quantity = Math.min(most, bagRoom(turn.state, itemId));
+      if (quantity > 0 && addItem(turn, itemId, quantity)) turn.events.push({ type: "itemFound", itemId, quantity });
+    }
+  });
+}
+
 /** Harpun trafił zwierzę pod wodą. Nie wróci, tak samo jak po ugryzieniu. */
 export function harpoonHazard(state: GameState, { id, kind, zone }: { id: number; kind: HazardKind; zone?: number }): TurnResult {
   return takeTurn(state, { underwater: true }, (turn) => {

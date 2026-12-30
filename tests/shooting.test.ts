@@ -7,9 +7,11 @@ import { items } from "../src/game/data/items";
 import { shooters, SHOOTING } from "../src/game/data/ranged";
 import { hitCreature, hurtOf } from "../src/game/fight";
 import { loadGame, SAVE_VERSION, saveGame } from "../src/game/save";
-import { harpoonHazard, landShot, lyingNear, pickUp, pullOf, readyShooter, shoot } from "../src/game/shooting";
+import { harpoonHazard, landShot, lyingNear, pickUp, pullOf, readyShooter, shoot, spearShark } from "../src/game/shooting";
 import type { GameState } from "../src/game/state";
 import { countItem } from "../src/game/turn";
+import { creatures } from "../src/game/data/creatures";
+import { recipes } from "../src/game/data/recipes";
 import { aimedAt, fly, launch, lineOfSight, type Flight } from "../src/world/projectiles";
 import { eventsOf, game, memoryStore, raftOf, rejection, seeds } from "./helpers";
 import { worldOf } from "./world";
@@ -154,5 +156,20 @@ describe("lot pocisku", () => {
     expect(walker.stopsShot(palm.x, palm.y + 1.5, palm.z)).toBe(true);
     expect(walker.stopsShot(palm.x, palm.y + 40, palm.z)).toBe(false);
     expect(walker.stopsShot(tree.center.x, land.heightAt(tree.center.x, tree.center.z) - 0.1, tree.center.z)).toBe(true);
+  });
+});
+
+describe("polowanie na rekiny", () => {
+  const swimmer = (hurt: number) => spearShark(game({ swimming: true, position: { x: 900, z: 400 }, hand: "harpoon", inventory: [{ id: "harpoon", quantity: 1 }] }), hurt, "harpoon", 1);
+  it("pierwszy cios rani, a dobity rekin daje mięso i skórę", () => {
+    const first = swimmer(0), hit = first.events.find((e) => e.type === "creatureHit");
+    expect(hit).toBeDefined();
+    const second = swimmer(creatures.reefShark.threat!.health - 1);
+    expect(second.events.map((e) => e.type)).toContain("creatureSlain");
+    expect(countItem(second.state, "fish")).toBe(3);
+    expect(countItem(second.state, "rawHide")).toBe(1);
+  });
+  it("harpun powstaje z kijów, kości i liny", () => {
+    expect(recipes.harpoon.requirements).toEqual({ stick: 3, bone: 2, rope: 1 });
   });
 });
