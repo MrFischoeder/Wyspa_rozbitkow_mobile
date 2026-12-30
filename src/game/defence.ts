@@ -1,7 +1,7 @@
 import { MEND, RAID, SLINGER, toughness } from "./data/raid";
 import { wound, type Beast } from "./fight";
 import { needsList } from "./parts";
-import { closeRaid, fallen, giveBackLoot, grab, add, isRaider } from "./raid";
+import { closeRaid, fallen, giveBackLoot, grab, add, isRaider, wreckLeft } from "./raid";
 import { chance, countOwned, isNear, randomInt, spend, stow, takeTurn, type TurnResult } from "./turn";
 import type { Building, GameState } from "./state";
 
@@ -24,10 +24,23 @@ export function batter(state: GameState, index: number): TurnResult {
   return takeTurn(state, {}, (turn) => {
     const one = turn.state.buildings[index], hits = one && toughness[one.id as "palisade"]?.hits;
     if (!one || !hits) return "notHere";
+    // Po kilku wyrwach dają murom spokój: baza nie ma iść w ruinę.
+    if ((one.hurt ?? 0) + 1 >= hits && state.raid && !wreckLeft(state)) return "notHere";
     one.hurt = (one.hurt ?? 0) + 1;
     if (one.hurt < hits) return;
+    if (turn.state.raid) turn.state.raid.broken = (turn.state.raid.broken ?? 0) + 1;
     turn.state.buildings.splice(index, 1);
     turn.events.push({ type: "fenceBroken", id: one.id as "palisade" });
+  });
+}
+/** Napastnik przebiegł przez grządkę. */
+export function trample(state: GameState, index: number): TurnResult {
+  return takeTurn(state, {}, (turn) => {
+    const bed = turn.state.buildings[index];
+    if (!ashore(state) || !bed?.crop || !wreckLeft(state)) return "notHere";
+    delete bed.crop;
+    turn.state.raid!.broken = (turn.state.raid!.broken ?? 0) + 1;
+    turn.events.push({ type: "cropTrampled" });
   });
 }
 /** Napastnik wbiegł na pale. */

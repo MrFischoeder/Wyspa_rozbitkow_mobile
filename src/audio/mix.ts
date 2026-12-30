@@ -143,7 +143,7 @@ export function cueOf(event: GameEvent, { armed, shielded }: { armed: boolean; s
     case "itemFound": return event.itemId === "water" || event.itemId === "dirtyWater" || event.itemId === "latex" ? null : { id: "pickup", gain: 0.45 };
     case "consumed": return isDrink(event.itemId) ? { id: "drink", gain: 0.75 } : items[event.itemId].restores?.hunger && !isMedicine(event.itemId) ? { id: "eat", gain: 0.7 } : null;
     case "drank": return { id: "drink", gain: 0.75 };
-    case "raidLanded": return { id: "warcry", gain: 0.55 };
+    case "raidFound": case "raidLanded": return { id: "warcry", gain: 0.55 };
     case "buildingFolded": return { id: "chest", rate: 0.9 };
     default: return null;
   }

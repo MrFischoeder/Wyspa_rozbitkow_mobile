@@ -257,6 +257,8 @@ Przeglądarkowa gra survivalowa 3D low-poly. Pełny plan, zasady gry i etapy: `P
 
 - Polowanie na rekiny: harpun (kij, kość, lina) i kusza podwodna ranią rekina przy powierzchni (`spearShark` w `shooting.ts`); rany trzyma `seaLife.ts`, nie zapis. Wchodząc do wody, gracz sam bierze harpun do ręki (`armSwimmer` w `main.ts`).
 
+- Po obozie tropienie: niszczą najwyżej `wreckLeft` (mur, potem uprawy, dom zostaje). Gdy gracza nie ma, od fali `RAID.tracksFrom` dwóch idzie za nim (`raid.hunt`, miejsce wyjścia `trailFor`). Rezygnują o zmroku i gdy gracz jest w wodzie.
+
 ## Sprawdzanie
 
 - `npm test`: testy zasad. `BALANCE=1 npx vitest run tests/playthrough.test.ts --silent=false --reporter=verbose` pokazuje, jak często i jak szybko wygrywa bot

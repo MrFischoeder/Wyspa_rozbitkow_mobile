@@ -242,11 +242,14 @@ export function describe(event: GameEvent, told = true): string | null {
     case "tribeFriend": return "🛖 Osada uważa cię za przyjaciela!";
     case "bought": return `🪙 Kupione: ${items[event.itemId].name} × ${event.quantity}`;
     case "sold": return `🪙 Sprzedane: ${items[event.itemId].name}, ${event.coins} ${event.coins === 1 ? "moneta" : event.coins < 5 ? "monety" : "monet"}`;
-    case "raidSighted": return `🔔 Łodzie kanibali na horyzoncie! Fala ${event.wave}, płynie ich ${event.size}. Przygotuj się do obrony.`;
+    case "raidSighted": return `🥁 Bębny! Łodzie kanibali na horyzoncie! Fala ${event.wave}, płynie ich ${event.size}. Przygotuj się do obrony.`;
     case "raidLanded": return "⚔️ Kanibale są na brzegu! Podchodzą z kilku stron.";
     case "raidLoot": return `🏃 Kanibal ukradł: ${items[event.itemId].icon} ${items[event.itemId].name} × ${event.quantity}. Dogoń go albo rozbij cały najazd!`;
     case "raidOver": return event.won ? "🏆 Najazd odparty! Żaden kanibal nie wrócił do łodzi, a zdobycz jest twoja. Następnym razem przypłynie ich więcej." : event.stolen.length ? `🛶 Kanibale odpłynęli i zabrali: ${taken(event.stolen)}.` : "🛶 Kanibale odpłynęli z pustymi rękami.";
-    case "raidReport": return event.stolen.length ? `🛶 Pod twoją nieobecność bazę napadli kanibale. Zabrali: ${taken(event.stolen)}.` : "🛶 Pod twoją nieobecność kanibale próbowali napaść na bazę, ale obrona wytrzymała.";
+    case "raidReport": return `🛶 Pod twoją nieobecność bazę napadli kanibale.${event.stolen.length ? ` Zabrali: ${taken(event.stolen)}.` : ""}${event.fences ? ` Zburzyli odcinków muru: ${event.fences}.` : ""}${event.crops ? ` Zniszczyli grządek: ${event.crops}.` : ""}${event.stolen.length || event.fences || event.crops ? "" : " Obrona wytrzymała."}`;
+    case "raidHunt": return "🥁 Bębny! Dwóch kanibali ruszyło twoim śladem od strony obozu. Przygotuj się albo ucieknij do wody.";
+    case "raidFound": return "⚔️ Znaleźli cię!";
+    case "cropTrampled": return "🌱 Kanibale zdeptali grządkę!";
     case "fenceBroken": return `💥 ${buildings[event.id].name} nie wytrzymała!`;
     case "slingerLoaded": return `🪨 Miotacz gotowy do obrony. Kamieni w środku: ${event.quantity}.`;
     case "slingerEmpty": return "🪨 W miotaczu skończyły się kamienie.";

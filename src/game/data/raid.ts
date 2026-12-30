@@ -23,7 +23,7 @@ export const RAID = {
   /** Przypływają co tyle dni, pierwszy raz tego dnia. */
   every: 7,
   /** Przypływają tylko o tych godzinach. */
-  hours: [10, 19],
+  hours: [10, 17],
   /** Tyle wcześniej widać łodzie, a tyle dłużej z wieży strażniczej. */
   warning: 45, lookout: 45,
   /** Tyle najwyżej są na brzegu. Dłużej czekają tylko na gracza, który uciekł daleko. */
@@ -34,6 +34,16 @@ export const RAID = {
   rout: 1,
   /** Tak blisko bazy gracz broni jej sam. */
   near: 75,
+  /**
+   * Tyle najwyżej niszczą w jednym najeździe (odcinki muru i grządki z uprawą): na początku, i z dwiema falami o jedno więcej.
+   * Najpierw płoty, potem uprawy, a domu nie ruszają.
+   */
+  wreck: [2, 5],
+  /**
+   * Gdy gracza nie ma, po obozie idą jego śladem, od tej fali (liczonej od zera): tylu ich idzie, po tylu minutach ich słychać
+   * w obozie i po tylu dochodzą. O zmroku i gdy gracz wejdzie do wody, rezygnują.
+   */
+  tracksFrom: 2, trackers: 2, plunder: 60, trail: 90,
   /** Rana od zaostrzonych pali. */
   spikes: 16,
   /** Ile porcji zabiera jeden napastnik. */

@@ -64,6 +64,6 @@ export function doze(state: GameState, minutes: number = SLEEP.step, /** Na wsp�
   });
 }
 
-const rouses = (e: TurnResult["events"][number]) => e.type === "attacked" || e.type === "dayStarted" || e.type === "tremor" || e.type === "eruptionStarted" || e.type === "raidSighted" || e.type === "raidLanded" || e.type === "actionRejected" || (e.type === "exhausted" && e.stat !== "stamina");
+const rouses = (e: TurnResult["events"][number]) => e.type === "attacked" || e.type === "dayStarted" || e.type === "tremor" || e.type === "eruptionStarted" || e.type === "raidSighted" || e.type === "raidLanded" || e.type === "raidHunt" || e.type === "raidFound" || e.type === "actionRejected" || (e.type === "exhausted" && e.stat !== "stamina");
 /** Czy śpiący budzi się sam: o świcie, po ataku, gdy drży ziemia, z głodu albo pragnienia, a w dzień, gdy wyzdrowieje. Zdrowy może się jednak zdrzemnąć. */
 export const wakesUp = ({ state, events }: TurnResult, nap = false) => state.status !== "playing" || (!nap && state.health >= MAX_STAT && !bedtime(state)) || events.some(rouses);

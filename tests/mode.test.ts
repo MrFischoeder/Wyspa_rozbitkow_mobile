@@ -1,3 +1,5 @@
+import type { GameState } from "../src/game/state";
+import { nextCastaway } from "../src/game/castaway";
 import { expect, it } from "vitest";
 import { heirsAllowed } from "../src/game/castaway";
 import { modes, tells, withMode } from "../src/game/mode";
@@ -36,4 +38,10 @@ it("śmierć w trybie realistycznym zabiera kopie tego świata, a inne zapisy zo
   expect([0, 1, 2].map((slot) => readSlot(store, slot) !== null)).toEqual([true, true, true]);
   buryWorld(store, real);
   expect([0, 1, 2].map((slot) => readSlot(store, slot) !== null)).toEqual([false, true, true]);
+});
+
+it("duży plecak na start jest tylko w łatwym trybie, także dla następnego rozbitka", () => {
+  const packed = (state: GameState) => state.inventory.some(({ id }) => id === "hidePack");
+  expect(modes.map((mode) => packed(withMode(newGame(7), mode)))).toEqual([true, false, false]);
+  expect((["easy", "hard"] as const).map((mode) => packed(nextCastaway(withMode(newGame(7), mode), { zone: 0, x: 0, z: 0, turn: 0 })))).toEqual([true, false]);
 });

@@ -3,12 +3,12 @@ import { CLOCK } from "../src/game/data/balance";
 import { creatures } from "../src/game/data/creatures";
 import { fences, GUARD, RAID, raiderKind, SLINGER, toughness } from "../src/game/data/raid";
 import { canoes } from "../src/world/raiders";
-import { batter, endRaid, joinRaid, loadSlinger, markFence, mendFence, pelt, pillage, sling, wing } from "../src/game/defence";
+import { batter, endRaid, joinRaid, loadSlinger, markFence, mendFence, pelt, pillage, sling, trample, wing } from "../src/game/defence";
 import { hitCreature } from "../src/game/fight";
 import { baseHeart, fallen, isRouted, isWarned, raiderId, raidSize } from "../src/game/raid";
 import { loadGame, saveGame } from "../src/game/save";
 import type { GameState, Raid, Store } from "../src/game/state";
-import { craft, wait } from "../src/game/actions";
+import { craft, paddle, wait } from "../src/game/actions";
 import { slingerOffer } from "../src/game/chores";
 import { breakDown } from "../src/game/moving";
 import { game, memoryStore } from "./helpers";
@@ -178,5 +178,55 @@ describe("walka o bazę", () => {
     expect(RAID.warning / CLOCK.perSecond).toBeGreaterThan(30);
     expect(fences).toHaveLength(3);
     for (const nth of [0, 1, 2]) expect(creatures[raiderKind(nth)].threat).toBeDefined();
+  });
+});
+
+describe("po obozie idą śladem rozbitka", () => {
+  const walls = Array.from({ length: 12 }, (_, i) => thing("palisade", i - 6, 9)), beds = () => [{ ...thing("bed", 1, 2), crop: { kind: "corn" as const, grown: 1, watered: false } }];
+  const gone = (more: Partial<GameState> = {}) => wait(base({ position: { x: 400, z: 0 }, buildings: [...base().buildings, ...walls, ...beds()], raids: 2, raid: raid({ left: RAID.stays - RAID.plunder }), ...more }), 2);
+  const fences = (state: GameState) => state.buildings.filter(({ id }) => id === "palisade").length;
+  it("w obozie niszczą najwyżej kilka rzeczy: najpierw mur, a dom zostaje", () => {
+    const after = gone({ raids: 0, raid: raid({ left: 1 }) });
+    expect(walls.length - fences(after.state)).toBeGreaterThan(0);
+    expect(walls.length - fences(after.state)).toBeLessThanOrEqual(RAID.wreck[0]);
+    expect(after.state.buildings.filter(({ id }) => id !== "palisade")).toHaveLength(base().buildings.length + 1);
+  });
+  it("w walce też przestają burzyć i deptać po kilku zniszczeniach", () => {
+    let state = base({ buildings: [...walls.map((one) => ({ ...one, hurt: toughness.palisade!.hits - 1 })), ...beds()], raid: raid({ seen: true }) });
+    for (let i = 0; i < 6; i++) state = batter(state, 0).state;
+    expect(walls.length - fences(state)).toBe(RAID.wreck[0]);
+    expect(types(trample(state, state.buildings.length - 1))).toContain("actionRejected");
+    const bed = base({ buildings: beds(), raid: raid({ seen: true }) });
+    expect(trample(bed, 0).state.buildings[0]!.crop).toBeUndefined();
+  });
+  it("od trzeciej fali słychać bębny i dwóch rusza za graczem z tym, co zabrali", () => {
+    const after = gone();
+    expect(types(after)).toEqual(expect.arrayContaining(["raidReport", "raidHunt"]));
+    expect(after.state.raid).toMatchObject({ hunt: true, size: RAID.trackers });
+    expect(after.state.raid!.loot.length).toBeGreaterThan(0);
+    expect(gone({ raids: 1, raid: raid({ left: 1 }) }).state.raid).toBeUndefined();
+    const found = wait(after.state, RAID.trail);
+    expect(types(found)).toContain("raidFound");
+    expect(found.state.raid).toMatchObject({ seen: true, hunt: true });
+  });
+  it("rezygnują w wodzie i o zmroku", () => {
+    const hunt = gone().state;
+    for (const changes of [{ swimming: true }, { minute: CLOCK.dusk }]) {
+      const water = "swimming" in changes, after = water ? paddle({ ...hunt, ...changes }, 1, false) : wait({ ...hunt, ...changes }, 1);
+      expect(types(after)).toContain("raidOver");
+      expect(after.state.raid).toBeUndefined();
+    }
+  });
+  it("pokonani oddają to, co nieśli z obozu", () => {
+    const hunt = wait(gone().state, RAID.trail).state, id = (nth: number) => raiderId(hunt.raid!, nth);
+    const dead = { ...hunt, hunted: { 1: [0, 1].map((nth) => ({ id: id(nth), hurt: 500, day: hunt.day })) } };
+    const after = endRaid(dead);
+    expect(after.events.find((e) => e.type === "raidOver")).toMatchObject({ won: true });
+    expect(after.state.raid).toBeUndefined();
+  });
+  it("pościg zapisuje się i wczytuje", () => {
+    const store = memoryStore(), state = gone().state;
+    saveGame(store, state);
+    expect(loadGame(store)?.raid).toEqual(state.raid);
   });
 });

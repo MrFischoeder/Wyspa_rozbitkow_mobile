@@ -154,6 +154,10 @@ export interface Raid {
   size: number;
   /** Gracz broni bazy sam. */
   seen?: true;
+  /** Poszli śladem gracza. Dopóki nie ma `seen`, dopiero się zbliżają. */
+  hunt?: true;
+  /** Ile już zniszczyli w tym najeździe. */
+  broken?: number;
   /** Co już zabrali. */
   loot: InventorySlot[];
 }

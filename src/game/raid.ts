@@ -2,7 +2,7 @@ import { items, type ItemId } from "./data/items";
 import { GUARD, isDefenceId, isFence, RAID, raiderKind, RATTLE, tooHeavy, toughness } from "./data/raid";
 import { zoneAt } from "./data/zones";
 import { creatures } from "./data/creatures";
-import { chance, countIn, put, randomInt, stow, takeFrom, type TurnResult } from "./effects";
+import { countIn, isNight, put, randomInt, stow, takeFrom, type TurnResult } from "./effects";
 import type { Building, GameState, InventorySlot, Position, Raid, Store } from "./state";
 
 // Najazdy kanibali bez akcji gracza: kiedy przypływają, co robią, gdy nikogo nie ma, i jak silna jest obrona. Woła to zegar.
@@ -50,6 +50,14 @@ export function closeRaid(turn: TurnResult): void {
   delete turn.state.raid;
   turn.state.raids = (turn.state.raids ?? 0) + 1;
 }
+/** Ile jeszcze wolno im zniszczyć w tym najeździe. */
+export const wreckLeft = ({ raid, raids = 0 }: GameState): number => Math.max(0, Math.min(RAID.wreck[1], RAID.wreck[0] + Math.floor(raids / 2)) - (raid?.broken ?? 0));
+/** Gracz jest w wodzie albo na niej: tam za nim nie idą. */
+export const isAfloat = (state: GameState) => Boolean(state.swimming) || state.dive !== null || state.sailing !== null;
+const sameIsland = (state: GameState, zone: number) => zoneAt(state.zone).island === zoneAt(zone).island;
+/** Czy po obozie ruszą za graczem. */
+const willTrack = (state: GameState, heart: Position & { zone: number }) =>
+  (state.raids ?? 0) >= RAID.tracksFrom && !isNight(state) && !isAfloat(state) && sameIsland(state, heart.zone) && state.position !== null && !around(heart, state.position, RAID.near);
 /** Gracza nie było przy bazie: wynik zależy od obrony. */
 function unseen(turn: TurnResult): void {
   const { state } = turn, raid = state.raid!, heart = baseHeart(state);
@@ -61,17 +69,28 @@ function unseen(turn: TurnResult): void {
     const guard = Math.min(40, walls * 2) + (tower ? 12 : 0) + (standing(state, "bell", heart) || standing(state, "rattle", heart) ? 8 : 0) + Math.min(GUARD.most, standing(state, "scarecrow", heart)) * GUARD.scarecrow + slingers.length * GUARD.slinger, share = Math.max(0, 1 - guard / (raid.size * 13));
     const stolen: InventorySlot[] = [];
     for (let n = Math.round(raid.size * share); n > 0; n--) { const boxes = loot(state), box = boxes[randomInt(turn, 0, Math.max(0, boxes.length - 1))], one = box && grab(turn, box); if (one) add(stolen, one); }
-    // Czasem zostaje po nich wyrwa w palisadzie.
-    const weak = state.buildings.filter((one) => toughness[one.id as "palisade"] && around(heart, one, REACH));
-    if (share > 0 && weak.length && chance(turn, 60)) weak[randomInt(turn, 0, weak.length - 1)]!.hurt = toughness.palisade!.hits - 2;
-    turn.events.push({ type: "raidReport", stolen });
+    // Niszczą niewiele: najpierw odcinki muru, potem uprawy. Dom zostaje.
+    let left = Math.ceil(wreckLeft(state) * share), fences = 0, crops = 0;
+    for (; left > 0; left--) {
+      const weak = state.buildings.filter((one) => toughness[one.id as "palisade"] && around(heart, one, REACH));
+      if (!weak.length) break;
+      state.buildings.splice(state.buildings.indexOf(weak[randomInt(turn, 0, weak.length - 1)]!), 1);
+      fences++;
+    }
+    for (const bed of state.buildings) if (left > 0 && bed.crop && around(heart, bed, REACH)) { delete bed.crop; left--; crops++; }
+    turn.events.push({ type: "raidReport", stolen, fences, crops });
+    if (willTrack(state, heart)) {
+      state.raid = { day: raid.day, zone: raid.zone, phase: "ashore", size: RAID.trackers, left: RAID.trail, loot: stolen, hunt: true };
+      turn.events.push({ type: "raidHunt" });
+      return;
+    }
   }
   closeRaid(turn);
 }
 /** Czy ktoś w porę zauważy łodzie: dzwon słychać na całej wyspie, kołatki trochę bliżej, a z bliska widać je samemu. */
 export const isWarned = (state: GameState, heart: Position & { zone: number }): boolean => {
-  const sameIsland = state.site === null && !state.dive && zoneAt(state.zone).island === zoneAt(heart.zone).island;
-  return sameIsland && (standing(state, "bell", heart) > 0 || (state.position !== null && around(heart, state.position, standing(state, "rattle", heart) ? RATTLE : RAID.near * 1.6)));
+  const near = state.site === null && !state.dive && sameIsland(state, heart.zone);
+  return near && (standing(state, "bell", heart) > 0 || (state.position !== null && around(heart, state.position, standing(state, "rattle", heart) ? RATTLE : RAID.near * 1.6)));
 };
 
 /** Przesuwa odliczanie i przebieg najazdu. */
@@ -79,6 +98,22 @@ export function stirRaid(turn: TurnResult, minutes: number): void {
   const { state } = turn, heart = baseHeart(state), { raid } = state;
   if (raid) {
     raid.left -= minutes;
+    const engaged = raid.phase === "ashore" && (raid.seen || raid.hunt);
+    // O zmroku rezygnują, a do wody za graczem nie wchodzą. Co już zabrali, przepada.
+    if (engaged && (isNight(state) || isAfloat(state))) {
+      turn.events.push({ type: "raidOver", won: false, stolen: raid.loot });
+      return closeRaid(turn);
+    }
+    if (raid.hunt && !raid.seen) {
+      // Idą za śladem. Pod ziemią gracza nie znajdą, więc czekają, aż wyjdzie.
+      raid.left = Math.max(0, raid.left);
+      if (raid.left > 0 || state.site !== null) return;
+      raid.seen = true;
+      raid.left = RAID.stays;
+      turn.events.push({ type: "raidFound" });
+      return;
+    }
+    if (heart && raid.phase === "ashore" && !raid.seen && raid.left <= RAID.stays - RAID.plunder && willTrack(state, heart)) return unseen(turn);
     if (raid.left > 0) return;
     if (!heart) return closeRaid(turn);
     if (raid.phase === "coming") {
@@ -117,7 +152,7 @@ const isCount = (n: unknown, most = Infinity) => typeof n === "number" && Number
 export function isGoodRaid(value: unknown): boolean {
   if (value === undefined) return true;
   if (typeof value !== "object" || value === null) return false;
-  const { day, zone, phase, size, left, loot: taken, seen } = value as Record<string, unknown>;
-  return Number.isInteger(day) && isCount(day) && Number.isInteger(zone) && isCount(zone) && (phase === "coming" || phase === "ashore") && Number.isInteger(size) && isCount(size, 10) && isCount(left, 1000) && (seen === undefined || seen === true) &&
+  const { day, zone, phase, size, left, loot: taken, seen, hunt, broken } = value as Record<string, unknown>;
+  return Number.isInteger(day) && isCount(day) && Number.isInteger(zone) && isCount(zone) && (phase === "coming" || phase === "ashore") && Number.isInteger(size) && isCount(size, 10) && isCount(left, 1000) && (seen === undefined || seen === true) && (hunt === undefined || hunt === true) && (broken === undefined || isCount(broken, 100)) &&
     Array.isArray(taken) && taken.every((one: InventorySlot | null) => one && Object.hasOwn(items, one.id as ItemId) && one.quantity > 0);
 }

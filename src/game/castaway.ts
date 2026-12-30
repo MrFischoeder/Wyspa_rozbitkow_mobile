@@ -1,3 +1,4 @@
+import { startsWith } from "./mode";
 import { CLOCK, MAX_STAT, START } from "./data/balance";
 import { stores } from "./data/stores";
 import type { GameState, Place } from "./state";
@@ -13,7 +14,8 @@ export const heirsAllowed = (state: GameState) => state.heirs !== undefined;
  * a tratwa, którą płynął, wraca tam, skąd wypłynęła.
  */
 export function nextCastaway(state: GameState, spot: Place): GameState {
-  const { hearty: _hearty, ailments: _ailments, look: _look, worn, ...kept } = state, left = [...Object.values(worn ?? {}), ...state.inventory].slice(0, stores.bundle.slots);
+  // Kto ich przysłał za poprzednikiem, ten za następnym nie idzie.
+  const { hearty: _hearty, ailments: _ailments, look: _look, raid: _raid, worn, ...kept } = state, left = [...Object.values(worn ?? {}), ...state.inventory].slice(0, stores.bundle.slots);
   return {
     ...kept,
     status: "playing",
@@ -25,7 +27,7 @@ export function nextCastaway(state: GameState, spot: Place): GameState {
     swimming: false, bitten: false,
     air: 0, light: 0,
     health: MAX_STAT, hunger: MAX_STAT, thirst: MAX_STAT, stamina: MAX_STAT,
-    inventory: START.items.map((slot) => ({ ...slot })),
+    inventory: startsWith(state.mode, START.items).map((slot) => ({ ...slot })),
     stores: left.length ? [...state.stores, { kind: "bundle", items: left, ...spot }] : state.stores,
   };
 }

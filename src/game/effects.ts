@@ -52,7 +52,10 @@ export type GameEvent =
   | { type: "raidLanded"; size: number }
   | { type: "raidLoot"; itemId: ItemId; quantity: number }
   | { type: "raidOver"; won: boolean; stolen: InventorySlot[] }
-  | { type: "raidReport"; stolen: InventorySlot[] }
+  | { type: "raidReport"; stolen: InventorySlot[]; fences: number; crops: number }
+  | { type: "raidHunt" }
+  | { type: "raidFound" }
+  | { type: "cropTrampled" }
   | { type: "slingerLoaded"; quantity: number }
   | { type: "slingerEmpty" }
   | { type: "fenceBroken" | "fenceMended"; id: "palisade" | "gate" }

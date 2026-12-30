@@ -83,7 +83,7 @@ import { QUICK, pinQuick } from "./game/quick";
 import { createQuickbar } from "./ui/quickbar";
 import { hitCreature, hurtOf, lungeOf, swingOf, isSlain, sufferBite, vigor, type Beast } from "./game/fight";
 import { createRoute } from "./world/routes";
-import { canoes, createRaiders, landingFor, type Landing } from "./world/raiders";
+import { canoes, createRaiders, landingFor, trailFor, type Landing } from "./world/raiders";
 import { putOnPack, takeOffPack, tuckPack } from "./game/packs";
 import { stash } from "./game/bins";
 import { airIn, tanksIn, tanksOn } from "./game/air";
@@ -97,8 +97,8 @@ import type { TrapLook } from "./models/traps";
 import { bridgeBlocks, bridgeSpot, millBlocks, waterMillSpot, wheelOf, decksOf, mooring, offEdge, ontoPier, PIER, pierBlocks, pierEnds, pierSpot, piersOf, isPier, pierUnder } from "./world/pier";
 import { isFence, RAID, SLINGER } from "./game/data/raid";
 import { knows } from "./game/milestones";
-import { baseHeart, fallen, isWarned, raiderId } from "./game/raid";
-import { batter, endRaid, joinRaid, markFence, mendFence, pelt, pillage, sling as hurl, wing } from "./game/defence";
+import { baseHeart, wreckLeft, fallen, isWarned, raiderId } from "./game/raid";
+import { batter, endRaid, joinRaid, markFence, mendFence, pelt, pillage, trample, sling as hurl, wing } from "./game/defence";
 import { buy, sell } from "./game/trade";
 import { amendsFor, apologize, feast, greet, isArmed, isFriend, lineOf, give } from "./game/tribe";
 import { isTribal, people, roles, TRIBE, VILLAGE_ZONE, welcome } from "./game/data/tribe";
@@ -872,7 +872,7 @@ function start(): void {
       }
       if (event.type === "dayStarted" || event.type === "eruptionOver") for (const zone of settled.keys()) overdue.add(zone);
       if (event.type === "nightFell") hud.say(describeRisk(nightRisk(state)));
-      if (event.type === "fireOut" || event.type === "fireLow" || event.type === "fireTended") showCamp();
+      if (event.type === "fireOut" || event.type === "fireLow" || event.type === "fireTended" || event.type === "raidReport") showCamp();
       if (event.type === "dayStarted") { const busyOnes = new Set(wildlife.near().filter(({ mood }) => mood !== "calm" && mood !== "dead").map(({ spawn }) => spawn)); wildlife.dismiss((spawn) => spawn.stalker === true && !busyOnes.has(spawn)); }
       if (event.type === "dayStarted" || event.type === "nightFell") { if (state.buildings.some(({ crop, trap }) => crop || trap)) showCamp(); }
       if (event.type === "foodRegrown") for (const key of event.zones) {
@@ -2672,15 +2672,15 @@ function start(): void {
     view.setCanoes(boats);
     document.body.dataset.canoes = boats.map(({ x, z }) => `${(x - zoneCenter(state.zone).x).toFixed(0)}:${(z - zoneCenter(state.zone).z).toFixed(0)}`).join(" ");
     document.body.dataset.raid = raid ? `${raid.phase}|${wildlife.near().filter(({ spawn, hidden, mood }) => spawn.raider !== undefined && !hidden && mood !== "dead").length}|${raid.loot.length}` : "";
-    const chip = element("raid"), warned = raid && heart && isWarned(state, heart);
+    const chip = element("raid"), warned = raid && heart && (raid.hunt || isWarned(state, heart));
     chip.hidden = !warned || state.status !== "playing";
     if (warned) {
-      const text = raid.phase === "coming" ? `🛶 Kanibale za ${Math.ceil(raid.left / CLOCK.perSecond)} s` : `⚔️ Kanibale: ${raid.size - fallen(state).length} z ${raid.size}`;
+      const text = raid.hunt && !raid.seen ? `🥁 Tropią cię: ${Math.ceil(raid.left / CLOCK.perSecond)} s` : raid.phase === "coming" ? `🛶 Kanibale za ${Math.ceil(raid.left / CLOCK.perSecond)} s` : `⚔️ Kanibale: ${raid.size - fallen(state).length} z ${raid.size}`;
       if (chip.textContent !== text) chip.textContent = text;
     }
     if (herd !== wildlife) return;
-    if (raid?.phase === "ashore" && heart && !raid.seen && state.site === null && !state.dive && distanceTo(heart) < RAID.near) { apply(joinRaid(state)); scape.play({ id: "warcry" }); }
-    const coming = raiders.spawns(state, heart ? landingNow(heart) : { x: 0, z: 0, out: { x: 0, z: 1 }, away: 60 });
+    if (raid?.phase === "ashore" && heart && !raid.seen && !raid.hunt && state.site === null && !state.dive && distanceTo(heart) < RAID.near) { apply(joinRaid(state)); scape.play({ id: "warcry" }); }
+    const coming = raiders.spawns(state, !heart ? { x: 0, z: 0, out: { x: 0, z: 1 }, away: 60 } : raid?.hunt ? trailFor(isles, player, heart) : landingNow(heart));
     if (coming.length) { wildlife.dismiss(); wildlife.add(coming); countSlain(); joinAt = performance.now() / 1000; }
     for (const event of raiders.events()) {
       if (state.status !== "playing") return;
@@ -2702,6 +2702,10 @@ function start(): void {
       }
     }
     const alive = wildlife.near().filter(({ spawn, hidden, mood }) => spawn.raider !== undefined && !hidden && mood !== "dead");
+    if (state.raid?.seen && wreckLeft(state)) {
+      const bed = state.buildings.findIndex((one) => one.crop !== undefined && alive.some((raider) => Math.hypot(raider.x - one.x, raider.z - one.z) < 1.4));
+      if (bed >= 0 && apply(trample(state, bed))) showCamp();
+    }
     const now = performance.now() / 1000;
     for (const one of [...darts]) {
       const body = { x: player.x, y: mainland.walker.footing(player) + 0.95, z: player.z, r: 0.6 };
@@ -3327,7 +3331,7 @@ function start(): void {
     }
   };
 
-  /** Pyta, kim jest gracz, a w nowej grze (`fresh` bez trybu) także o tryb: jeden ekran, a łatwy jest już zaznaczony. Pokazuje się raz: na początku gry, po śmierci poprzednika i w starszych zapisach. */
+  /** Pyta, kim jest gracz, a w nowej grze (`fresh` bez trybu) także o tryb: jeden ekran, a „Na luzie” jest już zaznaczony. Pokazuje się raz: na początku gry, po śmierci poprzednika i w starszych zapisach. */
   const chooseLook = () => new Promise<void>((done) => {
     const sheet = element("looks"), asks = fresh && !state.mode && !heirsAllowed(state);
     let picked: Mode = "easy";
