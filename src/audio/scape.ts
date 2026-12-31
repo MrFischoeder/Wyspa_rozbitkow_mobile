@@ -1,7 +1,7 @@
 import type { CreatureId } from "../game/data/creatures";
 import { isWet, type WeatherId } from "../game/data/weather";
 import { windAt } from "../world/wind";
-import { ambience, CICADAS, GAPS, jobCue, nextVoice, voiceOf, type Scene, type ShotId, type Surface } from "./mix";
+import { ambience, CICADAS, FOWL, GAPS, jobCue, nextVoice, voiceOf, type Scene, type ShotId, type Surface } from "./mix";
 import { createPod, POD } from "./pod";
 import type { Sound } from "./sound";
 
@@ -38,6 +38,8 @@ export function createScape(sound: Sound) {
   let /** Sekundy, przez które nie odezwie się żaden rzadki ptak. */ rest = 60, hush = 6 + Math.random() * 8, spoke: ShotId | null = null;
   const within = ([least, most]: readonly [number, number]) => least + Math.random() * (most - least);
   const moods = new WeakMap<object, boolean>(), pod = createPod();
+  /** Sekundy do następnego piania i gdakania. */
+  let crow = 3, cluck = 15;
   const from = (at: Point, reach = EARSHOT) => {
     if (!here) return { gain: 1, pan: 0 };
     const x = at.x - here.player.x, z = at.z - here.player.z, away = Math.hypot(x, z);
@@ -106,6 +108,28 @@ export function createScape(sound: Sound) {
     /** Delfiny, które płyną przy powierzchni: gwiżdżą, parskają i pluskają. */
     dolphins(list: Parameters<typeof pod>[0]) {
       if (here) for (const { one, cue } of pod(list, here.dt, here.diving)) sound.play(cue, from(one, POD.reach));
+    },
+    /** Koguty i kury w pobliżu. `since` to minuty gry od świtu, a `dark` to noc. Po pianiu da się koguta znaleźć. */
+    fowl(list: readonly (Point & { spawn: { kind: CreatureId }; mood: string; hidden?: boolean })[], since: number, night: boolean) {
+      if (!here) return;
+      const nearest = (kind: CreatureId) => { let best: Point | null = null, closest = Infinity; for (const one of list) { if (one.spawn.kind !== kind || one.mood === "dead" || one.hidden) continue; const away = Math.hypot(one.x - here!.player.x, one.z - here!.player.z); if (away < closest) { closest = away; best = one; } } return best && { at: best, away: closest }; };
+      const dawn = !night && since < FOWL.morning, { rooster, hen } = FOWL;
+      // O świcie kogut odzywa się od razu, a nie dopiero po dziennej przerwie.
+      if (dawn) crow = Math.min(crow, rooster.dawn[1]);
+      crow -= here.dt;
+      cluck -= here.dt;
+      if (crow < 0) {
+        const one = night ? null : nearest("rooster");
+        if (one && one.away < rooster.reach) {
+          const { pan } = from(one.at, rooster.reach);
+          sound.play({ id: "rooster", gain: Math.max(rooster.least, rooster.gain * (1 - one.away / rooster.reach)) }, { pan });
+          crow = within(dawn ? rooster.dawn : rooster.day);
+        } else crow = 5;
+      }
+      if (cluck < 0) {
+        const one = night ? null : nearest("hen");
+        if (one && one.away < hen.reach) { sound.play({ id: "hen", gain: hen.gain }, from(one.at, hen.reach)); cluck = within(hen.every); } else cluck = 4;
+      }
     },
     /** Zwierzę warczy raz, gdy zauważy gracza. */
     beasts(list: readonly (Point & { spawn: { kind: CreatureId }; mood: string })[]) {

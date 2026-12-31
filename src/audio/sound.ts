@@ -1,5 +1,5 @@
 import { VOLUMES, readVolume, writeVolume } from "./volume";
-import { busOf, CRICKETS, dolphinVoices, drumsMuffle, tunes, WHISTLE, layers, loops, type Bus, type Cue, type LoopId, type ShotId, type SoundId } from "./mix";
+import { busOf, CRICKETS, dolphinVoices, drumsMuffle, tunes, fowl, WHISTLE, layers, loops, type Bus, type Cue, type LoopId, type ShotId, type SoundId } from "./mix";
 import { KNOCK, knockWave } from "./knock";
 import pack from "./pack.json";
 
@@ -49,9 +49,9 @@ export function createSound(): Sound {
       press.connect(context.destination);
       for (const bus of buses) { const gate = context.createGain(); gate.gain.value = loudOf(bus); gate.connect(press); gates.set(bus, gate); }
       // Głosy dżungli dochodzą chwilę później, żeby nie spowalniać startu na telefonie.
-      const later = new Set<string>([...layers.map(({ id }) => id), ...dolphinVoices, ...tunes.man, ...tunes.woman]);
+      const later = new Set<string>([...layers.map(({ id }) => id), ...dolphinVoices, ...fowl, ...tunes.man, ...tunes.woman]);
       for (const id of Object.keys(pack) as SoundId[]) if (!(loops as readonly string[]).includes(id) && !later.has(id)) load(id);
-      setTimeout(() => { for (const { id } of layers) load(id); dolphinVoices.forEach(load); [...tunes.man, ...tunes.woman].forEach(load); }, 4000);
+      setTimeout(() => { for (const { id } of layers) load(id); dolphinVoices.forEach(load); fowl.forEach(load); [...tunes.man, ...tunes.woman].forEach(load); }, 4000);
     }
     if (context.state !== "running" && !document.hidden) void context.resume().catch(() => { /* Uda się przy następnym dotknięciu. */ });
   };

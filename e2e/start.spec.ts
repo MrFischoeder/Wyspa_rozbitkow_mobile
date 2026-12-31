@@ -3738,3 +3738,10 @@ test("walka: kamera namierza przeciwnika", async ({ page }, info) => {
   await page.screenshot({ path: `test-results/namierzanie-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });
+
+test("o poranku słychać koguta z dziczy", async ({ page }) => {
+  const errors = collectErrors(page);
+  await open(page, "&heks=3&x=66&z=-30&kat=0&godzina=6&stwor=rooster&dalej=12&spokoj");
+  await expect(page.locator("body")).toHaveAttribute("data-sounds", /rooster/, { timeout: 60_000 });
+  expect(errors).toEqual([]);
+});

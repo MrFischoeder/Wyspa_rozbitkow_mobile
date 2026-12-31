@@ -45,11 +45,14 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x));
 export type Bus = "steps" | "body" | "nature";
 /** Głosy delfinów (`pod.ts`). */
 export const dolphinVoices = ["dolphinWhistle", "dolphinClicks", "dolphinBlow"] as const satisfies readonly SoundId[];
-const natural: ReadonlySet<SoundId> = new Set<SoundId>([...loops, "gull", ...dolphinVoices, "songbird", "whistler", "parrots", "toucan", "monkeys", "howler", "frog", "rustle", "woodpecker", "kookaburra", "magpie", "thunder", "boar", "snake", "jaguar", "predator", "crocodile", "zombie"]);
+const natural: ReadonlySet<SoundId> = new Set<SoundId>([...loops, "gull", ...dolphinVoices, "songbird", "whistler", "parrots", "toucan", "monkeys", "howler", "frog", "rustle", "woodpecker", "kookaburra", "magpie", "rooster", "hen", "thunder", "boar", "snake", "jaguar", "predator", "crocodile", "zombie"]);
 /** Gwizdanie i mruczenie przy dłuższej pracy: męskie i żeńskie. */
 export const tunes = { man: ["whistleMan", "humMan"], woman: ["whistleWoman", "humWoman"] } as const satisfies Record<string, readonly SoundId[]>;
 /** Po tylu sekundach pracy można się odezwać, a po melodii tyle jest ciszy. Krótsza praca mija bez niej. */
 export const WHISTLE = { long: 6, after: [1.5, 4], rest: [20, 45], gain: 0.4 } as const;
+/** Ptactwo: kogut pieje głównie o poranku (przez `morning` minut gry od świtu), w dzień z rzadka, a w nocy wcale. Kura gdacze cicho i tylko z bliska (życzenie właściciela). Przerwy w sekundach, zasięg w metrach. */
+export const FOWL = { morning: 150, rooster: { reach: 110, least: 0.12, gain: 0.55, dawn: [14, 30], day: [200, 420] }, hen: { reach: 16, gain: 0.16, every: [35, 90] } } as const;
+export const fowl = ["rooster", "hen"] as const satisfies readonly SoundId[];
 export const busOf = (id: SoundId): Bus => (id.startsWith("step") ? "steps" : natural.has(id) ? "nature" : "body");
 type Span = readonly [least: number, most: number];
 /** Głos dżungli nad szumem liści. Liczby `lush` i `open` mówią, jak często wypada w dżungli i poza nią, względem pozostałych. */

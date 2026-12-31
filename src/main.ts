@@ -1,3 +1,4 @@
+import { sinceDawn } from "./game/weather";
 import { isMill, type MillId } from "./game/data/mills";
 import { windAhead } from "./game/mills";
 import { millNews } from "./game/milling";
@@ -3629,6 +3630,7 @@ function start(): void {
       scene: () => ({ place, shore: shore(), height: place === "land" ? walker.footing(player) : 0, weather: state.weather, day: state.day, dark: isNight(state), lush: biomes[zoneAt(state.zone).biome].lush, indoors: houseCover(state) !== null, fire: nearestFire(), falls: Math.min(Infinity, ...isles.rivers.flatMap(({ fall }) => (fall ? [Math.hypot(fall.x - player.x, fall.z - player.z)] : []))), ...(drumsAway !== undefined && !resting() && { drums: drumsAway }) }),
     });
     if (herd && !resting()) scape.beasts(herd.near());
+    if (herd && !resting()) scape.fowl(herd.near(), sinceDawn(state.minute), isNight(state));
     if (!resting() && world.field.place === "land") scape.dolphins(seaLife.near());
     playMusic();
   };
