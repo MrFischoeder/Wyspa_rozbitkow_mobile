@@ -2620,6 +2620,8 @@ test("najazd: kanibale lądują, a palisadę dostawia się przyciskiem", async (
   await expect.poll(() => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!).state as GameState).buildings.length, SAVE_KEY), { timeout: 20_000 }).toBe(3);
   await expect(body).toHaveAttribute("data-raid", /^ashore\|3/, { timeout: 45_000 });
   await expect(page.locator("#raid")).toContainText("3 z 3");
+  // Każdy napastnik ma swój znacznik na kompasie.
+  await expect(page.locator("#compass .foe")).toHaveCount(3);
   await page.screenshot({ path: `test-results/najazd-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });

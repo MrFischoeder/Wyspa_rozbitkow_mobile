@@ -2780,6 +2780,7 @@ function start(): void {
 
   /** Najazd na oczach gracza. Zasady mówią, kiedy kanibale przypływają, a tu widać, co robią. */
   let scaredAt = -Infinity;
+  let raidMarks: readonly Point[] = [];
   /** Miotacze same rzucają kamieniami w najbliższego napastnika albo drapieżnika, który goni gracza. */
   function stirSlingers(dt: number): void {
     if (herd !== wildlife || state.status !== "playing") { pebbles.length = 0; return; }
@@ -2825,6 +2826,9 @@ function start(): void {
     const near = [...boats, ...wildlife.near().filter(({ spawn, hidden, mood }) => spawn.raider !== undefined && !hidden && mood !== "dead")].map(distanceTo);
     // Kto idzie tropem, ten dopiero się zbliża. Gdy nikogo nie widać, bębny niosą się od obozu.
     drumsAway = !warned || state.status !== "playing" ? undefined : raid.hunt && !raid.seen ? 30 + 190 * raid.left / RAID.trail : near.length ? Math.min(...near) : distanceTo(heart);
+    // Na kompasie widać każdego, kto został, a zanim dopłyną, ich łodzie.
+    const walking = wildlife.near().filter(({ spawn, hidden, mood }) => spawn.raider !== undefined && !hidden && mood !== "dead");
+    raidMarks = !warned || state.status !== "playing" || herd !== wildlife ? [] : walking.length ? walking : boats;
     if (herd !== wildlife) return;
     if (raid?.phase === "ashore" && heart && !raid.seen && !raid.hunt && state.site === null && !state.dive && distanceTo(heart) < RAID.near) { apply(joinRaid(state)); scape.play({ id: "warcry" }); }
     const coming = raiders.spawns(state, !heart ? { x: 0, z: 0, out: { x: 0, z: 1 }, away: 60 } : raid?.hunt ? trailFor(isles, player, heart) : landingNow(heart));
@@ -3828,7 +3832,7 @@ function start(): void {
     const steering = state.sailing !== null && !state.dive && !onDeck;
     fencing.update(dt);
     view.setOwnEyes(ownEyes && !steering && !fencing.isOpen() && !placing && !farewell && !document.body.classList.contains("cinematic"));
-    compass.update(state, view.yaw(), under ? under.at : player);
+    compass.update(state, view.yaw(), under ? under.at : player, under ? [] : raidMarks);
     nameStars(resting() ? null : view.gazing());
     // Mapa rysuje się po drodze, na lądzie i na morzu. Pod ziemią i pod wodą nie widać okolicy.
     noteLand();
