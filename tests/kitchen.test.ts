@@ -19,13 +19,13 @@ describe("woda", () => {
     expect([morning("sunny", 1), morning("rain", 1), morning("downpour", 0), morning("sunny", 6)]).toEqual([1 + COLLECTOR.dew, 1 + COLLECTOR.rain + COLLECTOR.dew, COLLECTOR.holds, COLLECTOR.holds]);
   });
   it("wodę nabiera się tylko z bliska i tyle, ile się zmieści", () => {
-    const barrel = { ...nearby("collector"), water: 3 }, { state } = drawWater(game({ inventory: [slot("bucket")], buildings: [barrel] }), 0);
+    const barrel = { ...nearby("collector"), water: 3 }, { state } = drawWater(game({ hand: "bucket", inventory: [slot("bucket")], buildings: [barrel] }), 0);
     expect([countItem(state, "water"), state.buildings[0]!.water]).toEqual([3, 0]);
     expect(rejection(drawWater(state, 0))).toBe("collectorEmpty");
     expect(rejection(drawWater(game({ buildings: [barrel], position: { x: 50, z: 0 } }), 0))).toBe("notHere");
     expect(rejection(drawWater(game({ buildings: at("campfire") }), 0))).toBe("notHere");
-    const full = game({ buildings: [barrel], inventory: [slot("bucket"), ...Array.from({ length: 12 }, () => slot("axe"))] });
-    // Woda idzie do wiadra, więc pełny plecak nie przeszkadza.
+    const full = game({ hand: "bucket", buildings: [barrel], inventory: [slot("bucket"), ...Array.from({ length: 12 }, () => slot("axe"))] });
+    // Woda idzie do wiadra w ręce, więc pełny plecak nie przeszkadza.
     expect(countItem(drawWater(full, 0).state, "water")).toBe(3);
   });
   it("woda z jeziora, ze zbieracza i ze studni to ta sama woda pitna", () => {

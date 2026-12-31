@@ -143,7 +143,7 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     body.append(make("h3", "", siteAt(cave).name), caveMap.element, make("div", "ends", button("cave-back", "Mapa wyspy", () => { openCave(null); mapPage().center(); }), zoom));
     body.append(make("p", "lead", `Plan rysuje się sam, gdy chodzisz ze światłem. ${here ? "Strzałka to ty, a kropki prowadzą do wyjścia. " : ""}Tam, gdzie ściana jest przerywana, korytarz biegnie dalej w nieznane.`));
   };
-  const show = (next: typeof tab) => { tab = next; drawn = ""; asked = null; pack.clear(); body.scrollTop = 0; draw(); };
+  const show = (next: typeof tab) => { tab = next; drawn = ""; asked = null; pack.clear(); book.fold(); body.scrollTop = 0; draw(); };
   const send = (id: RecipeId, set?: number, stay = false) => { ask({ t: "craft", recipe: id, turn: facing(), ...(set !== undefined && { set }) }); if (!stay) close(); };
   const book = createBook({
     button, redraw() { drawn = ""; draw(); }, allowed: isTogether, craft: (id) => send(id),
@@ -170,7 +170,7 @@ export function createBag(find: (id: string) => HTMLElement, ask: (wish: Wish) =
     body.append(seek.bar, results);
     fillCraft(s);
   };
-  const results = make("div", "found"), seek = createSearch(() => { body.scrollTop = 0; if (state) fillCraft(state); });
+  const results = make("div", "found"), seek = createSearch(() => { book.fold(); body.scrollTop = 0; if (state) fillCraft(state); });
   const fillCraft = (s: GameState) => {
     const found = search(seek.text(), (id) => isListed(id) && isTogether(id) && knows(s, id));
     const wanted = found && [...found.exact, ...found.parts, ...found.uses.slice(0, MOST_USES)];

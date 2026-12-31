@@ -1,5 +1,5 @@
 import { VOLUMES, readVolume, writeVolume } from "./volume";
-import { busOf, CRICKETS, dolphinVoices, drumsMuffle, layers, loops, type Bus, type Cue, type LoopId, type SoundId } from "./mix";
+import { busOf, CRICKETS, dolphinVoices, drumsMuffle, tunes, WHISTLE, layers, loops, type Bus, type Cue, type LoopId, type ShotId, type SoundId } from "./mix";
 import { KNOCK, knockWave } from "./knock";
 import pack from "./pack.json";
 
@@ -12,6 +12,8 @@ const buses = ["steps", "body", "nature"] as const satisfies readonly Bus[];
 export interface Sound {
   /** Puszcza jeden dźwięk. `pan` od -1 (lewo) do 1 (prawo), a `skip` to sekundy, od których zacząć. */
   play(cue: Cue, where?: { gain?: number; pan?: number; skip?: number }): void;
+  /** Gwiżdże albo mruczy losową melodię, a `null` urywa tę, która leci. */
+  tune(id: ShotId | null): void;
   /** Stuka w drewno pod naciśniętym przyciskiem. */
   knock(): void;
   /** Ustawia głośność tła. Zmiany są płynne. */
@@ -47,17 +49,38 @@ export function createSound(): Sound {
       press.connect(context.destination);
       for (const bus of buses) { const gate = context.createGain(); gate.gain.value = loudOf(bus); gate.connect(press); gates.set(bus, gate); }
       // Głosy dżungli dochodzą chwilę później, żeby nie spowalniać startu na telefonie.
-      const later = new Set<string>([...layers.map(({ id }) => id), ...dolphinVoices]);
+      const later = new Set<string>([...layers.map(({ id }) => id), ...dolphinVoices, ...tunes.man, ...tunes.woman]);
       for (const id of Object.keys(pack) as SoundId[]) if (!(loops as readonly string[]).includes(id) && !later.has(id)) load(id);
-      setTimeout(() => { for (const { id } of layers) load(id); dolphinVoices.forEach(load); }, 4000);
+      setTimeout(() => { for (const { id } of layers) load(id); dolphinVoices.forEach(load); [...tunes.man, ...tunes.woman].forEach(load); }, 4000);
     }
     if (context.state !== "running" && !document.hidden) void context.resume().catch(() => { /* Uda się przy następnym dotknięciu. */ });
   };
   for (const type of ["pointerup", "touchend", "click", "keydown"]) window.addEventListener(type, wake, { capture: true, passive: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden) void context?.suspend(); else if (context) wake(); });
 
-  let knocks: AudioBuffer[] = [], knocked = 0;
+  let knocks: AudioBuffer[] = [], knocked = 0, humming: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
   return {
+    tune(id) {
+      if (humming && context) {
+        humming.gain.gain.setTargetAtTime(0, context.currentTime, 0.1);
+        humming.source.stop(context.currentTime + 0.5);
+        humming = null;
+      }
+      if (!id) return;
+      recent = [...recent, id].slice(-8);
+      document.body.dataset.sounds = recent.join(" ");
+      const buffer = ready.get(id);
+      if (!context || context.state !== "running" || volumes[busOf(id)] === 0 || !buffer) return;
+      const { at, len } = pack[id], before = last.get(id) ?? -1;
+      const pick = (before + 1 + Math.floor(Math.random() * (at.length - 1))) % at.length, source = context.createBufferSource(), gain = context.createGain();
+      last.set(id, pick);
+      source.buffer = buffer;
+      gain.gain.value = WHISTLE.gain;
+      source.connect(gain).connect(gates.get(busOf(id))!);
+      source.addEventListener("ended", () => gain.disconnect());
+      source.start(context.currentTime, at[pick]!, len[pick]!);
+      humming = { source, gain };
+    },
     knock() {
       document.body.dataset.knocks = String(++knocked);
       wake();

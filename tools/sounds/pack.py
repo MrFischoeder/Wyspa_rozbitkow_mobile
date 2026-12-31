@@ -29,6 +29,8 @@ sounds = {
     "dolphinWhistle": (["eleven/delfin-swist-c", "eleven/delfin-gwizd-b@0+1.9", "eleven/delfin-gwizd-b@2+2", "eleven/delfin-swist-a"], [], 1, 7),
     "dolphinClicks": (["eleven/delfin-klik-b@0+1.5", "eleven/delfin-klik-c@0+1.5"], [], 1, 7),
     "dolphinBlow": ("eleven/delfin-skok-b", [(.95, 1.6, .5)], 1, 7),
+    # Gwizdanie i mruczenie przy dłuższej pracy (wybór właściciela: wszystkie próbki).
+    **{name: ([f"eleven/{sample}-{i}-a" for i in range(1, count + 1)], [], 1, 8) for name, sample, count in (("whistleMan", "gwizd-on", 4), ("humMan", "mruk-on", 3), ("whistleWoman", "gwizd-ona", 4), ("humWoman", "mruk-ona", 3))},
     "gull": ("runda1/mewa", [(.03, 4.2)], 1, 5),
     "axe": ("runda1/siekiera", [(.03 + k * .75, .74) for k in range(4)], 1, 5), "pick": ("runda1/kilof", [(.03 + k * .78, .77) for k in range(4)], 1, 5),
     "swing": ("runda1/zamach", [(.02, .6), (.72, .6)], 1, 5), "blade": ("runda1/ostrze", [(.04, .9)], 1, 5), "shield": ("runda1/tarcza", [(.01, 1.2)], 1, 5),

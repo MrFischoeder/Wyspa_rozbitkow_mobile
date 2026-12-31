@@ -216,11 +216,11 @@ describe("wspólna wyspa", () => {
     run(room, 6);
     expect(room.view(1).buildings[bed]!.crop).toMatchObject({ kind: "corn", grown: 0 });
     room.view(1).inventory.push({ id: "bottle", quantity: 1 });
+    room.wish(1, { t: "hold", item: "bottle", side: "right" });
     room.wish(1, { t: "tend", what: "rain", index: rain });
     run(room, 6);
     expect(room.view(0).buildings[rain]!.water).toBeLessThan(3);
     expect(have(1, "water")).toBeGreaterThan(0);
-    room.wish(1, { t: "hold", item: "bottle", side: "right" });
     room.wish(1, { t: "tend", what: "water", index: bed });
     run(room, 6);
     expect(room.view(0).buildings[bed]!.crop!.watered).toBe(true);

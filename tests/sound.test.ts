@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ambience, drumsAt, drumsMuffle, busOf, dolphinVoices, SEA_REACH, cueOf, doorCue, jobCue, GAPS, layers, loops, nextVoice, surfaceOf, voiceOf, type Scene, type SoundId } from "../src/audio/mix";
+import { ambience, drumsAt, drumsMuffle, busOf, dolphinVoices, tunes, SEA_REACH, cueOf, doorCue, jobCue, GAPS, layers, loops, nextVoice, surfaceOf, voiceOf, type Scene, type SoundId } from "../src/audio/mix";
 import pack from "../src/audio/pack.json";
 import { createPod, POD } from "../src/audio/pod";
 import { createRng } from "../src/game/rng";
@@ -16,9 +16,9 @@ describe("pliki dźwięków", () => {
     expect(readdirSync("src/assets/sounds").length).toBe(ids.length);
   });
   it("razem ważą mało, żeby telefon szybko je pobrał", () => {
-    expect(ids.reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(3_300_000);
-    // Zaraz po starcie idą tylko krótkie dźwięki: pętle i głosy dżungli dochodzą później.
-    expect(ids.filter((id) => !(loops as readonly string[]).includes(id) && !layers.some((one) => one.id === id) && !(dolphinVoices as readonly string[]).includes(id)).reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(700_000);
+    expect(ids.reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(3_800_000);
+    // Zaraz po starcie idą tylko krótkie dźwięki: pętle, głosy dżungli i gwizdanie dochodzą później.
+    expect(ids.filter((id) => !(loops as readonly string[]).includes(id) && !layers.some((one) => one.id === id) && !(dolphinVoices as readonly string[]).includes(id) && ![...tunes.man, ...tunes.woman].some((one) => one === id)).reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(700_000);
   });
   it("w pętli grają tylko te z listy tła", () => {
     expect(ids.filter((id) => "loop" in pack[id]).sort()).toEqual([...loops].sort());

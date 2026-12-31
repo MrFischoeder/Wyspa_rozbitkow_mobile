@@ -42,6 +42,20 @@ prompts = {
     "pij-ahh": ("A person drinking water, two deep gulps and then a short relaxed refreshed ahh sigh, very close, then silence, clean recording, no music", 3, False, 1),
     "pij-kubek": ("Water sipped from a wooden cup, liquid trickling and two soft swallows, clear watery sound, very close, then silence" + END, 2.5, False, 1),
     "delfin-skok": ("Dolphin surfacing: short airy blowhole breath puff, then a leap and a splash back into the sea, then silence" + END, 3, False, 3),
+    "gwizd-on-1": ("A man casually whistling a simple cheerful little tune of a few notes, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "gwizd-on-2": ("A man softly whistling a slow easy melody, low-pitched whistle, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "gwizd-on-3": ("A man whistling a short jaunty sailor-like tune, bouncy rhythm, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "gwizd-on-4": ("A man whistling quietly through his teeth, a lazy wandering simple melody, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "mruk-on-1": ("A man humming a simple happy melody with closed mouth, deep warm voice, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "mruk-on-2": ("A man humming slowly and gently to himself, low baritone, calm tune, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "mruk-on-3": ("A man humming a bouncy little tune, mm-hm-hmm, low voice, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "gwizd-ona-1": ("A woman casually whistling a simple cheerful little tune of a few notes, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "gwizd-ona-2": ("A woman softly whistling a slow sweet melody, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "gwizd-ona-3": ("A woman whistling a short playful skipping tune, light and high, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "gwizd-ona-4": ("A woman whistling quietly, a dreamy wandering simple melody, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "mruk-ona-1": ("A woman humming a simple happy melody with closed mouth, soft bright voice, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "mruk-ona-2": ("A woman humming slowly and gently like a lullaby to herself, soft voice, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
+    "mruk-ona-3": ("A woman humming a bouncy little tune, light voice, relaxed and absent-minded while working, one person alone, dry close recording, no instruments, no backing music, no other sounds, then silence", 6, False, 1),
 }
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 wanted = sys.argv[2:] or list(prompts)

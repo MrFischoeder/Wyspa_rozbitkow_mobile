@@ -558,4 +558,6 @@ body.quick :is(#stick, #action, #box-menu button, #placing, #dodge, #aim, #fish,
 .pins-slots button[aria-pressed="true"] { outline: 3px solid #4d7a2a; outline-offset: -3px; }
 
 /* Ile miejsc ma pojemnik z receptury. */
-.about .room { font-weight: 700; }
+#panel .about .room { margin: 6px 0; font-weight: 700; }
+#panel .about .more { display: block; margin: 4px 0; }
+.about .use { margin: 4px 0; font-size: 1rem; }

@@ -462,7 +462,7 @@ test("do tratwy dokłada się części jednym dotknięciem", async ({ page }, in
 
 test("plecak, skrzynia i przekładanie rzeczy", async ({ page }, info) => {
   const errors = collectErrors(page), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  await resume(page, { position: slipway, inventory: [{ id: "wood", quantity: 20 }, { id: "plank", quantity: 20 }, { id: "leaf", quantity: 16 }, { id: "twine", quantity: 24 }, { id: "coconut", quantity: 2 }, { id: "axe", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "hammer", quantity: 1 }] });
+  await resume(page, { position: slipway, inventory: [{ id: "wood", quantity: 20 }, { id: "plank", quantity: 20 }, { id: "leaf", quantity: 16 }, { id: "twine", quantity: 20 }, { id: "coconut", quantity: 2 }, { id: "axe", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "hammer", quantity: 1 }] });
   const room = page.locator("#bag-room"), action = page.locator("#action"), log = page.locator("#log"), panel = page.locator("#panel");
   await expect(room).toContainText("8/8");
   await book(page);
@@ -1824,7 +1824,7 @@ test("przy krośnie i stole krawieckim powstaje płótno żaglowe", async ({ pag
 test("deszczówka ze zbieracza i gulasz w kuchni", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action");
   const inventory: GameState["inventory"] = [{ id: "fish", quantity: 1 }, { id: "coconut", quantity: 1 }, { id: "bucket", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "pot", quantity: 1 }];
-  await resume(page, { position: slipway, inventory, buildings: [{ id: "collector", zone: 0, x: slipway.x + 2, z: slipway.z, turn: 0, water: 3 }, { id: "kitchen", zone: 0, x: slipway.x - 2, z: slipway.z, turn: 0 }] });
+  await resume(page, { position: slipway, inventory, hand: "bucket", buildings: [{ id: "collector", zone: 0, x: slipway.x + 2, z: slipway.z, turn: 0, water: 3 }, { id: "kitchen", zone: 0, x: slipway.x - 2, z: slipway.z, turn: 0 }] });
   await expect(action).toContainText("Nabierz");
   await expect(action).toContainText("Deszczówka 3/6");
   await action.click();
@@ -2284,7 +2284,8 @@ test("celowanie: łuk trafia dzika, a rzucona włócznia leży na ziemi", async 
 
 test("rekin: płetwa ostrzega pływaka, a potem gryzie", async ({ page }, info) => {
   const errors = collectErrors(page);
-  await open(page, "&heks=0&x=-262&z=0&kat=270&godzina=11");
+  // Nad jednym z legowisk, bo rekin atakuje tylko na swoim terenie.
+  await open(page, "&heks=0&x=479&z=721&kat=270&godzina=11");
   await expect(page.locator("body")).toHaveAttribute("data-swimming", "true", { timeout: 30_000 });
   await expect(page.locator("#log")).toContainText("Rekin cię wyczuł", { timeout: 60_000 });
   await expect(page.locator("body")).toHaveAttribute("data-beasts", /reefShark:chase/, { timeout: 60_000 });
@@ -2303,9 +2304,16 @@ test("jeden przycisk: nóż powstaje z kamieni, patyka i włókien, a strona Ter
   await page.screenshot({ path: `test-results/teraz-${info.project.name}.png` });
   for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   expect(await page.locator("#panel-body").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  // Dotknięcie nazwy pokazuje opis.
-  await row("knife").locator(".about").click();
+  // Opis pokazuje dopiero „Rozwiń”, a przejście do innego działu go zwija.
+  await expect(row("knife").locator(".purpose")).toHaveCount(0);
+  await page.locator('#panel [data-key="more-knife"]').click();
   await expect(row("knife")).toContainText("Po drodze powstanie samo: 🔻 kamienne ostrze 1, 🪀 sznurek 1.");
+  await page.screenshot({ path: `test-results/rozwiniety-${info.project.name}.png` });
+  await page.locator('#panel [data-key="group-tools"]').click();
+  await expect(panel.locator(".purpose")).toHaveCount(0);
+  await expect(page.locator('#panel [data-key="more-knife"]')).toHaveText("Rozwiń ▾");
+  await page.screenshot({ path: `test-results/zwiniete-${info.project.name}.png` });
+  await page.locator('#panel [data-key="group-now"]').click();
   await page.locator('#panel [data-key="knife"]').click();
   // Najpierw powstaje ostrze i sznurek, każde osobno, a dopiero z nich nóż.
   const doing = page.locator("#work-text");
@@ -2976,7 +2984,7 @@ test("wyszukiwarka w recepturach: igła bez polskich liter, szycie i literówka"
   await expect(field).toHaveValue("iglax");
   await expect(field).toBeFocused();
   await field.fill("SZYCIE");
-  await expect(titles.nth(1)).toContainText("Nić");
+  await expect(titles.nth(1)).toContainText("Włókno");
   await page.screenshot({ path: `test-results/szukaj-${info.project.name}.png` });
   await field.fill("igal");
   await expect(titles.first()).toContainText("Igła");
@@ -3704,5 +3712,15 @@ test("skrzynia zdjęta z regału sama wskakuje z powrotem na wolną półkę", a
   await expect.poll(list, { timeout: 20_000 }).toEqual(["shelves -", "chest 0", "basket 1"]);
   await expect(action).toContainText("Kosz");
   await page.screenshot({ path: `test-results/regal-${info.project.name}.png` });
+  expect(errors).toEqual([]);
+});
+
+test("przy dłuższej pracy postać gwiżdże albo mruczy", async ({ page }) => {
+  const errors = collectErrors(page);
+  await resume(page, { milestones: [], inventory: [{ id: "stone", quantity: 2 }, { id: "stick", quantity: 1 }, { id: "fiber", quantity: 3 }] });
+  await book(page);
+  await page.locator('#panel [data-key="knife"]').click();
+  // Nóż z półproduktami to kilka dłuższych kroków, więc któraś melodia zdąży się zacząć.
+  await expect(page.locator("body")).toHaveAttribute("data-sounds", /(whistle|hum)(Man|Woman)/, { timeout: 40_000 });
   expect(errors).toEqual([]);
 });

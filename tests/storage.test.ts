@@ -204,13 +204,14 @@ describe("znalezione skrzynie", () => {
     for (const kind of (Object.keys(gatherNodes) as NodeKind[]).filter((one) => gatherNodes[one].box)) {
       const { state } = gather(game(), { id: 5, kind, at }), [left] = state.stores;
       expect([left!.kind, left!.x, left!.z, state.gathered[0]], kind).toEqual([gatherNodes[kind].box, 1, 1, [5]]);
-      expect(stores[left!.kind].slots, kind).toBeGreaterThanOrEqual(4);
+      // Beczka ma jedno miejsce, na płyn.
+      expect(stores[left!.kind].slots, kind).toBeGreaterThanOrEqual(stores[left!.kind].holds ? 1 : 4);
       expect(canLift(left!.kind), kind).toBe(true);
       // Łup czeka w środku, a plecak się nie zmienia.
       expect(left!.items.length, kind).toBeGreaterThan(0);
       expect(left!.items.length, kind).toBeLessThanOrEqual(stores[left!.kind].slots);
       expect(state.inventory, kind).toEqual(game().inventory);
-      expect(putAway(game({ ...state, inventory: [slot("stick", 3)] }), first, "stick", 3).state.stores[0]!.items).toEqual([...left!.items, slot("stick", 3)]);
+      if (!stores[left!.kind].holds) expect(putAway(game({ ...state, inventory: [slot("stick", 3)] }), first, "stick", 3).state.stores[0]!.items).toEqual([...left!.items, slot("stick", 3)]);
     }
   });
   it("także przy pełnym plecaku skrzynia się otwiera, a pusta stara skrzynia rozbiera się na deski", () => {

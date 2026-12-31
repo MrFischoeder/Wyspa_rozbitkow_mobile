@@ -301,6 +301,6 @@ export const items: Record<ItemId, Item> = {
 export type Ailment = "bleeding" | "venom" | "poison";
 /** Lek: przywraca tylko zdrowie. Nie je się go i nie wrzuca do garnka. */
 /** Małe rzeczy, które da się przypiąć do pasa, poza lekami. */
-const trinkets: ReadonlySet<ItemId> = new Set(["needle", "sewingKit", "lighter", "matches", "fireSteel", "tinder", "pearl", "gold"]);
+const trinkets: ReadonlySet<ItemId> = new Set(["needle", "sewingKit", "fiber", "lighter", "matches", "fireSteel", "tinder", "pearl", "gold"]);
 export const isSmall = (id: ItemId) => trinkets.has(id) || isMedicine(id);
 export const isMedicine = (id: ItemId) => { const { restores } = items[id]; return restores?.health !== undefined && !restores.hunger && !restores.thirst; };

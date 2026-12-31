@@ -203,7 +203,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     body.append(seek.bar, shelf);
     fillCraft(s);
   };
-  const seek = createSearch(() => { body.scrollTop = 0; if (state) fillCraft(state); }), shelf = make("div", "found");
+  const seek = createSearch(() => { book.fold(); body.scrollTop = 0; if (state) fillCraft(state); }), shelf = make("div", "found");
   const homes = createHouseRows({
     button, careful, row, problem: (_, material) => actions.hutProblem(material), place: actions.raiseHut, demolish: actions.demolishHouse,
   });
@@ -232,7 +232,7 @@ export function createPanel(find: (id: string) => HTMLElement, actions: PanelAct
     if (found) return drawFound(s, found);
     // Receptur jest dużo, więc widać jedną grupę naraz.
     shelf.append(make("div", "groups", ...[["now", "🔨 Teraz"] as const, ...groups, ...(TECH_TREE.on ? [["steps", `🏁 Kroki ${s.milestones.length}/${milestoneIds.length}`] as const] : [])].map(([category, title]) => {
-      const pick = button(`group-${category}`, title, () => { group = category; body.scrollTop = 0; draw(); });
+      const pick = button(`group-${category}`, title, () => { group = category; body.scrollTop = 0; book.fold(); draw(); });
       pick.setAttribute("aria-pressed", String(category === group));
       return pick;
     })));

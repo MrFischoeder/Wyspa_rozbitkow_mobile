@@ -123,11 +123,12 @@ import { boxLabel, canLight, causes, CLOSED, rejections, createHud, describe, ho
 import { stayAwake } from "./ui/awake";
 import { goFullscreen } from "./ui/fullscreen";
 import { createSound } from "./audio/sound";
+import { bodyOf as buildOf } from "./models/looks";
 import { createPresses } from "./ui/press";
 import { createMusic } from "./audio/music";
 import { songOf } from "./audio/songs";
 import { createScape } from "./audio/scape";
-import { cueOf, doorCue, surfaceOf, voiceOf } from "./audio/mix";
+import { cueOf, doorCue, surfaceOf, tunes, voiceOf, WHISTLE } from "./audio/mix";
 import { createVolumeRows } from "./ui/volumeRow";
 import { createPanel } from "./ui/panel";
 import { createWorkshop } from "./ui/workshop";
@@ -855,6 +856,26 @@ function start(): void {
 
   /** Kto budzi się po śmierci obecnego rozbitka. */
   let heir: GameState | null = null;
+  /** Gwizdanie przy dłuższej pracy: ile sekund zostało do melodii i czy któraś właśnie może lecieć. */
+  let tuneIn = 0, tuneLeft = 0;
+  const spanned = ([least, most]: readonly [number, number]) => least + Math.random() * (most - least);
+  function whistle(dt: number): void {
+    // Pod wodą nie ma czym gwizdać. Jedzenie i picie trwa za krótko, żeby zdążyć.
+    const busyLong = !state.swimming && !state.dive && ((job !== null && job.seconds >= WHISTLE.long) || angling !== null || stove !== null);
+    tuneLeft = Math.max(0, tuneLeft - dt);
+    if (!busyLong) {
+      // Przerwana praca urywa melodię.
+      if (tuneLeft > 0) { sound.tune(null); tuneLeft = 0; }
+      if (tuneIn <= 0) tuneIn = spanned(WHISTLE.after);
+      return;
+    }
+    tuneIn -= dt;
+    if (tuneIn > 0) return;
+    const kinds = tunes[buildOf(state.look ?? "curly") === "woman" ? "woman" : "man"];
+    sound.tune(kinds[Math.floor(Math.random() * kinds.length)]!);
+    tuneLeft = 6;
+    tuneIn = spanned(WHISTLE.rest);
+  }
   const sound = createSound(), music = createMusic(), scape = createScape(sound);
   createPresses(sound);
   view.onCry((at, gain) => scape.at(at, { id: "gull", gain }, GULLS.hears));
@@ -3743,6 +3764,7 @@ function start(): void {
         apply(result);
       }
     }
+    whistle(dt);
     if (job && job.time >= job.seconds) endJob(true);
     if (dozing && !resting()) {
       // Kto usłyszy, że coś na niego idzie, zrywa się na nogi.
