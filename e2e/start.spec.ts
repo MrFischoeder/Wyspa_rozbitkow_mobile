@@ -1571,7 +1571,7 @@ test("w plecaku wybiera się broń albo pochodnię do użycia", async ({ page },
   await page.screenshot({ path: `test-results/plecak-${info.project.name}.png` });
   await take("spear");
   await expect(page.locator("body")).toHaveAttribute("data-hand", "spear");
-  await page.locator('[data-key="pick-spear"]').click();
+  await page.locator('[data-key="held-spear"]').click();
   await expect(page.locator("#panel-body")).toContainText("słabiej o 50%");
   await page.screenshot({ path: `test-results/reka-${info.project.name}.png` });
   // Karta leży na kafelkach pod rzeczą, więc przed następną trzeba ją zamknąć.
@@ -1579,12 +1579,12 @@ test("w plecaku wybiera się broń albo pochodnię do użycia", async ({ page },
   // Pochodnia świeci, a włócznia jest dalej w użyciu.
   await take("torch");
   await expect(page.locator("body")).toHaveAttribute("data-offhand", "torch");
-  // Używana rzecz zostaje w plecaku, ze znakiem na kafelku.
-  await expect(page.locator('[data-key="pick-spear"]')).toHaveCount(1);
+  // Rzecz z ręki nie leży w plecaku, ma za to swój wiersz u góry.
+  await expect(page.locator('[data-key="pick-spear"]')).toHaveCount(0);
   await expect(page.locator("body")).toHaveAttribute("data-hand", "spear");
   for (const box of await page.locator(".picks button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(box).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.locator('[data-key="pick-spear"]').click();
+  await page.locator('[data-key="held-spear"]').click();
   await page.locator('[data-key="stow-spear"]').click();
   await expect(page.locator("body")).toHaveAttribute("data-hand", "");
   await expect(page.locator('[data-key="pick-spear"]')).toHaveCount(1);
@@ -2534,18 +2534,18 @@ test("stan broni w ręce, ostrzenie kamieniem i naprawa w warsztacie", async ({ 
   const stats = (await page.locator("#stats").boundingBox())!;
   expect(stats.x + stats.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   await page.locator("#bag-open").click();
-  await page.locator("[data-key=pick-spear]").click();
+  await page.locator("[data-key=held-spear]").click();
   await page.screenshot({ path: `test-results/naprawa-${info.project.name}.png` });
   for (const name of ["Naostrz", "Napraw"]) expect((await page.getByRole("button", { name, exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.getByRole("button", { name: "Naostrz", exact: true }).click();
   await expect(tool).toHaveText("🔱 35", { timeout: 45_000 });
   await expect(tool).not.toHaveClass(/low/);
   await page.locator("#bag-open").click();
-  await page.locator("[data-key=pick-spear]").click();
+  await page.locator("[data-key=held-spear]").click();
   await page.getByRole("button", { name: "Napraw", exact: true }).click();
   await expect(tool).toHaveText("🔱 95", { timeout: 45_000 });
   await page.locator("#bag-open").click();
-  await page.locator("[data-key=pick-spear]").click();
+  await page.locator("[data-key=held-spear]").click();
   await expect(page.getByRole("button", { name: "Napraw", exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -2827,7 +2827,9 @@ test("rozdzielanie stosów: osobne okienka, zniszczony nóż do ręki i powrót 
   await knives.filter({ hasText: "stan 20" }).click();
   await key("grip-knife").click();
   await expect(page.locator("body")).toHaveAttribute("data-hand", "knife");
-  await expect(knives).toHaveCount(3);
+  // Nóż z ręki nie leży już w plecaku.
+  await expect(knives).toHaveCount(2);
+  await expect(key("held-knife")).toBeVisible();
   for (const height of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(height).toBeGreaterThanOrEqual(44);
   expect(errors).toEqual([]);
 });
@@ -3144,14 +3146,14 @@ test("rzeczy bierze się prosto z plecaka: jeden przycisk, bez rąk i pleców", 
   await key("pick-axe").click();
   await key("grip-axe").click();
   await expect(body).toHaveAttribute("data-hand", "axe");
-  await expect(panel).toContainText("Plecak 3/");
+  await expect(panel).toContainText("Plecak 2/");
   await key("pick-woodShield").click();
   await key("grip-woodShield").click();
   await expect(body).toHaveAttribute("data-offhand", "woodShield");
   await page.screenshot({ path: `test-results/uzyj-${info.project.name}.png` });
   // Pusty worek z ziemi chowa się do plecaka i zajmuje tam jedno miejsce.
   await key("ground-tuck-0").click();
-  await expect(panel).toContainText("Plecak 4/");
+  await expect(panel).toContainText("Plecak 2/");
   await expect(key("pick-sack")).toHaveCount(1);
   for (const box of await panel.locator("button").evaluateAll((all) => all.map((b) => [b.getBoundingClientRect().height, b.getBoundingClientRect().right]))) { expect(box[0]).toBeGreaterThanOrEqual(44); expect(box[1]).toBeLessThanOrEqual(page.viewportSize()!.width); }
   expect(errors).toEqual([]);

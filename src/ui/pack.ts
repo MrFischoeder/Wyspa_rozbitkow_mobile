@@ -225,7 +225,8 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
     // Rzecz z ręki nie leży w plecaku, więc ma tu swój wiersz z przyciskiem.
     for (const side of ["right", "left"] as const) {
       const id = inHand(s, side);
-      if (id && leavesBag(id)) found.push(make("div", "held-row", make("span", "", `${items[id].icon} W ręce: ${items[id].name}`), button(`unhand-${id}`, "Schowaj", () => { taken = null; actions.hold(null, side); })));
+      // Dotknięcie otwiera kartę rzeczy, żeby dało się ją obejrzeć, naostrzyć i naprawić.
+      if (id && leavesBag(id)) found.push(make("div", "held-row", button(`held-${id}`, `${items[id].icon} W ręce: ${items[id].name}`, () => { taken = taken === id ? null : id; takenWet = false; takenApart = pieceOf(s.inventory, id, true)?.apart; takenCopy = 0; draw(); }), button(`unhand-${id}`, "Schowaj", () => { taken = null; actions.hold(null, side); })));
     }
     const pack = wornPack(s), { lists, slots } = pouches(s), order = ["food", "tool", "material"], rank = (id: ItemId) => (canHold(s, id) && (items[id].category === "tool" || (items[id].strike ?? 0) > 9) ? -1 : order.indexOf(items[id].category));
     // Plecak i kieszenie kurtki to osobne schowki, każdy ze swoim licznikiem.
