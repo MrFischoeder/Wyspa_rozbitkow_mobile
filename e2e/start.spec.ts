@@ -2937,7 +2937,7 @@ test("mięso: najpierw struganie patyka, potem jeden kawałek na patyk, a na ko�
   await page.goto("?heks=1&x=95&z=128&kat=0&godzina=11&spokoj&ogniska=campfire&mam=meat");
   await expect(page.locator("body")).toHaveAttribute("data-ready", "true", { timeout: 60_000 });
   await page.locator("#action").click();
-  await page.locator('#panel [data-recipe="roastMeat"] button').first().click();
+  await page.locator('#panel [data-recipe="roastMeat"] button:not(.more)').first().click();
   await expect(doing).toHaveText("Krok 1 z 2: Struganie patyka", { timeout: 20_000 });
   await page.screenshot({ path: `test-results/struganie-${info.project.name}.png` });
   await expect(doing).toHaveText("Krok 2 z 2: Mięso na patyku", { timeout: 20_000 });
@@ -2976,6 +2976,8 @@ test("wyszukiwarka w recepturach: igła bez polskich liter, szycie i literówka"
   await page.locator("#tab-craft").click();
   await field.fill("igla");
   await expect(titles.first()).toContainText("Igła");
+  // Opis pokazuje dopiero „Rozwiń”.
+  await page.locator('#panel [data-key="more-needle"]').click();
   await expect(page.locator("#panel .row").first()).toContainText("Sposoby:");
   await expect(page.locator("#panel .found")).toContainText("Do czego się przyda");
   // Zegar płynie, ale pole nie traci liter ani miejsca do pisania.
