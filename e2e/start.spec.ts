@@ -3729,3 +3729,12 @@ test("przy dłuższej pracy postać gwiżdże albo mruczy", async ({ page }) => 
   await expect(page.locator("body")).toHaveAttribute("data-sounds", /(whistle|hum)(Man|Woman)/, { timeout: 40_000 });
   expect(errors).toEqual([]);
 });
+
+test("walka: kamera namierza przeciwnika", async ({ page }, info) => {
+  const errors = collectErrors(page), body = page.locator("body");
+  await open(page, "&heks=3&x=66&z=-30&kat=0&godzina=11&stwor=wildBoar&dalej=7&obok=60&spokoj&mam=spear");
+  await expect(body).toHaveAttribute("data-lock", "1/1", { timeout: 60_000 });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `test-results/namierzanie-${info.project.name}.png` });
+  expect(errors).toEqual([]);
+});

@@ -11,6 +11,7 @@ import { createBough, createFarBough, createSprig, createStump, createSapCup } f
 import { createLump } from "../models/objects";
 import { boughsOf, lumpsOf, MEADOW, sprigsOf, stretchOf } from "./boughs";
 import { carvable } from "./carve";
+import { peekable } from "./peek";
 import { bend, sways, swaying } from "./sway";
 import { CELL, CHUNK, CHUNK_CELLS, POND, type Land } from "./field";
 import type { FieldItem, ItemKind } from "./fieldItems";
@@ -95,7 +96,7 @@ const REACHES = 36;
 
 export function createLandView(land: Land): LandView {
   const object = new Group(), helper = new Object3D(), color = new Paint();
-  const soil = carvable(new MeshLambertMaterial({ vertexColors: true })), leaves = swaying(carvable(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }))), blazing = flameMaterial(), glowing = new MeshBasicMaterial({ vertexColors: true });
+  const soil = peekable(carvable(new MeshLambertMaterial({ vertexColors: true }))), leaves = peekable(swaying(carvable(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide })))), blazing = flameMaterial(), glowing = new MeshBasicMaterial({ vertexColors: true });
   const shallows = createWaterMaterial(true), open = createWaterMaterial(false);
   const paint = createGroundPaint(land), rng = createRng(land.seed + 5);
   const chunks = new Map<number, Chunk>(), tiles = new Map<number, Tile>(), byId = new Map<number, FieldItem>();

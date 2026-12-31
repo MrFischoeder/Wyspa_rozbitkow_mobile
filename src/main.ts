@@ -107,7 +107,7 @@ import { createFolk } from "./world/folk";
 import { createBlood, type Bleeder } from "./world/blood";
 import { havensOf } from "./world/havens";
 import { isSnake } from "./world/snakes";
-import { attackerOf, createHerd, isPerson, SPAWN_NEAR, spawnInside, spawnLand, wake, type Animal, type Herd, type Spawn } from "./world/creatures";
+import { attackerOf, createHerd, isHunting, isPerson, SPAWN_NEAR, spawnInside, spawnLand, wake, type Animal, type Herd, type Spawn } from "./world/creatures";
 import { createSeaLife, sharkLairs, visitorsOf } from "./world/seaLife";
 import { GULLS } from "./world/seabirds";
 import { waterTime, waveAt } from "./world/water";
@@ -2389,6 +2389,27 @@ function start(): void {
   };
   /** Ostatnio uderzone stworzenie: dopóki jest blisko, walka trwa, nawet gdy ono tylko ucieka. */
   let quarrel: { one: Animal; until: number } | null = null;
+  /** Z tylu metrów przeciwnik daje się namierzyć. */
+  const LOCKED = 16;
+  /** Namierzony przeciwnik: na niego patrzy kamera i jego biją ciosy. Przycisk „Cel” przechodzi na następnego. */
+  let lock: Animal | null = null, others: readonly Animal[] = [];
+  const nextFoe = element("next-foe");
+  nextFoe.addEventListener("click", () => { if (others.length > 1) lock = others[(others.indexOf(lock!) + 1) % others.length]!; nextFoe.blur(); });
+  function lockOn(): void {
+    const free = herd && state.status === "playing" && state.sailing === null && !state.dive && !state.swimming && !resting();
+    others = free ? herd!.near().filter((one) => {
+      const { threat, folk } = creatures[one.spawn.kind];
+      if (one.hidden || one.peace || one.mood === "dead" || one.spawn.tame || isBird(one.spawn.kind) || distanceTo(one) > LOCKED) return false;
+      // Kanibal walczy także wtedy, gdy idzie do obozu i jeszcze nie goni.
+      return (one.spawn.raider !== undefined && state.raid?.seen === true) || quarrel?.one === one || (threat !== undefined && !folk && isHunting(one));
+    }).sort((a, b) => distanceTo(a) - distanceTo(b)) : [];
+    // Uciekający i dawno uderzony nie trzyma kamery w nieskończoność.
+    if (quarrel && performance.now() / 1000 >= quarrel.until) others = others.filter((one) => one !== quarrel!.one || isHunting(one) || one.spawn.raider !== undefined);
+    if (!lock || !others.includes(lock)) lock = others[0] ?? null;
+    nextFoe.hidden = others.length < 2 || aiming;
+    document.body.dataset.lock = lock ? `${others.indexOf(lock) + 1}/${others.length}` : "";
+    view.setFoe(lock);
+  }
   /** Chwila po ostatnim ciosie. Kto jeszcze stuka w przycisk, gdy przeciwnik już padł, nie zacznie przez to ścinać drzewa. */
   const catching = () => performance.now() / 1000 - struck < FIGHT.calm;
   /** Czy obok ucieka zwierzyna. W pogoni drzewa i rośliny do cięcia nie zabierają przycisku. */
@@ -3395,6 +3416,8 @@ function start(): void {
     if (target && !still) { const lamb = stray(); if (lamb && distanceTo(lamb) < distanceTo(target)) target = null; }
     // Zwierzę w zasięgu wygrywa z drzewem i z każdą robotą narzędziem.
     foe = herd?.foe(player, lungeOf(weaponOf(state)), state.carrying && !brawl ? 0 : target && !(isGatherable(target.kind) && gatherNodes[target.kind].needs) ? distanceTo(target) : Infinity) ?? null;
+    // Cios idzie w namierzonego, o ile jest w zasięgu.
+    if (foe && lock && lock !== foe && creatures[lock.spawn.kind].threat && distanceTo(lock) < creatures[lock.spawn.kind].threat!.reach + FIGHT.reach + lungeOf(weaponOf(state))) foe = lock;
     const blade = isHeld(state, "knife") || isHeld(state, "shellBlade") ? null : countItem(state, "knife") > 0 ? ("knife" as const) : ("shellBlade" as const);
     const rock = countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0 && laid < 0 && !target && !foe && !still ? world.walker.rockAt(player) : null;
     const heap = laid >= 0 ? handful(state, laid).reduce((sum, i) => sum + state.dropped[i]!.quantity!, 0) : 0;
@@ -3802,6 +3825,7 @@ function start(): void {
     }
     foe = null;
     if (!resting() && state.status === "playing") stir(dt);
+    lockOn();
     armSwimmer();
     view.setCreatures(withBodies(inSight(now / 1000)), (herd?.hunters() ?? 0) > 0);
     if (hauled && (inArms ? busy || state.status !== "playing" || !element("bed").hidden || state.site !== null || state.sailing !== null || state.swimming : !free || busy || resting() || state.swimming)) { if (inArms) settleBox(); grab(null); }
