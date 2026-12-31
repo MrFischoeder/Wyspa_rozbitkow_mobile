@@ -8,7 +8,7 @@ import pack from "./pack.json";
 
 /** Co i jak głośno słychać. Same liczby, bez przeglądarki, więc da się to sprawdzić w testach. */
 export type SoundId = keyof typeof pack;
-export const loops = ["waves", "storm", "wind", "rain", "rainSoft", "rainHeavy", "rainShifting", "night", "cave", "fire", "underwater", "leaves", "cicadas"] as const satisfies readonly SoundId[];
+export const loops = ["waves", "storm", "wind", "rain", "rainSoft", "rainHeavy", "rainShifting", "night", "cave", "fire", "underwater", "leaves", "cicadas", "drums"] as const satisfies readonly SoundId[];
 export type LoopId = (typeof loops)[number];
 export type ShotId = Exclude<SoundId, LoopId>;
 export interface Cue { id: ShotId; gain?: number; /** Szybkość odtwarzania: poniżej 1 niżej i wolniej. */ rate?: number; /** Opóźnienie w sekundach. */ after?: number }
@@ -17,6 +17,8 @@ export interface Cue { id: ShotId; gain?: number; /** Szybkość odtwarzania: po
 export interface Scene {
   /** Metry do wodospadu, gdy jest jakiś na mapie. */
   falls?: number;
+  /** Metry do najbliższego kanibala, gdy wiadomo, że nadchodzą. */
+  drums?: number;
   place: "land" | "site" | "dive";
   /** Odległość od brzegu, na morzu ujemna. */
   shore: number;
@@ -75,12 +77,17 @@ export function nextVoice({ lush, dark }: { lush: boolean; dark: boolean }, last
 export const CICADAS = { sings: [8, 18], rests: [25, 70], fade: 4 } as const;
 /** Nocne świerszcze: bardzo cicho i też falami, bo gwiżdżą wysoko i szybko męczą. Pętla gra wolniej, więc niżej, a `soften` ścisza najwyższe tony, w decybelach (życzenie właściciela). */
 export const CRICKETS = { least: 0.015, most: 0.11, rate: 0.82, soften: -12 } as const;
+/** Bębny kanibali: z daleka ciche i stłumione, a im bliżej, tym głośniejsze i wyraźniejsze (życzenie właściciela). */
+export const DRUMS = { near: 15, far: 220, quiet: 0.16, loud: 0.95, dull: 350, bright: 9000 } as const;
+export const drumsAt = (away: number | undefined): number => (away === undefined ? 0 : DRUMS.quiet + (DRUMS.loud - DRUMS.quiet) * clamp((DRUMS.far - away) / (DRUMS.far - DRUMS.near)));
+/** Do jakiej częstotliwości słychać bębny o danej głośności: to, co dalej, tłumi dżungla. */
+export const drumsMuffle = (level: number): number => DRUMS.dull + (DRUMS.bright - DRUMS.dull) * clamp((level - DRUMS.quiet) / (DRUMS.loud - DRUMS.quiet)) ** 2;
 /** Głośność każdej pętli, od 0 do 1. */
 export function ambience(scene: Scene): Record<LoopId, number> {
   const { place, shore, height, weather, dark, lush, indoors, gust = 0.5, buzz = 0.5, falls } = scene, fire = clamp(1 - scene.fire / 14) ** 2 * 0.8;
-  const quiet = { waves: 0, storm: 0, wind: 0, rain: 0, rainSoft: 0, rainHeavy: 0, rainShifting: 0, night: 0, cave: 0, fire: 0, underwater: 0, leaves: 0, cicadas: 0 };
-  if (place === "dive") return { ...quiet, underwater: 0.9 };
-  if (place === "site") return { ...quiet, cave: 0.75, fire };
+  const quiet = { waves: 0, storm: 0, wind: 0, rain: 0, rainSoft: 0, rainHeavy: 0, rainShifting: 0, night: 0, cave: 0, fire: 0, underwater: 0, leaves: 0, cicadas: 0, drums: drumsAt(scene.drums) };
+  if (place === "dive") return { ...quiet, drums: 0, underwater: 0.9 };
+  if (place === "site") return { ...quiet, drums: 0, cave: 0.75, fire };
   const wall = indoors ? 0.45 : 1, near = shore < 0 ? 1 : clamp(1 - shore / SEA_REACH) ** 2, bad = isWet(weather), gale = weather === "storm", blows = gale || weather === "windy";
   const falling = bad ? (gale ? 0.85 : weather === "downpour" ? 0.95 : 0.42) * (indoors ? 0.6 : 1) : 0;
   // Zwykły deszcz brzmi każdego dnia trochę inaczej, a w ulewę i burzę gra najmocniejszy. Wodospad szumi jak ulewa, tym głośniej, im bliżej.

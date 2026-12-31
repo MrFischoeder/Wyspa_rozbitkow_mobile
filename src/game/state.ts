@@ -1,3 +1,4 @@
+import type { CreatureId } from "./data/creatures";
 import { firstAgave } from "./agave";
 import type { Mode } from "./mode";
 import type { Pin } from "./explore";
@@ -249,6 +250,9 @@ export interface Hunted { id: number; hurt: number; day: number }
 export interface Ashore { zone: number; x: number; z: number; turn: number; storm: number; goes: number }
 
 /** Cały stan gry. Zwykłe dane, które można zapisać jako JSON. */
+/** Ciało pokonanego stworzenia: numer i rodzaj, miejsce, dzień śmierci i to, co ma przy sobie. */
+export interface Slain { id: number; kind: CreatureId; site: number | null; x: number; z: number; day: number; loot: { id: ItemId; quantity: number; wear?: number }[] }
+
 export interface GameState {
   /** Ziarno wyspy. Nie zmienia się w trakcie gry. */
   seed: number;
@@ -348,6 +352,8 @@ export interface GameState {
   plenty?: number[];
   /** Ranne i pokonane stworzenia z miejsc jak w `gathered`. `day` to dzień, od którego stworzenie znów jest zdrowe. */
   hunted: Record<number, Hunted[]>;
+  /** Ciała pokonanych z łupem, którego nikt jeszcze nie zabrał. */
+  slain?: Slain[];
   /** Zrobione kroki milowe. Odkrywają receptury. */
   milestones: MilestoneId[];
   /** Stosunki z osadą na Wyspie Ognia. `gave` i `fed` to dzień ostatniego daru i ostatniej gościny. */

@@ -50,6 +50,8 @@ Pozostałe wolno używać w grze na sprzedaż, bez podpisu. Nagrania mają licen
 | podniesienie rzeczy, piła, łopata, kowadło, drzwi, krokodyl (bez kłapnięcia), zombi | `runda5.py`, zrobione od zera, wybór właściciela z 27 grudnia 2026 |
 | młotek, ryk jaguara | `runda4.py`, zrobione od zera (właściciel wybrał je zamiast wersji z Suno) |
 | deszcz (cztery: `rainSoft`, `rain`, `rainShifting`, `rainHeavy`) | zrobione od zera przez `rain.py`, wybrane przez właściciela |
+| trzy pioruny (`thunder`) | ElevenLabs, wybrane przez właściciela |
+| bębny kanibali (`drums`) | ElevenLabs (rytm plemienny), obniżony i z dogęszczonym basem, pętla wybrana przez właściciela |
 | grzmot | [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2), rubberduck |
 | jaskinia | freesound 433887, jodybruchon |
 | ognisko | [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop), PagDev |

@@ -1,5 +1,5 @@
 import { VOLUMES, readVolume, writeVolume } from "./volume";
-import { busOf, CRICKETS, dolphinVoices, layers, loops, type Bus, type Cue, type LoopId, type SoundId } from "./mix";
+import { busOf, CRICKETS, dolphinVoices, drumsMuffle, layers, loops, type Bus, type Cue, type LoopId, type SoundId } from "./mix";
 import { KNOCK, knockWave } from "./knock";
 import pack from "./pack.json";
 
@@ -25,7 +25,7 @@ export function createSound(): Sound {
   let context: AudioContext | null = null, playing = 0;
   const volumes = Object.fromEntries(buses.map((bus) => [bus, readVolume(VOLUMES[bus])])) as Record<Bus, number>, gates = new Map<Bus, GainNode>();
   const mute = () => buses.every((bus) => volumes[bus] === 0), loudOf = (bus: Bus) => VOLUMES[bus].loud * volumes[bus] ** 2;
-  const buffers = new Map<SoundId, Promise<AudioBuffer | null>>(), ready = new Map<SoundId, AudioBuffer>(), running = new Map<LoopId, { source: AudioBufferSourceNode; gain: GainNode; level: number }>(), last = new Map<SoundId, number>(), since = new Map<SoundId, number>();
+  const buffers = new Map<SoundId, Promise<AudioBuffer | null>>(), ready = new Map<SoundId, AudioBuffer>(), running = new Map<LoopId, { source: AudioBufferSourceNode; gain: GainNode; level: number; muffle?: BiquadFilterNode | undefined }>(), last = new Map<SoundId, number>(), since = new Map<SoundId, number>();
   let recent: string[] = [];
   const load = (id: SoundId) => {
     const at = context!;
@@ -101,6 +101,7 @@ export function createSound(): Sound {
         if (now) {
           if (level < 0.01 && now.level < 0.01) { now.source.stop(context.currentTime + 3); running.delete(id); continue; }
           if (Math.abs(now.level - level) > 0.004) now.gain.gain.setTargetAtTime(level, context.currentTime, 0.7);
+          now.muffle?.frequency.setTargetAtTime(drumsMuffle(level), context.currentTime, 0.7);
           now.level = level;
           continue;
         }
@@ -114,15 +115,20 @@ export function createSound(): Sound {
         source.loopEnd = at[0]! + len[0]!;
         gain.gain.value = 0;
         gain.gain.setTargetAtTime(level, context.currentTime, 1.2);
+        let muffle: BiquadFilterNode | undefined;
         if (id === "night") {
           const soft = context.createBiquadFilter();
           soft.type = "highshelf"; soft.frequency.value = 3200; soft.gain.value = CRICKETS.soften;
           source.playbackRate.value = CRICKETS.rate;
           source.connect(soft).connect(gain);
+        } else if (id === "drums") {
+          muffle = context.createBiquadFilter();
+          muffle.type = "lowpass"; muffle.frequency.value = drumsMuffle(level);
+          source.connect(muffle).connect(gain);
         } else source.connect(gain);
         gain.connect(gates.get("nature")!);
         source.start(0, at[0]! + Math.random() * len[0]!);
-        running.set(id, { source, gain, level });
+        running.set(id, { source, gain, level, muffle });
       }
       document.body.dataset.ambient = [...running.keys()].join(" ");
     },

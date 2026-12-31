@@ -70,11 +70,11 @@ describe("rzeczy w użyciu", () => {
     expect(hold(state, "woodShield").state).toMatchObject({ hand: null, offhand: "woodShield" });
   });
 
-  it("używana rzecz zostaje w plecaku i dalej zajmuje swoje miejsce, więc nic nie blokuje zmiany", () => {
+  it("narzędzie i tarcza w rękach nie zajmują miejsca w plecaku", () => {
     const full = game({ inventory: [slot("axe"), slot("woodShield"), ...Array.from({ length: SLOTS.pockets - 2 }, () => slot("knife"))] });
     const armed = hold(hold(full, "axe").state, "woodShield").state;
-    expect([bagUsed(full), bagUsed(armed), countItem(armed, "axe")]).toEqual([SLOTS.pockets, SLOTS.pockets, 1]);
-    expect(packed(armed)).toEqual(armed.inventory);
+    expect([bagUsed(full), bagUsed(armed), countItem(armed, "axe")]).toEqual([SLOTS.pockets, SLOTS.pockets - 2, 1]);
+    expect(packed(armed).map(({ id }) => id)).not.toContain("axe");
     expect(hold(armed, null).state).toMatchObject({ hand: null, offhand: "woodShield" });
     expect([usable("axe"), usable("torch"), usable("woodShield"), usable("stone"), usable("mango"), usable("hidePack"), usable("trunk")]).toEqual([true, true, true, true, false, false, false]);
   });

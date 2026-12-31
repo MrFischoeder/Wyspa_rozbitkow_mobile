@@ -3209,6 +3209,10 @@ test("pasek szybkiego dostępu: dotknięcie bierze narzędzie do ręki, a w plec
   await spear.click();
   await expect(spear).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: `test-results/pasek-${info.project.name}.png` });
+  const empty = bar.getByRole("button", { name: "Puste ręce" });
+  await empty.click();
+  await expect(empty).toHaveAttribute("aria-pressed", "true");
+  await expect(spear).toHaveAttribute("aria-pressed", "false");
   await page.locator("#bag-open").click();
   await page.locator('button[data-key="pick-axe"]').click();
   await page.locator('button[data-key="quick-4"]').click();

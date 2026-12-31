@@ -29,7 +29,7 @@ sounds = {
     "dolphinWhistle": (["eleven/delfin-swist-c", "eleven/delfin-gwizd-b@0+1.9", "eleven/delfin-gwizd-b@2+2", "eleven/delfin-swist-a"], [], 1, 7),
     "dolphinClicks": (["eleven/delfin-klik-b@0+1.5", "eleven/delfin-klik-c@0+1.5"], [], 1, 7),
     "dolphinBlow": ("eleven/delfin-skok-b", [(.95, 1.6, .5)], 1, 7),
-    "thunder": ("runda2/grzmot-b", [(.6, 6.8)], 1, 5), "gull": ("runda1/mewa", [(.03, 4.2)], 1, 5),
+    "gull": ("runda1/mewa", [(.03, 4.2)], 1, 5),
     "axe": ("runda1/siekiera", [(.03 + k * .75, .74) for k in range(4)], 1, 5), "pick": ("runda1/kilof", [(.03 + k * .78, .77) for k in range(4)], 1, 5),
     "swing": ("runda1/zamach", [(.02, .6), (.72, .6)], 1, 5), "blade": ("runda1/ostrze", [(.04, .9)], 1, 5), "shield": ("runda1/tarcza", [(.01, 1.2)], 1, 5),
     "punch": ("runda2/piesc-a", [(.02, .6), (.66, .6), (1.31, .6)], 1, 5), "bow": ("runda3/luk-a", [(.4, .7)], 1, 5),
@@ -111,6 +111,6 @@ for name, (sample, slices, _, quality) in sounds.items():
     pack[name] = info
 (out / "x.wav").unlink()
 (root / "src/audio").mkdir(exist_ok=True)
-# Cztery deszcze robi `rain.py`, więc zostają takie, jakie są.
-pack.update({name: one for name, one in known.items() if name.startswith("rain")})
+# Cztery deszcze robi `rain.py`, a bębny kanibali i trzy pioruny to wybrane próbki z ElevenLabs, więc zostają takie, jakie są.
+pack.update({name: one for name, one in known.items() if name.startswith("rain") or name in ("drums", "thunder")})
 book.write_text("{\n" + ",\n".join(f'  "{k}": {json.dumps(v)}' for k, v in pack.items()) + "\n}\n")

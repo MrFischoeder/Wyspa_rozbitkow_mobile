@@ -3,7 +3,8 @@ import { carcassOf } from "./data/carcasses";
 import { layDown } from "./shooting";
 import { drawWeapon, shieldOf, weaponOf } from "./hands";
 import { bite, heldTool } from "./upkeep";
-import { randomInt, armor, bagRoom, chance, damage, put, removeItem, useTool, type TurnResult, wearStick, spend } from "./effects";
+import { randomInt, armor, chance, damage, removeItem, useTool, type TurnResult, wearStick, spend } from "./effects";
+import { isSearched, REMAINS } from "./remains";
 import { creatures, FIGHT, FIST, lifeOf, type CreatureId } from "./data/creatures";
 import { items, type ItemId } from "./data/items";
 import { siteAt } from "./data/sites";
@@ -60,11 +61,16 @@ export function wound(turn: TurnResult, beast: Beast, strength: number): boolean
     const { x, y, z } = beast.at ?? { x: next.position?.x ?? 0, y: 0, z: next.position?.z ?? 0 };
     if (layDown(turn, { itemId: carcass, site: next.site, x, y, z, turn: (beast.id * 2.4) % 6 })) turn.events.push({ type: "carcassLeft", itemId: carcass });
   }
-  for (const { id, chance: percent, most = 1, worn } of threat.loot) if (chance(turn, percent)) {
-    const quantity = most > 1 ? randomInt(turn, 1, most) : 1, wear = worn && randomInt(turn, ...worn), kept = Math.min(quantity, bagRoom(next, id));
-    if (kept > 0) { put(next.inventory, id, kept); if (wear !== undefined) next.inventory.at(-1)!.wear = wear; turn.events.push({ type: "itemFound", itemId: id, quantity: kept }); }
-    // Czego nie zmieści plecak, to zostaje na ziemi obok pokonanego.
-    if (quantity > kept && !next.dive) { const { x, y, z } = beast.at ?? { x: next.position?.x ?? 0, y: 0, z: next.position?.z ?? 0 }; layDown(turn, { itemId: id, site: next.site, x, y, z, turn: (beast.id * 1.7) % 6, quantity: quantity - kept, ...(wear !== undefined && { wear }) }); }
+  // Reszta leży przy ciele, dopóki gracz go nie przeszuka albo nie oprawi.
+  const found = threat.loot.flatMap(({ id, chance: percent, most = 1, worn }) => {
+    if (!chance(turn, percent)) return [];
+    const quantity = most > 1 ? randomInt(turn, 1, most) : 1, wear = worn && randomInt(turn, ...worn);
+    return [{ id, quantity, ...(wear !== undefined && { wear }) }];
+  });
+  if (!next.dive && (found.length || isSearched(beast.kind))) {
+    const { x, z } = beast.at ?? { x: next.position?.x ?? 0, z: next.position?.z ?? 0 };
+    next.slain = [...(next.slain ?? []), { id: beast.id, kind: beast.kind, site: next.site, x, z, day: next.day, loot: found }].slice(-REMAINS.most);
+    turn.events.push({ type: "bodyLeft", kind: beast.kind });
   }
   return true;
 }

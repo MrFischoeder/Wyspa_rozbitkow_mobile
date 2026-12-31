@@ -11,6 +11,7 @@ import { burnsFor, fuelIn, type Log } from "./game/hearth";
 import { canKindle, crackShell, feedHearth, fireSource, handFeed, hearthSource, isCold, KINDLE, lightHearth, lightTorch } from "./game/fire";
 import { carcassIds, HIDES, isCarcass } from "./game/data/carcasses";
 import { dress } from "./game/hides";
+import { isSearched, loot, slainNear, REMAINS } from "./game/remains";
 import { isTrap, TRAPPING, traps } from "./game/data/traps";
 import { isSet } from "./game/trapping";
 import { putOn, takeOff as takeArmour } from "./game/dressing";
@@ -106,7 +107,7 @@ import { createFolk } from "./world/folk";
 import { createBlood, type Bleeder } from "./world/blood";
 import { havensOf } from "./world/havens";
 import { isSnake } from "./world/snakes";
-import { attackerOf, createHerd, isPerson, SPAWN_NEAR, spawnInside, spawnLand, type Animal, type Herd, type Spawn } from "./world/creatures";
+import { attackerOf, createHerd, isPerson, SPAWN_NEAR, spawnInside, spawnLand, wake, type Animal, type Herd, type Spawn } from "./world/creatures";
 import { createSeaLife, visitorsOf } from "./world/seaLife";
 import { GULLS } from "./world/seabirds";
 import { waterTime, waveAt } from "./world/water";
@@ -1141,6 +1142,36 @@ function start(): void {
 
   /** Tusza pod nogami, którą da się oprawić, jako numer w `dropped`. */
   const quarry = () => { const index = state.carrying ? -1 : laidNear(state, world.walker.footing(player)); return index >= 0 && isCarcass(state.dropped[index]!.itemId) && hasTool(state, "knife") ? index : -1; };
+  /** Ciała do narysowania. Przeszukane leży jeszcze chwilę, a potem zapada się w ziemię. */
+  const lain = new Map<string, Animal>(), fading = new Map<string, { animal: Animal; since: number }>();
+  const bodyKey = (kind: CreatureId, id: number, site: number | null) => `${kind}:${id}:${site}`;
+  const withBodies = (near: readonly Animal[]): readonly Animal[] => {
+    const now = performance.now() / 1000, shown = new Map<string, Animal>();
+    for (const one of state.slain ?? []) {
+      const key = bodyKey(one.kind, one.id, one.site);
+      if (one.site !== state.site) continue;
+      let animal = lain.get(key);
+      if (!animal || animal.x !== one.x || animal.z !== one.z) lain.set(key, (animal = { ...wake({ id: one.id, kind: one.kind, x: one.x, z: one.z }), mood: "dead", time: 1 }));
+      shown.set(key, animal);
+    }
+    for (const [key, animal] of lain) if (!shown.has(key)) { lain.delete(key); if (!(state.slain ?? []).some((one) => bodyKey(one.kind, one.id, one.site) === key)) fading.set(key, { animal, since: now }); }
+    for (const [key, { animal, since }] of fading) {
+      const gone = now - since;
+      if (gone > 12 || shown.has(key)) fading.delete(key);
+      else { animal.time = 1 + Math.max(0, gone - 7); shown.set(key, animal); }
+    }
+    if (!shown.size) return near;
+    return [...near.filter((one) => one.mood !== "dead" || !shown.has(bodyKey(one.spawn.kind, one.spawn.id, state.site))), ...shown.values()];
+  };
+  /** Przeszukanie ciała albo oprawienie małej zdobyczy. */
+  async function rummage(index: number): Promise<void> {
+    const one = state.slain?.[index];
+    if (busy || !one) return;
+    const same = () => (state.slain ?? []).findIndex(({ kind, id, site }) => kind === one.kind && id === one.id && site === one.site);
+    const search = isSearched(one.kind);
+    const result = await toil(search ? "Przeszukujesz ciało…" : "Oprawiasz zwierzę…", search ? REMAINS.search : HIDES.dress, () => loot(state, same()), one);
+    if (result) apply(result);
+  }
   /** Oprawianie zwierzęcia, które leży na ziemi. */
   async function butcher(index: number): Promise<void> {
     const one = state.dropped[index];
@@ -2667,6 +2698,8 @@ function start(): void {
     }
   }
   const directionTo = (o: Point) => directions[(Math.round(Math.atan2(o.z - player.z, o.x - player.x) / (Math.PI / 4)) + 8) % 8]!;
+  /** Metry do najbliższego kanibala, o ile gracz wie, że idą: od tego zależy, jak słychać bębny. */
+  let drumsAway: number | undefined;
   function stirRaiders(dt: number): void {
     const heart = state.raid ? baseHeart(state) : null, { raid } = state;
     const boats = heart && herd === wildlife ? canoes(state, landingNow(heart)) : [];
@@ -2681,6 +2714,9 @@ function start(): void {
       const where = !raid.hunt && distanceTo(heart) > RAID.near ? `${text} · obóz na ${directionTo(heart)}` : text;
       if (chip.textContent !== where) chip.textContent = where;
     }
+    const near = [...boats, ...wildlife.near().filter(({ spawn, hidden, mood }) => spawn.raider !== undefined && !hidden && mood !== "dead")].map(distanceTo);
+    // Kto idzie tropem, ten dopiero się zbliża. Gdy nikogo nie widać, bębny niosą się od obozu.
+    drumsAway = !warned || state.status !== "playing" ? undefined : raid.hunt && !raid.seen ? 30 + 190 * raid.left / RAID.trail : near.length ? Math.min(...near) : distanceTo(heart);
     if (herd !== wildlife) return;
     if (raid?.phase === "ashore" && heart && !raid.seen && !raid.hunt && state.site === null && !state.dive && distanceTo(heart) < RAID.near) { apply(joinRaid(state)); scape.play({ id: "warcry" }); }
     const coming = raiders.spawns(state, !heart ? { x: 0, z: 0, out: { x: 0, z: 1 }, away: 60 } : raid?.hunt ? trailFor(isles, player, heart) : landingNow(heart));
@@ -2846,8 +2882,12 @@ function start(): void {
     sheathed = null;
     if (!held) letFall();
     apply(held ? hold(state, null, state.hand === id ? "right" : "left") : hold(state, id));
+  }, () => {
+    if (busy || resting() || state.status !== "playing") return;
+    sheathed = null;
+    for (const side of ["right", "left"] as const) if (inHand(state, side)) apply(hold(state, null, side));
   });
-  addEventListener("keydown", (event) => { const at = Number(event.key) - 1; if (at >= 0 && at < QUICK && !(event.target instanceof HTMLInputElement) && !panel.isOpen()) quickbar.press(at); });
+  addEventListener("keydown", (event) => { const at = Number(event.key) - 1; if (at >= 0 && at <= QUICK && !(event.target instanceof HTMLInputElement) && !panel.isOpen()) quickbar.press(at); });
   element("again").addEventListener("click", again);
 
   /** Menu wersji deweloperskiej. */
@@ -3249,9 +3289,13 @@ function start(): void {
     const rock = countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0 && laid < 0 && !target && !foe && !still ? world.walker.rockAt(player) : null;
     const heap = laid >= 0 ? handful(state, laid).reduce((sum, i) => sum + state.dropped[i]!.quantity!, 0) : 0;
     const bird = isHeldBird(state.carrying), coop = bird ? coopAtHand(state) : -1;
+    const corpse = state.carrying || still ? -1 : slainNear(state), body = corpse >= 0 ? state.slain![corpse]! : null;
+    const knifeDown = body !== null && !isSearched(body.kind) && hasTool(state, "knife") && blade !== null && countItem(state, blade) > 0;
     if (breaksFree(state) && !busy) apply(putDown(state, { ...dropSpot() }));
     const job = bird && !brawl ? (coop >= 0 ? { verb: "Wpuść", detail: "Do kurnika", run: () => { if (apply(houseHen(state))) penIn(); } } : { verb: "Wypuść", detail: items[state.carrying!].name, run: () => void apply(putDown(state, { ...dropSpot() })) })
       : state.carrying && !brawl ? { verb: "Połóż", detail: items[state.carrying].name, run: () => void apply(putDown(state, { ...dropSpot(), turn: Math.atan2(inFront().x, inFront().z) + Math.PI / 2 })) }
+      : body && !brawl && knifeDown ? { verb: "Weź do ręki", detail: items[blade!].name, run: () => void apply(hold(state, blade!)) }
+      : body && !brawl ? { verb: isSearched(body.kind) ? "Przeszukaj" : "Oprawiaj", detail: creatures[body.kind].name, run: () => void rummage(corpse) }
       : laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && hasTool(state, "knife") && blade && countItem(state, blade) > 0 ? { verb: "Weź do ręki", detail: items[blade].name, run: () => void apply(hold(state, blade)) }
       : laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && hasTool(state, "knife") ? { verb: "Oprawiaj", detail: `${items[state.dropped[laid]!.itemId].name} · ${duration(HIDES.dress)}`, run: () => void butcher(laid) }
       : laid >= 0 ? { verb: "Podnieś", detail: `${pileName({ id: state.dropped[laid]!.itemId, inside: state.dropped[laid]!.filled ?? {}, slot: { id: state.dropped[laid]!.itemId, quantity: 1, make: state.dropped[laid]!.make } })}${heap > 1 ? ` ×${heap}` : ""}`, run: () => void apply(pickUp(state, laid)) } : rock ? (isHeld(state, "shell") ? { verb: "Rozbij", detail: "Muszla o skałę", run: () => { view.strike(player, rock); void apply(crackShell(state)); } } : { verb: "Weź do ręki", detail: "Muszla", run: () => void apply(hold(state, "shell")) })
@@ -3437,7 +3481,7 @@ function start(): void {
         const foot = walker.footing(player), ground = field.heightAt(player.x, player.z);
         return surfaceOf({ place, deck: place === "land" && (houseCover(state) !== null || !!pierUnder(piersOf(state.buildings), player)), above: foot - ground, deep: (field.waterAt?.(player.x, player.z) ?? 0) - foot, shore: shore(), biome: zoneAt(state.zone).biome });
       },
-      scene: () => ({ place, shore: shore(), height: place === "land" ? walker.footing(player) : 0, weather: state.weather, day: state.day, dark: isNight(state), lush: biomes[zoneAt(state.zone).biome].lush, indoors: houseCover(state) !== null, fire: nearestFire(), falls: Math.min(Infinity, ...isles.rivers.flatMap(({ fall }) => (fall ? [Math.hypot(fall.x - player.x, fall.z - player.z)] : []))) }),
+      scene: () => ({ place, shore: shore(), height: place === "land" ? walker.footing(player) : 0, weather: state.weather, day: state.day, dark: isNight(state), lush: biomes[zoneAt(state.zone).biome].lush, indoors: houseCover(state) !== null, fire: nearestFire(), falls: Math.min(Infinity, ...isles.rivers.flatMap(({ fall }) => (fall ? [Math.hypot(fall.x - player.x, fall.z - player.z)] : []))), ...(drumsAway !== undefined && !resting() && { drums: drumsAway }) }),
     });
     if (herd && !resting()) scape.beasts(herd.near());
     if (!resting() && world.field.place === "land") scape.dolphins(seaLife.near());
@@ -3450,7 +3494,7 @@ function start(): void {
       place, menu: document.body.classList.contains("menu"), over: farewell || state.status === "won" ? "won" : state.status === "lost" ? "lost" : null,
       // Kraby i nietoperze to za mało na bitwę.
       fight: !resting() && ((foe !== null && (voiceOf(foe.spawn.kind) !== null || isPerson(foe.spawn) || foe.spawn.kind === "skeleton")) || seaLife.threatened()),
-      raid: !resting() && state.raid?.seen === true,
+      raid: !resting() && state.raid?.seen === true && (drumsAway ?? 0) < 30,
       weather: state.weather, volcano: phase === "erupting" || phase === "warning", sailing: state.sailing !== null, dark: isNight(state),
     }));
   };
@@ -3636,7 +3680,7 @@ function start(): void {
     foe = null;
     if (!resting() && state.status === "playing") stir(dt);
     armSwimmer();
-    view.setCreatures(inSight(now / 1000), (herd?.hunters() ?? 0) > 0);
+    view.setCreatures(withBodies(inSight(now / 1000)), (herd?.hunters() ?? 0) > 0);
     if (hauled && (inArms ? busy || state.status !== "playing" || !element("bed").hidden || state.site !== null || state.sailing !== null || state.swimming : !free || busy || resting() || state.swimming)) { if (inArms) settleBox(); grab(null); }
     if (hauled && !inArms) view.setLoad(hauled.kind === "raft" ? { raft: state.boats[hauled.index]! } : { store: state.stores[hauled.index]! });
     if (aiming && (!free || busy || resting())) takeAim(false);

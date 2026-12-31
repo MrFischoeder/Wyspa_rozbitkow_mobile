@@ -4,7 +4,7 @@ import { isHeld } from "./hands";
 import { placeFor } from "./actions";
 import { vessels, waters } from "./data/liquids";
 import { tanksOn } from "./air";
-import { apartIn, bagRoom, bagSlots, bagUsed, binSlots, countIn, isNear, packed, pieceOf, pileSize, pourAlong, put, roomIn, takeFrom, transfer, waterAlong, wornPack } from "./effects";
+import { apartIn, bagRoom, bagSlots, bagUsed, binSlots, countIn, isNear, pieceOf, pileSize, pourAlong, put, roomIn, takeFrom, transfer, waterAlong, wornPack } from "./effects";
 import type { GameState, InventorySlot, Place, Store } from "./state";
 import { takeTurn, type TurnResult } from "./turn";
 
@@ -20,7 +20,7 @@ export const packProblem = (state: GameState) => (state.site !== null ? "insideS
 /** Przekłada do zdejmowanego plecaka to, co się w nim zmieści, bez rzeczy trzymanych w rękach. */
 function fill(state: GameState, box: InventorySlot[], slots: number, takes: (id: ItemId) => boolean, enough = () => false): void {
   const own = binSlots(state), using = state.inventory.map((slot) => slot.quantity === 1 && isHeld(state, slot.id) && pieceOf(state.inventory, slot.id, true) === slot);
-  for (const [i, { id, quantity, apart, bin }] of packed(state).entries()) {
+  for (const [i, { id, quantity, apart, bin }] of state.inventory.map((slot) => ({ ...slot })).entries()) {
     // Co leży w kurtce i czego gracz właśnie używa, zostaje przy nim.
     if (using[i] || waters.includes(id) || !takes(id) || (bin && own[bin])) continue;
     const single = items[id].stack === 1, list = state.inventory, inHand = isHeld(state, id) ? pieceOf(list, id, true) : undefined;

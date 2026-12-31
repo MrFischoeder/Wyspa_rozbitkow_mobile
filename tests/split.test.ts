@@ -43,7 +43,7 @@ describe("rozdzielanie stosów", () => {
     const own = splitPile(three, "knife", 1, { index: 0 }).state, { apart } = own.inventory.find((one) => one.apart)!;
     const held = hold(own, "knife", "right", apart).state;
     expect(heldTool(held)!.condition).toBe(90);
-    expect(packed(held).map(({ wear }) => wear)).toEqual([10, 80, undefined]);
+    expect(packed(held).map(({ wear }) => wear)).toEqual([80, undefined]);
     const turn = { state: structuredClone(held), events: [] };
     useTool(turn, "knife", 5);
     expect(turn.state.inventory.map(({ wear }) => wear)).toEqual([15, 80, undefined]);

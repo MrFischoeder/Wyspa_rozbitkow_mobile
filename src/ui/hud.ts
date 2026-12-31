@@ -1,4 +1,5 @@
 import { recipeName } from "../game/steps";
+import { isSearched } from "../game/remains";
 import { raftParts } from "../game/raftPlan";
 import { moduleBills } from "../game/raising";
 import { tells } from "../game/mode";
@@ -119,6 +120,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   needsPickaxe: "Potrzebny jest kilof. Zrobisz go w księdze receptur.",
   needsCup: "Potrzebny jest pusty kokos na sok. Zostaje po zjedzonym kokosie.",
   sapSlow: "Sok dopiero kapie do kubka. Wróć za kilka godzin.",
+  noRoom: "Plecak jest pełny.",
   needsKnife: "Potrzebny jest nóż albo ostrze z muszli. Zrobisz je w księdze receptur.",
   slotBusy: "Jest zajęty. Poczekaj, aż skończy.",
   needsFire: "Nie masz czym zapalić ognia. Wystarczą dwa patyki.",
@@ -269,6 +271,9 @@ export function describe(event: GameEvent, told = true): string | null {
     case "nutKnocked": return "🥥 Trafiony! Kokos spadł na ziemię.";
     case "hidesRot": return event.gone ? `🦬 Zgniły skóry, których nikt nie oczyścił: ${event.gone}.` : "🦬 Skóry zaczynają gnić. Oczyść je dziś nożem.";
     case "hidesHung": return `🦬 Skóry na stojaku: +${event.count}.${told ? " Potrzebują dwóch suchych dni." : ""}`;
+    case "bodyLeft": return isSearched(event.kind) ? `${creatures[event.kind].icon} Ciało leży na ziemi. Przeszukaj je.` : `${creatures[event.kind].icon} ${creatures[event.kind].name} leży na ziemi. Opraw zdobycz nożem.`;
+    case "nothingFound": return "Nic przy nim nie było.";
+    case "lootLeft": return "Plecak jest pełny. Reszta została przy ciele.";
     case "carcassLeft": return `${items[event.itemId].icon} ${items[event.itemId].name} leży na ziemi. Opraw ją nożem albo zanieś do obozu.`;
     case "shouldered": return `${items[event.itemId].icon} Niesiesz w obu rękach: ${items[event.itemId].name.toLowerCase()}`;
     case "putDown": return `${items[event.itemId].icon} ${items[event.itemId].name} leży na ziemi`;

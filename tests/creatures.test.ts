@@ -1,3 +1,4 @@
+import { loot } from "../src/game/remains";
 import { floorAt } from "../src/world/underwater";
 import { describe, expect, it } from "vitest";
 import { shoot } from "../src/game/shooting";
@@ -82,8 +83,8 @@ describe("walka", () => {
     let { state } = slay(game({ site: fort, light: 9999, offhand: "torch" }), skeleton).result;
     for (let day = 0; day < 40; day++) state = wait({ ...state, minute: 300, health: 100, hunger: 100, thirst: 100, stamina: 100 }, 120).state;
     expect(isSlain(state, skeleton)).toBe(true);
-    const loot: NodeKind[] = [...hulks.flatMap((hulk) => hulk.loot), ...cargo.flatMap((one) => [one.treasure, ...one.loot]), ...sites.flatMap(({ tunnel }) => tunnel?.loot ?? [])];
-    for (const kind of loot) expect(gatherNodes[kind].regrowDays, kind).toBeUndefined();
+    const spoils: NodeKind[] = [...hulks.flatMap((hulk) => hulk.loot), ...cargo.flatMap((one) => [one.treasure, ...one.loot]), ...sites.flatMap(({ tunnel }) => tunnel?.loot ?? [])];
+    for (const kind of spoils) expect(gatherNodes[kind].regrowDays, kind).toBeUndefined();
     sites.forEach((_, site) => { for (const o of furnish(createInterior(7, site))) if (isNode(o)) if (o.kind !== "mooncapRing") expect(gatherNodes[o.kind].regrowDays, o.kind).toBeUndefined(); });
   });
   it("miejsce jest puste dopiero, gdy znikną z niego wszystkie łupy", () => {
@@ -95,14 +96,16 @@ describe("walka", () => {
   it("szkielet zawsze zostawia kości, a czasem zużyty kordelas, także przy pełnym plecaku", () => {
     let blades = 0;
     for (const rng of seeds(60)) {
-      const { state } = slay(game({ site: 0, light: 100, offhand: "torch", rng, inventory: [] }), { id: 0, kind: "skeleton" }).result, bones = state.inventory.find(({ id }) => id === "bone")!, blade = state.inventory.find(({ id }) => id === "cutlass");
+      const { state } = slay(game({ site: 0, light: 100, offhand: "torch", rng, inventory: [] }), { id: 0, kind: "skeleton" }).result, found = state.slain![0]!.loot, bones = found.find(({ id }) => id === "bone")!, blade = found.find(({ id }) => id === "cutlass");
       expect(bones.quantity).toBeGreaterThanOrEqual(1);
       if (blade) { blades++; expect(blade.wear).toBeGreaterThanOrEqual(35); }
     }
     expect(blades).toBeGreaterThan(4);
     expect(blades).toBeLessThan(30);
-    const full = slay(game({ site: 0, light: 100, offhand: "torch", inventory: Array.from({ length: SLOTS.pockets }, () => ({ id: "axe" as const, quantity: 1 })) }), { id: 0, kind: "skeleton", at: { x: 1, y: 0, z: 2, turn: 0 } }).result.state;
-    expect(full.dropped.some(({ itemId }) => itemId === "bone")).toBe(true);
+    const full = slay(game({ site: 0, light: 100, offhand: "torch", inventory: Array.from({ length: SLOTS.pockets + 1 }, () => ({ id: "axe" as const, quantity: 1 })) }), { id: 0, kind: "skeleton", at: { x: 1, y: 0, z: 2, turn: 0 } }).result.state;
+    // Łup czeka przy ciele, a przeszukanie z pełnym plecakiem niczego nie gubi.
+    expect(full.slain![0]!.loot.some(({ id }) => id === "bone")).toBe(true);
+    expect(rejection(loot(full, 0))).toBe("noRoom");
   });
   it("we wnętrzu liczy się osobno, a numery nie mylą się z rzeczami", () => {
     const inside = game({ site: 0, light: 100, offhand: "torch" }), { state } = slay(inside, { id: 0, kind: "skeleton" }).result;

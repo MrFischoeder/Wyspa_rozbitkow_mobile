@@ -1,3 +1,4 @@
+import { bagSlots, bagUsed } from "./effects";
 import { isHeldBird } from "./data/farm";
 import { countIn, hasTool, standIn, takeFrom, byBunk, isSheltered } from "./effects";
 import { needsOpening, openers } from "./data/meals";
@@ -78,6 +79,8 @@ export function hold(state: GameState, itemId: ItemId | null, side: Side = itemI
       if (piece) piece.held = true;
     }
     setHand(turn.state, side, itemId);
+    // Odłożona rzecz wraca do plecaka, więc musi być na nią miejsce.
+    if (bagUsed(turn.state) > Math.max(bagSlots(turn.state), bagUsed(state))) return "inventoryFull";
     const make = itemId && turn.state.inventory.find((one) => one.id === itemId && one.held)?.make;
     turn.events.push({ type: "held", itemId, side, ...(make && { make }) });
     burnLight(turn, 0);

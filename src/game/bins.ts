@@ -1,5 +1,5 @@
 import type { ItemId } from "./data/items";
-import { accepts, apartIn, binSlots, nextApart, openSlots, packed, pileSize, slotsUsed, takeFrom, wornPack } from "./effects";
+import { accepts, apartIn, binSlots, nextApart, openSlots, packed, pileSize, slotsUsed, strictBag, takeFrom, wornPack } from "./effects";
 import type { Bin, GameState, InventorySlot } from "./state";
 import { splittable } from "./storage";
 import { takeTurn, type TurnResult } from "./turn";
@@ -23,10 +23,10 @@ export function pouches(state: GameState): Pouches {
   const slots = { ...own, pack: openSlots(state) - own.body }, lists: Pouches["lists"] = { pack: [], body: [], belt: [], sheath: [] };
   for (const slot of all) lists[slot.bin && lists[slot.bin].length < own[slot.bin] ? slot.bin : "pack"].push(slot);
   // Nadmiar z plecaka idzie do wolnych schowków, od ostatniej rzeczy.
-  for (let i = lists.pack.length - 1; i >= 0 && slotsUsed(lists.pack) > slots.pack;) {
+  for (let i = lists.pack.length - 1; i >= 0 && slotsUsed(lists.pack, strictBag(state)) > slots.pack;) {
     const slot = lists.pack[i]!, free = bins.find((bin) => lists[bin].length < own[bin] && accepts(bin, slot.id));
     if (!free || !splittable(slot.id)) { i--; continue; }
-    const size = pileSize(slot.id), part = slot.quantity % size || Math.min(size, slot.quantity);
+    const size = pileSize(slot.id, strictBag(state)), part = slot.quantity % size || Math.min(size, slot.quantity);
     lists[free].push({ ...slot, quantity: part });
     if (part === slot.quantity) { lists.pack.splice(i, 1); i--; } else slot.quantity -= part;
   }
@@ -41,7 +41,7 @@ export function stash(state: GameState, id: ItemId, bin: Bin | null, { apart, in
     if (!bin) { delete slot.bin; return; }
     if (!accepts(bin, id)) return "binFull";
     if (list.filter((one) => one.bin === bin && one !== slot).length >= binSlots(turn.state)[bin]) return "binFull";
-    const part = Math.min(slot.quantity, pileSize(id));
+    const part = Math.min(slot.quantity, pileSize(id, strictBag(state)));
     if (part === slot.quantity) { slot.apart ??= nextApart(list); slot.bin = bin; return; }
     const old = Math.min(part, slot.old ?? 0), number = nextApart(list);
     takeFrom(list, id, part, slot);

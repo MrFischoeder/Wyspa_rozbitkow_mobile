@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ambience, busOf, dolphinVoices, SEA_REACH, cueOf, doorCue, jobCue, GAPS, layers, loops, nextVoice, surfaceOf, voiceOf, type Scene, type SoundId } from "../src/audio/mix";
+import { ambience, drumsAt, drumsMuffle, busOf, dolphinVoices, SEA_REACH, cueOf, doorCue, jobCue, GAPS, layers, loops, nextVoice, surfaceOf, voiceOf, type Scene, type SoundId } from "../src/audio/mix";
 import pack from "../src/audio/pack.json";
 import { createPod, POD } from "../src/audio/pod";
 import { createRng } from "../src/game/rng";
@@ -16,7 +16,7 @@ describe("pliki dźwięków", () => {
     expect(readdirSync("src/assets/sounds").length).toBe(ids.length);
   });
   it("razem ważą mało, żeby telefon szybko je pobrał", () => {
-    expect(ids.reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(3_100_000);
+    expect(ids.reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(3_300_000);
     // Zaraz po starcie idą tylko krótkie dźwięki: pętle i głosy dżungli dochodzą później.
     expect(ids.filter((id) => !(loops as readonly string[]).includes(id) && !layers.some((one) => one.id === id) && !(dolphinVoices as readonly string[]).includes(id)).reduce((sum, id) => sum + statSync(`src/assets/sounds/${id}.mp3`).size, 0)).toBeLessThan(700_000);
   });
@@ -166,4 +166,14 @@ describe("delfiny", () => {
     for (let t = 0; t < 40; t++) expect(pod([{ x: 0, z: 0, y: 0, spawn: { kind: "reefShark" } }], 1)).toEqual([]);
     for (const id of dolphinVoices) expect(busOf(id)).toBe("nature");
   });
+});
+
+it("bębny kanibali: cisza bez najazdu, z daleka stłumione, z bliska głośne i jasne", () => {
+  expect(drumsAt(undefined)).toBe(0);
+  const far = drumsAt(400), mid = drumsAt(100), close = drumsAt(5);
+  expect(far).toBeGreaterThan(0);
+  expect(mid).toBeGreaterThan(far);
+  expect(close).toBeGreaterThan(mid);
+  expect(drumsMuffle(far)).toBeLessThan(500);
+  expect(drumsMuffle(close)).toBeGreaterThan(8000);
 });

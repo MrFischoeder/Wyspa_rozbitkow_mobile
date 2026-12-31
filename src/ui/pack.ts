@@ -6,8 +6,8 @@ import { ownedNow as countOwned } from "../game/crafting";
 import { items, type ItemId } from "../game/data/items";
 import { vessels } from "../game/data/liquids";
 import { isPack } from "../game/data/stores";
-import { accepts, apartIn, countCommon, packed, pieceOf, slotsUsed, wornPack, type Wet } from "../game/effects";
-import { favourite, isHeld, isWeapon, sideOf, usable, weaponOf, type Side } from "../game/hands";
+import { accepts, apartIn, countCommon, packed, pieceOf, slotsUsed, wornPack, type Wet, strictBag, pileSize, leavesBag } from "../game/effects";
+import { favourite, isHeld, isWeapon, sideOf, usable, weaponOf, type Side, inHand } from "../game/hands";
 import { tells } from "../game/mode";
 import { packProblem } from "../game/packs";
 import { needsList } from "../game/parts";
@@ -76,6 +76,8 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
   let arming = false;
   /** Rzecz wybrana w plecaku. */
   let taken: ItemId | null = null, takenWet: Wet = false, takenApart: number | undefined;
+  /** Który z takich samych kafelków został dotknięty. */
+  let takenCopy = 0;
   /** Ile sztuk gracz chce wydzielić do osobnego okienka. */
   let parting: { id: ItemId; count: number } | null = null;
   /** Ile sztuk wybranej rzeczy gracz chce wyrzucić. Null oznacza, że jeszcze o tym nie myśli. */
@@ -131,7 +133,7 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
   /** Nazwa schowka i ile ma zajętych miejsc. */
   const heading = (s: GameState, pouch: Pouch) => {
     const { lists, slots } = pouches(s), pack = wornPack(s), one = pouch === "pack" ? pack : pouch === "sheath" ? "sheath" as const : pouchItem(s, pouch);
-    return `${one ? items[one].icon : "🎒"} ${pouch === "pack" ? (pack ? "Plecak" : "Kieszenie") : items[one!].name} ${slotsUsed(lists[pouch])}/${slots[pouch]}`;
+    return `${one ? items[one].icon : "🎒"} ${pouch === "pack" ? (pack ? "Plecak" : "Kieszenie") : items[one!].name} ${slotsUsed(lists[pouch], strictBag(s))}/${slots[pouch]}`;
   };
   /**
    * Pasek u góry okna, pod którym przewijają się rzeczy: zdrowie, głód, pragnienie i stamina, a niżej miejsca
@@ -140,7 +142,7 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
   const vitals = (s: GameState): HTMLElement => {
     const kinds = taken ? (vessels[taken] ? kindsIn(piles(s.inventory).find(({ id, wet }) => id === taken && wet === takenWet)?.inside ?? {}) : [taken]) : [], gives = kinds.map((id) => items[id].restores).find(Boolean);
     const { lists, slots } = pouches(s);
-    const room = (["pack", ...bins] as const).filter((pouch) => slots[pouch]).map((pouch) => make("span", slotsUsed(lists[pouch]) >= slots[pouch] ? "low" : "", `${heading(s, pouch)} · wolne ${Math.max(0, slots[pouch] - slotsUsed(lists[pouch]))}`));
+    const room = (["pack", ...bins] as const).filter((pouch) => slots[pouch]).map((pouch) => make("span", slotsUsed(lists[pouch], strictBag(s)) >= slots[pouch] ? "low" : "", `${heading(s, pouch)} · wolne ${Math.max(0, slots[pouch] - slotsUsed(lists[pouch]))}`));
     return make("div", "vitals", make("div", "stats", ...([["health", "❤️", "Zdrowie"], ["hunger", "🍖", "Głód"], ["thirst", "💧", "Pragnienie"], ["stamina", "💪", "Stamina"]] as const).map(([stat, icon, title]) => {
       const now = Math.ceil(s[stat]), more = stat === "stamina" ? 0 : Math.max(-now, Math.min(100 - now, gives?.[stat] ?? 0)), one = make("span", now < 25 ? "low" : "", `${icon} ${now}`);
       one.title = title;
@@ -220,6 +222,11 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
   /** Wszystkie schowki, każdy z kafelkami. */
   const shelves = (s: GameState): HTMLElement[] => {
     const found: HTMLElement[] = armory(s);
+    // Rzecz z ręki nie leży w plecaku, więc ma tu swój wiersz z przyciskiem.
+    for (const side of ["right", "left"] as const) {
+      const id = inHand(s, side);
+      if (id && leavesBag(id)) found.push(make("div", "held-row", make("span", "", `${items[id].icon} W ręce: ${items[id].name}`), button(`unhand-${id}`, "Schowaj", () => { taken = null; actions.hold(null, side); })));
+    }
     const pack = wornPack(s), { lists, slots } = pouches(s), order = ["food", "tool", "material"], rank = (id: ItemId) => (canHold(s, id) && (items[id].category === "tool" || (items[id].strike ?? 0) > 9) ? -1 : order.indexOf(items[id].category));
     // Plecak i kieszenie kurtki to osobne schowki, każdy ze swoim licznikiem.
     for (const pouch of ["pack", ...bins] as const) {
@@ -228,14 +235,17 @@ export function createPack({ button, careful, row, redraw: draw, actions }: Tool
       // Skąd biorą się miejsca, żeby liczba zgadzała się z tą w zakładce „Ubranie”.
       if (pouch === "pack" && pack) found.push(make("p", "room", `Kieszenie ${slots.pack - items[pack].carry!} + plecak ${items[pack].carry}`));
       // Zapalonej pochodni nie ma już na liście rzeczy.
-      const rest: Pile[] = [...piles(lists[pouch]), ...(pouch === "pack" && s.light > 0 && !packed(s).some(({ id }) => id === "torch") ? [{ id: "torch" as const, count: 0, wet: false, inside: {} }] : [])].sort((a, b) => rank(a.id) - rank(b.id));
-      if (rest.length) found.push(make("div", "tiles picks", ...rest.map((pile) => {
-        const { id, count, wet } = pile, key = pileKey(pile), name = pileName(pile), on = taken === id && takenApart === pile.apart && (!vessels[id] || takenWet === wet);
-        const tile = tileOf(`pick-${pouch === "pack" ? "" : `${pouch}-`}${key}`, id, count, `${name}, sztuk: ${count}`, () => { taken = on ? null : id; takenWet = wet; takenApart = pile.apart; draw(); }, name, iconOf(pile));
+      const rest: Pile[] = [...piles(lists[pouch]), ...(pouch === "pack" && s.light > 0 && !isHeld(s, "torch") && !packed(s).some(({ id }) => id === "torch") ? [{ id: "torch" as const, count: 0, wet: false, inside: {} }] : [])].sort((a, b) => rank(a.id) - rank(b.id));
+      // W trudniejszych trybach każde zajęte miejsce ma własny kafelek.
+      const size = (id: ItemId, count: number) => (strictBag(s) && count > 0 ? pileSize(id, true) : Math.max(1, count));
+      const tiled = rest.flatMap((pile) => Array.from({ length: Math.max(1, Math.ceil(pile.count / size(pile.id, pile.count))) }, (_, copy) => ({ ...pile, copy, count: Math.min(size(pile.id, pile.count), pile.count - copy * size(pile.id, pile.count)) })));
+      if (rest.length) found.push(make("div", "tiles picks", ...tiled.map((pile) => {
+        const { id, count, wet, copy } = pile, key = `${pileKey(pile)}${copy ? `-${copy + 1}` : ""}`, name = pileName(pile), on = taken === id && takenApart === pile.apart && (!vessels[id] || takenWet === wet) && takenCopy === copy;
+        const tile = tileOf(`pick-${pouch === "pack" ? "" : `${pouch}-`}${key}`, id, count, `${name}, sztuk: ${count}`, () => { taken = on ? null : id; takenWet = wet; takenApart = pile.apart; takenCopy = copy; draw(); }, name, iconOf(pile));
         if (pile.slot && stateText(s, pile.slot)) tile.append(make("em", "", stateText(s, pile.slot)));
         tile.setAttribute("aria-pressed", String(on));
         // To, czego postać teraz używa.
-        if (isHeld(s, id) && (pile.apart === undefined ? pieceOf(s.inventory, id, true)?.apart === undefined : pile.slot === pieceOf(s.inventory, id, true))) tile.append(make("i", "side", "✋"));
+        if (isHeld(s, id) && !copy && (pile.apart === undefined ? pieceOf(s.inventory, id, true)?.apart === undefined : pile.slot === pieceOf(s.inventory, id, true))) tile.append(make("i", "side", "✋"));
         return tile;
       })));
       else found.push(make("p", "lead", pouch === "pack" ? "Plecak jest pusty." : "Pusto."));

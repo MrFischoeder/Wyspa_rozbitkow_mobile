@@ -1,3 +1,4 @@
+import { shooters } from "./data/ranged";
 import type { MillId } from "./data/mills";
 import { makeOf, type Make } from "./data/upkeep";
 import type { FireSource } from "./fire";
@@ -30,7 +31,7 @@ import type { Bin, GameState, InventorySlot, Place } from "./state";
 
 export type Rejection =
   | "toolNotHeld" | "tribalLand" | "tribeAngry" | "giftToday" | "fedToday" | "noTrust" | "tooPoor" | "soldOut" | "emptyPurse"
-  | "gameOver" | "notWorn" | "tooHungry" | "tooThirsty" | "tooTired" | "noFreshWater" | "missingItem" | "notFood"
+  | "gameOver" | "notWorn" | "tooHungry" | "tooThirsty" | "tooTired" | "noFreshWater" | "missingItem" | "notFood" | "noRoom"
   | "missingMaterials" | "needsSail" | "needsCoop" | "needsEmptyHands" | "needsGoatPen" | "needsTreat" | "furnaceCold" | "slotBusy" | "needsFlame" | "stillBurning" | "needsOpener" | "needsCampfire" | "needsRing" | "needsVesselInBox" | "holdVessel" | "emptyVessel" | "needsEmptyVessel" | "noRain" | "needsDirtyWater" | "dirtyWater" | "needsSpit" | "needsSkewer" | "noKettle" | "potFull" | "potBusy" | "needsFuel" | "fireFull" | "needsWaterHole" | "needsDugWell" | "needsWorkshop" | "needsLoom" | "needsDecorticator" | "needsTailor" | "needsKiln" | "needsKitchen" | "needsDryer" | "needsTripod" | "needsOven" | "collectorEmpty" | "needsComposter" | "needsForge" | "needsPot" | "needsVessel" | "wrongLiquid" | "needsWrench" | "needsPliers" | "needsSpear" | "needsSeaWater" | "noAmmo" | "needsWater" | "wellEmpty" | "alreadyBuilt" | "inventoryFull"
   | "foodWouldSpoil" | "notOnBeach" | "farFromBoat" | "alreadyGathered" | "boatHasEnough"
   | "needsFire" | "tooWetForFire"
@@ -104,6 +105,9 @@ export type GameEvent =
   | { type: "hidesRot"; going: number; gone: number }
   | { type: "hidesHung"; count: number }
   | { type: "carcassLeft"; itemId: ItemId }
+  | { type: "bodyLeft"; kind: CreatureId }
+  | { type: "nothingFound" }
+  | { type: "lootLeft" }
   | { type: "shouldered"; itemId: ItemId }
   | { type: "putDown"; itemId: ItemId }
   | { type: "henCaught"; kind: "hen" | "rooster" }
@@ -338,13 +342,23 @@ export const hasLight = (state: GameState) => state.offhand === "torch" && state
 /** Czy tę rzecz w ogóle da się trzymać w jednej dłoni. Pień niesie się w obu, plecak nosi na plecach, a woda jest w naczyniu. */
 export const holdable = (id: ItemId) => !items[id].heavy && items[id].carry === undefined && !waters.includes(id);
 export const canGrip = (state: GameState, id: ItemId) => holdable(id) && (countItem(state, id) > 0 || (id === "torch" && state.light > 0));
-/** Ile sztuk mieści się na jednym miejscu. Narzędzia leżą na liście osobno, bo każde ma swój stan, ale miejsce zajmują wspólne. Plecaki i ciężary zawsze liczą się pojedynczo. */
-export const pileSize = (id: ItemId) => (items[id].heavy || items[id].carry ? items[id].stack : Math.max(TRIAL.stack, items[id].stack));
+/** W trudniejszych trybach tyle sztuk mieści jedno miejsce w plecaku (życzenie właściciela). Reszta ma tam swój zwykły stos. */
+export const HARD_PILES: Partial<Record<ItemId, number>> = { stick: 10, sheet: 5, scrap: 5 };
+const AMMO: readonly ItemId[] = Object.values(shooters).map((one) => one!.ammo);
+/** Czy plecak liczy się po trudniejszemu: bez zapasowych miejsc w stosach. */
+export const strictBag = ({ mode }: Pick<GameState, "mode">) => mode === "hard" || mode === "real";
+/** Ile sztuk mieści się na jednym miejscu. Plecaki i ciężary zawsze liczą się pojedynczo, a `strict` to plecak w trudniejszych trybach: tam broń i narzędzia w ogóle się nie układają w stosy. */
+export const pileSize = (id: ItemId, strict = false) => {
+  const { heavy, carry, stack, category, hold } = items[id];
+  if (heavy || carry) return stack;
+  if (!strict) return Math.max(TRIAL.stack, stack);
+  return category === "tool" && hold !== undefined && !AMMO.includes(id) && !vessels[id] ? 1 : HARD_PILES[id] ?? stack;
+};
 /** Ile miejsc zajmują rzeczy. Duży stos zajmuje kilka. */
-export const slotsUsed = (list: readonly InventorySlot[]) => {
+export const slotsUsed = (list: readonly InventorySlot[], strict = false) => {
   // Woda stoi w naczyniach, więc sama nie zajmuje miejsca. Zajmuje je tylko ta, na którą naczyń nie starcza (stary zapis).
   const spare = looseWater(list);
-  return [...new Set(list.map(({ id }) => id))].reduce((sum, id) => sum + Math.ceil((waters.includes(id) ? spare[id as Water] ?? 0 : countCommon(list, id)) / pileSize(id)), 0) + list.reduce((sum, { id, quantity, apart }) => sum + (apart === undefined ? 0 : Math.ceil(quantity / pileSize(id))), 0);
+  return [...new Set(list.map(({ id }) => id))].reduce((sum, id) => sum + Math.ceil((waters.includes(id) ? spare[id as Water] ?? 0 : countCommon(list, id)) / pileSize(id, strict)), 0) + list.reduce((sum, { id, quantity, apart }) => sum + (apart === undefined ? 0 : Math.ceil(quantity / pileSize(id, strict))), 0);
 };
 /** Ile sztuk leży we wspólnym stosie, bez tych, które gracz trzyma w osobnych okienkach. */
 export const countCommon = (list: readonly InventorySlot[], id: ItemId) => list.reduce((sum, slot) => (slot.id === id && slot.apart === undefined ? sum + slot.quantity : sum), 0);
@@ -423,9 +437,9 @@ export function brand(list: InventorySlot[]): void {
   }
 }
 /** Ile jeszcze sztuk zmieści się na liście, która ma podaną liczbę miejsc. */
-export function roomIn(list: readonly InventorySlot[], slots: number, id: ItemId): number {
-  const stack = pileSize(id), had = countCommon(list, id);
-  return Math.max(0, slots - slotsUsed(list)) * stack + Math.ceil(had / stack) * stack - had;
+export function roomIn(list: readonly InventorySlot[], slots: number, id: ItemId, strict = false): number {
+  const stack = pileSize(id, strict), had = countCommon(list, id);
+  return Math.max(0, slots - slotsUsed(list, strict)) * stack + Math.ceil(had / stack) * stack - had;
 }
 /** Największy plecak na liście. Reszta to zwykły bagaż. */
 const packIn = (list: readonly InventorySlot[]) => list.reduce<ItemId | null>((best, { id }) => ((items[id].carry ?? 0) > (best ? items[best].carry! : 0) ? id : best), null);
@@ -433,8 +447,17 @@ const packIn = (list: readonly InventorySlot[]) => list.reduce<ItemId | null>((b
 export function wornPack(state: GameState, list: readonly InventorySlot[] = state.inventory): ItemId | null {
   return tanksOn(state).length ? null : packIn(list);
 }
-/** Kopia rzeczy z plecaka i kieszeni, także tych, których postać właśnie używa. Paląca się pochodnia nie jest już na liście. */
-export const packed = (state: GameState, list: readonly InventorySlot[] = state.inventory): InventorySlot[] => list.map((slot) => ({ ...slot }));
+/** Czy ta rzecz w ręce znika z plecaka: narzędzia i broń tak, a naczynia i jedzenie zostają, bo z plecaka się z nich korzysta. */
+export const leavesBag = (id: ItemId) => !vessels[id] && (items[id].category === "tool" || id === "sharpStick");
+/** Kopia rzeczy z plecaka i kieszeni. Narzędzie albo broń w ręce nie zajmuje tam miejsca (życzenie właściciela). Paląca się pochodnia w ogóle nie jest już na liście. */
+export const packed = (state: GameState, list: readonly InventorySlot[] = state.inventory): InventorySlot[] => {
+  const out = list.map((slot) => ({ ...slot }));
+  for (const id of [state.hand, state.offhand]) {
+    const piece = id && leavesBag(id) ? pieceOf(list, id, true) : undefined, held = piece && out[list.indexOf(piece)];
+    if (held && held.quantity > 0) held.quantity -= 1;
+  }
+  return out.filter(({ quantity }) => quantity > 0);
+};
 /** Miejsca poza plecakiem i kieszeniami spodni: w kurtce, przy pasie i w pochwie na nóż. */
 export const binSlots = (state: GameState): Record<Bin, number> => { const belt = state.worn?.waist && items[state.worn.waist.id].belt; return { body: pocketsOf(state), belt: belt?.small ?? 0, sheath: belt?.knife ? 1 : 0 }; };
 /** Przy pasie mieszczą się tylko małe rzeczy, a w pochwie tylko nóż. */
@@ -444,8 +467,8 @@ export const openSlots = (state: GameState, pack = wornPack(state)) => SLOTS.poc
 /** Miejsca przy sobie i te już zajęte. Noszony plecak sam nie zajmuje miejsca. Pas dodaje tyle miejsc, ile małych rzeczy naprawdę może na nim wisieć, a dla rzeczy `next`, która do niego pasuje, wszystkie. */
 const room = (all: readonly InventorySlot[], state: GameState, next?: ItemId) => {
   const list = packed(state, all), pack = wornPack(state, all), own = binSlots(state);
-  const hung = (["belt", "sheath"] as const).reduce((sum, bin) => sum + (next && accepts(bin, next) ? own[bin] : own[bin] ? Math.min(own[bin], slotsUsed(list.filter(({ id }) => accepts(bin, id)))) : 0), 0);
-  return { slots: openSlots(state, pack) + hung, used: slotsUsed(list) - (pack ? 1 : 0) };
+  const hung = (["belt", "sheath"] as const).reduce((sum, bin) => sum + (next && accepts(bin, next) ? own[bin] : own[bin] ? Math.min(own[bin], slotsUsed(list.filter(({ id }) => accepts(bin, id)), strictBag(state))) : 0), 0);
+  return { slots: openSlots(state, pack) + hung, used: slotsUsed(list, strictBag(state)) - (pack ? 1 : 0) };
 };
 export const bagSlots = (state: GameState) => room(state.inventory, state).slots;
 export const bagUsed = (state: GameState) => room(state.inventory, state).used;
@@ -453,10 +476,10 @@ export function bagRoom(state: GameState, id: ItemId): number {
   const { slots, used } = room(state.inventory, state, id), { heavy, carry = 0 } = items[id], pack = wornPack(state);
   if (heavy) return 0;
   // Woda wlewa się do naczyń, które gracz już ma, więc pełny plecak w niczym nie przeszkadza.
-  if (waters.includes(id)) return Math.max(waterRoom(state, id as Water), roomIn(packed(state), slots + (pack ? 1 : 0), id));
+  if (waters.includes(id)) return Math.max(waterRoom(state, id as Water), roomIn(packed(state), slots + (pack ? 1 : 0), id, strictBag(state)));
   // Większy plecak idzie od razu na plecy, a dotychczasowy trafia do niego.
   if (!tanksOn(state).length && carry > (pack ? items[pack].carry! : 0)) return used + (pack ? 1 : 0) <= slots - (pack ? items[pack].carry! : 0) + carry ? 1 : 0;
-  return roomIn(packed(state), slots + (pack ? 1 : 0), id);
+  return roomIn(packed(state), slots + (pack ? 1 : 0), id, strictBag(state));
 }
 /** Czy można oddać tę rzecz: noszonego plecaka nie da się zdjąć, dopóki reszta nie zmieści się bez niego. */
 export function keepsBackpack(state: GameState, id: ItemId): boolean {

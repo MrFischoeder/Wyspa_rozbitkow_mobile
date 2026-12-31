@@ -16,6 +16,7 @@ import { growGarden } from "./growth";
 import { farmMorning } from "./herd";
 import type { GameState, InventorySlot } from "./state";
 import { stirRaid } from "./raid";
+import { REMAINS } from "./remains";
 import { springTraps } from "./trapping";
 import { washAway } from "./crates";
 import { buryRocks, dropFinds, fillIsle, FINDS, isBrewing, planStorm, SPROUTS } from "./tides";
@@ -161,6 +162,7 @@ function dawn(turn: TurnResult): void {
   ageHides(turn);
   regrow(turn);
   fillIsle(turn);
+  if (next.slain) next.slain = next.slain.filter(({ day }) => day + REMAINS.days > next.day);
   for (const [key, list] of Object.entries(next.hunted)) {
     // Nic nie wyrasta obok gracza, który siedzi w jaskini: nowe potwory czekają, aż wyjdzie.
     if ((next.site !== null && Number(key) === insideKey(next.site)) || next.occupied?.some((site) => Number(key) === insideKey(site))) continue;
