@@ -1920,6 +1920,13 @@ test("hodowla: kura trafia do kurnika, karmienie i zbieranie jednym przyciskiem"
   expect(errors).toEqual([]);
 });
 
+test("kura doniesiona do obozu bez kurnika wyrywa się, a gra idzie dalej", async ({ page }) => {
+  const errors = collectErrors(page);
+  await resume(page, { position: slipway, inventory: [], carrying: "liveHen", buildings: [{ id: "campfire", zone: 0, x: slipway.x + 2.4, z: slipway.z, turn: 0 }] });
+  await expect(page.locator("body")).toHaveAttribute("data-carrying", "");
+  expect(errors).toEqual([]);
+});
+
 test("wiatraki: mąka, wsad i zwijanie skrzydeł jednym przyciskiem", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action"), look = "heks=1&x=95&z=128&kat=0&godzina=10&spokoj&wiatraki";
   await page.goto(`./?${look}&wiatr=2`);

@@ -3259,6 +3259,8 @@ function start(): void {
     }
     nextShade = null;
     const brawl = rival(), still = brawl !== null || catching(), hunt = stalking();
+    // Kura wyrywa się, zanim reszta klatki spyta, co jest w rękach.
+    if (breaksFree(state) && !busy) apply(putDown(state, { ...dropSpot() }));
     let laid = state.carrying || still ? -1 : laidNear(state, world.walker.footing(player));
     // Rzecz leżąca obok skrzyni nie zasłania skrzyni, na którą patrzy gracz.
     const way = inFront(), near = state.carrying || still ? null : facedStore();
@@ -3291,7 +3293,6 @@ function start(): void {
     const bird = isHeldBird(state.carrying), coop = bird ? coopAtHand(state) : -1;
     const corpse = state.carrying || still ? -1 : slainNear(state), body = corpse >= 0 ? state.slain![corpse]! : null;
     const knifeDown = body !== null && !isSearched(body.kind) && hasTool(state, "knife") && blade !== null && countItem(state, blade) > 0;
-    if (breaksFree(state) && !busy) apply(putDown(state, { ...dropSpot() }));
     const job = bird && !brawl ? (coop >= 0 ? { verb: "Wpuść", detail: "Do kurnika", run: () => { if (apply(houseHen(state))) penIn(); } } : { verb: "Wypuść", detail: items[state.carrying!].name, run: () => void apply(putDown(state, { ...dropSpot() })) })
       : state.carrying && !brawl ? { verb: "Połóż", detail: items[state.carrying].name, run: () => void apply(putDown(state, { ...dropSpot(), turn: Math.atan2(inFront().x, inFront().z) + Math.PI / 2 })) }
       : body && !brawl && knifeDown ? { verb: "Weź do ręki", detail: items[blade!].name, run: () => void apply(hold(state, blade!)) }
