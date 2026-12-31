@@ -3676,10 +3676,10 @@ test("na pokładzie wraku skrzynię da się podnieść, położyć i zejść z n
   await expect(body).toHaveAttribute("data-arms", "", { timeout: 20_000 });
   // Skrzynia stoi na pokładzie, więc dalej da się ją wziąć. Teraz w dół schodami.
   await lift();
-  const go = async (goal: { x: number; z: number }) => {
+  const go = async (goal: { x: number; z: number }, reach = 0.45) => {
     for (let i = 0; i < 60; i++) {
       const [x, z] = await position(page), dx = goal.x - x, dz = goal.z - z;
-      if (Math.hypot(dx, dz) < 0.45) return;
+      if (Math.hypot(dx, dz) < reach) return;
       const yaw = Number(await body.getAttribute("data-yaw")), front = -dx * Math.sin(yaw) - dz * Math.cos(yaw), side = dx * Math.cos(yaw) - dz * Math.sin(yaw), far = Math.hypot(dx, dz);
       const keys = [...(front > far * 0.38 ? ["KeyW"] : front < -far * 0.38 ? ["KeyS"] : []), ...(side > far * 0.38 ? ["KeyD"] : side < -far * 0.38 ? ["KeyA"] : [])];
       for (const key of keys) await page.keyboard.down(key);
@@ -3689,7 +3689,8 @@ test("na pokładzie wraku skrzynię da się podnieść, położyć i zejść z n
     }
     throw new Error(`nie dochodzi do celu, stoi w ${await position(page)}`);
   };
-  await go(on(8.7, -1.9));
+  // Pierwszy punkt leży przy burcie, a ze skrzynią w rękach nie podejdzie się do niej na styk.
+  await go(on(8.7, -1.9), 0.75);
   await go(on(5.5, -1.9));
   await go(on(3.1, -1.9));
   await expect(body).toHaveAttribute("data-arms", "0");
