@@ -15,7 +15,7 @@ import { worldOf } from "./world";
 import { game, raftOf, rejection, tools } from "./helpers";
 
 const slot = (id: ItemId, quantity = 1) => ({ id, quantity }), hut = templates[0]!.plan;
-const plenty = [...tools, ...(["plank", "stick", "leaf", "bamboo", "twine", "rope", "wood", "weave"] as const).map((id) => slot(id, 90))];
+const plenty = [...tools, ...(["plank", "stick", "leaf", "bamboo", "twine", "wood", "weave"] as const).map((id) => slot(id, 90))];
 const stand = (plan: HousePlan): GameState => game({ inventory: plenty, houses: [{ place: { zone: 0, x: 0, z: 0, turn: 0 }, plan, built: [] }] });
 const finish = (state: GameState): GameState => { while (missingPieces(state.houses[0]!).length) state = { ...buildHouse(state, 0).state, inventory: plenty }; return state; };
 const houseOf = (material: HouseMaterial): House => finish(stand(withMaterial(hut, material))).houses[0]!;
@@ -36,7 +36,7 @@ describe("bambus, trzcina, kora i żywica", () => {
     expect(countItem(made("snorkel", slot("bamboo"), slot("shell", 2), slot("rawRubber")), "snorkel")).toBe(1);
     expect(countItem(made("resinTorch", slot("stick", 3), slot("fiber", 2), slot("resin")), "torch")).toBe(3);
     expect(made("campfire", slot("stick", 5), slot("bark")).buildings).toHaveLength(1);
-    expect(made("shelter", slot("bamboo", 5), slot("leaf", 8), slot("rope", 2)).buildings).toHaveLength(1);
+    expect(made("shelter", slot("bamboo", 5), slot("leaf", 8), slot("twine", 6)).buildings).toHaveLength(1);
   });
   it.each([1, 7, 42])("rosną na każdej wyspie, na suchym lądzie i w zasięgu ręki (seed %i)", (seed) => {
     const { land, itemsOf } = worldOf(seed);
@@ -76,7 +76,7 @@ describe("bambusowa tratwa i żagiel z plecionki", () => {
     expect([log.hull, bamboo.hull]).toEqual([60, 40]);
     expect(bamboo.speed).toBeGreaterThan(log.speed);
     expect(raftProblem(light)).toBeNull();
-    expect(raftCost(raftPieces(light)).needs).toEqual({ bamboo: 24, rope: 4, stick: 4, plank: 4, twine: 2 });
+    expect(raftCost(raftPieces(light)).needs).toEqual({ bamboo: 24, stick: 4, plank: 4, twine: 14 });
   });
   it("wzmocnić da się tylko kłody, a plan zawsze jest spójny", () => {
     const cell = plan.deck[0]!, strong = setStrong(light, cell, true);

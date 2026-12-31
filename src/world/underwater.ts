@@ -250,7 +250,7 @@ function openSea(inner: number, depth: number) {
   const kind: WreckKind | null = depth >= 8.5 && roll() < 0.17 ? (roll() < 0.6 ? "cutter" : "plane") : null, finds: readonly NodeKind[] = kind === "plane" ? ["scrapPile", "suitcase", "scrapPile", "airRack"] : ["barrel", "timber", "sailRoll", "scrapPile"];
   const loot = kind ? [0, 1, 2].map(() => finds[Math.floor(roll() * finds.length)]!) : [], treasure: NodeKind = roll() < 0.35 ? "goldChest" : finds[Math.floor(roll() * finds.length)]!;
   const some = (most: number) => Math.floor(roll() * (most + 1));
-  return { floor, kind, cargo: { treasure, loot, jellyfish: 1 + some(3), sharks: depth > 12 && roll() < 0.35 ? 1 : 0, barracudas: depth > 8 ? some(2) : 0, morays: floor === "sand" ? 0 : some(2) } };
+  return { floor, kind, cargo: { treasure, loot, jellyfish: 1 + some(3), sharks: depth > 12 && roll() < 0.12 ? 1 : 0, barracudas: depth > 8 ? some(2) : 0, morays: floor === "sand" ? 0 : some(2) } };
 }
 
 /** `shore` to odległość od brzegu, z której na otwartym morzu wynika głębokość. */

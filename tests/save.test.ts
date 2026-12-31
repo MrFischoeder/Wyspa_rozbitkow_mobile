@@ -19,6 +19,18 @@ describe("zapis", () => {
     expect(loaded).toEqual(state);
     expect(sleep(loaded!)).toEqual(sleep(state));
   });
+  it("zamienia smołę ze starego zapisu na żywicę", () => {
+    const store = memoryStore(), old = { ...newGame(7), inventory: [{ id: "tar", quantity: 3 }] };
+    store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: old }));
+    expect(loadGame(store)!.inventory).toEqual([{ id: "resin", quantity: 6 }]);
+  });
+  it("zamienia w starym zapisie liny na sznurki, a nici na włókna, także ponad wielkość stosu", () => {
+    const store = memoryStore(), state = newGame(7), old = { ...state, inventory: [{ id: "rope", quantity: 5 }, { id: "thread", quantity: 4 }, { id: "fiber", quantity: 3 }], dropped: [{ itemId: "rope", quantity: 2, site: null, x: 1, y: 0, z: 1 }] };
+    store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: old }));
+    const loaded = loadGame(store)!;
+    expect(loaded.inventory).toEqual([{ id: "twine", quantity: 15 }, { id: "fiber", quantity: 4 }, { id: "fiber", quantity: 3 }]);
+    expect(loaded.dropped[0]).toMatchObject({ itemId: "twine", quantity: 6 });
+  });
   it("zapis sprzed 0.5 traci stół projektowy, a reszta gry zostaje", () => {
     const store = memoryStore(), state = newGame(7), old = { ...state, buildings: [{ id: "drafting", zone: 0, x: 1, z: 1, turn: 0 }], mastered: ["knife", "drafting"] };
     store.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state: old }));

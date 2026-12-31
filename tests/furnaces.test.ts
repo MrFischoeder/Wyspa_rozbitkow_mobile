@@ -72,7 +72,7 @@ describe("okienka pieca, kuźni i suszarni", () => {
     expect([rejection(next), countItem(next.state, "brick"), next.state.buildings[0]!.pot?.dish?.id]).toEqual([undefined, 8, "jar"]);
   });
   it("gdy opał się skończy, robota czeka, a po dołożeniu rusza dalej", () => {
-    const { state } = start(at("forge", [slot("metal", 10), slot("hide", 1), slot("rope", 2), slot("sheet", 3), slot("stick", 1)]), "plateArmor"), out = wait(state, 65);
+    const { state } = start(at("forge", [slot("metal", 10), slot("hide", 1), slot("twine", 6), slot("sheet", 3), slot("stick", 1)]), "plateArmor"), out = wait(state, 65);
     expect([out.state.buildings[0]!.cold, eventsOf(out, "fireOut").length, out.state.buildings[0]!.pot!.left! > 0]).toEqual([true, 1, true]);
     const fed = feedHearth({ ...out.state, inventory: [slot("stick", 2)] }, 0, "stick").state;
     expect(isCold(fed.buildings[0]!)).toBe(false);

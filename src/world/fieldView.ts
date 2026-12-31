@@ -723,7 +723,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
         if (!raft) {
           load.mesh.geometry.computeBoundingBox();
           const { min, max } = load.mesh.geometry.boundingBox!, { kind } = place as Store;
-          load.shape = { x: (max.x - min.x) / 2, z: (max.z - min.z) / 2, height: kind === "basket" ? 0.5 : kind === "woodBarrel" ? 0.94 : max.y, round: kind === "basket" || kind === "woodBarrel" || kind === "metalBarrel" };
+          load.shape = { x: (max.x - min.x) / 2, z: (max.z - min.z) / 2, height: kind === "basket" ? 0.5 : kind === "woodBarrel" || kind === "oldBarrel" ? 0.94 : max.y, round: kind === "basket" || kind === "woodBarrel" || kind === "metalBarrel" };
         }
         scene.add(load.mesh);
       }
@@ -1387,7 +1387,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       unlight();
       if (!building) return;
       halo = new Mesh(buildingModels[building.id](), foldMaterial);
-      halo.position.set(building.x, overWater(building) ? deckOf(building) : building.id === "cage" ? -SUNK : Math.max(0, field.heightAt(building.x, building.z)), building.z);
+      halo.position.set(building.x, overWater(building) ? deckOf(building) : building.id === "cage" ? -SUNK : Math.max(0, walker.footing(building)), building.z);
       halo.rotation.y = building.turn;
       scene.add(halo);
     },

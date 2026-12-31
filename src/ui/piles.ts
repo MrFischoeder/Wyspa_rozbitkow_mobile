@@ -42,7 +42,7 @@ export const atBog = (state: GameState) => {
 export const atSpring = (state: GameState, source = false) => {
   if (!source && isMurky(state.zone)) return atBog(state);
   const held = vesselToFill(state), room = held ? Math.min(waterRoom(state), roomLeft(state, held)) : 0;
-  return room ? { verb: "Nabierz", detail: `Słodka woda do naczynia w ręce: ${room}` } : { verb: "Pij", detail: "Słodka woda" };
+  return room ? { verb: "Nabierz", detail: `Słodka woda do naczynia w ręce: ${room}` } : { verb: "Pij", detail: emptyVessel(state) && !held ? "Żeby nabrać, weź naczynie do ręki" : "Słodka woda" };
 };
 /** Woda w naczyniu, które gracz trzyma w ręce. */
 export const heldWater = (state: GameState, id: ItemId): Filling => (vessels[id] ? waterIn(state.inventory, id, 1) : {});

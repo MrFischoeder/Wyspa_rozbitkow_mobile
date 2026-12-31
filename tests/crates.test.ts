@@ -53,7 +53,7 @@ describe("kontenery ze sztormu", () => {
   it("ze strefy kontenera fale zabierają też rzeczy gracza, a wyniesione za linię zostają", () => {
     const { zone, goes } = cratesAshore({ seed: 7, storms: 1, stormed: 9, day: 9 })[0]!, spot = { x: 100, z: -40, turn: 0.7 };
     const p = (x: number, z: number) => ({ ...fromCrate(spot, { x, z }), zone, turn: 0 });
-    const box = (at: ReturnType<typeof p>) => ({ kind: "chest" as const, items: [slot("wrench")], ...at }), laid = (at: ReturnType<typeof p>) => ({ itemId: "rope" as const, quantity: 2, x: at.x, z: at.z, y: 1, turn: 0, site: null });
+    const box = (at: ReturnType<typeof p>) => ({ kind: "chest" as const, items: [slot("wrench")], ...at }), laid = (at: ReturnType<typeof p>) => ({ itemId: "twine" as const, quantity: 2, x: at.x, z: at.z, y: 1, turn: 0, site: null });
     const start = noteCrate(game({ seed: 7, storms: 1, stormed: 9, day: 9, stormDay: 30, zone }), zone, spot);
     const inside = p(-2, 0.5), beside = p(0, CRATE.zone.wide - 0.2), away = p(0, CRATE.zone.wide + 0.4);
     let state: GameState = { ...start, stores: [box(inside), box(beside), box(away)], dropped: [laid(inside), laid(away)], buildings: [{ id: "rack", ...beside }, { id: "rack", ...away }] } as GameState;

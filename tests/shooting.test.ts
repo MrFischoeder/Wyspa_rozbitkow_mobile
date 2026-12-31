@@ -170,6 +170,6 @@ describe("polowanie na rekiny", () => {
     expect(countItem(second.state, "rawHide")).toBe(1);
   });
   it("harpun powstaje z kijów, kości i liny", () => {
-    expect(recipes.harpoon.requirements).toEqual({ stick: 3, bone: 2, rope: 1 });
+    expect(recipes.harpoon.requirements).toEqual({ stick: 3, bone: 2, twine: 3 });
   });
 });

@@ -95,6 +95,24 @@ function withGreenIsle(state: unknown): unknown {
   return { ...state, green: true, gathered: kept(state.gathered), hunted: kept(state.hunted), regrowing: state.regrowing.filter((one) => !isRecord(one) || elsewhere(one.zone)) };
 }
 
+/** Liny, nici i smoły nie ma już w grze (życzenie właściciela): lina to trzy sznurki, nić to to samo co włókno, a smoła to dwie porcje żywicy. */
+const gone: Record<string, { id: ItemId; times: number }> = { rope: { id: "twine", times: 3 }, thread: { id: "fiber", times: 1 }, tar: { id: "resin", times: 2 } };
+function withoutRope(value: unknown): unknown {
+  if (typeof value === "string") return Object.hasOwn(gone, value) ? gone[value]!.id : value;
+  if (Array.isArray(value)) return value.map(withoutRope);
+  if (!isRecord(value)) return value;
+  const named = [value.id, value.itemId].find((one): one is string => typeof one === "string" && Object.hasOwn(gone, one)), result: Record<string, unknown> = {};
+  for (const [key, one] of Object.entries(value)) {
+    const old = Object.hasOwn(gone, key) ? gone[key]! : null;
+    // Liczby pod nazwą rzeczy, na przykład dołożone już materiały, sumują się z nowymi.
+    if (old && typeof one === "number") result[old.id] = Number(result[old.id] ?? 0) + Math.ceil(one * old.times);
+    else if (key === "quantity" && named && typeof one === "number") result[key] = Math.ceil(one * gone[named]!.times);
+    else if (typeof result[key] === "number" && typeof one === "number") result[key] = Number(result[key]) + one;
+    else result[key] = withoutRope(one);
+  }
+  return result;
+}
+
 /** Wczytuje zapis. Brak, uszkodzenie albo inna wersja dają null zamiast błędu. */
 export function loadGame(store: SaveStore, key = SAVE_KEY): GameState | null {
   try {
@@ -102,7 +120,7 @@ export function loadGame(store: SaveStore, key = SAVE_KEY): GameState | null {
     if (!isRecord(data)) return null;
     const { version } = data;
     const { state: raw } = data;
-    const state = version === SAVE_VERSION ? withoutMastered(withGreenIsle(withoutDrafting(withoutHands(withoutTrinkets(raw))))) : null;
+    const state = version === SAVE_VERSION ? withoutMastered(withGreenIsle(withoutDrafting(withoutHands(withoutTrinkets(withoutRope(raw)))))) : null;
     return isPlayableState(state) ? state : null;
   } catch {
     return null;
@@ -215,7 +233,7 @@ function isPlayableState(value: unknown): value is GameState {
     (value.mode === undefined || (isMode(value.mode) && (value.mode === "real") === (value.heirs === undefined))) &&
     (value.look === undefined || isLook(value.look)) &&
     Array.isArray(houses) && houses.every(isHouse) &&
-    Array.isArray(stores) && stores.every((s) => isPlace(s) && isRecord(s) && typeof s.kind === "string" && Object.hasOwn(storeTypes, s.kind) && (s.washed === undefined || isInt(s.washed, 1)) && (s.mine === undefined || (isBed(s.kind as StoreKind) && s.mine === true)) && (s.shelf === undefined || (isNumber(s.shelf, 0, SHELVES.count - 1) && isInt(s.shelf, 0) && fitsShelf(s.kind as StoreKind))) && inStore(s.items, storeTypes[s.kind as StoreKind])) &&
+    Array.isArray(stores) && stores.every((s) => isPlace(s) && isRecord(s) && typeof s.kind === "string" && Object.hasOwn(storeTypes, s.kind) && (s.washed === undefined || isInt(s.washed, 1)) && (s.mine === undefined || (isBed(s.kind as StoreKind) && s.mine === true)) && (s.shelf === undefined || (isNumber(s.shelf, 0, SHELVES.count * 2 - 1) && isInt(s.shelf, 0) && fitsShelf(s.kind as StoreKind))) && inStore(s.items, storeTypes[s.kind as StoreKind])) &&
     (value.carrying === null || (typeof value.carrying === "string" && Object.hasOwn(items, value.carrying) && items[value.carrying as ItemId].heavy === true)) &&
     (value.slain === undefined || (Array.isArray(value.slain) && value.slain.every((one) => isRecord(one) && isPosition(one) && isInt(one.id, 0) && typeof one.kind === "string" && Object.hasOwn(creatures, one.kind) && isInt(one.day, 1) && Array.isArray(one.loot) && one.loot.every((slot) => isRecord(slot) && typeof slot.id === "string" && Object.hasOwn(items, slot.id) && isInt(slot.quantity, 1))))) &&
     Array.isArray(value.dropped) && value.dropped.length <= SHOOTING.lying + SHOOTING.laid && value.dropped.every((one) => isPosition(one) && isRecord(one) && isNumber(one.y, -100, 500) && typeof one.itemId === "string" && Object.hasOwn(items, one.itemId) &&

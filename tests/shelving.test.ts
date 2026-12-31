@@ -71,7 +71,7 @@ describe("regał na skrzynie", () => {
   it("zapis pamięta półkę i odrzuca bzdury", () => {
     const state = filled(2);
     expect(again(state)!.stores.map(({ shelf }) => shelf)).toEqual([undefined, 0, 1]);
-    for (const wrong of [{ shelf: 3 }, { shelf: 0.5 }, { shelf: 0, kind: "woodBarrel" as const, items: [] }]) expect(again({ ...state, stores: [rack, { ...state.stores[1]!, ...wrong }] })).toBeNull();
+    for (const wrong of [{ shelf: 6 }, { shelf: 0.5 }, { shelf: 0, kind: "woodBarrel" as const, items: [] }]) expect(again({ ...state, stores: [rack, { ...state.stores[1]!, ...wrong }] })).toBeNull();
   });
   it("cały regał mieści się pod sufitem, a skrzynie między półkami", () => {
     const height = (kind: StoreKind) => { const shape = storeModels[kind](); shape.computeBoundingBox(); return shape.boundingBox!; };
@@ -82,5 +82,19 @@ describe("regał na skrzynie", () => {
       expect(max.y * k).toBeLessThan(heightOf(1) - heightOf(0) - 0.08);
       expect((max.x - min.x) * k).toBeLessThan(1.25);
     }
+  });
+});
+
+describe("szeroki regał", () => {
+  const wide: Store = { ...rack, kind: "wideShelves" };
+  it("mieści sześć skrzyń w dwóch słupkach, a każda jest na swoim miejscu", () => {
+    let state = game({ position: me, stores: [wide, ...Array.from({ length: 7 }, () => box())] });
+    for (let i = 1; i <= 6; i++) state = setStore(state, i, { ...shelfAhead(state.stores.filter((_, n) => n !== i), "chest", me, way)!.spot!, zone: 0 });
+    const list = state.stores.slice(1, 7);
+    expect(list.map(({ shelf }) => shelf)).toEqual([0, 3, 1, 4, 2, 5]);
+    expect(new Set(list.map(({ x, shelf }) => `${x.toFixed(2)}:${heightOf(shelf!)}`)).size).toBe(6);
+    expect(onShelves(state.stores, wide)).toHaveLength(6);
+    expect(shelfAhead(state.stores.slice(0, 7), "chest", me, way)!.full).toBe(true);
+    expect(again(state)!.stores.length).toBe(8);
   });
 });

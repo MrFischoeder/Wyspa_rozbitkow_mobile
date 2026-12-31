@@ -158,7 +158,7 @@ describe("młyn wodny i zapora", () => {
     expect(millNews({ ...ready, buildings: [...ready.buildings, dam(9)] }, ready.buildings[0]!)).toMatch(/dwa razy szybciej.*jeszcze 1 godz/);
   });
   test("bez rzeki się ich nie zbuduje, a zapis pilnuje wysokości i długości", () => {
-    const rich = { ...camp(), inventory: (["axe", "hammer"] as const).map((id) => ({ id, quantity: 1 })).concat((["plank", "wood", "stone", "rope"] as const).map((id) => ({ id, quantity: 9 })) as never) } as GameState, spot = { x: 3, z: 0, turn: 0 };
+    const rich = { ...camp(), inventory: (["axe", "hammer"] as const).map((id) => ({ id, quantity: 1 })).concat((["plank", "wood", "stone", "twine"] as const).map((id) => ({ id, quantity: 9 })) as never) } as GameState, spot = { x: 3, z: 0, turn: 0 };
     for (const id of ["waterMill", "dam"] as const) expect(rejection(craft(rich, id, spot))).toBe("notHere");
     expect(rejection(craft(rich, "dam", { ...spot, deck: 1 } as never))).toBe("notHere");
     const built = craft(craft(rich, "waterMill", { ...spot, deck: 1 } as never).state, "dam", { x: 12, z: 0, turn: 0, deck: 1.6, span: 9 } as never);

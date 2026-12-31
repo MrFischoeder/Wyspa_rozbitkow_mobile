@@ -1,5 +1,5 @@
 import { BoxGeometry, type BufferGeometry, CylinderGeometry, TorusGeometry } from "three";
-import { SHELVES } from "../game/shelving";
+import { BAY, SHELVES } from "../game/shelving";
 import { createDiveBag, createLaidPack, createSack } from "./packs";
 import type { StoreKind } from "../game/data/stores";
 import { palette as c } from "../world/palette";
@@ -28,7 +28,7 @@ export const createWoodBarrel = (level?: number, color: number = c.pond, plain =
 /** Zardzewiała beczka z blachy. */
 export const createMetalBarrel = (level?: number, color: number = c.pond, plain = false): BufferGeometry => barrel("barrelMetal", 0, 0.32, [c.plate, c.iron], level, color, plain);
 /** Stojąca beczka z tym, co w niej jest. `plain` to prostsza wersja dla stojących dalej. */
-export const barrelModels: Partial<Record<StoreKind, (level: number, dirty: boolean, plain: boolean) => BufferGeometry>> = { woodBarrel: (level, dirty, plain) => createWoodBarrel(level, dirty ? c.bogPond : c.pond, plain), metalBarrel: (level, dirty, plain) => createMetalBarrel(level, dirty ? c.bogPond : c.pond, plain) };
+export const barrelModels: Partial<Record<StoreKind, (level: number, dirty: boolean, plain: boolean) => BufferGeometry>> = { woodBarrel: (level, dirty, plain) => createWoodBarrel(level, dirty ? c.bogPond : c.pond, plain), metalBarrel: (level, dirty, plain) => createMetalBarrel(level, dirty ? c.bogPond : c.pond, plain), oldBarrel: (level, dirty, plain) => createWoodBarrel(level, dirty ? c.bogPond : c.pond, plain) };
 
 /** Większa skrzynia okuta blachą. */
 const steel: ChestShape = ["chestSteel", [1.26, 1.3, 1.2], 0.757, c.maroon];
@@ -64,16 +64,17 @@ export function createCot(): BufferGeometry {
 }
 
 /** Regał: trzy półki z desek na czterech słupach, z zastrzałami z tyłu. Przód jest od strony +z. */
-export function createShelves(): BufferGeometry {
+export function createShelves(wide = false): BufferGeometry {
   const { count, first, step } = SHELVES, tall = first + (count - 1) * step + 0.62, parts = [];
-  for (const x of [-0.68, 0.68]) for (const z of [-0.36, 0.36]) parts.push(part(new CylinderGeometry(0.05, 0.06, tall, 6), c.trunkDark, { at: [x, tall / 2, z] }));
+  const half = wide ? 0.68 + BAY / 2 : 0.68, posts = wide ? [-half, 0, half] : [-half, half];
+  for (const x of posts) for (const z of [-0.36, 0.36]) parts.push(part(new CylinderGeometry(0.05, 0.06, tall, 6), c.trunkDark, { at: [x, tall / 2, z] }));
   for (let i = 0; i < count; i++) {
     const y = first + i * step;
-    for (const [n, z] of [-0.25, 0, 0.25].entries()) parts.push(part(new BoxGeometry(1.34, 0.05, 0.24), (i + n) % 2 ? c.plank : c.plankLight, { at: [0, y - 0.025, z] }));
-    for (const z of [-0.36, 0.36]) parts.push(part(new BoxGeometry(1.42, 0.08, 0.05), c.plankDark, { at: [0, y - 0.05, z] }));
-    for (const x of [-0.68, 0.68]) parts.push(part(new TorusGeometry(0.065, 0.018, 4, 7), c.vine, { at: [x, y - 0.05, 0.36], rotate: [Math.PI / 2, 0, 0] }));
+    for (const [n, z] of [-0.25, 0, 0.25].entries()) parts.push(part(new BoxGeometry(half * 2 - 0.02, 0.05, 0.24), (i + n) % 2 ? c.plank : c.plankLight, { at: [0, y - 0.025, z] }));
+    for (const z of [-0.36, 0.36]) parts.push(part(new BoxGeometry(half * 2 + 0.06, 0.08, 0.05), c.plankDark, { at: [0, y - 0.05, z] }));
+    for (const x of posts) parts.push(part(new TorusGeometry(0.065, 0.018, 4, 7), c.vine, { at: [x, y - 0.05, 0.36], rotate: [Math.PI / 2, 0, 0] }));
   }
-  for (const side of [-1, 1]) parts.push(part(new BoxGeometry(0.05, Math.hypot(1.3, tall - 0.3), 0.03), c.trunk, { at: [0, tall / 2, -0.4], rotate: [0, 0, side * Math.atan2(1.3, tall - 0.3)] }));
+  for (const side of [-1, 1]) parts.push(part(new BoxGeometry(0.05, Math.hypot(half * 2 - 0.06, tall - 0.3), 0.03), c.trunk, { at: [0, tall / 2, -0.4], rotate: [0, 0, side * Math.atan2(half * 2 - 0.06, tall - 0.3)] }));
   return merge(parts);
 }
 const shrunk: Partial<Record<StoreKind, number>> = {};
@@ -130,8 +131,8 @@ export function createWoodshed(): BufferGeometry {
   return merge(parts);
 }
 
-export const storeModels: Record<StoreKind, () => BufferGeometry> = { basket: () => createBasket(), chest: () => createStoreChest(), strongChest: () => createStrongChest(), bunk: createBunk, cot: createCot, cellar: createCellar, shelves: createShelves, bundle: createBundle, woodBarrel: () => createWoodBarrel(), metalBarrel: () => createMetalBarrel(), woodshed: createWoodshed,
-  oldChest: () => createChest(), suitcase: () => createSuitcase(), shipBox: () => createShipBox(), crate: () => createCrate(), strongbox: () => createStrongbox(), toolbox: () => createToolbox(), firstAidBox: createFirstAidBox,
+export const storeModels: Record<StoreKind, () => BufferGeometry> = { basket: () => createBasket(), chest: () => createStoreChest(), strongChest: () => createStrongChest(), bunk: createBunk, cot: createCot, cellar: createCellar, shelves: () => createShelves(), wideShelves: () => createShelves(true), bundle: createBundle, woodBarrel: () => createWoodBarrel(), metalBarrel: () => createMetalBarrel(), woodshed: createWoodshed,
+  oldChest: () => createChest(), suitcase: () => createSuitcase(), shipBox: () => createShipBox(), crate: () => createCrate(), strongbox: () => createStrongbox(), toolbox: () => createToolbox(), firstAidBox: createFirstAidBox, oldBarrel: () => createWoodBarrel(),
   sack: createSack, palmBasket: () => createLaidPack("palmBasket"), backpack: () => createLaidPack("backpack"), bigSack: () => createLaidPack("bigSack"), hidePack: () => createLaidPack("hidePack"), diveBag: () => createDiveBag() };
 /** Pojemniki z wiekiem, otwarte i zamknięte. Zamknięte to te same modele co w `storeModels`. */
 export const openModels: Partial<Record<StoreKind, () => BufferGeometry>> = { chest: () => createStoreChest(true), strongChest: () => createStrongChest(true), oldChest: () => createChest(true), suitcase: () => createSuitcase(true), shipBox: () => createShipBox(true), crate: () => createCrate(true),

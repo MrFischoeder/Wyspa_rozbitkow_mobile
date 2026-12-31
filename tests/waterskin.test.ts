@@ -28,11 +28,11 @@ describe("tykwy", () => {
 
 describe("skórzany worek na wodę", () => {
   it("szyje się go ze skóry igłą i nitką", () => {
-    expect(rejection(craft(game({ inventory: [slot("hide"), slot("thread", 2)] }), "waterskin"))).toBeDefined();
-    const made = craft(game({ inventory: [slot("hide"), slot("thread", 2), slot("needle")] }), "waterskin").state;
+    expect(rejection(craft(game({ inventory: [slot("hide"), slot("fiber", 2)] }), "waterskin"))).toBeDefined();
+    const made = craft(game({ inventory: [slot("hide"), slot("fiber", 2), slot("needle")] }), "waterskin").state;
     expect([countItem(made, "waterskin"), waterRoom(made)]).toEqual([1, vessels.waterskin]);
   });
-  it.each([["resin", 2, 0], ["tar", 1, 1], ["rawRubber", 1, 2]] as const)("uszczelniony (%s) mieści dwa razy więcej, a woda z niego nie ginie", (id, count, set) => {
+  it.each([["resin", 2, 0], ["rawRubber", 1, 1]] as const)("uszczelniony (%s) mieści dwa razy więcej, a woda z niego nie ginie", (id, count, set) => {
     const done = craft(game({ inventory: [slot("waterskin"), slot("water", 3), slot(id, count)] }), "sealedSkin", undefined, 1, set);
     expect(eventsOf(done, "actionRejected")).toEqual([]);
     expect([countItem(done.state, "waterskin"), countItem(done.state, "sealedSkin"), countItem(done.state, "water"), waterRoom(done.state)]).toEqual([0, 1, 3, 3]);

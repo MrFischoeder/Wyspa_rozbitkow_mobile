@@ -22,7 +22,7 @@ import { isSnake } from "../src/world/snakes";
 import { ENTRANCE } from "../src/world/field";
 import { createInterior, furnish, TILE } from "../src/world/interior";
 import { createWalker, isEmptied, isLoot, isNode, WALK_SPEED } from "../src/world/walker";
-import { createSeaLife, HUNT, visitorsOf, type AtSea } from "../src/world/seaLife";
+import { createSeaLife, HUNT, LAIR, sharkLairs, visitorsOf, type AtSea } from "../src/world/seaLife";
 import { cargo, createUnderwater, createDiver, DIVE_RADIUS, whereIs } from "../src/world/underwater";
 import { wrecks } from "../src/game/data/wrecks";
 import { eventsOf, game, memoryStore, rejection, seeds } from "./helpers";
@@ -407,15 +407,19 @@ describe("morze", () => {
   it("rekin przypływa z daleka, krąży coraz bliżej, a dopiero potem gryzie", () => {
     for (const seed of [1, 7, 42]) {
       const life = createSeaLife(seed), gap = () => Math.hypot(life.near()[0]!.x, life.near()[0]!.z);
-      expect(run(life, HUNT.soak + 0.5, swim())).toBe(0);
+      // Nie przypływa od razu ani za każdym razem.
+      let waited = 0;
+      while (!life.threatened() && waited < HUNT.soak * 30) { expect(run(life, 0.5, swim())).toBe(0); waited += 0.5; }
+      expect(waited).toBeGreaterThanOrEqual(HUNT.soak - 0.5);
       // Widać go od razu, ale z daleka, i to tuż pod powierzchnią.
       expect(life.threatened()).toBe(true);
       expect(gap()).toBeGreaterThan(38);
       expect(run(life, HUNT.patience - 1, swim())).toBe(0);
       expect(life.near()[0]!.y).toBeGreaterThan(-1.2);
       expect(run(life, 12, swim())).toBe(1);
-      // Potem długo nie wraca.
-      expect(run(life, HUNT.back, swim())).toBe(0);
+      // Po ugryzieniu odpływa i długo nie wraca.
+      expect(run(life, HUNT.back + HUNT.after - 1, swim())).toBe(0);
+      expect(life.threatened()).toBe(false);
     }
   });
   it("przy brzegu i na lądzie nie gryzie, a z płycizny odpływa", () => {
@@ -425,9 +429,38 @@ describe("morze", () => {
       expect(life.threatened()).toBe(false);
     }
     const life = createSeaLife(7);
-    run(life, 9, swim());
+    for (let t = 0; t < HUNT.soak * 30 && !life.threatened(); t++) run(life, 1, swim());
+    expect(life.threatened()).toBe(true);
     expect(run(life, 20, swim({ shoreAt: () => -5 }))).toBe(0);
     expect(life.near()).toEqual([]);
+  });
+  it("ze stałymi legowiskami rekin krąży cały czas i gryzie tylko na swoim terenie", () => {
+    const lair = { x: 0, z: 100 }, at = (z: number, changes: Partial<AtSea> = {}) => swim({ player: { x: 0, z }, ...changes });
+    const life = createSeaLife(7, [lair]), away = () => Math.hypot(life.near()[0]!.x - lair.x, life.near()[0]!.z - lair.z);
+    // Daleko go nie ma, a z daleka już go widać przy legowisku.
+    expect(run(life, 5, at(100 - LAIR.see - 5))).toBe(0);
+    expect(life.near()).toEqual([]);
+    expect(run(life, 120, at(100 - LAIR.ground - 20))).toBe(0);
+    expect([life.lurks(), life.threatened()]).toEqual([true, false]);
+    expect(away()).toBeLessThan(LAIR.patrol + 3);
+    // Z tratwy nad jego głową można patrzeć i strzelać: sam nie zaatakuje.
+    expect(run(life, 120, at(100, { swimming: false, ship: { heading: 0, speed: 0 } }))).toBe(0);
+    expect(life.threatened()).toBe(false);
+    // Kto wpłynie na jego teren, zostanie ugryziony raz, a potem długo ma spokój.
+    expect(run(life, 90, at(100 - LAIR.ground + 4))).toBe(1);
+    expect(run(life, HUNT.after - 90, at(100))).toBe(0);
+    // Upolowany nie wraca od razu.
+    life.slay();
+    expect(run(life, 60, at(100))).toBe(0);
+    expect(life.near().filter(({ spawn }) => spawn.kind === "reefShark")).toEqual([]);
+    run(life, LAIR.reborn, at(100, { swimming: false }));
+    expect(life.lurks()).toBe(true);
+  });
+  it("legowiska leżą w głębokiej wodzie, po kilka na wyspę", () => {
+    const shoreAt = (x: number, z: number) => 100 - Math.hypot(x, z), lairs = sharkLairs(7, [{ x: 0, z: 0 }], shoreAt);
+    expect(lairs).toHaveLength(LAIR.each);
+    for (const { x, z } of lairs) expect(shoreAt(x, z)).toBeLessThan(LAIR.off);
+    expect(sharkLairs(7, [{ x: 0, z: 0 }], shoreAt)).toEqual(lairs);
   });
   it("czasem kręci się przy pomoście i widać go, zanim ktoś wejdzie do wody", () => {
     // Brzeg biegnie wzdłuż osi x, a morze jest po stronie dodatnich z.

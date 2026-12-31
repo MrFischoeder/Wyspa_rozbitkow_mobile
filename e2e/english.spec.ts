@@ -21,7 +21,7 @@ test("gra jest po angielsku, a menu przełącza ją na polski i z powrotem", asy
     await page.locator(`#tab-${tab}`).click();
     expect(await polish(page)).toEqual([]);
   }
-  await page.locator("#panel-body input").fill("rope");
+  await page.locator("#panel-body input").fill("twine");
   await expect(page.locator("#panel-body")).toContainText("Rope");
   await page.screenshot({ path: `test-results/angielski-receptury-${info.project.name}.png` });
 

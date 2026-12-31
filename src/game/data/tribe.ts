@@ -44,7 +44,7 @@ export const TRIBE = {
   work: 2,
 } as const;
 /** Dary i ile zaufania dają. Osada przyjmuje jeden dziennie. */
-export const gifts: Partial<Record<ItemId, number>> = { pearl: 25, gold: 6, medkit: 20, cookedLobster: 14, roast: 14, smokedMeat: 12, smokedFish: 12, jam: 12, cookedFish: 10, roastMeat: 10, hide: 10, canvas: 12, rope: 6, salt: 6, metal: 10, mango: 5, banana: 5, pineapple: 6 };
+export const gifts: Partial<Record<ItemId, number>> = { pearl: 25, gold: 6, medkit: 20, cookedLobster: 14, roast: 14, smokedMeat: 12, smokedFish: 12, jam: 12, cookedFish: 10, roastMeat: 10, hide: 10, canvas: 12, twine: 2, salt: 6, metal: 10, mango: 5, banana: 5, pineapple: 6 };
 /** Czym można przeprosić po napaści: jeden z tych zestawów na kamieniu darów. */
 export const amends: readonly Partial<Record<ItemId, number>>[] = [{ pearl: 4 }, { gold: 20 }];
 

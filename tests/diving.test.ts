@@ -60,7 +60,7 @@ describe("zasady nurkowania", () => {
   });
   it("pod wodą nie da się jeść, spać, żeglować ani tworzyć", () => {
     const state = deep({ inventory: [{ id: "coconut", quantity: 1 }, { id: "leaf", quantity: 9 }] });
-    for (const result of [consume(state, "coconut"), craft(state, "rope"), sleep(state), sail(state, 5, 0), hitRock(state, 9, 0), land(state, 0, { x: 0, z: 0, turn: 0 })]) expect(rejection(result)).toBe("underwater");
+    for (const result of [consume(state, "coconut"), craft(state, "twine"), sleep(state), sail(state, 5, 0), hitRock(state, 9, 0), land(state, 0, { x: 0, z: 0, turn: 0 })]) expect(rejection(result)).toBe("underwater");
   });
   it("wdech ubywa w głębinie i wraca przy powierzchni", () => {
     const down = swim(deep(), 10).state;

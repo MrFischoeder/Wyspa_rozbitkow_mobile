@@ -16,11 +16,11 @@ const slot = (id: ItemId, quantity = 1) => ({ id, quantity });
 test("każda receptura należy najwyżej do jednego kroku", () => {
   const taught = milestoneIds.flatMap((id) => milestones[id].unlocks);
   expect(new Set(taught).size).toBe(taught.length);
-  expect(all.filter((id) => !taughtBy(id)).sort()).toEqual(["bambooSpear", "blade", "campfire", "cot", "dugWell", "fiber", "knife", "rope", "ropeBelt", "shellBlade", "shelter", "stick", "stickSpear", "stoneSpear", "torch", "twine", "waterHole"]);
+  expect(all.filter((id) => !taughtBy(id)).sort()).toEqual(["bambooSpear", "blade", "campfire", "cot", "dugWell", "fiber", "knife", "ropeBelt", "shellBlade", "shelter", "stick", "stickSpear", "stoneSpear", "torch", "twine", "waterHole"]);
 });
 
 test("przy wyłączonym drzewku wszystkie receptury zna się od początku", () => {
-  const state = game({ milestones: [], inventory: [slot("knife"), slot("blade", 2), slot("stick", 9), slot("twine", 2), slot("rope", 2)] });
+  const state = game({ milestones: [], inventory: [slot("knife"), slot("blade", 2), slot("stick", 9), slot("twine", 2), slot("twine", 2)] });
   expect(TECH_TREE.on).toBe(false);
   expect(all.filter((id) => !knows(state, id))).toEqual([]);
   expect(rejection(craft(state, "axe"))).toBeUndefined();
@@ -31,7 +31,7 @@ test("przy wyłączonym drzewku wszystkie receptury zna się od początku", () =
 test("nieznanej receptury nie da się użyć, a nóż odkrywa następne", () => {
   TECH_TREE.on = true;
   onTestFinished(() => { TECH_TREE.on = false; });
-  const state = game({ milestones: [], inventory: [slot("blade", 2), slot("stick", 9), slot("twine", 2), slot("rope", 2)] });
+  const state = game({ milestones: [], inventory: [slot("blade", 2), slot("stick", 9), slot("twine", 2), slot("twine", 2)] });
   expect(rejection(craft(state, "axe"))).toBe("unknownRecipe");
   const made = craft(state, "knife");
   expect(eventsOf(made, "milestoneReached").map(({ id }) => id)).toEqual(["knife"]);

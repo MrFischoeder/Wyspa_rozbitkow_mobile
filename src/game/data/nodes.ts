@@ -6,7 +6,7 @@ import type { FoundBox, StoreKind } from "./stores";
 /** Rzeczy na mapie, które można zabrać. */
 export type NodeKind = "wildGarden" | "musselBed" | "treeFungus" | "mooncapRing" | "gourdVine" | "palm" | "tree" | "mahogany" | "acacia" | "mangrove" | "copal" | "deadTree" | "obsidianRock" | "fallenObsidian" | "oreVein" | "driftwood" | "stone" | "shell" | "coconut" | "chest" | "berryBush" | "leafPlant" | "vine"
   // Tylko we wnętrzach.
-  | "sailRoll" | "tar" | "urn" | "altar" | "barrel" | "strongbox" | "crate" | "locker" | "ironKey" | "captainKey" | "nest"
+  | "sailRoll" | "urn" | "altar" | "barrel" | "strongbox" | "crate" | "locker" | "ironKey" | "captainKey" | "nest"
   // Fabuła: strony dziennika i sejf z Sercem Góry.
   | "helenaCase" | "tablet" | "friarBook" | "letter" | "report" | "fieldNotes" | "stationLog" | "heartSafe"
   // Przy wrakach na lądzie.
@@ -38,6 +38,8 @@ export interface GatherNode {
   leaves?: StoreKind;
   /** Skrzynia nie znika po otwarciu: zostaje taki pojemnik, a w nim to, czego gracz nie zmieścił. Tylko na lądzie: pod wodą i w podziemiach pojemników nie ma. */
   box?: FoundBox;
+  /** Płyn w znalezionej beczce: zostaje w niej, a nie razem z resztą łupów. */
+  liquid?: { id: "water"; min: number; max: number };
   /** Wskazówka, gdzie w tych podziemiach leży skarb. */
   hint?: true;
   /** Klucz do bramy w tych samych lochach. Nic nie trafia do plecaka. */
@@ -83,7 +85,7 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   shell: { name: "Muszla", action: "Podnieś", work: 3, effort: "light", gives: ["shell"], min: 1, max: 1 },
   musselBed: { name: "Małże na skale", action: "Zbierz", work: 10, effort: "light", gives: ["mussels"], min: 3, max: 5, regrowDays: 4 },
   coconut: { name: "Kokos", action: "Podnieś", work: 3, effort: "light", gives: ["coconut"], min: 1, max: 1 },
-  chest: { name: "Skrzynia", action: "Otwórz", work: 10, effort: "light", gives: ["rope", "knife", "bottle"], min: 1, max: 1, box: "oldChest" },
+  chest: { name: "Skrzynia", action: "Otwórz", work: 10, effort: "light", gives: ["twine", "knife", "bottle"], min: 1, max: 1, box: "oldChest" },
   berryBush: { name: "Jagody", action: "Zbierz", work: 15, effort: "light", gives: ["berries"], min: 2, max: 3, regrowDays: 7, roams: true },
   leafPlant: { name: "Duże liście", action: "Zbierz", work: 15, effort: "light", gives: ["leaf"], min: 3, max: 5, regrowDays: 4 },
   vine: { name: "Liana", action: "Zerwij", work: 25, effort: "hard", gives: ["vine"], min: 3, max: 4, regrowDays: 6, roams: true },
@@ -113,7 +115,7 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   // Tylko w jaskiniach.
   mooncapRing: { name: "Księżycowe grzyby", action: "Zbierz", work: 8, effort: "light", gives: ["mooncap"], min: 1, max: 2, regrowDays: 6 },
   firstAidBox: { name: "Skrzynka z lekami", action: "Otwórz", work: 8, effort: "light", gives: ["bandage", "pills", "pills", "antidote", "medkit"], min: 1, max: 2, box: "firstAidBox" },
-  sewingBox: { name: "Pudełko z przyborami do szycia", action: "Weź", work: 6, effort: "light", gives: ["sewingKit"], min: 1, max: 2, extra: { id: "thread", min: 2, max: 4 } },
+  sewingBox: { name: "Pudełko z przyborami do szycia", action: "Weź", work: 6, effort: "light", gives: ["sewingKit"], min: 1, max: 2, extra: { id: "fiber", min: 2, max: 4 } },
   agavePlant: { name: "Agawa", action: "Zetnij", work: 18, effort: "light", gives: ["agave"], min: 2, max: 3, needs: "knife", regrowDays: 6, roams: true },
   bambooClump: { name: "Bambus", action: "Zetnij", work: 25, effort: "hard", gives: ["bamboo"], min: 6, max: 8, needs: "knife", regrowDays: 5, roams: true, seeds: true },
   reedBed: { name: "Trzciny", action: "Zetnij", work: 14, effort: "light", gives: ["reed"], min: 5, max: 7, needs: "knife", regrowDays: 4 },
@@ -138,10 +140,9 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   crateDoor: { name: "Drzwi kontenera", action: "Odkręć", work: 30, effort: "hard", gives: ["scrap"], min: 2, max: 2, needs: "wrench" },
   plating: { name: "Blacha z wraku", action: "Odkręć", work: 30, effort: "hard", gives: ["sheet"], min: 1, max: 2, needs: "wrench" },
   sailRoll: { name: "Zwój płótna", action: "Zabierz", work: 5, effort: "light", gives: ["sailcloth"], min: 1, max: 1 },
-  tar: { name: "Smoła", action: "Zbierz", work: 15, effort: "light", gives: ["tar"], min: 1, max: 1 },
-  urn: { name: "Urna", action: "Zajrzyj", work: 5, effort: "light", gives: ["rope", "tar", "torch"], min: 1, max: 1 },
+  urn: { name: "Urna", action: "Zajrzyj", work: 5, effort: "light", gives: ["twine", "resin", "torch"], min: 1, max: 1 },
   altar: { name: "Ołtarz", action: "Zabierz", work: 10, effort: "light", gives: ["obsidian"], min: 1, max: 1 },
-  barrel: { name: "Beczka", action: "Otwórz", work: 5, effort: "light", gives: ["rope", "tar", "bottle"], min: 1, max: 1 },
+  barrel: { name: "Beczka", action: "Otwórz", work: 5, effort: "light", gives: ["twine", "resin", "bottle"], min: 1, max: 1, box: "oldBarrel", liquid: { id: "water", min: 8, max: 16 } },
   strongbox: { name: "Skrzynia kapitana", action: "Otwórz", work: 10, effort: "light", gives: ["gold"], min: 8, max: 12, box: "strongbox" },
   crate: { name: "Skrzynka wojskowa", action: "Otwórz", work: 5, effort: "light", gives: ["cannedFood", "cannedFood", "medkit", "bandage"], min: 1, max: 1, box: "crate" },
   locker: { name: "Szafka oficera", action: "Otwórz", work: 10, effort: "light", gives: ["gold"], min: 4, max: 6, extra: { id: "lighter", min: 1, max: 1 } },
@@ -156,8 +157,8 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   stationLog: { name: "Papiery ze stacji", action: "Zabierz", work: 8, effort: "light", gives: [], page: true, min: 1, max: 1 },
   fieldNotes: { name: "Obóz Heleny", action: "Przeszukaj", work: 12, effort: "light", gives: [], page: true, min: 1, max: 1 },
   heartSafe: { name: "Sejf", action: "Otwórz", work: 20, effort: "light", gives: [], heart: true, min: 1, max: 1 },
-  suitcase: { name: "Walizka", action: "Przeszukaj", work: 10, effort: "light", gives: ["medkit", "torch", "rope", "bottle", "sewingKit"], min: 1, max: 1, extra: { id: "matches", min: 0, max: 3 }, box: "suitcase" },
-  shipBox: { name: "Skrzynia ładunkowa", action: "Otwórz", work: 10, effort: "light", gives: ["rope", "cannedFood", "tar", "stone"], min: 1, max: 2, extra: { id: "matches", min: 1, max: 4 }, box: "shipBox" },
+  suitcase: { name: "Walizka", action: "Przeszukaj", work: 10, effort: "light", gives: ["medkit", "torch", "twine", "bottle", "sewingKit"], min: 1, max: 1, extra: { id: "matches", min: 0, max: 3 }, box: "suitcase" },
+  shipBox: { name: "Skrzynia ładunkowa", action: "Otwórz", work: 10, effort: "light", gives: ["twine", "cannedFood", "resin", "stone"], min: 1, max: 2, extra: { id: "matches", min: 1, max: 4 }, box: "shipBox" },
   goldChest: { name: "Skrzynia ze skarbem", action: "Otwórz", work: 5, effort: "light", gives: ["gold"], min: 8, max: 15 },
   // Skrzynie z zatopionych statków: w każdej jest coś, czego nie ma na plaży.
   sledgeChest: { name: "Skrzynia mechanika", action: "Otwórz", work: 6, effort: "light", gives: ["sledge"], min: 1, max: 1 },

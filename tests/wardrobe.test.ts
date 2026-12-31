@@ -40,10 +40,10 @@ describe("ubranie", () => {
     expect(Object.keys(takeOff(two, "back").state.worn!)).toEqual(["back"]);
   });
   it("na tratwie plecak zostaje na pokładzie i nic nie ginie, a w wodzie nie ma go gdzie zdjąć", () => {
-    const start = game({ sailing: 0, position: null, boats: [raftOf("home")], inventory: [slot("hidePack"), slot("airTank"), slot("stick", 9), slot("stone", 9), slot("coconut", 4), slot("rope", 3)] });
+    const start = game({ sailing: 0, position: null, boats: [raftOf("home")], inventory: [slot("hidePack"), slot("airTank"), slot("stick", 9), slot("stone", 9), slot("coconut", 4), slot("twine", 3)] });
     const one = wear(start, "airTank").state;
     expect(deckPacks(one)).toMatchObject([{ boat: 0, index: 0, kind: "hidePack" }]);
-    for (const id of ["stick", "stone", "coconut", "rope"] as const) expect(total(one, id), id).toBe(total(start, id));
+    for (const id of ["stick", "stone", "coconut", "twine"] as const) expect(total(one, id), id).toBe(total(start, id));
     const disk = memoryStore();
     saveGame(disk, one);
     expect(loadGame(disk)).toEqual(one);

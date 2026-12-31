@@ -64,7 +64,7 @@ describe("surowce rozdzielone między wyspy", () => {
 
 describe("szycie bez agawy", () => {
   it("zestaw do szycia zastępuje igłę przy jednym szyciu, a prawdziwa igła starcza na pięć", () => {
-    const mine = [slot("knife"), slot("hide"), slot("thread")], kit = craft(game({ inventory: [...mine, slot("sewingKit", 2)] }), "hideCap");
+    const mine = [slot("knife"), slot("hide"), slot("fiber")], kit = craft(game({ inventory: [...mine, slot("sewingKit", 2)] }), "hideCap");
     expect([countItem(kit.state, "hideCap"), countItem(kit.state, "sewingKit")]).toEqual([1, 1]);
     expect(eventsOf(kit, "toolBroke")).toEqual([{ type: "toolBroke", itemId: "sewingKit" }]);
     const both = craft(game({ inventory: [...mine, slot("sewingKit"), slot("needle")] }), "hideCap").state;
@@ -75,7 +75,7 @@ describe("szycie bez agawy", () => {
   it("w pudełku jest zestaw i nić, a agawy nie da się posadzić", () => {
     const { state } = gather(game({ inventory: [] }), { id: 1, kind: "sewingBox" });
     expect(countItem(state, "sewingKit")).toBeGreaterThan(0);
-    expect(countItem(state, "thread")).toBeGreaterThan(1);
+    expect(countItem(state, "fiber")).toBeGreaterThan(1);
     const bed = game({ position: { x: 0, z: 0 }, inventory: [slot("agave")], buildings: [{ id: "bed", zone: 0, x: 1, z: 0, turn: 0 }] });
     expect(plantable(bed)).toEqual([]);
     expect(rejection(plant(bed, 0, "agave"))).toBe("missingItem");

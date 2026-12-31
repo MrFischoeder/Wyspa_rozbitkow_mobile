@@ -301,7 +301,7 @@ async function resume(page: Page, changes: Partial<GameState>) {
 test("narzędzia, obóz i powrót do zapisanej gry", async ({ page }, info) => {
   const errors = collectErrors(page);
   const shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  await resume(page, { inventory: [{ id: "hidePack", quantity: 1 }, { id: "stick", quantity: 16 }, { id: "stone", quantity: 8 }, { id: "leaf", quantity: 10 }, { id: "rope", quantity: 3 }, { id: "knife", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "fish", quantity: 1 }, { id: "sharpStick", quantity: 1 }, { id: "shell", quantity: 4 }], health: 94 });
+  await resume(page, { inventory: [{ id: "hidePack", quantity: 1 }, { id: "stick", quantity: 16 }, { id: "stone", quantity: 8 }, { id: "leaf", quantity: 10 }, { id: "twine", quantity: 9 }, { id: "knife", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "fish", quantity: 1 }, { id: "sharpStick", quantity: 1 }, { id: "shell", quantity: 4 }], health: 94 });
   await book(page);
   await expect(page.getByRole("button", { name: "Zrób: Siekiera" })).toBeEnabled();
   for (const box of await page.locator("#panel button").evaluateAll((all) => all.map((b) => (b as HTMLElement).offsetHeight))) expect(box).toBeGreaterThanOrEqual(44);
@@ -386,7 +386,7 @@ const slipway = (() => {
 test("dłubanka: miejsce, budowa i pierwszy rejs", async ({ page }, info) => {
   const errors = collectErrors(page), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` }), action = page.locator("#action");
   const log = (x: number) => ({ itemId: "trunk" as const, site: null, x: slipway.x + x, y: 0, z: slipway.z, quantity: 1, turn: 0 });
-  await resume(page, { position: slipway, dropped: [log(-1), log(1)], inventory: [{ id: "stick", quantity: 5 }, { id: "plank", quantity: 1 }, { id: "rope", quantity: 1 }, { id: "axe", quantity: 1 }] });
+  await resume(page, { position: slipway, dropped: [log(-1), log(1)], inventory: [{ id: "stick", quantity: 5 }, { id: "plank", quantity: 1 }, { id: "twine", quantity: 3 }, { id: "axe", quantity: 1 }] });
   await book(page);
   await page.getByRole("button", { name: "Obóz" }).click();
   await page.locator('[data-key="canoe"]').scrollIntoViewIfNeeded();
@@ -462,7 +462,7 @@ test("do tratwy dokłada się części jednym dotknięciem", async ({ page }, in
 
 test("plecak, skrzynia i przekładanie rzeczy", async ({ page }, info) => {
   const errors = collectErrors(page), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  await resume(page, { position: slipway, inventory: [{ id: "wood", quantity: 20 }, { id: "plank", quantity: 20 }, { id: "leaf", quantity: 16 }, { id: "rope", quantity: 8 }, { id: "coconut", quantity: 2 }, { id: "axe", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "hammer", quantity: 1 }] });
+  await resume(page, { position: slipway, inventory: [{ id: "wood", quantity: 20 }, { id: "plank", quantity: 20 }, { id: "leaf", quantity: 16 }, { id: "twine", quantity: 24 }, { id: "coconut", quantity: 2 }, { id: "axe", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "hammer", quantity: 1 }] });
   const room = page.locator("#bag-room"), action = page.locator("#action"), log = page.locator("#log"), panel = page.locator("#panel");
   await expect(room).toContainText("8/8");
   await book(page);
@@ -674,7 +674,7 @@ test("zderzenie ze skałą i zatonięcie", async ({ page }) => {
     });
   };
   const start = ocean.items.filter((o) => o.radius > 0).map(run).find((p) => p !== undefined)!;
-  await resume(page, { sailing: 0, position: start, boats: [raftOf("home", { hull: 5 })], inventory: [{ id: "tar", quantity: 2 }],
+  await resume(page, { sailing: 0, position: start, boats: [raftOf("home", { hull: 5 })], inventory: [{ id: "resin", quantity: 4 }],
     // Głodnemu zdrowie samo nie wraca, więc po zatonięciu widać dokładnie tyle, ile zostało.
     hunger: 20 });
   await page.keyboard.down("KeyW");
@@ -683,7 +683,7 @@ test("zderzenie ze skałą i zatonięcie", async ({ page }) => {
   await expect(page.locator("body")).toHaveAttribute("data-sailing", "", { timeout: 60_000 });
   await expect(page.locator("#fade")).not.toHaveClass("on", { timeout: 40_000 });
   await expect(page.locator("#health")).toContainText("75");
-  await carries(page, "tar");
+  await carries(page, "resin");
   await expect(page.locator("#minimap")).toBeHidden();
   const ashore = await position(page);
   await page.keyboard.down("KeyS");
@@ -844,18 +844,18 @@ test("do jaskini schodzi się pieszo i tak samo się wychodzi", async ({ page },
 });
 
 test("łupy w jaskini, a po odświeżeniu strony gracz jest w tym samym miejscu", async ({ page }) => {
-  const errors = collectErrors(page), maze = interiorBelow(field, 0), tar = furnish(maze).find((o) => o.kind === "tar")!;
-  await resume(page, { site: 0, light: 30, offhand: "torch", position: { x: tar.x, z: tar.z }, inventory: [] });
-  await expect(page.locator("#action")).toContainText("Smoła");
+  const errors = collectErrors(page), maze = interiorBelow(field, 0), rubble = furnish(maze).find((o) => o.kind === "stone")!;
+  await resume(page, { site: 0, light: 30, offhand: "torch", position: { x: rubble.x, z: rubble.z }, inventory: [] });
+  await expect(page.locator("#action")).toContainText("Kamień");
   await page.locator("#action").click();
-  await carries(page, "tar", undefined, 45_000);
+  await carries(page, "stone", undefined, 45_000);
   await page.goto("./?debug");
   await expect(page.locator("body")).toHaveAttribute("data-site", "0", { timeout: 45_000 });
-  await expect.poll(async () => { const at = await position(page); return Math.hypot(at[0] - tar.x, at[1] - tar.z); }).toBeLessThan(0.5);
+  await expect.poll(async () => { const at = await position(page); return Math.hypot(at[0] - rubble.x, at[1] - rubble.z); }).toBeLessThan(0.5);
   // Zapis sprzed wspólnej mapy miał miejsce liczone we wnętrzu.
-  const own = furnish(maze.local).find((o) => o.id === tar.id)!;
+  const own = furnish(maze.local).find((o) => o.id === rubble.id)!;
   await resume(page, { site: 0, light: 30, offhand: "torch", position: { x: own.x, z: own.z }, inventory: [] });
-  await expect.poll(async () => { const at = await position(page); return Math.hypot(at[0] - tar.x, at[1] - tar.z); }).toBeLessThan(0.5);
+  await expect.poll(async () => { const at = await position(page); return Math.hypot(at[0] - rubble.x, at[1] - rubble.z); }).toBeLessThan(0.5);
   expect(errors).toEqual([]);
 });
 
@@ -1799,7 +1799,7 @@ test("bambus ścina się nożem", async ({ page }, info) => {
 
 test("przy krośnie i stole krawieckim powstaje płótno żaglowe", async ({ page }, info) => {
   const errors = collectErrors(page), panel = page.locator("#panel"), log = page.locator("#log");
-  const inventory: GameState["inventory"] = [{ id: "plank", quantity: 12 }, { id: "stick", quantity: 4 }, { id: "rope", quantity: 4 }, { id: "bamboo", quantity: 6 }, { id: "fiber", quantity: 20 }, { id: "twine", quantity: 2 }, { id: "needle", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "hammer", quantity: 1 }];
+  const inventory: GameState["inventory"] = [{ id: "plank", quantity: 12 }, { id: "stick", quantity: 4 }, { id: "twine", quantity: 12 }, { id: "bamboo", quantity: 6 }, { id: "fiber", quantity: 20 }, { id: "twine", quantity: 2 }, { id: "needle", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "hammer", quantity: 1 }];
   await resume(page, { position: slipway, inventory, buildings: [{ id: "tailor", zone: 0, x: slipway.x, z: slipway.z + 2, turn: 0 }] });
   const open = async (group: string) => { if (!(await panel.isVisible())) await book(page); await page.getByRole("button", { name: group }).click(); };
   // Bez krosna obok gra mówi, gdzie zrobić płótno.
@@ -1846,7 +1846,7 @@ test("deszczówka ze zbieracza i gulasz w kuchni", async ({ page }, info) => {
 
 test("beczka: pełne wiadro w ręce się wlewa, a puste napełnia", async ({ page }, info) => {
   const errors = collectErrors(page);
-  await resume(page, { position: slipway, hand: "bucket", inventory: [{ id: "bucket", quantity: 2 }, { id: "water", quantity: 10 }, { id: "thread", quantity: 2 }, { id: "twine", quantity: 2 }, { id: "rope", quantity: 2 }, { id: "vine", quantity: 2 }, { id: "sinew", quantity: 1 }],
+  await resume(page, { position: slipway, hand: "bucket", inventory: [{ id: "bucket", quantity: 2 }, { id: "water", quantity: 10 }, { id: "fiber", quantity: 2 }, { id: "twine", quantity: 2 }, { id: "twine", quantity: 6 }, { id: "vine", quantity: 2 }, { id: "sinew", quantity: 1 }],
     stores: [{ kind: "woodBarrel", items: [{ id: "water", quantity: 5 }], zone: 0, x: slipway.x + 1.2, z: slipway.z, turn: 0 }] });
   await page.locator("#bag-open").click();
   await page.locator('#panel [data-key="mode-move"]').click();
@@ -2457,7 +2457,7 @@ test("widok z oczu postaci: przełącza się, zapamiętuje i nie przeszkadza w p
 
 test("licznik miejsc stoi na górze plecaka, a wybrana rzecz otwiera się na swoim kafelku", async ({ page }, info) => {
   const errors = collectErrors(page), panel = page.locator("#panel"), body = page.locator("#panel-body"), count = panel.locator(".vitals .room-bar");
-  const ids = ["stone", "stick", "leaf", "vine", "fiber", "twine", "shell", "plank", "bamboo", "reed", "bark", "resin", "clay", "scrap", "metal", "rope", "coconut", "mango", "banana", "knife", "axe", "hammer", "saw", "bottle"] as const;
+  const ids = ["stone", "stick", "leaf", "vine", "fiber", "twine", "shell", "plank", "bamboo", "reed", "bark", "resin", "clay", "scrap", "metal", "twine", "coconut", "mango", "banana", "knife", "axe", "hammer", "saw", "bottle"] as const;
   await resume(page, { inventory: ids.map((id) => ({ id, quantity: 1 })) });
   await page.locator("#bag-open").click();
   await expect(count).toContainText("wolne");
@@ -2689,7 +2689,7 @@ test("plan podziemi rysuje się w drodze, prowadzi do wyjścia i otwiera się z 
 
 test("pas: nóż w pochwie, małe rzeczy w kieszonkach i pas na postaci", async ({ page }, info) => {
   const errors = collectErrors(page), tap = (key: string) => page.locator(`#panel [data-key="${key}"]`).click(), shot = (name: string) => page.screenshot({ path: `test-results/${name}-${info.project.name}.png` });
-  await resume(page, { position: slipway, minute: 700, inventory: ["hidePack", "bigKnifeBelt", "knife", "needle", "thread", "bandage", "stone"].map((id) => ({ id, quantity: 1 })) as GameState["inventory"] });
+  await resume(page, { position: slipway, minute: 700, inventory: ["hidePack", "bigKnifeBelt", "knife", "needle", "fiber", "bandage", "stone"].map((id) => ({ id, quantity: 1 })) as GameState["inventory"] });
   await page.locator("#bag-open").click();
   await page.locator("#tab-clothes").click();
   await tap("spot-waist");
@@ -2697,7 +2697,7 @@ test("pas: nóż w pochwie, małe rzeczy w kieszonkach i pas na postaci", async 
   await expect(page.locator('#panel [data-key="spot-waist"]')).toContainText("Pas podróżnika");
   await shot("pas-ubranie");
   await page.locator("#tab-bag").click();
-  for (const [id, verb] of [["knife", "Do pochwy"], ["needle", "Do pasa"], ["thread", "Do pasa"], ["bandage", "Do pasa"]] as const) {
+  for (const [id, verb] of [["knife", "Do pochwy"], ["needle", "Do pasa"], ["fiber", "Do pasa"], ["bandage", "Do pasa"]] as const) {
     await tap(`pick-${id}`);
     await page.locator("#panel").getByRole("button", { name: verb }).click();
   }
@@ -3061,14 +3061,28 @@ test("otwiera się ta skrzynia, na którą patrzy gracz, nawet tuż przy drugiej
   // Gracz ma drzewo tuż obok, a przed sobą dwie skrzynie bok w bok.
   const spot = items.filter((o) => o.kind === "tree").flatMap((o) => Array.from({ length: 12 }, (_, i) => ({ tree: o, at: { x: o.x + Math.sin(i / 1.91) * (o.radius + 1), z: o.z + Math.cos(i / 1.91) * (o.radius + 1) } })))
     .find(({ tree, at }) => walker.nearest(at)?.id === tree.id && Math.sin(way) * (tree.x - at.x) + Math.cos(way) * (tree.z - at.z) < 0.2 && walker.clearLine(at, { x: at.x + Math.sin(way) * 2.6, z: at.z + Math.cos(way) * 2.6 }))!.at;
-  const box = (aside: number, things: { id: "stone" | "wood" | "rope"; quantity: number }[]) => ({ kind: "chest" as const, zone: 0, turn: way + Math.PI, x: spot.x + Math.sin(way) * 1.4 + Math.cos(way) * aside, z: spot.z + Math.cos(way) * 1.4 - Math.sin(way) * aside, items: things });
-  await resume(page, { position: spot, inventory: [{ id: "stick", quantity: 2 }], stores: [box(1.1, [{ id: "wood", quantity: 3 }, { id: "rope", quantity: 1 }]), box(0, [{ id: "stone", quantity: 5 }])] });
+  const box = (aside: number, things: { id: "stone" | "wood" | "twine"; quantity: number }[]) => ({ kind: "chest" as const, zone: 0, turn: way + Math.PI, x: spot.x + Math.sin(way) * 1.4 + Math.cos(way) * aside, z: spot.z + Math.cos(way) * 1.4 - Math.sin(way) * aside, items: things });
+  await resume(page, { position: spot, inventory: [{ id: "stick", quantity: 2 }], stores: [box(1.1, [{ id: "wood", quantity: 3 }, { id: "twine", quantity: 3 }]), box(0, [{ id: "stone", quantity: 5 }])] });
   await expect(action).toContainText("Skrzynia 1/16");
   // Na przycisku jest nazwa skrzyni, a co z nią zrobić, wybiera się dopiero po dotknięciu.
   await expect(page.locator("#action-verb")).toHaveText("Skrzynia");
   await expect(page.locator("#box-menu")).toBeHidden();
   await page.screenshot({ path: `test-results/skrzynia-przy-drzewie-${info.project.name}.png` });
   await action.click();
+  // Życzenie właściciela: kółka stoją w słupku nad dużym przyciskiem, a u góry Plecak nad Recepturami i oko w rzędzie z biegiem.
+  type Spot = { x: number; y: number };
+  const middle = async (id: string) => { const box = (await page.locator(id).boundingBox())!; return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
+  await expect(page.locator("#box-carry")).toBeVisible();
+  await page.waitForTimeout(300);
+  const [main, open, carry, bag, book, eye, sneak, run] = await Promise.all(["#action", "#box-open", "#box-carry", "#bag-open", "#recipes-open", "#own-eyes", "#sneak", "#run"].map(middle)) as [Spot, Spot, Spot, Spot, Spot, Spot, Spot, Spot];
+  expect(Math.abs(open.x - main.x)).toBeLessThan(3);
+  expect(Math.abs(carry.x - main.x)).toBeLessThan(3);
+  expect(carry.y).toBeLessThan(open.y - 70);
+  expect(Math.abs(bag.x - book.x)).toBeLessThan(20);
+  expect(book.y - bag.y).toBeGreaterThanOrEqual(44);
+  expect(eye.y).toBeCloseTo(run.y, 0);
+  expect(sneak.y).toBeCloseTo(run.y, 0);
+  await page.screenshot({ path: `test-results/przyciski-skrzyni-${info.project.name}.png` });
   await page.locator("#box-open").click();
   await expect(page.locator("[data-key=out-stone-0]")).toBeVisible();
   // Rzecz trafia właśnie do niej, a do sąsiedniej przełącza się jednym dotknięciem.
@@ -3218,10 +3232,8 @@ test("pasek szybkiego dostępu: dotknięcie bierze narzędzie do ręki, a w plec
   await spear.click();
   await expect(spear).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: `test-results/pasek-${info.project.name}.png` });
-  const empty = bar.getByRole("button", { name: "Puste ręce" });
-  await empty.click();
-  await expect(empty).toHaveAttribute("aria-pressed", "true");
-  await expect(spear).toHaveAttribute("aria-pressed", "false");
+  // Drugie dotknięcie tego samego chowa je, więc osobnego miejsca na puste ręce nie ma.
+  await expect(bar.locator("button")).toHaveCount(6);
   await page.locator("#bag-open").click();
   await page.locator('button[data-key="pick-axe"]').click();
   await page.locator('button[data-key="quick-4"]').click();
@@ -3525,7 +3537,7 @@ const millbank = (() => {
 });
 test("młyn wodny: jedno dotknięcie w księdze, wsypanie kukurydzy i mąka bez wiatru", async ({ page }, info) => {
   const errors = collectErrors(page), { from, spot, door } = millbank()!;
-  await resume(page, { position: from, inventory: [{ id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "plank", quantity: 8 }, { id: "wood", quantity: 3 }, { id: "stone", quantity: 4 }, { id: "rope", quantity: 2 }] });
+  await resume(page, { position: from, inventory: [{ id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "plank", quantity: 8 }, { id: "wood", quantity: 3 }, { id: "stone", quantity: 4 }, { id: "twine", quantity: 6 }] });
   await book(page);
   await page.getByRole("button", { name: "Warsztaty" }).click();
   await page.getByRole("button", { name: "Zbuduj: Młyn wodny", exact: true }).click();
@@ -3565,7 +3577,7 @@ const bridgehead = (() => {
 });
 test("most: jedno dotknięcie w księdze i przejście na drugi brzeg", async ({ page }, info) => {
   const errors = collectErrors(page), found = bridgehead()!;
-  await resume(page, { zone: zoneUnder(found.from)!, position: found.from, inventory: [{ id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "wood", quantity: 3 }, { id: "plank", quantity: 4 }, { id: "rope", quantity: 2 }] });
+  await resume(page, { zone: zoneUnder(found.from)!, position: found.from, inventory: [{ id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "wood", quantity: 3 }, { id: "plank", quantity: 4 }, { id: "twine", quantity: 6 }] });
   await book(page);
   await page.getByRole("button", { name: "Obóz" }).click();
   await page.getByRole("button", { name: "Zbuduj: Most", exact: true }).click();

@@ -208,8 +208,8 @@ describe("żegluga", () => {
     expect(hits("big")).toBeGreaterThan(hits("home"));
   });
   it("zatonięcie wyrzuca gracza na brzeg z ranami, ale z ekwipunkiem", () => {
-    const state = atSea("small", { inventory: [{ id: "tar", quantity: 4 }] }, 5), result = hitRock(state, 13, 8);
-    expect(result.state).toMatchObject({ boats: [], sailing: null, zone: 8, position: null, health: 100 - SEA.wreckDamage, inventory: [{ id: "tar", quantity: 4 }] });
+    const state = atSea("small", { inventory: [{ id: "resin", quantity: 4 }] }, 5), result = hitRock(state, 13, 8);
+    expect(result.state).toMatchObject({ boats: [], sailing: null, zone: 8, position: null, health: 100 - SEA.wreckDamage, inventory: [{ id: "resin", quantity: 4 }] });
     expect(eventsOf(result, "boatSunk")).toHaveLength(1);
     expect(hitRock({ ...state, health: 10 }, 13, 8).state.status).toBe("lost");
   });

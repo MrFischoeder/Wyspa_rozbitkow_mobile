@@ -180,7 +180,7 @@ export interface Store extends Place {
 /** Plan tratwy na siatce pól, patrz `raftPlan.ts`. */
 export interface RaftPlan {
   deck: number[];
-  /** Pola pokładu wzmocnione twardym drewnem i smołą. */
+  /** Pola pokładu wzmocnione twardym drewnem i żywicą. */
   strong: number[];
   /** Pola pokładu z bambusa zamiast z kłód. */
   bamboo?: number[];
@@ -264,6 +264,8 @@ export interface GameState {
   wide?: true;
   /** Surowce rozdzielone między wyspy. Brak oznacza świat sprzed wersji 0.133. */
   split?: true;
+  /** Świat, w którym rzadkie surowce leżą też na głównej wyspie. */
+  homely?: true;
   /** Dodatkowe jaskinie z niższymi poziomami. Brak oznacza świat sprzed wersji 0.150. */
   deep?: true;
   /** Rzeki. Dawny świat dostaje je przy wczytaniu, o ile nic nie stoi w korycie. */
@@ -411,6 +413,7 @@ export function newGame(seed: number): GameState {
     scattered: true,
     wide: true,
     split: true,
+    homely: true,
     deep: true,
     rivers: true,
     capes: true,

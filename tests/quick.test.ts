@@ -7,7 +7,7 @@ describe("pasek szybkiego dostępu", () => {
   const carried = () => game({ inventory: [{ id: "fiber", quantity: 3 }, { id: "axe", quantity: 1 }, { id: "knife", quantity: 1 }] });
 
   it("sam wypełnia się narzędziami, a materiałów nie bierze", () => {
-    expect(quickSlots(carried())).toEqual(["axe", "knife", null, null, null]);
+    expect(quickSlots(carried())).toEqual(["axe", "knife", null, null, null, null]);
   });
 
   it("gracz przestawia narzędzia, a zajęte miejsce zamienia się z poprzednim", () => {
@@ -19,7 +19,7 @@ describe("pasek szybkiego dostępu", () => {
 
   it("czego gracz już nie ma, tego na pasku nie ma, a wybór zostaje w zapisie", () => {
     const moved = pinQuick(carried(), 3, "knife"), store = memoryStore();
-    expect(quickSlots({ ...moved, inventory: [] })).toEqual([null, null, null, null, null]);
+    expect(quickSlots({ ...moved, inventory: [] })).toEqual([null, null, null, null, null, null]);
     saveGame(store, moved);
     expect(loadGame(store)!.quick).toEqual(moved.quick);
   });

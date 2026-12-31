@@ -36,7 +36,7 @@ describe("oddech w zalanym tunelu", () => {
     expect(airLeft(saved.state)).toBeCloseTo(DIVE.tank - 3);
   });
   it("w wodzie nic się nie zbiera, burza nie sięga, a poza tunelem nie ma wstrzymywania oddechu", () => {
-    expect(rejection(gather(wet, { id: 3, kind: "tar" }))).toBe("swimming");
+    expect(rejection(gather(wet, { id: 3, kind: "stone" }))).toBe("swimming");
     expect(paddle({ ...wet, weather: "storm" }, 10, true).state.stamina).toBe(paddle({ ...wet, weather: "sunny" }, 10, true).state.stamina);
     expect(rejection(holdBreath(inside, 1, true))).toBe("notHere");
   });

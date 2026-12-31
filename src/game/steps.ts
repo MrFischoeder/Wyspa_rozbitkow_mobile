@@ -43,7 +43,7 @@ export function craftSteps(state: GameState, id: RecipeId, times = 1, set?: numb
 }
 
 const chipped: ReadonlySet<RecipeId> = new Set<RecipeId>(["blade", "obsidianBlade", "shellBlade"]);
-const twisted: ReadonlySet<RecipeId> = new Set<RecipeId>(["twine", "rope", "weave", "thread"]);
+const twisted: ReadonlySet<RecipeId> = new Set<RecipeId>(["twine", "weave"]);
 /** Jak wygląda praca przy tej recepturze. Budowlę stawia się młotkiem, a rzecz powstaje w dłoniach i na końcu ją widać. */
 export function handworkOf(state: GameState, id: RecipeId, set?: number, seconds?: number): Handwork {
   const { tools = [], requirements, or = [], result, dig } = recipes[id], sets: Needs[] = [requirements, ...or];

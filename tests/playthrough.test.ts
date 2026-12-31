@@ -79,6 +79,11 @@ function stepTowards(from: number, to: number): number {
 function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
   const has = (id: ItemId) => countItem(state, id);
   if (state.sailing !== null) return sleep(state);
+  // Burza wywraca dłubankę: trzeba do niej dopłynąć i wsiąść.
+  if (state.swimming) {
+    const boat = boatOn(state)!;
+    return embark({ ...state, position: { x: boat.x, z: boat.z } }, boat);
+  }
   const here = state.position!;
   const distance = (o: Position) => Math.hypot(o.x - here.x, o.z - here.z);
   const free = (key: number, id: number) => !(state.gathered[key] ?? []).includes(id);
@@ -146,7 +151,7 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
   const missing = (id: ItemId) => (rest[id] ?? 0) - has(id);
 
   if (state.site !== null) {
-    const { maze, loot } = mazes[state.site]!, kind: NodeKind = sites[state.site]!.kind === "cave" ? "tar" : "sailRoll";
+    const { maze, loot } = mazes[state.site]!, kind: NodeKind = "sailRoll";
     const prize = loot.filter((o) => o.kind === kind && free(100 + state.site!, o.id)).sort((a, b) => maze.wayOut(a) - maze.wayOut(b))[0];
     // Drogę między dwoma miejscami liczymy z zapasem: przez wejście.
     const wander = (to: Position) => {
@@ -154,7 +159,7 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
       tally.metres += metres;
       return at(walk(state, (metres / WALK_SPEED) * CLOCK.perSecond), to);
     };
-    if (prize && hasLight(state) && missing(kind === "tar" ? "tar" : "sailcloth") > 0) {
+    if (prize && hasLight(state) && missing("sailcloth") > 0) {
       const arrived = wander(prize), result = toil(gather(arrived.state, { id: prize.id, kind }), gatherNodes[kind].work);
       return rejection(result) ? arrived : result;
     }
@@ -174,7 +179,7 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
 
   const goals: RecipeId[] = (["knife", "axe", "hammer", "backpack"] as const).filter((id) => !has(id) && (id !== "backpack" || bagUsed(state) >= SLOTS.pockets - 2));
   const wantsCloth = afloat && missing("sailcloth") > 0;
-  if (!goals.includes("axe") && (missing("tar") > 0 || missing("sailcloth") > 0) && has("torch") < 3) goals.push("torch");
+  if (!goals.includes("axe") && missing("sailcloth") > 0 && has("torch") < 3) goals.push("torch");
   if (wantsCamp && !afloat && !state.buildings.some((b) => b.id === "shelter")) goals.push("shelter");
   if (wantsCamp && !afloat && !state.buildings.some((b) => b.id === "campfire")) goals.push("campfire");
   // Ułożone ognisko trzeba jeszcze rozpalić.
@@ -198,14 +203,14 @@ function play(state: GameState, wantsCamp: boolean, tally: Tally): TurnResult {
     if (pantry) return travel(pantry.id);
   }
   // Rzadkie rzeczy zdobywa się w osobnych miejscach, patrz niżej.
-  const rare: readonly ItemId[] = ["tar", "hardwood", "sailcloth"], away = afloat && rare.some((id) => missing(id) > 0);
+  const rare: readonly ItemId[] = ["hardwood", "sailcloth"], away = afloat && rare.some((id) => missing(id) > 0);
   // Mała tratwa już pływa, więc najpierw rejs po rzadkie rzeczy, a zwykłe materiały na końcu.
   const needed: Needs = Object.fromEntries(needsList(rest).filter(([id]) => !away && !rare.includes(id)));
   for (const goal of goals) for (const [id, count] of needsList(recipes[goal].requirements)) needed[id] = (needed[id] ?? 0) + count;
   const plan = planNeeds(state, needed), need = plan.missing;
   // Sznurki i liny robi od razu, bo zajmują mniej miejsca niż włókna.
   if ((need.fiber ?? 0) > 0 && has("fiber") + has("vine") * 3 >= 9) {
-    const result = toil(craft(state, "rope"), planCraft(state, "rope").work);
+    const result = toil(craft(state, "twine"), planCraft(state, "twine").work);
     if (!rejection(result)) return result;
   }
   // Wszystko zebrane, więc bot robi deski, sznurki i liny.
@@ -372,7 +377,7 @@ describe("ile jedzenia daje wyspa", () => {
     expect(has("altar")).toEqual([2]);
     expect(has("locker")).toEqual([4]);
     // Na chatkę i dłubankę wystarcza to, co jest na pierwszej wyspie.
-    for (const kind of ["tree", "leafPlant", "stone", "stickPile", "fiberPlant", "vine", "tar"] as const) expect(has(kind)).toContain(0);
+    for (const kind of ["tree", "leafPlant", "stone", "stickPile", "fiberPlant", "vine"] as const) expect(has(kind)).toContain(0);
   });
 });
 
@@ -402,7 +407,7 @@ describe("cała rozgrywka", () => {
     const zone = zones.findIndex((one, id) => one.island === island && isCoastal(id));
     let mauled = 0;
     for (const seed of seeds(10)) {
-      let state: GameState = freeze({ ...newGame(seed), zone, position: SHORES[zone]!, health: 75, milestones: ["knife", "axe"], inventory: [{ id: "axe", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "tar", quantity: 6 }, { id: "hidePack", quantity: 1 }] });
+      let state: GameState = freeze({ ...newGame(seed), zone, position: SHORES[zone]!, health: 75, milestones: ["knife", "axe"], inventory: [{ id: "axe", quantity: 1 }, { id: "knife", quantity: 1 }, { id: "resin", quantity: 12 }, { id: "hidePack", quantity: 1 }] });
       for (let turn = 0; turn < 600 && state.status === "playing" && !state.boats.some(seaworthy); turn++) {
         const tried = play(state, false, newTally()), result = rejection(tried) === "tooTired" ? sleep(state) : tried;
         expect(rejection(result)).toBeUndefined();
@@ -449,7 +454,7 @@ it("przypadkowe klikanie nigdy nie psuje stanu", () => {
         () => { const box = containersNearby(state)[0]; return box ? putMaterials(state, box.ref) : wait(state, 1); },
         () => (random() < 0.2 ? dismantleStore(state, 0) : wait(state, 1)),
         () => (random() < 0.2 ? dismantleRaft(state) : wait(state, 1)),
-        () => (random() < 0.2 ? { state: { ...state, hand: null, offhand: null, inventory: [...tools, ...(["wood", "plank", "stick", "fiber", "twine", "branch", "vine", "stone", "rope", "leaf", "tar", "hardwood", "sailcloth"] as const).map((id) => ({ id, quantity: 9 }))] }, events: [] } : wait(state, 1)),
+        () => (random() < 0.2 ? { state: { ...state, hand: null, offhand: null, inventory: [...tools, ...(["wood", "plank", "stick", "fiber", "twine", "branch", "vine", "stone", "leaf", "resin", "hardwood", "sailcloth"] as const).map((id) => ({ id, quantity: 9 }))] }, events: [] } : wait(state, 1)),
         () => repairBoat(state),
         () => embark(state, { x: random() * 900, z: random() * 900 }),
         () => sail(state, random() * 30, pick([0, 8, 16])),

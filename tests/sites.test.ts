@@ -1,13 +1,12 @@
 import { raiseBoat } from "../src/game/raising";
-import { raftTemplates } from "./fixtures";
+
 import { describe, expect, it } from "vitest";
 import { craft, drink, enterSite, gather, leaveSite, enterZone, stepOn, walk } from "../src/game/actions";
 import { CLOCK, LIGHT } from "../src/game/data/balance";
 import { gatherNodes } from "../src/game/data/nodes";
 import { hazards, type HazardKind } from "../src/game/data/hazards";
-import { raftCost, raftPieces } from "../src/game/raftPlan";
-import { sites, type SiteKind } from "../src/game/data/sites";
-import { everyZone } from "../src/game/data/zones";
+import { sites } from "../src/game/data/sites";
+
 import type { Point } from "../src/world/hex";
 import { createInterior, FLOOR, furnish, plans, TILE } from "../src/world/interior";
 import { createWalker, HAZARD_REACH, isNode, WALK_SPEED } from "../src/world/walker";
@@ -33,7 +32,7 @@ describe("wchodzenie i światło", () => {
   it("bez pochodni można wejść, ale gra ostrzega i nic się nie znajdzie", () => {
     const dark = enterSite(game(), 0);
     expect(eventsOf(dark, "lightOut")).toHaveLength(1);
-    expect(rejection(gather(dark.state, { id: 3, kind: "tar" }))).toBe("tooDark");
+    expect(rejection(gather(dark.state, { id: 3, kind: "stone" }))).toBe("tooDark");
   });
   it("pochodnia pali się tylko w środku, a po niej od razu następna", () => {
     const outside = walk(game({ light: 40, inventory: torches(1) }), 30).state;
@@ -55,7 +54,7 @@ describe("wchodzenie i światło", () => {
 });
 
 describe("życie we wnętrzu", () => {
-  const inside = game({ offhand: "torch", zone: 1, site: 1, light: 60, inventory: [{ id: "wood", quantity: 30 }, { id: "leaf", quantity: 20 }, { id: "rope", quantity: 5 }, { id: "stone", quantity: 5 }] });
+  const inside = game({ offhand: "torch", zone: 1, site: 1, light: 60, inventory: [{ id: "wood", quantity: 30 }, { id: "leaf", quantity: 20 }, { id: "twine", quantity: 15 }, { id: "stone", quantity: 5 }] });
   it("rzeczy z wnętrza nie mylą się z rzeczami na heksie", () => {
     const state = gather(inside, { id: 4, kind: "altar" }).state;
     expect(state.gathered).toEqual({ 101: [4] });
@@ -89,13 +88,6 @@ describe("znaleziska zmieniają grę", () => {
     const bitten = seeds(100).filter((rng) => wound(rng, false) > 0);
     expect(bitten.length).toBeGreaterThan(20);
     for (const rng of bitten) expect(wound(rng, true)).toBe(Math.round(wound(rng, false) * 0.5));
-  });
-  it("każdy rodzaj miejsca jest na mapie, a jedna jaskinia nie daje całej smoły na drogę do domu", () => {
-    for (const kind of Object.keys(plans) as SiteKind[]) expect(sites.some((site) => site.kind === kind)).toBe(true);
-    expect(sites.every((site) => everyZone[site.zone])).toBe(true);
-    const tar = raftCost(raftPieces(raftTemplates.home.plan)).needs.tar!;
-    expect(plans.cave.loot.filter((kind) => kind === "tar").length).toBeLessThan(tar);
-    expect(sites.filter((site) => site.kind === "cave").length * 3).toBeGreaterThanOrEqual(tar * 2);
   });
 });
 

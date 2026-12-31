@@ -338,13 +338,13 @@ describe("wspólna wyspa", () => {
     const have = (id: number, item: ItemId) => room.view(id).inventory.filter((one) => one.id === item).reduce((sum, one) => sum + one.quantity, 0), both = (item: ItemId) => have(0, item) + have(1, item);
     const { x, z } = where(room, 0), y = isle.walker.footing({ x, z }), lying = room.view(0).dropped;
     lying.length = 0;
-    lying.push({ itemId: "rope", quantity: 1, site: null, x, y, z });
+    lying.push({ itemId: "twine", quantity: 1, site: null, x, y, z });
     // Oboje dotykają w tej samej chwili, każdy po kilka razy.
     for (let i = 0; i < 3; i++) for (const id of [1, 0]) room.wish(id, { t: "pick", index: 0 });
-    expect([have(0, "rope"), have(1, "rope"), room.view(0).dropped.length]).toEqual([0, 1, 0]);
+    expect([have(0, "twine"), have(1, "twine"), room.view(0).dropped.length]).toEqual([0, 1, 0]);
     // Jedno dotknięcie wysłane dwa razy nie wyrzuca rzeczy, której już nie ma.
-    for (let i = 0; i < 2; i++) room.wish(1, { t: "drop", item: "rope", amount: 1 });
-    expect([both("rope"), room.view(0).dropped.length]).toEqual([0, 1]);
+    for (let i = 0; i < 2; i++) room.wish(1, { t: "drop", item: "twine", amount: 1 });
+    expect([both("twine"), room.view(0).dropped.length]).toEqual([0, 1]);
     // Oboje zbierają ten sam patyk: praca trwa u obojga, a patyk dostaje jeden.
     room.view(0).dropped.length = 0;
     isle.settleAround({ x, z }, room.view(0));
@@ -371,12 +371,12 @@ describe("wspólna wyspa", () => {
   };
 
   it("dwie osoby przy jednej skrzyni: rzecz dostaje jedna, druga dowiaduje się, że się spóźniła", () => {
-    const { room, heard, box, have, stored } = chestBetween([{ id: "rope", quantity: 1 }, { id: "stick", quantity: 7 }]), both = box();
+    const { room, heard, box, have, stored } = chestBetween([{ id: "twine", quantity: 1 }, { id: "stick", quantity: 7 }]), both = box();
     for (const id of [0, 1]) room.wish(id, { t: "box", box: both, do: "peek" });
     run(room, 1);
     expect(heard[0]!.filter((m) => m.t === "mates").at(-1)).toMatchObject({ list: [{ peek: { x: both.x, z: both.z } }] });
-    for (const id of [1, 0]) room.wish(id, { t: "take", box: both, item: "rope", amount: 1 });
-    expect([have(0, "rope"), have(1, "rope"), stored("rope")]).toEqual([0, 1, 0]);
+    for (const id of [1, 0]) room.wish(id, { t: "take", box: both, item: "twine", amount: 1 });
+    expect([have(0, "twine"), have(1, "twine"), stored("twine")]).toEqual([0, 1, 0]);
     expect(heard.map((list) => list.filter((m) => m.t === "gone").length)).toEqual([1, 0]);
     // Oboje chcą po pięć z siedmiu: pierwszy bierze pięć, drugi to, co zostało.
     for (const id of [0, 1]) room.wish(id, { t: "take", box: both, item: "stick", amount: 5 });
@@ -388,7 +388,7 @@ describe("wspólna wyspa", () => {
   });
 
   it("choćby oboje klikali na oślep przy skrzyniach, żadnej rzeczy nie ubywa ani nie przybywa", () => {
-    const { room, box, have, stored, heard } = chestBetween([{ id: "stick", quantity: 23 }, { id: "stone", quantity: 9 }, { id: "rope", quantity: 3 }]), rng = createRng(5), kinds: ItemId[] = ["stick", "stone", "rope"];
+    const { room, box, have, stored, heard } = chestBetween([{ id: "stick", quantity: 23 }, { id: "stone", quantity: 9 }, { id: "twine", quantity: 3 }]), rng = createRng(5), kinds: ItemId[] = ["stick", "stone", "twine"];
     const { x, z } = where(room, 0), second = createIsle(7).walker.storeSpot({ x, z }, { x: 1, z: 0 }, 0.45)!;
     room.view(0).stores.push({ kind: "basket", items: [{ id: "stick", quantity: 4 }], x: second.x, z: second.z, turn: 0, zone: room.view(0).zone });
     const arms = () => heard.flatMap((list) => { const last = list.filter((m) => m.t === "arms").at(-1); return last?.t === "arms" && last.box ? [last.box] : []; });
@@ -412,29 +412,29 @@ describe("wspólna wyspa", () => {
   });
 
   it("skrzynię w rękach ma tylko jedna osoba, a gdy ta zniknie, skrzynia wraca na ziemię", () => {
-    const { room, heard, phones, box, have, stored } = chestBetween([{ id: "rope", quantity: 2 }]), was = box();
+    const { room, heard, phones, box, have, stored } = chestBetween([{ id: "twine", quantity: 2 }]), was = box();
     for (const id of [0, 1]) room.wish(id, { t: "box", box: was, do: "carry" });
     run(room, 1);
     expect(room.view(0).stores).toHaveLength(0);
-    expect(heard[0]!.filter((m) => m.t === "arms").at(-1)).toMatchObject({ box: { kind: "chest", items: [{ id: "rope", quantity: 2 }] } });
+    expect(heard[0]!.filter((m) => m.t === "arms").at(-1)).toMatchObject({ box: { kind: "chest", items: [{ id: "twine", quantity: 2 }] } });
     expect(heard[1]!.filter((m) => m.t === "arms").at(-1)).toEqual({ t: "arms", box: null });
     expect(heard[1]!.some((m) => m.t === "gone")).toBe(true);
     expect(heard[1]!.filter((m) => m.t === "mates").at(-1)).toMatchObject({ list: [{ box: "chest" }] });
     // Kto dalej ma otwarte okno tej skrzyni, niczego już z niej nie wyjmie.
-    room.wish(1, { t: "take", box: was, item: "rope", amount: 1 });
-    expect(have(1, "rope")).toBe(0);
+    room.wish(1, { t: "take", box: was, item: "twine", amount: 1 });
+    expect(have(1, "twine")).toBe(0);
     // Z pełnymi rękami nic się nie robi.
-    room.wish(0, { t: "craft", recipe: "rope", turn: 0 });
+    room.wish(0, { t: "craft", recipe: "twine", turn: 0 });
     expect(rejections(heard[0]!)).toContain("handsFull");
     // Zapis zrobiony w tej chwili nie gubi skrzyni.
-    expect(room.pack().shared.stores).toMatchObject([{ kind: "chest", items: [{ id: "rope" }] }]);
+    expect(room.pack().shared.stores).toMatchObject([{ kind: "chest", items: [{ id: "twine" }] }]);
     const here = where(room, 0);
     room.wish(0, { t: "setBox", x: here.x + 9, z: here.z, turn: 0 });
     expect(heard[0]!.at(-1)).toEqual({ t: "cramped" });
     room.leave(0, phones[0]!);
     expect(room.view(1).stores).toHaveLength(1);
-    room.wish(1, { t: "take", box: box(), item: "rope", amount: 2 });
-    expect([have(1, "rope"), stored("rope")]).toEqual([2, 0]);
+    room.wish(1, { t: "take", box: box(), item: "twine", amount: 2 });
+    expect([have(1, "twine"), stored("twine")]).toEqual([2, 0]);
   });
 
   it("nóż i pieczeń powstają krok po kroku, a druga osoba widzi, co jest w dłoniach", () => {
@@ -465,15 +465,15 @@ describe("wspólna wyspa", () => {
 
   it("życzenie trafia do właściwej skrzyni, choć druga osoba zabrała tę, która stała na liście wcześniej", () => {
     const { room, isle, box, have, stored } = chestBetween([{ id: "stone", quantity: 1 }]), { x, z } = where(room, 0), spot = isle.walker.storeSpot({ x, z }, { x: 1, z: 0 }, 0.45)!;
-    room.view(0).stores.push({ kind: "basket", items: [{ id: "rope", quantity: 1 }], x: spot.x, z: spot.z, turn: 0, zone: 0 });
+    room.view(0).stores.push({ kind: "basket", items: [{ id: "twine", quantity: 1 }], x: spot.x, z: spot.z, turn: 0, zone: 0 });
     room.view(1).inventory.push({ id: "stick", quantity: 1 } as never);
     const first = box(0), second = box(1);
     room.wish(0, { t: "box", box: first, do: "carry" });
     room.wish(1, { t: "put", box: second, item: "stick", amount: 1 });
     expect([room.view(1).stores[0]!.kind, stored("stick"), have(1, "stick")]).toEqual(["basket", 1, 0]);
-    expect(readWish(JSON.stringify({ t: "take", box: { ...first, kind: "worek" }, item: "rope", amount: 1 }))).toBeNull();
-    expect(readWish(JSON.stringify({ t: "take", box: first, item: "rope", amount: -1 }))).toBeNull();
-    expect(readWish(JSON.stringify({ t: "take", box: first, item: "rope", amount: 2 }))).toEqual({ t: "take", box: first, item: "rope", amount: 2 });
+    expect(readWish(JSON.stringify({ t: "take", box: { ...first, kind: "worek" }, item: "twine", amount: 1 }))).toBeNull();
+    expect(readWish(JSON.stringify({ t: "take", box: first, item: "twine", amount: -1 }))).toBeNull();
+    expect(readWish(JSON.stringify({ t: "take", box: first, item: "twine", amount: 2 }))).toEqual({ t: "take", box: first, item: "twine", amount: 2 });
   });
 
   it("zdjęty plecak leży na ziemi z rzeczami, a założyć może go druga osoba", () => {
@@ -801,11 +801,11 @@ describe("pływanie na wspólnej wyspie", () => {
     expect(room.view(0).stamina).toBeLessThan(room.view(1).stamina);
     expect(heard[1]!.filter((m) => m.t === "mates").at(-1)).toMatchObject({ list: [{ id: 0, swims: true }] });
     // Na głębokiej wodzie nikt się nie kładzie spać, a rzecz wyrzucona z plecaka opada na dno.
-    room.view(0).inventory.push({ id: "rope", quantity: 1 } as never);
-    room.wish(0, { t: "drop", item: "rope" });
+    room.view(0).inventory.push({ id: "twine", quantity: 1 } as never);
+    room.wish(0, { t: "drop", item: "twine" });
     room.wish(0, { t: "sleep", nap: false });
     expect(rejections(heard[0]!)).toEqual(["swimming"]);
-    expect(room.view(1).dropped.find(({ itemId }) => itemId === "rope")!.y).toBeLessThan(-2);
+    expect(room.view(1).dropped.find(({ itemId }) => itemId === "twine")!.y).toBeLessThan(-2);
     const home = isle.land.landing(out);
     goTo(room, 0, home, 1);
     expect(room.view(0).swimming).toBe(false);
@@ -834,9 +834,9 @@ describe("pływanie na wspólnej wyspie", () => {
     swimOut(room, isle, 0, 22);
     const mauled = () => heard[0]!.some((m) => m.t === "events" && m.list.some((e) => e.type === "damaged" && e.cause === "reefShark"));
     let calm = 0;
-    while (!mauled() && calm < 90) { room.tick(0.1); calm += 0.1; }
+    while (!mauled() && calm < 400) { room.tick(0.1); calm += 0.1; }
     expect(mauled()).toBe(true);
-    expect(calm).toBeGreaterThan(8);
+    expect(calm).toBeGreaterThan(25);
     expect(rows(0).some((row) => row[7] === 1 && row[10] === 1)).toBe(true);
     expect(rows(1).some((row) => row[7] === 1 && row[10] === 0)).toBe(true);
     expect(room.view(1).health).toBe(100);
@@ -938,15 +938,15 @@ describe("nurkowanie na wspólnej wyspie", () => {
     const { room, isle } = island();
     swimOut(room, isle, 0, 40);
     duckHere(room, 0);
-    room.view(0).inventory.push({ id: "rope", quantity: 1 } as never);
+    room.view(0).inventory.push({ id: "twine", quantity: 1 } as never);
     const at = where(room, 0);
-    room.wish(0, { t: "drop", item: "rope", amount: 1 });
-    const { dropped } = room.view(1), index = dropped.findIndex(({ itemId }) => itemId === "rope"), lying = dropped[index]!, pack = room.pack();
+    room.wish(0, { t: "drop", item: "twine", amount: 1 });
+    const { dropped } = room.view(1), index = dropped.findIndex(({ itemId }) => itemId === "twine"), lying = dropped[index]!, pack = room.pack();
     expect(lying.y).toBeLessThan(-3);
     pack.players[1]!.own = { ...pack.players[1]!.own, position: { x: at.x, z: at.z }, swimming: true, dive: { wreck: room.view(0).dive!.wreck, y: lying.y + 0.8, breath: 40 } };
     room.load(pack);
     room.wish(1, { t: "pick", index });
-    expect(room.view(1).inventory.filter(({ id }) => id === "rope").reduce((sum, { quantity }) => sum + quantity, 0)).toBe(1);
+    expect(room.view(1).inventory.filter(({ id }) => id === "twine").reduce((sum, { quantity }) => sum + quantity, 0)).toBe(1);
   });
 });
 
@@ -1039,7 +1039,7 @@ describe("domy na wspólnej wyspie", () => {
   it("rozbiórka działa na dom z tego miejsca", () => {
     const { room, heard, house } = raised(), { x, z } = house.place;
     goTo(room, 0, { x, z: z + 3.2 }, 0.5);
-    for (const id of ["plank", "wood", "rope", "leaf", "stick"] as ItemId[]) room.view(0).inventory.push({ id, quantity: 30 } as never);
+    for (const id of ["plank", "wood", "twine", "leaf", "stick"] as ItemId[]) room.view(0).inventory.push({ id, quantity: 30 } as never);
     room.wish(0, { t: "house", do: "raze", x, z });
     run(room, 12);
     expect(room.view(1).houses).toHaveLength(1);
@@ -1067,7 +1067,7 @@ describe("palisada i wieża na wspólnej wyspie", () => {
     room.tick(0.1);
     expect(room.view(1).fencePlan).toEqual(spots);
     goTo(room, 1, { x: spots[1]!.x, z: spots[1]!.z + 1.5 }, 0.5);
-    for (const id of ["wood", "rope", "twine", "stick", "axe", "hammer"] as ItemId[]) room.view(1).inventory.push({ id, quantity: id === "axe" || id === "hammer" ? 1 : 20 } as never);
+    for (const id of ["wood", "twine", "twine", "stick", "axe", "hammer"] as ItemId[]) room.view(1).inventory.push({ id, quantity: id === "axe" || id === "hammer" ? 1 : 20 } as never);
     room.wish(1, { t: "craft", recipe: "palisade", ...spots[1]! });
     run(room, 30);
     expect(rejections(heard[1]!)).toEqual([]);

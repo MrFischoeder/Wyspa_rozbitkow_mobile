@@ -56,7 +56,7 @@ describe("noże z różnych materiałów", () => {
     const made = craft(game({ inventory: parts, buildings: forge }), "metalKnife");
     expect(made.state.inventory.find(({ id }) => id === "knife")).toMatchObject({ make: "metal", wear: -200 });
     expect(made.events).toContainEqual({ type: "itemCrafted", itemId: "knife", make: "metal", quantity: 1 });
-    const filler = (["wood", "stone", "leaf", "fiber", "vine", "shell", "clay", "coconut", "rope", "twine", "cloth", "resin", "bark", "reed", "bamboo", "salt", "flint", "plank"] as ItemId[]).slice(0, SLOTS.pockets - 5).map((id) => slot(id));
+    const filler = (["wood", "stone", "leaf", "fiber", "vine", "shell", "clay", "coconut", "twine", "cloth", "cloth", "resin", "bark", "reed", "bamboo", "salt", "flint", "plank"] as ItemId[]).slice(0, SLOTS.pockets - 5).map((id) => slot(id));
     const full = craft(game({ inventory: [slot("knife"), ...parts, ...filler], buildings: forge }), "metalKnife", undefined, 1, undefined, { x: 1, y: 0, z: 1 }).state;
     expect([...full.dropped, ...full.inventory].some(({ make }) => make === "metal")).toBe(true);
     expect(slotsUsed(full.inventory)).toBeLessThanOrEqual(SLOTS.pockets + 1);

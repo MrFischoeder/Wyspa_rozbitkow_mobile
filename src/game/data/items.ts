@@ -4,10 +4,10 @@ import type { NodeKind } from "./nodes";
 export type ItemId =
   | "crowbar" | "gourd" | "gourdFlask" | "waterskin" | "sealedSkin" | "coconut" | "fish" | "tuna" | "tunaSteak" | "mussels" | "cookedMussels" | "berries" | "water" | "dirtyWater" | "cookedFish" | "skewers" | "meat" | "roastMeat" | "cannedFood" | "medkit" | "aloe" | "guaco" | "redBerries" | "darkBerries" | "mint" | "plantain" | "bolete" | "amanita" | "reishi" | "mooncap" | "strongAntidote" | "moonElixir" | "herbBandage" | "mintTea" | "toadDrops" | "strongBrew" | "nightSalve" | "elixir" | "bandage" | "poultice" | "salve" | "antidote" | "pills" | "balm"
   | "egg" | "flour" | "milk" | "honey" | "omelette" | "cheese" | "pancakes" | "strawberry" | "tomato" | "pumpkin" | "watermelon" | "sunflower" | "banana" | "mango" | "pineapple" | "driedFruit" | "smokedFish" | "smokedMeat" | "cornBread" | "roast" | "fruitSalad" | "stew" | "compote" | "bakedPotato" | "roastedCorn" | "soup"
-  | "trunk" | "sledge" | "wood" | "stick" | "branch" | "plank" | "fiber" | "twine" | "vine" | "weave" | "blade" | "obsidianBlade" | "bamboo" | "reed" | "bark" | "resin" | "latex" | "rawRubber" | "rubber" | "clay" | "brick" | "canvas" | "charcoal" | "compost" | "sweetPotato" | "corn" | "potatoSlip" | "cornSeed" | "pineappleCrown" | "strawberryRunner" | "tomatoSeed" | "pumpkinSeed" | "watermelonSeed" | "sunflowerSeed" | "gourdSeed" | "aloePup" | "bambooShoot" | "scrap" | "metal" | "nails" | "sheet" | "salt" | "jar" | "saltedFish" | "saltedMeat" | "jam" | "pickles" | "fishSoup" | "hunterStew" | "pottedMeal" | "mush" | "burntMeal" | "stone" | "rope" | "leaf" | "shell" | "tar" | "obsidian" | "hardwood" | "sailcloth" | "gold" | "pearl"
+  | "trunk" | "sledge" | "wood" | "stick" | "branch" | "plank" | "fiber" | "twine" | "vine" | "weave" | "blade" | "obsidianBlade" | "bamboo" | "reed" | "bark" | "resin" | "latex" | "rawRubber" | "rubber" | "clay" | "brick" | "canvas" | "charcoal" | "compost" | "sweetPotato" | "corn" | "potatoSlip" | "cornSeed" | "pineappleCrown" | "strawberryRunner" | "tomatoSeed" | "pumpkinSeed" | "watermelonSeed" | "sunflowerSeed" | "gourdSeed" | "aloePup" | "bambooShoot" | "scrap" | "metal" | "nails" | "sheet" | "salt" | "jar" | "saltedFish" | "saltedMeat" | "jam" | "pickles" | "fishSoup" | "hunterStew" | "pottedMeal" | "mush" | "burntMeal" | "stone" | "leaf" | "shell" | "obsidian" | "hardwood" | "sailcloth" | "gold" | "pearl"
   | "axe" | "hammer" | "cutlass" | "woodShield" | "fishingRod" | "castNet" | "knife" | "torch" | "lighter" | "matches" | "fireSteel" | "tinder" | "shellBlade" | "sharpStick" | "stoneSpear" | "grassSeed" | "liveHen" | "liveRooster" | "feather" | "featherArrow" | "fishOnStick" | "lobsterOnStick" | "meatOnStick" | "potatoOnStick" | "cornOnStick" | "rawSkewer" | "shavings" | "spear" | "stickSpear" | "bambooSpear" | "bow" | "arrow" | "obsidianArrow" | "obsidianClub" | "crossbow" | "bolt" | "harpoon" | "speargun"
   | "snorkel" | "airTank" | "fins" | "backpack" | "hideJacket" | "pocketVest" | "kevlar" | "cuirass" | "morion" | "sandals" | "hideBoots" | "sack" | "palmBasket" | "bigSack" | "hidePack" | "shovel" | "pickaxe" | "needle" | "sewingKit" | "pot" | "lobster" | "cookedLobster" | "coconutCup" | "bottle" | "bucket" | "coat" | "saw" | "pliers" | "wrench"
-  | "hide" | "boarCarcass" | "jaguarCarcass" | "crocodileCarcass" | "monitorCarcass" | "capybaraCarcass" | "monkeyCarcass" | "turtleCarcass" | "rawHide" | "oldHide" | "scrapedHide" | "bone" | "sinew" | "thread" | "agave" | "barkArmor" | "hideArmor" | "plateArmor" | "hideCap" | "helmet"
+  | "hide" | "boarCarcass" | "jaguarCarcass" | "crocodileCarcass" | "monitorCarcass" | "capybaraCarcass" | "monkeyCarcass" | "turtleCarcass" | "rawHide" | "oldHide" | "scrapedHide" | "bone" | "sinew" | "agave" | "barkArmor" | "hideArmor" | "plateArmor" | "hideCap" | "helmet"
   | "hideGloves" | "hidePants" | "pocketJacket" | "diveBag"
   | "ropeBelt" | "belt" | "knifeBelt" | "pouchBelt" | "pouchKnifeBelt" | "bigBelt" | "bigKnifeBelt" | "sheath" | "beltPouch";
 
@@ -147,9 +147,9 @@ export const items: Record<ItemId, Item> = {
   stick: { name: "Patyk", icon: "🥢", category: "material", stack: 20, hold: 1, strike: 7, purpose: "Na uchwyty narzędzi, ognisko i lekkie ściany. Wzięty do ręki nadaje się do rzucania." },
   branch: { name: "Gałąź", icon: "🍂", category: "material", stack: 20, purpose: "Zostaje po ścięciu drzewa. Nożem zrobisz z niej 3 patyki." },
   plank: { name: "Deska", icon: "📏", category: "material", stack: 20, purpose: "Na dom, tratwę i skrzynie." },
-  fiber: { name: "Włókno", icon: "🌾", category: "material", stack: 20, purpose: "Z trawy, liany, kory albo agawy. Na sznurek, nić i płótno." },
-  twine: { name: "Sznurek", icon: "🪀", category: "material", stack: 10, purpose: "Wiąże narzędzia. Z trzech sznurków jest lina." },
-  vine: { name: "Liana", icon: "➰", category: "material", stack: 12, purpose: "Z trzech lian jest lina, a z jednej 3 włókna." },
+  fiber: { name: "Włókno", icon: "🌾", category: "material", stack: 20, purpose: "Z trawy, liany, kory albo agawy. Na sznurek, płótno i do szycia. Nici z zestawów do szycia to to samo." },
+  twine: { name: "Sznurek", icon: "🪀", category: "material", stack: 10, purpose: "Wiąże narzędzia, tratwy i ściany." },
+  vine: { name: "Liana", icon: "➰", category: "material", stack: 12, purpose: "Jedna liana to sznurek albo 3 włókna." },
   weave: { name: "Plecionka", icon: "🟩", category: "material", stack: 10, purpose: "Na kosz, plecak i żagiel." },
   obsidianBlade: { name: "Obsydianowe ostrze", icon: "🔸", category: "material", stack: 20, purpose: "Na mocniejszy nóż, siekierę, strzały i maczugę." },
   blade: { name: "Kamienne ostrze", icon: "🔻", category: "material", stack: 20, purpose: "Na nóż i siekierę." },
@@ -191,10 +191,8 @@ export const items: Record<ItemId, Item> = {
   salt: { name: "Sól", icon: "🧂", category: "material", stack: 20, purpose: "Z wody morskiej. Solone ryby i mięso się nie psują." },
   jar: { name: "Gliniany słoik", icon: "🫙", category: "material", stack: 10, purpose: "Na dżem, warzywa i gotowe dania na zapas." },
   stone: { name: "Kamień", icon: "🪨", category: "material", stack: 10, hold: 1, strike: 9, purpose: "Na narzędzia i budowę. Wzięty do ręki nadaje się do rzucania." },
-  rope: { name: "Lina", icon: "🪢", category: "material", stack: 10 },
   leaf: { name: "Liść palmowy", icon: "🌿", category: "material", stack: 20, purpose: "Na pochodnie, dachy i plecionki. Leży pod palmami, a co kilka dni spadają nowe." },
   shell: { name: "Muszla", icon: "🐚", category: "material", stack: 20, hold: 1, purpose: "Weź ją do ręki i uderz o skałę albo głaz, a zostanie ostrze na jedną robotę." },
-  tar: { name: "Smoła", icon: "🛢️", category: "material", stack: 6, purpose: "Uszczelnia wzmocniony pokład tratwy. Zrobisz ją też z żywicy w warsztacie." },
   boarCarcass: { name: "Tusza dzika", icon: "🐗", category: "material", stack: 1, heavy: true, purpose: "Opraw ją nożem na miejscu albo zanieś do obozu. Do rana się zepsuje." },
   jaguarCarcass: { name: "Tusza jaguara", icon: "🐆", category: "material", stack: 1, heavy: true, purpose: "Opraw ją nożem na miejscu albo zanieś do obozu. Do rana się zepsuje." },
   crocodileCarcass: { name: "Tusza krokodyla", icon: "🐊", category: "material", stack: 1, heavy: true, purpose: "Opraw ją nożem na miejscu albo zanieś do obozu. Do rana się zepsuje." },
@@ -207,8 +205,7 @@ export const items: Record<ItemId, Item> = {
   scrapedHide: { name: "Oczyszczona skóra", icon: "🐂", category: "material", stack: 6, purpose: "Już nie zgnije. Powieś ją na stojaku, a po dwóch suchych dniach będzie gotowa." },
   hide: { name: "Wyprawiona skóra", icon: "🦬", category: "material", stack: 6, purpose: "Na pancerz, czapkę i ubrania. Schnie na stojaku." },
   bone: { name: "Kość", icon: "🦴", category: "material", stack: 10, purpose: "Z oprawionych zwierząt. Na igłę i harpun." },
-  sinew: { name: "Ścięgno", icon: "🦵", category: "material", stack: 10, purpose: "Mocna nić do szycia skór." },
-  thread: { name: "Nić", icon: "🧵", category: "material", stack: 20, purpose: "Do szycia. Z włókna albo ze ścięgien." },
+  sinew: { name: "Ścięgno", icon: "🦵", category: "material", stack: 10, purpose: "Zastępuje włókno przy szyciu skór." },
   agave: { name: "Liść agawy", icon: "🪴", category: "material", stack: 12, purpose: "Z kolca na jego końcu jest igła, a ze środka włókno do szycia. Rośnie tylko dziko." },
   obsidian: { name: "Obsydian", icon: "💎", category: "material", stack: 10, purpose: "Odłupiesz z niego najostrzejsze ostrza. Leży po erupcjach, na skałach wulkanu i w świątyniach." },
   hardwood: { name: "Twarde drewno", icon: "🟫", category: "material", stack: 8, purpose: "Wzmacnia pokład tratwy." },
@@ -278,7 +275,7 @@ export const items: Record<ItemId, Item> = {
   cuirass: { name: "Kirys konkwistadora", icon: "🤺", category: "tool", stack: 1, guard: { slot: "body", blocks: 38, wear: 2, heavy: true }, purpose: "Hiszpańska stal sprzed wieków. Stoi tylko w fortach." },
   morion: { name: "Hełm konkwistadora", icon: "🎩", category: "tool", stack: 1, guard: { slot: "head", blocks: 15, wear: 2, heavy: true }, purpose: "Hiszpański hełm z grzebieniem. Stoi tylko w fortach." },
   pocketJacket: { name: "Kurtka z kieszeniami", icon: "👔", category: "tool", stack: 1, guard: { slot: "body", blocks: 14, wear: 5, pockets: 6, storm: true }, purpose: "6 miejsc w kieszeniach. Burza cię w niej nie rani, a pasuje także pod butle." },
-  ropeBelt: { name: "Pas z liny", icon: "🎽", category: "tool", stack: 1, on: "waist", belt: { small: 1 }, purpose: "Przypniesz do niego 1 małą rzecz: igłę, zapałki albo lek." },
+  ropeBelt: { name: "Pas ze sznurka", icon: "🎽", category: "tool", stack: 1, on: "waist", belt: { small: 1 }, purpose: "Przypniesz do niego 1 małą rzecz: igłę, zapałki albo lek." },
   belt: { name: "Pas skórzany", icon: "🩳", category: "tool", stack: 1, on: "waist", belt: { small: 2 }, purpose: "Przypniesz do niego 2 małe rzeczy. Możesz doszyć pochwę na nóż i kieszonki." },
   knifeBelt: { name: "Pas z pochwą", icon: "🎀", category: "tool", stack: 1, on: "waist", belt: { small: 2, knife: true }, purpose: "Nóż wisi w pochwie, a obok mieszczą się 2 małe rzeczy. Możesz doszyć kieszonki." },
   pouchBelt: { name: "Pas z kieszonkami", icon: "👖", category: "tool", stack: 1, on: "waist", belt: { small: 4 }, purpose: "Miejsce na 4 małe rzeczy. Możesz doszyć pochwę na nóż i kolejne kieszonki." },
@@ -304,6 +301,6 @@ export const items: Record<ItemId, Item> = {
 export type Ailment = "bleeding" | "venom" | "poison";
 /** Lek: przywraca tylko zdrowie. Nie je się go i nie wrzuca do garnka. */
 /** Małe rzeczy, które da się przypiąć do pasa, poza lekami. */
-const trinkets: ReadonlySet<ItemId> = new Set(["needle", "thread", "sewingKit", "lighter", "matches", "fireSteel", "tinder", "pearl", "gold"]);
+const trinkets: ReadonlySet<ItemId> = new Set(["needle", "sewingKit", "lighter", "matches", "fireSteel", "tinder", "pearl", "gold"]);
 export const isSmall = (id: ItemId) => trinkets.has(id) || isMedicine(id);
 export const isMedicine = (id: ItemId) => { const { restores } = items[id]; return restores?.health !== undefined && !restores.hunger && !restores.thirst; };

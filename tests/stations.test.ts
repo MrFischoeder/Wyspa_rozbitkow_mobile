@@ -4,7 +4,7 @@ import { craft, drink, gather } from "../src/game/actions";
 import { planCraft, stationOf } from "../src/game/crafting";
 import { BRICK_SLEEP } from "../src/game/data/balance";
 import type { ItemId } from "../src/game/data/items";
-import { recipes, type BuildingId, type RecipeId } from "../src/game/data/recipes";
+import { recipes, type BuildingId } from "../src/game/data/recipes";
 import { islands, placeIslands, zones } from "../src/game/data/zones";
 import { rollLayout } from "../src/game/layout";
 import { createLand } from "../src/world/field";
@@ -21,7 +21,7 @@ const at = (id: BuildingId) => [nearby(id)];
 
 describe("stanowiska", () => {
   it("rzeczy ze stanowiska powstają tylko obok niego", () => {
-    const list = [["canvas", "loom", "needsLoom", { fiber: 6 }], ["sailcloth", "tailor", "needsTailor", { canvas: 3, twine: 2, needle: 1 }], ["brick", "kiln", "needsKiln", { clay: 2, stick: 1 }], ["medkit", "workshop", "needsWorkshop", { canvas: 2, resin: 1 }], ["coat", "tailor", "needsTailor", { weave: 3, canvas: 2, thread: 2, needle: 1 }], ["pot", "kiln", "needsKiln", { clay: 3, stick: 1 }]] as const;
+    const list = [["canvas", "loom", "needsLoom", { fiber: 6 }], ["sailcloth", "tailor", "needsTailor", { canvas: 3, twine: 2, needle: 1 }], ["brick", "kiln", "needsKiln", { clay: 2, stick: 1 }], ["medkit", "workshop", "needsWorkshop", { canvas: 2, resin: 1 }], ["coat", "tailor", "needsTailor", { weave: 3, canvas: 2, fiber: 2, needle: 1 }], ["pot", "kiln", "needsKiln", { clay: 3, stick: 1 }]] as const;
     for (const [id, station, reason, needs] of list) {
       const inventory = [...tools, ...Object.entries(needs).map(([item, count]) => slot(item as ItemId, count))], { result, count = 1 } = recipes[id];
       expect(rejection(craft(game({ inventory }), id)), id).toBe(reason);
@@ -30,7 +30,7 @@ describe("stanowiska", () => {
     }
   });
   it("buduje się je z tego, co daje wyspa, i każde tylko raz w jednym obozie", () => {
-    const inventory = [...tools, slot("shovel"), slot("plank", 8), slot("bamboo", 6), slot("stick", 4), slot("rope", 2), slot("clay", 12), slot("stone", 8)];
+    const inventory = [...tools, slot("shovel"), slot("plank", 8), slot("bamboo", 6), slot("stick", 4), slot("twine", 6), slot("clay", 12), slot("stone", 8)];
     for (const id of ["workshop", "loom", "tailor", "kiln"] as const) {
       const { state } = craft(game({ inventory }), id);
       expect(state.buildings.map((one) => one.id)).toEqual([id]);
@@ -43,14 +43,12 @@ describe("stanowiska", () => {
     const { state } = craft(game({ inventory, buildings: [nearby("tailor"), nearby("loom")] }), "sailcloth");
     expect([countItem(state, "sailcloth"), countItem(state, "fiber")]).toEqual([1, 0]);
     expect([stationOf("canvas"), stationOf("brick"), stationOf("plank")]).toEqual(["loom", "kiln", undefined]);
-    // Smoła z żywicy zastępuje tę z ruin.
-    expect(countItem(craft(game({ inventory: [...tools, slot("resin", 2), slot("fiber", 2)], buildings: at("workshop") }), "sealant" satisfies RecipeId).state, "tar")).toBe(1);
   });
 });
 
 describe("łopata, kilof i glina", () => {
   it("łopatę robi się w rękach samym nożem, z desek wyrzuconych przez morze", () => {
-    const found = gather(game({ hand: "knife", inventory: [slot("knife"), slot("plank"), slot("stick"), slot("rope")] }), { id: 1, kind: "washedPlank" }).state;
+    const found = gather(game({ hand: "knife", inventory: [slot("knife"), slot("plank"), slot("stick"), slot("twine", 3)] }), { id: 1, kind: "washedPlank" }).state;
     expect(countItem(found, "plank")).toBeGreaterThan(1);
     expect(countItem(craft(found, "shovel").state, "shovel")).toBe(1);
   });

@@ -29,20 +29,20 @@ export interface RaftPiece {
 }
 
 export const raftParts: Record<RaftPart, PartType & { icon: string }> = {
-  deck: { name: "Pokład", icon: "🪵", work: 20, needs: { wood: 2, plank: 2, rope: 1 } },
-  bamboo: { name: "Pokład z bambusa", icon: "🎋", work: 15, needs: { bamboo: 6, rope: 1 } },
-  shell: { name: "Kadłub łodzi", icon: "🚤", work: 30, needs: { plank: 4, hardwood: 1, nails: 4, tar: 1 }, tool: "saw" },
-  strong: { name: "Wzmocnienie", icon: "🟫", work: 25, needs: { hardwood: 2, tar: 1 } },
+  deck: { name: "Pokład", icon: "🪵", work: 20, needs: { wood: 2, plank: 2, twine: 3 } },
+  bamboo: { name: "Pokład z bambusa", icon: "🎋", work: 15, needs: { bamboo: 6, twine: 3 } },
+  shell: { name: "Kadłub łodzi", icon: "🚤", work: 30, needs: { plank: 4, hardwood: 1, nails: 4, resin: 2 }, tool: "saw" },
+  strong: { name: "Wzmocnienie", icon: "🟫", work: 25, needs: { hardwood: 2, resin: 2 } },
   oar: { name: "Wiosło", icon: "🚣", work: 10, needs: { stick: 2, plank: 2, twine: 1 } },
-  sail: { name: "Żagiel", icon: "⛵", work: 30, needs: { wood: 2, rope: 1, sailcloth: 1 } },
-  palmSail: { name: "Żagiel z plecionki", icon: "🪭", work: 25, needs: { wood: 1, weave: 4, rope: 1 } },
-  rudder: { name: "Ster", icon: "☸️", work: 20, needs: { plank: 4, stick: 2, rope: 1 } },
-  cabin: { name: "Kabina", icon: "🏠", work: 40, needs: { stick: 6, leaf: 6, rope: 1 } },
-  chest: { name: "Skrzynia", icon: "📦", work: 30, needs: { plank: 6, rope: 1 } },
+  sail: { name: "Żagiel", icon: "⛵", work: 30, needs: { wood: 2, twine: 3, sailcloth: 1 } },
+  palmSail: { name: "Żagiel z plecionki", icon: "🪭", work: 25, needs: { wood: 1, weave: 4, twine: 3 } },
+  rudder: { name: "Ster", icon: "☸️", work: 20, needs: { plank: 4, stick: 2, twine: 3 } },
+  cabin: { name: "Kabina", icon: "🏠", work: 40, needs: { stick: 6, leaf: 6, twine: 3 } },
+  chest: { name: "Skrzynia", icon: "📦", work: 30, needs: { plank: 6, twine: 3 } },
   scull: { name: "Wiosło", icon: "🚣", work: 10, needs: { stick: 2, plank: 2 } },
-  bigChest: { name: "Duża skrzynia", icon: "🧳", work: 30, needs: { plank: 8, rope: 2 } },
+  bigChest: { name: "Duża skrzynia", icon: "🧳", work: 30, needs: { plank: 8, twine: 6 } },
   dugout: { name: "Wydłubany pień", icon: "🛶", work: 60, needs: { trunk: 1 }, tool: "axe" },
-  float: { name: "Pływak na kijach", icon: "🪾", work: 30, needs: { trunk: 1, stick: 4, rope: 1 }, tool: "axe" },
+  float: { name: "Pływak na kijach", icon: "🪾", work: 30, needs: { trunk: 1, stick: 4, twine: 3 }, tool: "axe" },
   paddle: { name: "Krótkie wiosło", icon: "🚣", work: 10, needs: { stick: 1, plank: 1 }, tool: "axe" },
 };
 export const canoeParts = ["dugout", "float", "paddle"] as const satisfies readonly CanoePart[];

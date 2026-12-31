@@ -2,9 +2,9 @@ import { canGrip as canHold } from "./effects";
 import { items, type ItemId } from "./data/items";
 import type { GameState } from "./state";
 
-// Pasek szybkiego dostępu: pięć miejsc na narzędzia na dole ekranu, a szóste, stałe, to puste ręce (życzenie właściciela).
+// Pasek szybkiego dostępu: sześć miejsc na narzędzia na dole ekranu.
 
-export const QUICK = 5;
+export const QUICK = 6;
 
 /** Co samo wchodzi na pasek: broń, narzędzia, światło i tarcza. */
 const tool = (id: ItemId) => items[id].hold !== undefined || items[id].block !== undefined;

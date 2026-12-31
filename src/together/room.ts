@@ -671,7 +671,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
       case "setBox": {
         if (!one.arms) return;
         const { x, z, turn } = wish, { size } = stores[one.arms.kind], board = shelfAt(common().stores, one.arms.kind, { x, z, ...floor() });
-        if (board && Math.hypot(x - here().x, z - here().z) < stores.shelves.size + SHELVES.reach + REACH_SLACK) return letGo(one, board);
+        if (board && Math.hypot(x - here().x, z - here().z) < stores.wideShelves.size + SHELVES.reach + REACH_SLACK) return letGo(one, board);
         if (Math.hypot(x - here().x, z - here().z) > size + ARMS.gap + REACH_SLACK || !boxFits(isle.land, isle.walker, here(), { x, z, ...floor() }, size)) return void one.send?.({ t: "cramped" });
         return letGo(one, { x, z, turn, ...floor() });
       }

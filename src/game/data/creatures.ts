@@ -110,7 +110,7 @@ export const creatures: Record<CreatureId, Creature> = {
   workerWoman: { name: "Pracowniczka z bazy", icon: "👩🏽", pace: 1.1, folk: true },
   warrior: { name: "Wojownik z osady", icon: "🛡️", pace: 1.2, folk: true, threat: { health: 100, minDamage: 11, maxDamage: 19, sight: 24, view: 3.2, hearing: 14, habit: "Zostawia w spokoju każdego, kto nie krzywdzi osady.", chase: 4.4, stamina: 12, reach: 2.6, message: "Wojownik pchnął cię włócznią!", loot: [], returnDays: 3 } },
   chief: { name: "Wódz osady", icon: "👑", pace: 0.9, folk: true },
-  cannibal: { name: "Kanibal z oszczepami", icon: "👹", pace: 1.6, threat: { health: 50, minDamage: 7, maxDamage: 12, sight: 40, view: 2.6, hearing: 25, habit: "Rzuca zza osłony i co chwilę ją zmienia. Traf go, gdy się wychyli albo przebiega.", chase: 4.3, stamina: 7, reach: 2, message: "Kanibal cię zranił!", loot: [{ id: "gold", chance: 45 }, { id: "rope", chance: 25 }], returnDays: 1 } },
+  cannibal: { name: "Kanibal z oszczepami", icon: "👹", pace: 1.6, threat: { health: 50, minDamage: 7, maxDamage: 12, sight: 40, view: 2.6, hearing: 25, habit: "Rzuca zza osłony i co chwilę ją zmienia. Traf go, gdy się wychyli albo przebiega.", chase: 4.3, stamina: 7, reach: 2, message: "Kanibal cię zranił!", loot: [{ id: "gold", chance: 45 }, { id: "twine", chance: 25 }], returnDays: 1 } },
   cannibalBrute: { name: "Kanibal z maczugą", icon: "🏏", pace: 1.5, threat: { health: 85, minDamage: 11, maxDamage: 18, sight: 40, view: 2.6, hearing: 25, habit: "Podbiega na wprost. Zejdź w bok przed zamachem i uderz, gdy się cofa.", chase: 4.1, stamina: 9, reach: 2.2, message: "Kanibal uderzył cię maczugą!", loot: [{ id: "gold", chance: 60 }, { id: "hide", chance: 35 }], returnDays: 1 } },
 };
 

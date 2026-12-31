@@ -4,14 +4,38 @@ import { wake, type Animal } from "./creatures";
 import type { Point } from "./hex";
 import { DIVE_RADIUS, type Underwater } from "./underwater";
 
-// Rekiny przy pływających wpław, delfiny przy tratwie i niegroźne stworzenia pod wodą. Bez Three.js.
+// Rekiny na swoich terenach wokół wysp, delfiny przy tratwie i niegroźne stworzenia pod wodą. Bez Three.js.
 
 /**
  * Sekundy i metry. Rekina widać z daleka: przypływa z `far` metrów, krąży coraz bliżej i dopiero po `patience` atakuje, więc jest czas, żeby zawrócić.
  * Czasem kręci się też przy brzegu, pomoście albo tratwie (`lurk` to szansa na pół minuty), i widać go z góry, zanim ktoś wejdzie do wody.
  */
 /** `wary`: tyle sekund odpływa trafiony, zanim wróci. `after`: tyle spokoju po upolowanym. */
-export const HUNT = { wary: 7, after: 240, deep: -14, soak: 8, patience: 16, far: 46, circle: 12, back: 26, bite: 1.9, leave: -7, lurk: 0.3, lurks: 45, coast: 14 };
+/**
+ * Rekin ma być rzadki (życzenie właściciela): po `soak` sekundach w głębokiej wodzie przypływa tylko z szansą `comes`,
+ * a po ugryzieniu albo gdy gracz wyjdzie z wody, długo nie wraca (`after`).
+ */
+export const HUNT = { wary: 7, after: 420, deep: -20, soak: 25, comes: 0.35, patience: 16, far: 46, circle: 12, back: 26, bite: 1.9, leave: -7, lurk: 0.15, lurks: 45, coast: 14 };
+/**
+ * Stałe rekiny (życzenie właściciela): po `each` na wyspę, `off` metrów od brzegu. Krążą cały czas w promieniu `patrol`,
+ * widać je z odległości `see`, a atakują tego, kto pływa `notice` sekund bliżej niż `ground` od ich legowiska. Upolowany wraca po `reborn`.
+ */
+export const LAIR = { each: 2, off: -60, patrol: 14, ground: 34, see: 150, notice: 3, reborn: 1800 };
+/** Legowiska rekinów: od środka każdej wyspy w dwie strony, aż do głębokiej wody. */
+export function sharkLairs(seed: number, islands: readonly Point[], shoreAt: AtSea["shoreAt"]): Point[] {
+  const rng = createRng(seed + 7_919), found: Point[] = [];
+  for (const center of islands) {
+    const first = rng() * Math.PI * 2;
+    for (let i = 0; i < LAIR.each; i++) {
+      const a = first + (i * Math.PI * 2) / LAIR.each + (rng() - 0.5);
+      for (let r = 60; r < 1500; r += 8) {
+        const p = { x: center.x + Math.sin(a) * r, z: center.z + Math.cos(a) * r };
+        if (shoreAt(p.x, p.z) < LAIR.off) { found.push(p); break; }
+      }
+    }
+  }
+  return found;
+}
 /** `shore` i `out`: stado widać też z plaży, gdy przepływa w tej odległości od gracza. */
 const DOLPHINS = { every: 45, stay: 26, speed: 2, shore: 50, out: 38, pace: 4.5 };
 
@@ -42,9 +66,13 @@ export interface SeaLife {
 
 const born = (kind: CreatureId, id: number, p: Point): Animal => ({ ...wake({ id, kind, x: p.x, z: p.z }), y: -1 });
 
-export function createSeaLife(seed: number): SeaLife {
+/** Bez `lairs` (wspólna wyspa) każdy pływak ma jeszcze własnego rekina, który przypływa z głębi. */
+export function createSeaLife(seed: number, lairs?: readonly Point[]): SeaLife {
   const rng = createRng(seed + 120_011);
-  let shark: Animal | null = null, soaked = 0, angle = 0, idle = 0, wounds = 0, calm = 0, home: Point = { x: 0, z: 0 }, phase: "lurk" | "circle" | "charge" | "away" = "circle", time = 0;
+  let shark: Animal | null = null, soaked = 0, angle = 0, idle = 0, wounds = 0, calm = 0, home: Point = { x: 0, z: 0 }, phase: "lurk" | "circle" | "charge" | "away" = "circle", time = 0, fed = false;
+  /** Którego legowiska rekin jest teraz w grze, od jak dawna ktoś pływa na jego terenie i do kiedy upolowane są puste. */
+  let lair = -1, trespass = 0, clock = 0;
+  const dead = new Map<number, number>();
   let pod: Animal[] = [], since = 25, side = 1, passing: (Point & { heading: number }) | null = null;
   const near = () => (shark ? [shark, ...pod] : pod);
   const moveTo = (one: Animal, to: Point, speed: number, dt: number) => {
@@ -63,14 +91,36 @@ export function createSeaLife(seed: number): SeaLife {
   };
   const hunt = (dt: number, { player, swimming, ship, shoreAt, waveAt }: AtSea): boolean => {
     const shore = shoreAt(player.x, player.z), deep = swimming && shore < HUNT.deep;
-    soaked = deep ? soaked + dt : 0;
+    soaked = deep && calm <= 0 ? soaked + dt : 0;
     calm = Math.max(0, calm - dt);
-    if (!shark) {
+    clock += dt;
+    if (lairs) {
+      const away = (i: number) => Math.hypot(lairs[i]!.x - player.x, lairs[i]!.z - player.z), alive = (i: number) => (dead.get(i) ?? 0) <= clock;
+      // Z oczu znika dopiero spokojny rekin, który został daleko w tyle.
+      if (shark && phase === "lurk" && away(lair) > LAIR.see) shark = null;
+      if (!shark) {
+        const next = lairs.map((_, i) => i).filter((i) => alive(i) && away(i) < LAIR.see).sort((a, b) => away(a) - away(b))[0];
+        if (next === undefined) return false;
+        lair = next;
+        home = lairs[next]!;
+        angle = rng() * Math.PI * 2;
+        shark = born("reefShark", 0, { x: home.x + Math.sin(angle) * LAIR.patrol, z: home.z + Math.cos(angle) * LAIR.patrol });
+        phase = "lurk";
+        wounds = 0;
+        fed = false;
+        time = 0;
+      }
+      trespass = deep && calm <= 0 && away(lair) < LAIR.ground ? trespass + dt : 0;
+    } else if (!shark) {
       if (calm > 0) return false;
       wounds = 0;
+      fed = false;
       idle += dt;
       const lurks = !swimming && (ship || shore < HUNT.coast) && idle > 30;
-      if (soaked < HUNT.soak && !lurks) return false;
+      // Nie przypłynął tym razem: liczenie zaczyna się od nowa.
+      let comes = false;
+      if (soaked >= HUNT.soak) { comes = rng() < HUNT.comes; soaked = 0; }
+      if (!comes && !lurks) return false;
       if (lurks) { idle = 0; if (rng() > HUNT.lurk) return false; }
       const spot = deepSpot(player, lurks ? 24 : HUNT.far, shoreAt);
       if (!spot) return false;
@@ -83,15 +133,18 @@ export function createSeaLife(seed: number): SeaLife {
     time += dt;
     let bitten = false;
     const speed = creatures.reefShark.threat!.chase, gap = Math.hypot(shark.x - player.x, shark.z - player.z);
-    if (phase === "lurk" && deep) { phase = "circle"; time = 0; angle = Math.atan2(shark.x - player.x, shark.z - player.z); }
+    if (phase === "lurk" && (lairs ? trespass >= LAIR.notice : deep)) { phase = "circle"; time = 0; angle = Math.atan2(shark.x - player.x, shark.z - player.z); }
     // Na płyciznę i pod tratwę rekin nie podpływa.
-    if (phase !== "lurk" && (!swimming || shore > HUNT.leave)) { if (phase !== "away") { phase = "away"; time = 0; } if (time > 8) { shark = null; idle = 0; return false; } }
+    if (phase !== "lurk" && (!swimming || shore > HUNT.leave)) { if (phase !== "away") { phase = "away"; time = 0; } if (time > 8) {
+      if (lairs) { phase = "lurk"; time = 0; return false; }
+      shark = null; idle = 0; calm = HUNT.after; return false;
+    } }
     if (phase === "lurk") {
       // Krąży leniwie w jednym miejscu, tuż pod powierzchnią.
       angle += dt * 0.32;
-      const to = { x: home.x + Math.sin(angle) * 7, z: home.z + Math.cos(angle) * 7 };
+      const round = lairs ? LAIR.patrol : 7, to = { x: home.x + Math.sin(angle) * round, z: home.z + Math.cos(angle) * round };
       if (shoreAt(to.x, to.z) < -8) moveTo(shark, to, creatures.reefShark.pace * 1.3, dt);
-      if (time > HUNT.lurks || gap > 80) phase = "away", time = 0;
+      if (!lairs && (time > HUNT.lurks || gap > 80)) phase = "away", time = 0;
     } else if (phase === "circle") {
       const r = Math.max(HUNT.circle, HUNT.far - ((HUNT.far - HUNT.circle) * time) / (HUNT.patience * 0.6));
       angle += (dt * speed * 0.7) / Math.max(r, HUNT.circle);
@@ -99,9 +152,12 @@ export function createSeaLife(seed: number): SeaLife {
       if (time > HUNT.patience && gap < HUNT.circle * 1.6) { phase = "charge"; time = 0; }
     } else if (phase === "charge") {
       moveTo(shark, player, speed, dt);
-      if (Math.hypot(shark.x - player.x, shark.z - player.z) < HUNT.bite) { bitten = true; phase = "away"; time = 0; }
+      if (Math.hypot(shark.x - player.x, shark.z - player.z) < HUNT.bite) { bitten = true; fed = true; phase = "away"; time = 0; }
     } else {
       moveTo(shark, { x: shark.x + ((shark.x - player.x) / (gap || 1)) * 5, z: shark.z + ((shark.z - player.z) / (gap || 1)) * 5 }, speed * (gap < 34 ? 1 : 0.15), dt);
+      // Najedzony odpływa na długo, a tylko spłoszony wraca.
+      if (time > HUNT.back && fed && lairs) { phase = "lurk"; time = 0; fed = false; calm = HUNT.after; return false; }
+      if (time > HUNT.back && fed) { shark = null; idle = 0; calm = HUNT.after; return false; }
       if (time > HUNT.back) { phase = "circle"; time = 0; angle = Math.atan2(shark.x - player.x, shark.z - player.z); }
     }
     shark.mood = phase === "charge" ? "chase" : "calm";
@@ -168,7 +224,7 @@ export function createSeaLife(seed: number): SeaLife {
     repel() { phase = "away"; time = -HUNT.back; },
     wounds: () => wounds,
     strike(hurt) { wounds = hurt; phase = "away"; time = HUNT.back - HUNT.wary; },
-    slay() { shark = null; idle = 0; calm = HUNT.after; },
+    slay() { if (lairs) dead.set(lair, clock + LAIR.reborn); shark = null; idle = 0; calm = HUNT.after; },
     threatened: () => shark !== null && (phase === "circle" || phase === "charge"),
     lurks: () => shark !== null && phase === "lurk",
   };

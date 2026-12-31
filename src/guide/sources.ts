@@ -77,7 +77,7 @@ export const makersOf = (id: ItemId) => recipeIds.filter((recipe) => { const { r
 export const usedIn = (id: ItemId) => recipeIds.filter((recipe) => [recipes[recipe].requirements, ...(recipes[recipe].or ?? [])].some((needs) => needs[id]));
 
 /** Te półprodukty łatwiej nazbierać, niż zrobić. */
-const gathered: ReadonlySet<ItemId> = new Set<ItemId>(["stick", "fiber", "tar", "charcoal"]);
+const gathered: ReadonlySet<ItemId> = new Set<ItemId>(["stick", "fiber", "charcoal"]);
 /** Rozkłada koszt na to, co trzeba naprawdę przynieść do obozu. */
 export function rawNeeds(needs: Needs): Needs {
   const total: Needs = {}, wanted: Needs = {};

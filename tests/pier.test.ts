@@ -94,7 +94,7 @@ describe("pomost", () => {
   });
   it("odcinek kosztuje drewno, deski i linę, wymaga siekiery i młotka i nie przyciąga najazdów", () => {
     const zone = shores[0]!, spot = beachOf(zone), tools = [{ id: "axe" as const, quantity: 1 }, { id: "hammer" as const, quantity: 1 }];
-    const inventory = [{ id: "wood" as const, quantity: 2 }, { id: "plank" as const, quantity: 2 }, { id: "rope" as const, quantity: 1 }];
+    const inventory = [{ id: "wood" as const, quantity: 2 }, { id: "plank" as const, quantity: 2 }, { id: "twine" as const, quantity: 3 }];
     const built = craft(game({ zone, position: spot, inventory: [...inventory, ...tools] }), "pier", { ...spot, turn: 1 });
     expect(built.state.buildings).toEqual([{ id: "pier", zone, ...spot, turn: 1 }]);
     expect(built.state.inventory.map(({ id }) => id)).toEqual(["axe", "hammer"]);

@@ -35,9 +35,6 @@ export function createCaveMouth(): BufferGeometry {
 
 // Rzeczy we wnętrzach.
 
-export const createTar = (): BufferGeometry => merge([
-  part(new CylinderGeometry(0.75, 0.8, 0.06, 9), c.tar, { at: [0, 0.08, 0] }), part(new IcosahedronGeometry(0.28, 1), c.tarShine, { at: [0.1, 0.1, 0.1], scale: [1.3, 0.7, 1.1] }), part(new IcosahedronGeometry(0.16, 1), c.tarShine, { at: [-0.4, 0.09, -0.2], scale: [1, 0.6, 1] }),
-]);
 export const createUrn = (): BufferGeometry => merge([
   part(new CylinderGeometry(0.42, 0.26, 0.7, 8), c.clay, { at: [0, 0.4, 0] }), part(new CylinderGeometry(0.24, 0.42, 0.25, 8), c.clay, { at: [0, 0.87, 0] }), part(new CylinderGeometry(0.31, 0.26, 0.12, 8), c.gold, { at: [0, 1.04, 0] }), part(new CylinderGeometry(0.44, 0.43, 0.1, 8), c.snakeBand, { at: [0, 0.62, 0] }),
 ]);

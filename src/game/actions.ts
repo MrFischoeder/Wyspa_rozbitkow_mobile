@@ -168,7 +168,7 @@ function sowBush(turn: TurnResult, zone: number, id: number, kind: Roamer, days:
 }
 /** Zabiera jedną rzecz z mapy. Przy nieudanej próbie albo pełnym ekwipunku rzecz zostaje na miejscu. */
 export function gather(state: GameState, node: Thing<NodeKind>, feet?: Feet): TurnResult {
-  const { work, effort, gives, min, max, chance: percent, regrowDays, roams, needs, spills, extra, all, seeds, leaves, box, key: lock, hint, page, heart } = gatherNodes[node.kind];
+  const { work, effort, gives, min, max, chance: percent, regrowDays, roams, needs, spills, extra, all, seeds, leaves, box, liquid, key: lock, hint, page, heart } = gatherNodes[node.kind];
   return takeTurn(state, { work, effort, underwater: true }, (turn) => {
     const key = keyOf(state, node), taken = turn.state.gathered[key] ?? [];
     if (taken.includes(node.id)) return "alreadyGathered";
@@ -217,7 +217,7 @@ export function gather(state: GameState, node: Thing<NodeKind>, feet?: Feet): Tu
     }
     if (box && node.at && state.site === null && !state.dive) {
       // Nic nie przechodzi samo do plecaka: gracz wybiera w oknie skrzyni, co zabiera.
-      const inside: GameState["inventory"] = [], loot: [ItemId, number][] = all ? gives.map((id): [ItemId, number] => [id, 1]) : [[gives[randomInt(turn, 0, gives.length - 1)]!, randomInt(turn, min, max)] as [ItemId, number]];
+      const inside: GameState["inventory"] = [], loot: [ItemId, number][] = liquid ? [[liquid.id, randomInt(turn, liquid.min, liquid.max)]] : all ? gives.map((id): [ItemId, number] => [id, 1]) : [[gives[randomInt(turn, 0, gives.length - 1)]!, randomInt(turn, min, max)] as [ItemId, number]];
       if (loot.some(([id]) => id === "bottle")) loot.push(["water", BOTTLED]);
       if (extra) loot.push([extra.id, randomInt(turn, extra.min, extra.max)]);
       for (const [id, quantity] of loot) if (quantity > 0) put(inside, id, quantity);
@@ -356,15 +356,14 @@ export function drawWater(state: GameState, index: number): TurnResult {
     const collector = turn.state.buildings[index];
     if (state.sailing !== null || state.site !== null || collector?.id !== "collector" || !isNear(state, collector)) return "notHere";
     if (!collector.water) return "collectorEmpty";
-    // Bez wolnego naczynia da się tylko napić na miejscu.
-    if (waterRoom(state) === 0) {
+    // Napełnia się naczynie z ręki, a bez niego tylko pije.
+    if (!vesselToFill(state)) {
       collector.water--;
       return void turn.events.push({ type: "drank", thirst: changeStat(turn, "thirst", items.water.restores!.thirst!) });
     }
-    const quantity = Math.min(collector.water, waterRoom(state), bagRoom(state, "water"));
-    if (quantity <= 0 || !addItem(turn, "water", quantity)) return "inventoryFull";
+    const quantity = fillHeld(turn, collector.water);
+    if (quantity <= 0) return "inventoryFull";
     collector.water -= quantity;
-    turn.events.push({ type: "itemFound", itemId: "water", quantity });
   });
 }
 

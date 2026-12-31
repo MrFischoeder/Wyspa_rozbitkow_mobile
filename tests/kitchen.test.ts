@@ -54,7 +54,7 @@ describe("kuchnia i zapasy", () => {
     expect(countItem(craft(game({ inventory: soup, buildings: [{ ...at("kitchen")[0]!, pot: { inside: [] } }] }), "stew").state, "stew")).toBe(2);
     expect(rejection(craft(game({ inventory: [slot("fishOnStick")], buildings: at("oven") }), "cookedFish"))).toBe("needsCampfire");
     // Trójnóg stawia się bez garnka, a kuchnię od razu z garnkiem.
-    const built = craft(game({ inventory: [...tools, slot("pot"), slot("stick", 5), slot("stone", 6), slot("rope")] }), "tripod").state;
+    const built = craft(game({ inventory: [...tools, slot("pot"), slot("stick", 5), slot("stone", 6), slot("twine", 3)] }), "tripod").state;
     expect([built.buildings.map(({ id }) => id), countItem(built, "pot")]).toEqual([["tripod"], 1]);
     expect(countItem(craft(game({ inventory: [slot("fishOnStick", 3)], buildings: at("kitchen") }), "cookedFish", undefined, 3).state, "cookedFish")).toBe(3);
   });

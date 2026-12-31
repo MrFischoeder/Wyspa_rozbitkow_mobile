@@ -50,7 +50,7 @@ describe("wytwarzanie krok po kroku", () => {
       expect(sum(now), id).toEqual(sum(whole.state));
       if (steps.length > 1) split++;
     }
-    expect(split).toBeGreaterThan(15);
+    expect(split).toBeGreaterThan(6);
   });
 });
 

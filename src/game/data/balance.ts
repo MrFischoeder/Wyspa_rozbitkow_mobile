@@ -199,7 +199,7 @@ export const DIVE = {
 };
 
 /** Pchanie: ciężar pojemnika, jednego zajętego miejsca, tratwy i jednej jej części. Stamina jest za metr. */
-export const HAUL = { store: 2.4, slot: 0.12, raft: 1, piece: 0.12, slows: 0.35, stamina: 1.1, most: 9 };
+export const HAUL = { store: 2.4, slot: 0.12, /** Porcja płynu w beczce. */ portion: 0.15, raft: 1, piece: 0.12, slows: 0.35, stamina: 1.1, most: 9 };
 /** Ustawianie budowli cieniem: ile metrów przed graczem stoi jej brzeg i jak daleko serwer wspólnej wyspy pozwala ją postawić. */
 export const PLACING = { gap: 1.4, reach: 3.5 };
 /** Pojemnik niesiony w rękach: tempo z plecakiem, najszybszy i najwolniejszy chód, część siły w porównaniu z pchaniem co ile metrów męczy i jak daleko od gracza stanie. */

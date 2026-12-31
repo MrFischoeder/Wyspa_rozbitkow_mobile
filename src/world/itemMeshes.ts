@@ -8,7 +8,7 @@ import { createKeyStand, createNest } from "../models/machines";
 import { BufferAttribute, Color, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, Vector3, type BufferGeometry } from "three";
 import { createBoulder, createChest, createClayPit, createCoconut, createStickPile, createFishSchool, createRock, createFarRock, createFarSpire, createClam, createShell, createSpire, createStone, createWreck } from "../models/objects";
 import { createBamboo, createAgave, createAloe, createForageBush, createMint, createMushrooms, createPlantain, createGourdVine, createGuaco, createCornPlant, createPotatoPlant, createBananaPlant, createMangoTree, createPineapple, createBerryBush, createBush, createFarBush, createFallenPalm, createReeds, createResinStump, createRubberTree, createFarRubberTree, createFarPalm, createFarTree, createMidPalm, createMidTree, createFlowers, createGrass, createJungleTree, createFiberPlant, createLeafPlant, createMahogany, createPalm, createStump, createVine } from "../models/plants";
-import { createAltar, createBones, createBrokenFloor, createCannon, createCaveMouth, createCrate, createDartTrap, createLocker, createMine, createPipes, createSpider, createStalagmite, createStalactite, createCaveRock, createStatue, createStrongbox, createTar, createUrn } from "../models/sites";
+import { createAltar, createBones, createBrokenFloor, createCannon, createCaveMouth, createCrate, createDartTrap, createLocker, createMine, createPipes, createSpider, createStalagmite, createStalactite, createCaveRock, createStatue, createStrongbox, createUrn } from "../models/sites";
 import { createWoodBarrel } from "../models/stores";
 import { createScrapPile, createToolbox, createContainer, createShipBox, createSuitcase } from "../models/hulks";
 import { createRuinModel } from "../models/ruins";
@@ -135,7 +135,6 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   station: () => [{ near: createRuinModel("station"), range: Infinity }],
   seismograph: () => [{ near: createSeismograph(), range: 60 }],
   stationLog: () => [{ near: createStationLog(), range: 60 }],
-  tar: () => [{ near: createTar(), range: 60 }],
   urn: () => [{ near: createUrn(), range: 60 }],
   altar: () => [{ near: createAltar(), range: 60 }],
   barrel: () => [{ near: createWoodBarrel(), range: 60 }],

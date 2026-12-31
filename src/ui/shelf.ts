@@ -1,3 +1,4 @@
+import { isShelves } from "../game/shelving";
 import { slider } from "./slider";
 import { items, type ItemId } from "../game/data/items";
 import { waters } from "../game/data/liquids";
@@ -91,7 +92,7 @@ export function createShelf({ button, careful, redraw, actions }: Kit) {
   /** Pojemnik obok: jego zawartość i przyciski. */
   const drawBox = (s: GameState, box: ReturnType<typeof containersNearby>[number], into?: ContainerRef) => {
     const { ref } = box, raft = ref.kind === "raft";
-    if (box.slots === 0) return void body.push(make("h3", "", `${box.icon} ${box.name}`), make("p", "lead", s.stores[ref.index]?.kind === "shelves" ? "Podejdź ze skrzynią w rękach, a sama wskoczy na wolną półkę. Żeby wybrać skrzynię, spójrz niżej albo wyżej." : "Śpij obok, pod dachem, a szybciej odzyskasz siły."), razer(s) ? make("div", "ends", careful("store-raze", "Rozbierz", "Na pewno?", () => actions.dismantleStore(ref.index))) : make("p", "note", "Rozbierzesz je z młotkiem albo łomem w ręce."));
+    if (box.slots === 0) return void body.push(make("h3", "", `${box.icon} ${box.name}`), make("p", "lead", isShelves(s.stores[ref.index]!) ? "Podejdź ze skrzynią w rękach, a sama wskoczy na wolną półkę. Żeby wybrać skrzynię, spójrz niżej albo wyżej." : "Śpij obok, pod dachem, a szybciej odzyskasz siły."), razer(s) ? make("div", "ends", careful("store-raze", "Rozbierz", "Na pewno?", () => actions.dismantleStore(ref.index))) : make("p", "note", "Rozbierzesz je z młotkiem albo łomem w ręce."));
     body.push(make("h3", "", `${box.icon} ${box.name} ${fullness(box).join("/")}`));
     if (tanksIn(box.items).length) body.push(make("p", "lead", `Powietrze w butlach: ${airOf(state, box.items)}.`));
     body.push(box.items.length ? tiles("out", box.items, (id, quantity, wet, apart) => (into ? actions.moveBetween(ref, into, id, quantity, wet, apart) : actions.takeOut(ref, id, quantity, wet, apart)), Boolean(box.holds)) : make("p", "lead", box.holds ? "Pusto. Wodę wlejesz naczyniem z plecaka, a paliwo dotknięciem wyżej." : raft ? "Pusto. Gdy tratwa zatonie, ładunek przepadnie." : "Pusto. Rzeczy stąd zużyjesz też przy budowaniu i wytwarzaniu obok."));

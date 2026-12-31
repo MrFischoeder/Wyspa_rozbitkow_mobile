@@ -84,6 +84,11 @@ function bigClay(seed: number): Set<number> {
   return chosen;
 }
 export const BIG_CLAY = [3, 5] as const;
+/** Co w „Na luzie” leży na każdym terenie głównej wyspy: rodzaj, ile sztuk i promień. */
+const HOMELY = [["oreVein", 2, 0.7], ["obsidianRock", 1, 0.7], ["agavePlant", 2, 0.3], ["mahogany", 3, 0.55], ["rubberTree", 2, 0.38], ["sailRoll", 1, 0]] as const;
+/** W trudniejszych trybach po to trzeba popłynąć, więc na głównej wyspie znika. */
+const AWAY: ReadonlySet<ItemKind> = new Set(["clayPit", ...HOMELY.map(([kind]) => kind)]);
+export const isAway = (kind: ItemKind): boolean => AWAY.has(kind);
 
 export function scatterField(land: Land, zone: number): FieldItem[] {
   const field = { ...land.fields[zone]!, heightAt: land.dry.heightAt, shoreAt: land.dry.shoreAt, groveAt: land.groveAt }, { center } = field;
@@ -539,6 +544,15 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
   if (land.capes.some((cape) => cape.zone === zone)) {
     for (const o of items) { const deep = land.capeAt(o.x, o.z); if (deep > -5) { if (o.radius > 0 || deep > -1 || clings(o)) washed.add(o); else o.y = land.heightAt(o.x, o.z); } }
     headland();
+  }
+  // Rzadkie surowce na głównej wyspie, dla trybu „Na luzie”. Na samym końcu, po rzece i cyplach, więc numery reszty się nie zmieniają.
+  if (currentLayout()?.homely && zoneAt(zone).island === 0) for (const [kind, count, radius] of HOMELY) {
+    const before = items.length;
+    late(kind, count, 18, radius, 1, (p) => {
+      const stream = land.streamAt(p.x, p.z);
+      return shore(p) > 14 && dry(p) && open(p) && far(p, field.start, 14) && (!stream || stream.off > stream.half + 3) && land.capeAt(p.x, p.z) < -5;
+    });
+    for (const o of items.slice(before)) o.y = land.heightAt(o.x, o.z);
   }
   // Skalny przylądek bywa tuż przy osadzie. Skały, które stanęłyby w środku, znikają, a numery reszty się nie zmieniają.
   const village = field.stations.find(({ kind }) => kind === "village");

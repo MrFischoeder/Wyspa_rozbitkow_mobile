@@ -1,4 +1,4 @@
-import { isHeld } from "./hands";
+import { isHeld, vesselToFill } from "./hands";
 import { drawWater, filterWater } from "./actions";
 import { CHARCOAL, COLLECTOR, WORK } from "./data/balance";
 import { crops, GUTTER, WELL, WELLS } from "./data/crops";
@@ -20,7 +20,7 @@ import { isDry as isCured } from "./rot";
 import type { Building, GameState } from "./state";
 import { isSet } from "./trapping";
 import { baitFor, baitTrap, emptyTrap, mendTrap } from "./traps";
-import { countItem, countOwned, craftSeconds, waterRoom, type TurnResult } from "./turn";
+import { countItem, countOwned, craftSeconds, type TurnResult } from "./turn";
 import { hasSails, isMill, MILL, mills } from "./data/mills";
 import { SLINGER } from "./data/raid";
 import { loadSlinger, roomForStones } from "./defence";
@@ -77,14 +77,16 @@ export function wellOffer(state: GameState, /** Zwykła gra ma osobny przycisk r
   if (!near) return null;
   const { one, index } = near, deeper = !use && countItem(state, "shovel") > 0 && (one.id === "waterHole" || one.id === "dugWell") ? digOffer(state, one.id === "waterHole" ? "dugWell" : "well") : null, left = portionsIn(one);
   // Najpierw picie i nabieranie. Pogłębia ten, kto nie potrzebuje wody, a sam dołek także ten, kto wziął łopatę do ręki.
-  const drinks = state.thirst < 95 || waterRoom(state) > 0;
+  // Napełnia się tylko naczynie z ręki, a bez niego się pije.
+  const held = vesselToFill(state), drinks = state.thirst < 95 || held !== null;
   if (deeper && ((one.id === "waterHole" && state.hand === "shovel") || !(left > 0 && drinks))) return deeper;
-  return { verb: waterRoom(state) ? "Nabierz" : "Pij", detail: `${buildings[one.id].name}${left ? ` ${left}/${WELLS[one.id as "well"].holds}` : one.id === "windPump" ? ": pusto, czeka na wiatr" : one.id === "basin" ? ": pusto, doprowadź wodę akweduktem" : `: pusto, woda za ${Math.max(1, Math.ceil(hoursToDrink(one)))} godz.`}`, chore: { what: "well", index } };
+  return { verb: held ? "Nabierz" : "Pij", detail: `${held ? `${items[held].name} · ` : ""}${buildings[one.id].name}${left ? ` ${left}/${WELLS[one.id as "well"].holds}` : one.id === "windPump" ? ": pusto, czeka na wiatr" : one.id === "basin" ? ": pusto, doprowadź wodę akweduktem" : `: pusto, woda za ${Math.max(1, Math.ceil(hoursToDrink(one)))} godz.`}`, chore: { what: "well", index } };
 }
 /** Zbieracz, w którym jest deszczówka. */
 export function rainOffer(state: GameState): Offer | null {
   const near = nearest(state, ({ id, water }) => id === "collector" && (water ?? 0) > 0);
-  return near && { verb: waterRoom(state) ? "Nabierz" : "Pij", detail: `Deszczówka ${near.one.water}/${COLLECTOR.holds}`, chore: { what: "rain", index: near.index } };
+  const held = vesselToFill(state);
+  return near && { verb: held ? "Nabierz" : "Pij", detail: `${held ? `${items[held].name} · ` : ""}Deszczówka ${near.one.water}/${COLLECTOR.holds}`, chore: { what: "rain", index: near.index } };
 }
 
 /** Filtr, gdy gracz niesie brudną wodę. */
@@ -159,7 +161,7 @@ export function choreWork(state: GameState, { what, index }: Chore): { text: str
     case "water": return { text: "Podlewasz", work: WORK.garden };
     case "harvest": return { text: "Zbierasz", work: WORK.garden };
     case "well": return state.buildings[index]?.id === "well" ? { text: "Spuszczasz wiadro", work: WELL.bucket } : { text: "Nabierasz wodę", work: WELL.scoop };
-    case "rain": return { text: waterRoom(state) ? "Nabierasz wodę" : "Pijesz", work: WORK.drink };
+    case "rain": return { text: vesselToFill(state) ? "Nabierasz wodę" : "Pijesz", work: WORK.drink };
     case "filter": return { text: "Filtrujesz wodę", work: WORK.drink };
     case "hang": return { text: "Wieszasz skóry", work: HIDES.work };
     case "unhang": return { text: "Zdejmujesz skóry", work: HIDES.work };

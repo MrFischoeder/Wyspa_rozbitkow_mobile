@@ -1,3 +1,4 @@
+import { isShelves } from "./shelving";
 import { ARMS, HAUL } from "./data/balance";
 import { isFound, isPack, stores, type StoreKind } from "./data/stores";
 import { slotsUsed, takeTurn, type TurnResult } from "./turn";
@@ -11,7 +12,7 @@ export interface Load { kind: "store" | "raft"; index: number }
 export function weightOf(state: GameState, { kind, index }: Load): number | null {
   if (kind === "store") {
     const store = state.stores[index];
-    return store && store.kind !== "cellar" && store.kind !== "woodshed" && store.kind !== "shelves" ? HAUL.store * stores[store.kind].size + slotsUsed(store.items) * HAUL.slot : null;
+    return store && store.kind !== "cellar" && store.kind !== "woodshed" && !isShelves(store) ? HAUL.store * stores[store.kind].size + slotsUsed(store.items) * HAUL.slot + (stores[store.kind].holds ? store.items.reduce((sum, { quantity }) => sum + quantity, 0) * HAUL.portion : 0) : null;
   }
   const raft = state.boats[index];
   return raft && state.sailing !== index ? HAUL.raft + raft.built.length * HAUL.piece + slotsUsed(raft.cargo) * HAUL.slot : null;

@@ -51,7 +51,7 @@ import { needsList } from "./game/parts";
 import { craftSteps, handworkOf, recipeName, type CraftStep } from "./game/steps";
 import { inSlots } from "./game/furnace";
 import { buildings, recipes, type BuildingId, isCrossing, onRiver, type RecipeId } from "./game/data/recipes";
-import { SIZE } from "./game/data/sizes";
+import { INDOOR, SIZE } from "./game/data/sizes";
 import { addTrunk, trunkGoesTo, upgradeNear } from "./game/upgrading";
 import { digOffer, choreWork, doChore, farmOffer, millOffer, gardenOffer, rackOffer, pileOffer, filterOffer, rainOffer, slingerOffer, trapOffer, wellOffer, type Chore, type Offer } from "./game/chores";
 import { loadGame, saveGame, startNewGame, type SaveStore } from "./game/save";
@@ -108,7 +108,7 @@ import { createBlood, type Bleeder } from "./world/blood";
 import { havensOf } from "./world/havens";
 import { isSnake } from "./world/snakes";
 import { attackerOf, createHerd, isPerson, SPAWN_NEAR, spawnInside, spawnLand, wake, type Animal, type Herd, type Spawn } from "./world/creatures";
-import { createSeaLife, visitorsOf } from "./world/seaLife";
+import { createSeaLife, sharkLairs, visitorsOf } from "./world/seaLife";
 import { GULLS } from "./world/seabirds";
 import { waterTime, waveAt } from "./world/water";
 import type { AnimalId } from "./game/data/animals";
@@ -152,7 +152,7 @@ import { atSource, bogNear, createLand, crowds, depthInZone, floods, riverNear, 
 import { isAttached } from "./world/crates";
 import { cratesAshore, noteCrate } from "./game/crates";
 import { hulkName, isHulk, isStranded } from "./game/data/hulks";
-import { clings, fungiOn, hostOf, idInZone, scatterField, worldId, zoneOf, type FieldItem } from "./world/fieldItems";
+import { clings, fungiOn, hostOf, idInZone, isAway, scatterField, worldId, zoneOf, type FieldItem } from "./world/fieldItems";
 import { fetchBodies } from "./world/bodies";
 import { createFieldView, type World } from "./world/fieldView";
 import type { Point } from "./world/hex";
@@ -167,7 +167,8 @@ import { createSeabed, isSeabedId, seabedId, seabedThing } from "./world/seabed"
 import { ladderFoot, onLadder, onDeck as onDeckOf, towerBeside, towersOf, towerUnder } from "./world/tower";
 import { plotOf } from "./game/joining";
 import { walkable, walkDeck } from "./game/deckWalk";
-import { freeShelf, isShelves, pickShelf, shelfAhead } from "./game/shelving";
+import { BAY, freeShelf, isShelves, onShelves, pickShelf, shelfAhead } from "./game/shelving";
+import { snap, squareTurn, type Rect } from "./world/furnish";
 import { armsPace, canLift, lug, setStore, haulPace, shiftLoad, strain, weightOf, type Load } from "./game/hauling";
 import { raftBlocks, shoreProblem, wetSpot } from "./world/shore";
 import { BOX_FIRST, createLids, gaze, LID } from "./world/boxes";
@@ -293,7 +294,7 @@ function start(): void {
   const testPlans = { ...boatPlans, home: fullRaft, old: bigRaft };
   if (testBoat && Object.hasOwn(testPlans, testBoat)) state = { ...state, sailing: 0, boats: [{ ...finished(testPlans[testBoat as keyof typeof testPlans]), zone: state.zone, x: 0, z: 0, turn: 0 }] };
 
-  const settle = (rivers: boolean, capes: boolean, falls: boolean) => { placeIslands(state.scattered ? rollLayout(state.seed, state.wide === true, state.split === true, state.deep === true, rivers, capes, falls) : null); return createLand(state.seed); };
+  const settle = (rivers: boolean, capes: boolean, falls: boolean) => { placeIslands(state.scattered ? rollLayout(state.seed, state.wide === true, state.split === true, state.deep === true, rivers, capes, falls, state.homely === true) : null); return createLand(state.seed); };
   let isles = settle(true, true, true);
   // Dawny świat też dostaje rzeki, chyba że w korycie coś już stoi.
   if (!state.rivers && state.scattered) { if (floods(isles, state)) isles = settle(false, true, true); else state = { ...state, rivers: true }; }
@@ -506,7 +507,36 @@ function start(): void {
   let inArms: { at: Point; walked: number } | null = null;
   const isHauled = (kind: Load["kind"], index: number) => hauled?.kind === kind && hauled.index === index;
   /** Budowle z całej mapy razem z tratwami, na które nie da się wejść. */
-  const structures = (): Block[] => [...state.stores.flatMap(({ kind, x, z, level, shelf }, index) => (isHauled("store", index) || shelf !== undefined ? [] : [{ x, z, radius: stores[kind].size, store: true, ...(level && { level }) }])), ...state.buildings.flatMap((one) => (isPier(one) || isCrossing(one.id) || isFolded(one) ? [] : isFence(one.id) ? fenceBlocks(one) : one.id === "waterMill" ? millBlocks(one) : [{ x: one.x, z: one.z, radius: SIZE[one.id] }])), ...state.boats.flatMap((raft, index) => (index === state.sailing || isHauled("raft", index) ? [] : raftBlocks(raft, index)))];
+  const rectOf = ({ kind, x, z, turn }: { kind: StoreKind; x: number; z: number; turn: number }): Rect | undefined => { const box = stores[kind].box; return box && { x, z, turn, w: box[0], d: box[1] }; };
+  /** Obrys stanowiska, które może stać w domku. */
+  const stationRect = ({ id, x, z, turn }: { id: BuildingId; x: number; z: number; turn: number }): Rect | undefined => { const box = INDOOR[id]; return box && { x, z, turn, w: box[0], d: box[1] }; };
+  /** Długie stanowisko zagradza dwoma kołami, żeby w domku nie zajmowało połowy izby. */
+  const stationBlocks = (one: GameState["buildings"][number]): Block[] => {
+    const rect = stationRect(one);
+    if (!rect) return [{ x: one.x, z: one.z, radius: SIZE[one.id] }];
+    const side = rect.w > 1.5 ? [-(rect.w - rect.d) / 2, (rect.w - rect.d) / 2] : [0];
+    return side.map((by) => ({ x: one.x + Math.cos(one.turn) * by, z: one.z - Math.sin(one.turn) * by, radius: Math.min(rect.w, rect.d) / 2 + 0.05, rect }));
+  };
+  /** Szeroki regał zagradza dwoma kołami, żeby nie dało się przejść przez jego końce. */
+  const storeBlocks = (one: { kind: StoreKind; x: number; z: number; turn: number; level?: Position["level"] }): Block[] => {
+    const rect = rectOf(one), side = one.kind === "wideShelves" ? [-BAY / 2, BAY / 2] : [0];
+    return side.map((by) => ({ x: one.x + Math.cos(one.turn) * by, z: one.z - Math.sin(one.turn) * by, radius: one.kind === "wideShelves" ? stores.shelves.size : stores[one.kind].size, store: true, ...(rect && { rect }), ...(one.level && { level: one.level }) }));
+  };
+  /** Gdzie dokładnie stanie prostokątna rzecz: w domu i przy innych meblach pod kątem prostym, dosunięta do ściany i sąsiada. Bez domu i sąsiadów zwraca pusto. */
+  function squared(box: readonly [number, number] | undefined, radius: number, wanted: Point, facing: number, quarter = 0): (Point & { turn: number }) | null {
+    if (!box) return null;
+    const level = player.level ?? 0, home = mainland.walker.homes().find((one) => one.floorAt(player) !== null);
+    const others = state.stores.flatMap((one, index) => (isHauled("store", index) || one.shelf !== undefined || (one.level ?? 0) !== level || distanceTo(one) > 7 ? [] : (rectOf(one) ?? []))).concat(level ? [] : state.buildings.flatMap((one) => (distanceTo(one) > 7 || (folded && one.id === folded.id && one.x === folded.x && one.z === folded.z) ? [] : (stationRect(one) ?? []))));
+    const close = home ? null : others.filter((one) => Math.hypot(one.x - wanted.x, one.z - wanted.z) < 2.6).sort((a, b) => Math.hypot(a.x - wanted.x, a.z - wanted.z) - Math.hypot(b.x - wanted.x, b.z - wanted.z))[0];
+    const base = home ? home.house.place.turn : close?.turn;
+    if (base === undefined) return null;
+    const turn = squareTurn(facing, base, quarter), rect = { ...wanted, turn, w: box[0], d: box[1] };
+    const built = new Set(home?.house.built), walls = home ? wallsOf(home.house.plan, level).filter(({ edge, kind: wall }) => built.has(`${wall}${level}:${edge}`)).map(({ edge }) => { const [a, b] = edgeEnds(edge); return [fromPlan(home.house.place, a), fromPlan(home.house.place, b)] as const; }) : [];
+    const spot = snap(rect, others, walls), shape = { w: box[0], d: box[1], turn };
+    // Dosunięcie nie może wepchnąć rzeczy w coś innego: wtedy zostaje tam, gdzie pokazuje gracz, już prosto.
+    return { ...(mainland.walker.storeProblem(player, spot, radius, shape) ? wanted : spot), turn };
+  }
+  const structures = (): Block[] => [...state.stores.flatMap(({ kind, x, z, level, shelf }, index) => (isHauled("store", index) || shelf !== undefined ? [] : storeBlocks({ kind, x, z, turn: state.stores[index]!.turn, level }))), ...state.buildings.flatMap((one) => (isPier(one) || isCrossing(one.id) || isFolded(one) ? [] : isFence(one.id) ? fenceBlocks(one) : one.id === "waterMill" ? millBlocks(one) : stationBlocks(one))), ...state.boats.flatMap((raft, index) => (index === state.sailing || isHauled("raft", index) ? [] : raftBlocks(raft, index)))];
   const standUp = () => {
     mainland.walker.setBlocks(structures());
     mainland.walker.setPiers(decksOf(state.buildings));
@@ -582,7 +612,7 @@ function start(): void {
   /** Stworzenia na wyspach. Każdy heks dostaje swoje, gdy gracz się zbliży. */
   const wildlife = createHerd(mainland.walker, isDry, state.seed), peopled = new Map<number, Spawn[]>();
   const village = isles.stations.find((o) => o.kind === "village")!;
-  const seaLife = createSeaLife(state.seed);
+  const seaLife = createSeaLife(state.seed, sharkLairs(state.seed, islandCenters, isles.shoreAt));
   /** Mieszkańcy osady. */
   const folk = createFolk(village, isles), giftStone = village.toWorld(GIFT_STONE.x, GIFT_STONE.z);
   /** Z kim gracz może teraz porozmawiać. */
@@ -1373,8 +1403,10 @@ function start(): void {
     // Przed regałem skrzynia sama trafia na wolną półkę.
     const ahead = shelfAhead(state.stores.filter((_, i) => !isHauled("store", i)), store.kind, player, inFront())?.spot;
     if (ahead) return { place: ahead, ok: true };
-    const { size } = stores[store.kind], { spot, ok } = layBox(isles, mainland.walker, player, inFront(), size);
-    return { place: { ...spot, turn: Math.atan2(player.x - spot.x, player.z - spot.z) }, ok };
+    const { size } = stores[store.kind], { spot, ok } = layBox(isles, mainland.walker, player, inFront(), size), facing = Math.atan2(player.x - spot.x, player.z - spot.z);
+    const tidy = squared(stores[store.kind].box, size, spot, facing), shape = tidy && rectOf({ kind: store.kind, ...tidy });
+    if (tidy && shape && !mainland.walker.storeProblem(player, tidy, size, shape)) return { place: { ...spot, ...tidy }, ok: true };
+    return { place: { ...spot, turn: facing }, ok };
   }
   /** W walce to, co gracz niósł w obu rękach, od razu spada na ziemię, razem z zawartością. */
   function letFall(): void {
@@ -1776,11 +1808,16 @@ function start(): void {
   const thingProject = (made: { kind: "building"; id: BuildingId } | { kind: "store"; id: StoreKind }, { effort, ready, settle, verb = "Postaw tu" }: { effort: number; ready(place: Omit<Place, "zone">): boolean; settle(place: Omit<Place, "zone">): Promise<void>; verb?: string }): Project => {
     const radius = made.kind === "store" ? stores[made.id].size : SIZE[made.id], sea = made.kind === "building" && isTrap(made.id) && Boolean(traps[made.id].sea), fence = made.kind === "building" && isFence(made.id);
     let stands = true;
+    // Stanowisko, które mieści się w domku, ustawia się i sprawdza jak mebel: na podłodze, przy ścianie, prosto.
+    const box = made.kind === "store" ? stores[made.id].box : INDOOR[made.id], furnishing = made.kind === "store" || box !== undefined;
+    const inside = () => made.kind === "building" && box !== undefined && mainland.walker.homes().some((one) => one.floorAt(player) !== null);
+    const reach = () => (inside() ? box![1] / 2 + 0.25 : radius);
     return {
       name: made.kind === "store" ? stores[made.id].name : buildings[made.id].name, plan: null, kind: made.id, effort, verb,
       at(way, quarter) {
-        const facing = Math.atan2(-way.x, -way.z), away = radius + (made.kind === "store" ? 0.9 : PLACING.gap), ahead = { x: player.x + way.x * away, z: player.z + way.z * away, turn: facing + (quarter * Math.PI) / 4 };
+        const facing = Math.atan2(-way.x, -way.z), away = reach() + (made.kind === "store" || inside() ? 0.9 : PLACING.gap), ahead = { x: player.x + way.x * away, z: player.z + way.z * away, turn: facing + (quarter * Math.PI) / 4 };
         if (sea) { const wet = wetSpot(isles, player, way, TRAPPING.depth, radius * 0.6, [...structures(), ...piersOf(state.buildings).flatMap(pierBlocks)]); stands = wet !== null; return wet ? { ...wet, turn: ahead.turn } : ahead; }
+        if (furnishing) { const tidy = squared(box, reach(), ahead, facing, quarter); if (tidy) return tidy; }
         if (!fence) return ahead;
         const others = folded ? state.buildings.filter((one) => one.id !== folded!.id || one.x !== folded!.x || one.z !== folded!.z) : state.buildings, next = fenceAhead({ ...state, buildings: others }, isles, player, way, quarter, (p) => world.walker.obstacles(p));
         stands = next.stands;
@@ -1788,7 +1825,9 @@ function start(): void {
       },
       problem(place) {
         if (!stands) return sea ? "farFromSea" : "building";
-        const blocked = sea || fence ? null : made.kind === "store" ? world.walker.storeProblem(player, place, radius) : world.walker.spotProblem(place, radius);
+        // Stanowiska stoją tylko na parterze.
+        if (made.kind === "building" && inside() && player.level) return "indoors";
+        const blocked = sea || fence ? null : furnishing ? world.walker.storeProblem(player, place, reach(), box && { w: box[0], d: box[1], turn: place.turn }) : world.walker.spotProblem(place, radius);
         if (blocked) return blocked;
         if ((made.id === "waterHole" || made.id === "windPump") && isles.shoreAt(place.x, place.z) < WELL.inland) return "salty";
         return ready(place) ? null : "apart";
@@ -1808,6 +1847,12 @@ function start(): void {
       if (look < least) { best = index; least = look; }
     });
     return best;
+  };
+  /** Skrzynia obok nie zabiera przycisków „Złóż” i „Rozbierz”, chyba że gracz patrzy bardziej na nią niż na tę rzecz. */
+  const apartFrom = (box: number, thing: GameState["buildings"][number] | undefined) => {
+    if (box < 0 || !thing) return thing;
+    const way = inFront(), store = state.stores[box]!;
+    return gaze(player, way, { x: thing.x, z: thing.z, radius: SIZE[thing.id] }) < gaze(player, way, { x: store.x, z: store.z, radius: stores[store.kind].size }) ? thing : undefined;
   };
   /** Składa rzecz, a potem jej cień idzie z graczem, aż rozstawi ją w nowym miejscu. */
   async function relocate(index: number): Promise<void> {
@@ -1877,6 +1922,48 @@ function start(): void {
   element("place-cancel").addEventListener("click", stopPlacing);
   /** Płot świeci zawsze, bo odcinki stoją jeden przy drugim, a inne rzeczy dopiero z narzędziem w ręce. */
   const lit = (one: Building | undefined) => (one && (isFence(one.id) || state.hand === "hammer" || state.hand === "crowbar") ? one : null);
+  /** Pusty mebel albo pojemnik, na który gracz patrzy z młotkiem albo łomem w ręce. Plecaki i tobołki zostają przy swoim oknie. */
+  const razableStore = (): number => {
+    if (!razer(state) || state.site !== null || state.sailing !== null || state.swimming || state.dive || state.carrying) return -1;
+    const way = inFront();
+    let best = -1, least = Infinity;
+    state.stores.forEach((one, index) => {
+      const { size } = stores[one.kind];
+      if (one.items.length || isPack(one.kind) || one.kind === "bundle" || (one.level ?? 0) !== (player.level ?? 0) || distanceTo(one) >= size + OPENING) return;
+      if (isShelves(one) && onShelves(state.stores, one).length) return;
+      const look = gaze(player, way, { x: one.x, z: one.z, radius: size });
+      if (look < least) { best = index; least = look; }
+    });
+    return best;
+  };
+  /** Który z nich rozbierze przycisk: mebel wygrywa z budowlą tylko wtedy, gdy gracz patrzy bardziej na niego. */
+  const razingStore = (thing: Building | undefined): number => {
+    const index = razableStore();
+    if (index < 0 || !thing) return index;
+    const way = inFront(), store = state.stores[index]!;
+    return gaze(player, way, { x: store.x, z: store.z, radius: stores[store.kind].size }) < gaze(player, way, { x: thing.x, z: thing.z, radius: SIZE[thing.id] }) ? index : -1;
+  };
+  let sureStore: GameState["stores"][number] | null = null;
+  async function razeStore(index: number): Promise<void> {
+    const store = state.stores[index];
+    if (!store || busy || placing || hauled) return;
+    if (sureStore !== store) { sureStore = store; return; }
+    sureStore = null;
+    const { kind, x, z } = store, where = () => state.stores.findIndex((one) => one.kind === kind && one.x === x && one.z === z);
+    const broken = await toil(`Rozbierasz: ${stores[kind].name}`, razing(state, WORK.takeApart), () => dismantleStore(state, where(), dropSpot()), store, razer(state));
+    if (broken) { apply(broken); showCamp(); }
+  }
+  /** Przyciski przy postawionej rzeczy: „Przenieś” dla budowli, a „Rozbierz” także dla pustego mebla i skrzyni. */
+  const showApart = (thing: Building | undefined, idle: boolean) => {
+    const box = idle ? razingStore(thing) : -1;
+    element("fold").hidden = !thing || box >= 0 || !canFoldNow(state, thing.id);
+    element("raze").hidden = !thing && box < 0;
+    element("raze").dataset.store = box < 0 ? "" : String(box);
+    if (box < 0) return void (thing && nameFold());
+    const store = state.stores[box]!, text = sureStore === store ? "🔗 Na pewno?" : `🔗 Rozbierz: ${stores[store.kind].name.toLowerCase()}`;
+    if (sureStore && sureStore !== store) sureStore = null;
+    if (element("raze").textContent !== text) element("raze").textContent = text;
+  };
   /** Na przycisku jest nazwa rzeczy, której dotyczy. Gdy można ją i przenieść, i rozebrać, nazwa jest na pierwszym. */
   const nameFold = () => {
     const thing = state.buildings[foldable()];
@@ -1900,7 +1987,7 @@ function start(): void {
   element("recipes-open").addEventListener("click", () => { element("recipes-open").blur(); if (!busy) panel.open("craft"); });
   element("boat-open").addEventListener("click", () => { element("boat-open").blur(); if (!busy) panel.open("boats"); });
   element("fold").addEventListener("click", () => { element("fold").blur(); void relocate(foldable()); });
-  element("raze").addEventListener("click", () => { element("raze").blur(); void raze(foldable()); });
+  element("raze").addEventListener("click", () => { element("raze").blur(); const box = element("raze").dataset.store; void (box ? razeStore(Number(box)) : raze(foldable())); });
   const panel = createPanel(element, {
     drawFence: () => { if (state.site !== null || state.sailing !== null || state.swimming || isTribal(state.zone)) return hud.say(isTribal(state.zone) ? "Na ziemi osady nie wolno budować." : "Stań na lądzie, pod gołym niebem."); drawFence(); },
     raiseHut: (material) => { if (busy) return; panel.close(); startPlacing(houseProject(material)); },
@@ -2204,7 +2291,7 @@ function start(): void {
   const bogJob = () => {
     // U źródła rzeki woda jest czysta: pije się ją i nabiera jak ze stawu.
     const up = state.site === null && !state.swimming && state.hand !== "shovel" ? riverNear(isles, player, inFront()) : null;
-    if (up && atSource(isles, up)) return { ...atSpring(state, true), run: () => void toil(waterRoom(state) ? "Nabierasz wodę…" : "Pijesz…", WORK.drink, () => drink(state, true), Object.assign({ kind: "water" as const }, up)).then((result) => result && apply(result)) };
+    if (up && atSource(isles, up)) return { ...atSpring(state, true), run: () => void toil(vesselToFill(state) ? "Nabierasz wodę…" : "Pijesz…", WORK.drink, () => drink(state, true), Object.assign({ kind: "water" as const }, up)).then((result) => result && apply(result)) };
     if (waterRoom(state, "dirtyWater") <= 0 || state.hand === "shovel" || state.site !== null || state.swimming) return null;
     const spare = vesselToFill(state, "dirtyWater") ? null : emptyVessel(state, "dirtyWater");
     const pool = isMurky(state.zone) ? bogNear(isles, player, inFront()) : null, at = pool ?? riverNear(isles, player, inFront());
@@ -2219,7 +2306,7 @@ function start(): void {
   async function work(item: Target): Promise<number | undefined> {
     if (item.kind === "water") {
       if (isMurky(state.zone)) return void (await scoop(item));
-      const result = await toil(waterRoom(state) ? "Nabierasz wodę…" : "Pijesz…", WORK.drink, () => drink(state), item);
+      const result = await toil(vesselToFill(state) ? "Nabierasz wodę…" : "Pijesz…", WORK.drink, () => drink(state), item);
       return void (result && apply(result));
     }
     const kind = item.kind as NodeKind, spills = gatherNodes[kind].spills, here = spills ? settled.get(zoneOf(item.id)) : undefined;
@@ -2882,12 +2969,8 @@ function start(): void {
     sheathed = null;
     if (!held) letFall();
     apply(held ? hold(state, null, state.hand === id ? "right" : "left") : hold(state, id));
-  }, () => {
-    if (busy || resting() || state.status !== "playing") return;
-    sheathed = null;
-    for (const side of ["right", "left"] as const) if (inHand(state, side)) apply(hold(state, null, side));
   });
-  addEventListener("keydown", (event) => { const at = Number(event.key) - 1; if (at >= 0 && at <= QUICK && !(event.target instanceof HTMLInputElement) && !panel.isOpen()) quickbar.press(at); });
+  addEventListener("keydown", (event) => { const at = Number(event.key) - 1; if (at >= 0 && at < QUICK && !(event.target instanceof HTMLInputElement) && !panel.isOpen()) quickbar.press(at); });
   element("again").addEventListener("click", again);
 
   /** Menu wersji deweloperskiej. */
@@ -3226,7 +3309,7 @@ function start(): void {
     look(time);
     showSpare(also);
     view.setFocus(faced && !busy ? { ...(faced as Faced).place, kind: (faced as Faced).kind, open: lids.isOpen((faced as Faced).place) } : null);
-    if (!faced) { const part = !busy && !placing && target && isAttached(target.kind) && !lacksTool(target.kind as NodeKind) ? target : null; view.setGlow(part); if (part) view.setTarget(null); view.setFolding(part || element("raze").hidden ? null : lit(state.buildings[foldable()])); }
+    if (!faced) { const part = !busy && !placing && target && isAttached(target.kind) && !lacksTool(target.kind as NodeKind) ? target : null; view.setGlow(part); if (part) view.setTarget(null); view.setFolding(part || element("raze").hidden || element("raze").dataset.store ? null : lit(state.buildings[foldable()])); }
     if (picked && (busy || panel.isOpen() || (faced as Faced | null)?.key !== picked)) chooseBox(false);
     const now = performance.now();
     if (now > waterAt) { waterAt = now + 400; if (waterSeen !== waterLook(state)) showCamp(); penIn(); }
@@ -3378,6 +3461,18 @@ function start(): void {
     }
   };
 
+  /** Trudniejsze tryby: rzadkie surowce znikają z głównej wyspy, tak jakby były już zebrane. */
+  const scarcen = () => {
+    if (!state.homely) return;
+    const gathered = { ...state.gathered };
+    zones.forEach(({ island }, zone) => {
+      if (island !== 0) return;
+      const found = scatterField(isles, zone).filter(({ kind }) => isAway(kind));
+      for (const { id } of found) { mainland.walker.remove(id); view.remove(id); }
+      gathered[zone] = [...new Set([...(gathered[zone] ?? []), ...found.map(({ id }) => idInZone(id))])];
+    });
+    state = { ...state, gathered };
+  };
   /** Pyta, kim jest gracz, a w nowej grze (`fresh` bez trybu) także o tryb: jeden ekran, a „Na luzie” jest już zaznaczony. Pokazuje się raz: na początku gry, po śmierci poprzednika i w starszych zapisach. */
   const chooseLook = () => new Promise<void>((done) => {
     const sheet = element("looks"), asks = fresh && !state.mode && !heirsAllowed(state);
@@ -3406,6 +3501,7 @@ function start(): void {
       button.append(face, name, about);
       button.addEventListener("click", () => {
         state = { ...(asks ? withMode(state, picked) : state), look: id };
+        if (asks && picked !== "easy") scarcen();
         sheet.hidden = true;
         fade.classList.add("on");
         void view.setLook(id).then(() => { fade.classList.remove("on"); done(); });
@@ -3737,10 +3833,8 @@ function start(): void {
     element("split").hidden = !free || busy || aiming || hauled !== null || (!beast && (state.site !== null || !knows(state, "chopSticks") || countOwned(state, "trunk") === 0));
     element("kindle").hidden = !free || busy || placing !== null || hauled !== null || !canKindle(state);
     element("haul").hidden = state.carrying !== null || !movable || hauled !== null || Boolean(herd?.hunters());
-    const apart = !free || busy || placing !== null || aiming || hauled !== null || !element("haul").hidden || !element("split").hidden || boxNear() >= 0 || Boolean(herd?.hunters()) ? undefined : state.buildings[foldable()];
-    element("fold").hidden = !apart || !canFoldNow(state, apart.id);
-    element("raze").hidden = !apart;
-    if (apart) nameFold();
+    const calm = free && !busy && placing === null && !aiming && hauled === null && element("haul").hidden && element("split").hidden && !herd?.hunters();
+    showApart(calm ? apartFrom(boxNear(), state.buildings[foldable()]) : undefined, calm);
     const growth = !free || busy || placing !== null || aiming || hauled !== null || Boolean(herd?.hunters()) ? null : upgradeNear(here());
     element("upgrade").hidden = !growth;
     if (growth) {

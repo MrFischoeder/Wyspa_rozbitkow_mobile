@@ -88,10 +88,9 @@ describe("skóry", () => {
 });
 
 describe("szycie", () => {
-  it("igła jest z agawy, kości albo ości, a nić z włókna agawy albo ze ścięgna", () => {
+  it("igła jest z agawy, kości albo ości, a szyje się włóknem, które ścięgno zastępuje", () => {
     for (const id of ["agave", "bone", "fish"] as const) expect(countItem(craft(game({ inventory: [knife, slot(id)] }), "needle").state, "needle")).toBe(1);
-    for (const id of ["fiber", "sinew"] as const) expect(countItem(craft(game({ inventory: [knife, slot(id)] }), "thread").state, "thread")).toBe(2);
-    for (const id of ["hideCap", "hideArmor", "coat"] as const) expect(recipes[id].requirements.thread, items[recipes[id].result.id as ItemId].name).toBeGreaterThan(0);
+    for (const id of ["hideCap", "hideArmor", "coat"] as const) expect(recipes[id].requirements.fiber, items[recipes[id].result.id as ItemId].name).toBeGreaterThan(0);
   });
   it("nóż wyskrobuje z agawy mało włókna, a skrobak na korbę trzy razy więcej", () => {
     const per = (id: "agaveFiber" | "crankedFiber") => recipes[id].count! / recipes[id].requirements.agave!;
@@ -103,7 +102,7 @@ describe("szycie", () => {
   });
   it("pierwszy strój da się uszyć z samej agawy, bez kości i ścięgien", () => {
     let state = game({ position: at, inventory: [knife, slot("agave", 5), slot("hide")] });
-    for (const id of ["needle", "agaveFiber", "thread", "hideCap"] as const) state = craft(state, id).state;
+    for (const id of ["needle", "agaveFiber", "hideCap"] as const) state = craft(state, id).state;
     expect(countItem(state, "hideCap")).toBe(1);
   });
 });

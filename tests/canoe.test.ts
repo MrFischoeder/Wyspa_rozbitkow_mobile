@@ -14,13 +14,13 @@ const beach = (changes: Partial<GameState> = {}): GameState => game({ position: 
 
 describe("dłubanka z pływakiem", () => {
   it("powstaje siekierą z dwóch pni, kijów, liny i wiosła", () => {
-    const wood = [["stick", 5], ["rope", 1], ["plank", 1], ["axe", 1]] as const;
+    const wood = [["stick", 5], ["twine", 3], ["plank", 1], ["axe", 1]] as const;
     const state = beach({ carrying: "trunk", dropped: [{ itemId: "trunk", quantity: 1, site: null, x: 1, y: 0, z: 1, turn: 0 }], inventory: wood.map(([id, quantity]) => ({ id, quantity })) });
     const zone = state.zone;
     const made = raiseBoat(state, "canoe", { x: 0, z: 0, turn: 0 });
     expect(eventsOf(made, "boatBuilt")).toEqual([{ type: "boatBuilt", canoe: true }]);
     expect(made.state.boats[0]!.hull).toBe(CANOE.traits.hull);
-    expect([countOwned(made.state, "trunk"), countItem(made.state, "rope"), made.state.zone]).toEqual([0, 0, zone]);
+    expect([countOwned(made.state, "trunk"), countItem(made.state, "twine"), made.state.zone]).toEqual([0, 0, zone]);
     expect(embark(made.state, { x: 0, z: 0 }).state.sailing).toBe(0);
     expect(dismantleRaft(made.state).state.boats).toHaveLength(0);
   });

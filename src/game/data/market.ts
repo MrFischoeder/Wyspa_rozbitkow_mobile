@@ -26,7 +26,7 @@ export const wares: readonly { id: ItemId; count: number; price: number; daily: 
   { id: "antidote", count: 1, price: 4, daily: 2 },
   { id: "balm", count: 1, price: 14, daily: 1 },
   { id: "medkit", count: 1, price: 8, daily: 1 },
-  { id: "rope", count: 2, price: 4, daily: 3 },
+  { id: "twine", count: 6, price: 4, daily: 3 },
   { id: "canvas", count: 2, price: 6, daily: 2 },
   { id: "hide", count: 2, price: 6, daily: 2 },
   { id: "salt", count: 4, price: 3, daily: 2 },

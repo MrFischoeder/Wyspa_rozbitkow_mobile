@@ -14,7 +14,7 @@ const inventory = (has: Partial<Record<ItemId, number>>) => Object.entries(has).
 /** Studzienka obok gracza i wszystko na studnię poza kłodami. */
 const atWell = (more: Partial<GameState> = {}): GameState => {
   const state = game();
-  return { ...state, position: { x: 1, z: 0 }, buildings: [{ id: "dugWell", zone: state.zone, x: 0, z: 0, turn: 0, water: 5 }], inventory: inventory({ stone: 8, plank: 6, rope: 3, bucket: 1, shovel: 1, hammer: 1 }), ...more };
+  return { ...state, position: { x: 1, z: 0 }, buildings: [{ id: "dugWell", zone: state.zone, x: 0, z: 0, turn: 0, water: 5 }], inventory: inventory({ stone: 8, plank: 6, twine: 9, bucket: 1, shovel: 1, hammer: 1 }), ...more };
 };
 
 describe("rozbudowa z pniem w rękach", () => {

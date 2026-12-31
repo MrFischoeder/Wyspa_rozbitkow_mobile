@@ -48,9 +48,9 @@ describe("plecaki", () => {
     expect(wornPack(drop(fits, "hidePack").state)).toBe("sack");
   });
   it("worek powiększa się skórą, a duży plecak szyje się ze skór", () => {
-    const tools = [slot("knife"), slot("needle")], big = craft(game({ inventory: [...tools, slot("sack"), slot("hide"), slot("thread", 2)] }), "bigSack").state;
+    const tools = [slot("knife"), slot("needle")], big = craft(game({ inventory: [...tools, slot("sack"), slot("hide"), slot("fiber", 2)] }), "bigSack").state;
     expect([countItem(big, "sack"), wornPack(big)]).toEqual([0, "bigSack"]);
-    expect(wornPack(craft(game({ inventory: [...tools, slot("hide", 4), slot("thread", 4), slot("rope")] }), "hidePack").state)).toBe("hidePack");
+    expect(wornPack(craft(game({ inventory: [...tools, slot("hide", 4), slot("fiber", 4), slot("twine", 3)] }), "hidePack").state)).toBe("hidePack");
     expect(wornPack(craft(game({ inventory: [slot("leaf", 6), slot("twine", 2)] }), "palmBasket").state)).toBe("palmBasket");
   });
   it.each([1, 7, 42])("obok rozbitego statku leży jeden worek, do którego da się dojść: świat %i", (seed) => {

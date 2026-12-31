@@ -64,13 +64,13 @@ describe("półprodukty", () => {
   });
   it("mówi, co trzeba jeszcze nazbierać, a nie jak nazywa się półprodukt", () => {
     expect(planCraft(game({ inventory: [slot("twine", 1)] }), "axe")).toMatchObject({ missing: { stone: 2, stick: 2, fiber: 6 }, tools: ["knife"] });
-    // Liana daje włókna, ale tylko nożem.
-    expect(planCraft(game({ inventory: [slot("vine", 1)] }), "twine").missing).toEqual({ fiber: 3 });
+    // Na sznurek starczy sama liana, bez noża.
+    expect(planCraft(game({ inventory: [slot("vine", 1)] }), "twine").missing).toEqual({});
     expect(planCraft(game({ inventory: [slot("vine", 1), slot("knife")] }), "twine").missing).toEqual({});
   });
   it("zamiennik działa, gdy nie ma podstawowych składników", () => {
-    const made = craft(game({ inventory: [slot("vine", 4)] }), "rope").state;
-    expect(made.inventory).toEqual([slot("vine", 1), slot("rope", 1)]);
+    const made = craft(game({ inventory: [slot("vine", 4)] }), "twine").state;
+    expect(made.inventory).toEqual([slot("vine", 3), slot("twine", 1)]);
   });
   it("nadmiar półproduktu wraca do gracza", () => {
     const made = craft(game({ inventory: [...tools, slot("branch", 1), slot("obsidian", 1), slot("twine", 1)] }), "spear").state;
@@ -144,7 +144,7 @@ it("setki pełnych skrzyń obok liczą się raz, a zapas zgadza się po każdej 
   const at = { x: 0, z: 0 }, state = game({ position: at, stores: Array.from({ length: 300 }, () => ({ kind: "chest" as const, zone: 0, ...at, turn: 0, items: [{ id: "fiber" as const, quantity: 1 }] })) });
   let reads = 0;
   const watched = { ...state, get stores() { reads++; return state.stores; } };
-  for (const id of ["twine", "rope", "knife", "axe"] as const) planCraft(watched, id);
+  for (const id of ["twine", "canvas", "knife", "axe"] as const) planCraft(watched, id);
   const once = reads;
   for (let i = 0; i < 50; i++) planCraft(watched, "twine");
   expect(reads - once).toBeLessThanOrEqual(50 * 2);

@@ -1,12 +1,14 @@
 import { bakeProblem, isOut, rawOf } from "../game/cooking";
 import { AT_ONCE, atWindow, inBulk, mostTimes, ownedOf, planCraft, stationOf } from "../game/crafting";
 import { items, type ItemId } from "../game/data/items";
+import { stores } from "../game/data/stores";
 import { buildings, recipes, type BuildingId, type Recipe, type RecipeId } from "../game/data/recipes";
 import { atStation, countItem, countOwned } from "../game/effects";
 import { inSlots, slotFor, slotProblem } from "../game/furnace";
 import { hearthFor, inPot } from "../game/kettle";
 import { knows } from "../game/milestones";
 import { needsList, type Needs } from "../game/parts";
+import { isShelves, roomOn } from "../game/shelving";
 import type { GameState } from "../game/state";
 import { standIn, type Rejection } from "../game/turn";
 import { make, reason } from "./chips";
@@ -86,11 +88,22 @@ export function createBook({ button, redraw, allowed, problemOf, craft, cook, ba
     });
   };
 
+  /** Ile się w czymś mieści, żeby łatwiej ocenić, czy warto to budować. */
+  const roomNote = (result: Recipe["result"]): string | null => {
+    if (result.kind !== "store") return null;
+    const { id } = result, { slots, holds } = stores[id];
+    if (isShelves({ kind: id })) return `Wejdzie skrzyń albo koszy: ${roomOn({ kind: id })}`;
+    if (holds) return `Porcji wody: ${Math.max(...Object.values(holds))}`;
+    return slots ? `Miejsca na rzeczy: ${slots}` : null;
+  };
+
   /** Jedna receptura. `full` pokazuje od razu opis i zamienniki, a bez tego otwiera je dotknięcie. */
   const drawOne = (s: GameState, look: Look, full = false): HTMLElement => {
     const { id, missing, tools, away, problem, ready, spent, between, work } = look, recipe = recipes[id], { icon } = madeBy(id), name = recipeName(id), owned = ownedOf(s, id), raw = rawOf(id), pot = inPot(id) && recipe.category === "food", wide = full || open === id;
     const title = `${name}${recipe.count ? ` × ${recipe.count}` : ""}${owned > 0 ? ` (masz${owned > 1 ? ` ${owned}` : ""})` : ""}`, about = make("div", "about", make("h4", "", title));
     if (wide) about.append(make("p", "", recipe.purpose));
+    const room = roomNote(recipe.result);
+    if (room) about.append(make("p", "room", room));
     const chips = missing.length ? ingredients(s, raw ?? id) : needsList(spent).map(([item, count]) => make("span", "need ok", `${items[item].icon} ${items[item].name} ${count}`));
     chips.push(...tools.map((tool) => { const { icon: look, name: called } = items[standIn(s, tool)]; return want(s, `${look} ${called}`, makes(standIn(s, tool))); }));
     if (away) chips.push(want(s, `${buildings[away].icon} ${buildings[away].name}`, all.find((one) => recipes[one].result.kind === "building" && recipes[one].result.id === away)));

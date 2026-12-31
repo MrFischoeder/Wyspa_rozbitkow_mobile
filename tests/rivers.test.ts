@@ -119,7 +119,7 @@ describe("rzeki", () => {
 });
 
 describe("budowa mostu", () => {
-  const ready = game({ position: { x: 5, z: 5 }, inventory: [{ id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "wood", quantity: 3 }, { id: "plank", quantity: 4 }, { id: "rope", quantity: 2 }] });
+  const ready = game({ position: { x: 5, z: 5 }, inventory: [{ id: "axe", quantity: 1 }, { id: "hammer", quantity: 1 }, { id: "wood", quantity: 3 }, { id: "plank", quantity: 4 }, { id: "twine", quantity: 6 }] });
   it("powstaje od razu na całą długość i przechodzi przez zapis, a bez rzeki się nie da", () => {
     expect(rejection(craft(ready, "bridge"))).toBe("notHere");
     const spot = { x: 6, z: 7, turn: 1, span: 14.05, deck: 2.4 }, { state } = craft(ready, "bridge", spot);

@@ -1,3 +1,4 @@
+import { outline, overlaps, type Rect } from "./furnish";
 import { inCrate, toCrate, isAttached } from "./crates";
 import { onDeck, TOWER, towerUnder } from "./tower";
 import { hazards, type HazardKind } from "../game/data/hazards";
@@ -28,10 +29,14 @@ const BODY = 0.35;
 const MAX_CLIMB = 1.1;
 const BUCKET = 8;
 
+/** Kształt prostokątnej rzeczy bez miejsca, w którym stoi. */
+export type Shape = Pick<Rect, "w" | "d" | "turn">;
 export interface Block extends Point {
   radius: number;
   /** Numer tratwy, do której należy. */
   raft?: number;
+  /** Prostokąt całej rzeczy: meble i skrzynie mogą stać tuż obok siebie. */
+  rect?: Rect;
   /** Kawałek kraty: nie da się przez niego sięgnąć po rzecz. */
   bars?: boolean;
   /** Niski mur: górą przelatują pociski kogoś, kto stoi tuż za nim. */
@@ -81,8 +86,8 @@ export interface Walker {
   /** Równe, wolne miejsce na budowlę, najbliżej wskazanego kierunku. Null, gdy w pobliżu jest za ciasno. */
   clearSpot(from: Point, direction: Point, radius: number): Point | null;
   /** Co przeszkadza budowli dokładnie w tym miejscu, a co pojemnikowi, który może stać też w domu gracza. */
-  spotProblem(place: Point, radius: number): SiteProblem | null;
-  storeProblem(from: Position, place: Point, radius: number): SiteProblem | null;
+  spotProblem(place: Point, radius: number, shape?: Shape): SiteProblem | null;
+  storeProblem(from: Position, place: Point, radius: number, shape?: Shape): SiteProblem | null;
   /** Miejsce na pojemnik: w domu na tej samej podłodze, z dala od drzwi, a pod gołym niebem jak na inną budowlę. */
   storeSpot(from: Position, direction: Point, radius: number): Position | null;
   /** Czy między punktami nie ma drzew, skał, budowli ani głębokiej wody. */
@@ -208,24 +213,26 @@ export function createWalker(field: Ground, items: readonly FieldItem[]): Walker
   ];
   /** Dlaczego budowla o tym promieniu nie stanie w tym miejscu. */
   /** Drobiazgi na ziemi nie przeszkadzają w budowie: dalej da się je podnieść. Gdy miejsca szuka gra, woli czyste (`tidy`). */
-  const spotProblem = (p: Point, radius: number, tidy = false): SiteProblem | null => {
+  const spotProblem = (p: Point, radius: number, tidy = false, shape?: Shape): SiteProblem | null => {
     const ring = Array.from({ length: 8 }, (_, i) => field.heightAt(p.x + Math.cos((i * Math.PI) / 4) * radius, p.z + Math.sin((i * Math.PI) / 4) * radius));
     if (field.margin(p) < radius + field.inset) return "edge";
     if (pierUnder(piers, p, radius) || inHouse(p, radius + 0.4) || ruinsAt(p, radius).some((ruin) => ruin.distance(p) <= radius + 0.4)) return "building";
     if (Math.min(...ring) <= 0.15 || field.inRiver?.(p.x, p.z) || (radius > 1 && Array.from({ length: 8 }, (_, i) => field.inRiver?.(p.x + Math.cos((i * Math.PI) / 4) * radius, p.z + Math.sin((i * Math.PI) / 4) * radius)).some(Boolean))) return "water";
     if (Math.max(...ring) - Math.min(...ring) >= 0.35 + radius * 0.35) return "steep";
     const touches = (o: Point & { radius: number }) => Math.hypot(o.x - p.x, o.z - p.z) < o.radius + radius + 0.4, thing = around(p).find((o) => !isRuin(o.kind) && (tidy || !small.has(o.kind)) && touches(o));
-    return thing ? (treeKinds.has(thing.kind) ? "tree" : isObstacle(thing) ? "rock" : "thing") : blocks.some(touches) ? "building" : null;
+    return thing ? (treeKinds.has(thing.kind) ? "tree" : isObstacle(thing) ? "rock" : "thing") : blocks.some((o) => (shape && o.rect ? overlaps({ ...p, ...shape }, o.rect) : touches(o))) ? "building" : null;
   };
   /** To samo dla pojemnika, który w domu może stać na podłodze, byle nie w drzwiach ani na schodach. */
-  const storeProblem = (from: Position, p: Point, radius: number): SiteProblem | null => {
+  const storeProblem = (from: Position, p: Point, radius: number, shape?: Shape): SiteProblem | null => {
     const home = homes.find((one) => one.floorAt(from) !== null);
-    if (!home) return spotProblem(p, radius);
-    const level = home.levelAt(from), floor = home.floorAt(from)!, { plan, place } = home.house, at: Position = { ...p, level }, y = home.floorAt(at), pushed = home.push(at, radius - 0.1);
-    if (y === null || Math.abs(y - floor) >= 0.05 || plan.stairs.some((rise) => rise?.cell === home.cellAt(p)) || Math.hypot(pushed.x - p.x, pushed.z - p.z) >= 0.01) return "indoors";
+    if (!home) return spotProblem(p, radius, false, shape);
+    const level = home.levelAt(from), floor = home.floorAt(from)!, { plan, place } = home.house, at: Position = { ...p, level }, y = home.floorAt(at);
+    // Prostokątna rzecz może stać przy samej ścianie: sprawdza się jej obrys, a nie koło.
+    const walled = (shape ? outline({ ...p, ...shape }).map((o) => ({ ...o, level })) : [at]).some((o) => { const pushed = home.push(o, shape ? 0.01 : radius - 0.1); return Math.hypot(pushed.x - o.x, pushed.z - o.z) >= 0.01; });
+    if (y === null || Math.abs(y - floor) >= 0.05 || plan.stairs.some((rise) => rise?.cell === home.cellAt(p)) || walled) return "indoors";
     const doors = wallsOf(plan, level).filter(({ kind }) => kind === "door").map(({ edge }) => { const [a, b] = edgeEnds(edge); return fromPlan(place, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }); });
     if (doors.some((door) => Math.hypot(door.x - p.x, door.z - p.z) <= radius + 1)) return "doorway";
-    return blocks.some((o) => (o.level ?? 0) === level && Math.hypot(o.x - p.x, o.z - p.z) < o.radius + radius) ? "building" : null;
+    return blocks.some((o) => (o.level ?? 0) === level && (shape && o.rect ? overlaps({ ...p, ...shape }, o.rect) : Math.hypot(o.x - p.x, o.z - p.z) < o.radius + radius)) ? "building" : null;
   };
   const clearSpot = (from: Position, direction: Point, radius: number, near = 1.4) => spiral(from, Math.atan2(direction.x, direction.z), radius + near, radius + 6, 0.7, (p) => spotProblem(p, radius, true) === null);
   /** Najpierw na wprost, potem na przemian coraz bardziej w bok i coraz dalej. */
@@ -356,7 +363,7 @@ export function createWalker(field: Ground, items: readonly FieldItem[]): Walker
       around({ x, z }).some((o) => isObstacle(o) && y < o.y + o.scale * (heights[o.kind] ?? (treeKinds.has(o.kind) ? 5 : 1.1)) && Math.hypot(o.x - x, o.z - z) < o.radius * (treeKinds.has(o.kind) ? 0.75 : 1)) ||
       blocks.some((o) => y < field.heightAt(o.x, o.z) + (o.low ? 1.2 : 1.6) && Math.hypot(o.x - x, o.z - z) < o.radius * (o.low ? 1 : 0.8)),
     clearSpot: (from, direction, radius) => clearSpot(from, direction, radius),
-    spotProblem: (p, radius) => spotProblem(p, radius),
+    spotProblem: (p, radius, shape) => spotProblem(p, radius, false, shape),
     storeProblem,
     storeSpot(from, direction, radius) {
       const home = homes.find((one) => one.floorAt(from) !== null);

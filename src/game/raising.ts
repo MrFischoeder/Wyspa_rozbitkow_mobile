@@ -11,26 +11,26 @@ import { countOwned, spend, takeTurn, useTool, type Rejection, type TurnResult }
 // Chatka i łodzie: wybiera się miejsce, a budowla staje od razu cała, za jednym razem.
 
 export const hutBills: Record<HouseMaterial, PartType> = {
-  palm: { name: "Duża chata z liści", work: 90, needs: { wood: 4, stick: 30, leaf: 30, rope: 5 } },
-  bamboo: { name: "Duża chata z bambusa", work: 100, needs: { wood: 4, bamboo: 30, leaf: 24, rope: 5 } },
-  wood: { name: "Duża chata z desek", work: 110, needs: { plank: 36, stick: 12, leaf: 20, rope: 4 } },
+  palm: { name: "Duża chata z liści", work: 90, needs: { wood: 4, stick: 30, leaf: 30, twine: 15 } },
+  bamboo: { name: "Duża chata z bambusa", work: 100, needs: { wood: 4, bamboo: 30, leaf: 24, twine: 15 } },
+  wood: { name: "Duża chata z desek", work: 110, needs: { plank: 36, stick: 12, leaf: 20, twine: 12 } },
   brick: { name: "Duża chata z cegły", work: 130, needs: { brick: 36, clay: 8, plank: 12, leaf: 20 } },
 };
 export type BoatKind = "raft" | "canoe";
 export const boatPlans = { raft: baseRaft, canoe: canoePlan } as const;
 export const boatBills: Record<BoatKind, PartType> = {
-  raft: { name: "Tratwa z wiosłem", work: 80, needs: { wood: 8, plank: 2, stick: 2, rope: 2 } },
+  raft: { name: "Tratwa z wiosłem", work: 80, needs: { wood: 8, plank: 2, stick: 2, twine: 6 } },
   canoe: { name: "Dłubanka z pływakiem", ...raftCost(raftPieces(canoePlan)) },
 };
 /** Moduły dokładane do gotowej tratwy, każdy jednym dotknięciem. */
 export const moduleBills: Record<RaftModule, PartType> = {
-  sail: { name: "Żagiel", work: 40, needs: { wood: 2, rope: 1, sailcloth: 1 } },
-  rudder: { name: "Ster", work: 25, needs: { plank: 4, stick: 2, rope: 1 } },
-  cabin: { name: "Kabina", work: 50, needs: { stick: 6, leaf: 12, rope: 1 } },
-  bigChest: { name: "Duża skrzynia", work: 30, needs: { plank: 8, rope: 2 } },
+  sail: { name: "Żagiel", work: 40, needs: { wood: 2, twine: 3, sailcloth: 1 } },
+  rudder: { name: "Ster", work: 25, needs: { plank: 4, stick: 2, twine: 3 } },
+  cabin: { name: "Kabina", work: 50, needs: { stick: 6, leaf: 12, twine: 3 } },
+  bigChest: { name: "Duża skrzynia", work: 30, needs: { plank: 8, twine: 6 } },
 };
 /** Z dawnej tratwy, postawionej od razu w całości, wraca tyle. */
-const oldRaft: PartType["needs"] = { wood: 10, plank: 12, leaf: 12, rope: 4, sailcloth: 1 };
+const oldRaft: PartType["needs"] = { wood: 10, plank: 12, leaf: 12, twine: 12, sailcloth: 1 };
 /** Co wraca z rozbiórki łodzi: wszystko, z czego ją zrobiono. */
 export function boatParts(boat: Pick<Raft, "plan">): PartType["needs"] {
   if (isCanoe(boat)) return boatBills.canoe.needs;

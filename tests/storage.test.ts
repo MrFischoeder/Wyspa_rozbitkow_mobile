@@ -50,7 +50,7 @@ describe("miejsce w ekwipunku", () => {
     expect(countItem(consume({ ...heavy, inventory: [...heavy.inventory, slot("stone", 1)] }, "coconut").state, "coconut")).toBe(2);
   });
   it("plecak daje miejsca, sam ich nie zajmuje i mieści się nawet do pełnych kieszeni", () => {
-    const state = game({ inventory: [...kinds(SLOTS.pockets - 3).filter(({ id }) => id !== "leaf" && id !== "rope" && id !== "knife"), slot("knife", 1), slot("leaf", 30), slot("rope", 13)] });
+    const state = game({ inventory: [...kinds(SLOTS.pockets - 3).filter(({ id }) => id !== "leaf" && id !== "twine" && id !== "knife"), slot("knife", 1), slot("leaf", 30), slot("twine", 13)] });
     const made = craft(state, "backpack").state;
     expect(countItem(made, "backpack")).toBe(1);
     expect(bagSlots(made)).toBe(SLOTS.pockets + items.backpack.carry!);
@@ -68,14 +68,14 @@ describe("miejsce w ekwipunku", () => {
 describe("kosz i skrzynia", () => {
   it("powstają z materiałów i stoją we wskazanym miejscu", () => {
     for (const kind of ["basket", "chest"] as const satisfies readonly StoreKind[]) {
-      const made = craft(game({ inventory: [...tools, slot("plank", 20), slot("leaf", 20), slot("rope", 2), slot("twine", 2)] }), kind, { x: 1, z: 2, turn: 0.5, level: 1 });
+      const made = craft(game({ inventory: [...tools, slot("plank", 20), slot("leaf", 20), slot("twine", 6)] }), kind, { x: 1, z: 2, turn: 0.5, level: 1 });
       expect(made.state.stores).toEqual([{ kind, items: [], zone: 0, x: 1, z: 2, turn: 0.5, level: 1 }]);
       expect(eventsOf(made, "storeBuilt")).toEqual([{ type: "storeBuilt", kind }]);
     }
-    expect(rejection(craft(game({ site: 0, light: 9, inventory: [...tools, slot("plank", 20), slot("rope", 2)] }), "chest"))).toBe("insideSite");
-    expect(rejection(craft(game({ sailing: 0, boats: [raftOf()], inventory: [...tools, slot("plank", 20), slot("rope", 2)] }), "chest"))).toBe("atSea");
+    expect(rejection(craft(game({ site: 0, light: 9, inventory: [...tools, slot("plank", 20), slot("twine", 6)] }), "chest"))).toBe("insideSite");
+    expect(rejection(craft(game({ sailing: 0, boats: [raftOf()], inventory: [...tools, slot("plank", 20), slot("twine", 6)] }), "chest"))).toBe("atSea");
     // Dwie skrzynie obok siebie to nic złego.
-    expect(rejection(craft(game({ stores: [box()], inventory: [...tools, slot("plank", 20), slot("rope", 2)] }), "chest"))).toBeUndefined();
+    expect(rejection(craft(game({ stores: [box()], inventory: [...tools, slot("plank", 20), slot("twine", 6)] }), "chest"))).toBeUndefined();
   });
   it("przekłada tyle, ile się zmieści, i niczego nie gubi", () => {
     const state = game({ inventory: [slot("wood", 60)], stores: [box([slot("stone", 135)])] });
@@ -94,8 +94,8 @@ describe("kosz i skrzynia", () => {
     expect([put.inventory, put.stores[0]!.items]).toEqual([[], [slot("axe", 1), slot("axe", 1)]]);
   });
   it("chowa naraz materiały, a jedzenie i narzędzia zostawia", () => {
-    const put = putMaterials(game({ inventory: [slot("wood", 5), slot("coconut", 2), slot("rope", 1), slot("axe", 1)], stores: [box()] }), first).state;
-    expect([put.inventory, put.stores[0]!.items]).toEqual([[slot("coconut", 2), slot("axe", 1)], [slot("wood", 5), slot("rope", 1)]]);
+    const put = putMaterials(game({ inventory: [slot("wood", 5), slot("coconut", 2), slot("twine", 1), slot("axe", 1)], stores: [box()] }), first).state;
+    expect([put.inventory, put.stores[0]!.items]).toEqual([[slot("coconut", 2), slot("axe", 1)], [slot("wood", 5), slot("twine", 1)]]);
     expect(rejection(putMaterials(put, first))).toBe("missingItem");
   });
   it("działa tylko z bliska", () => {
@@ -106,7 +106,7 @@ describe("kosz i skrzynia", () => {
   it("rozebrać można tylko pusty pojemnik, a wszystkie materiały wracają", () => {
     expect(rejection(dismantleStore(game({ stores: [box([slot("wood", 1)])] }), 0))).toBe("storeNotEmpty");
     const taken = dismantleStore(game({ inventory: [], stores: [box()] }), 0).state;
-    expect([taken.stores, taken.inventory]).toEqual([[], [slot("plank", recipes.chest.requirements.plank!), slot("rope", recipes.chest.requirements.rope!)]]);
+    expect([taken.stores, taken.inventory]).toEqual([[], [slot("plank", recipes.chest.requirements.plank!), slot("twine", recipes.chest.requirements.twine!)]]);
   });
   it("świeże jedzenie psuje się także w pojemniku", () => {
     const night = sleep(game({ minute: 1300, buildings: [nearby("shelter"), nearby("campfire")], stores: [box([{ ...slot("fish", 3), old: 3 }, slot("cookedFish", 2)], { x: 200 })] }));
@@ -124,7 +124,7 @@ describe("materiały ze skrzyni obok", () => {
     expect(rejection(craft({ ...state, position: { x: 90, z: 0 } }, "knife"))).toBe("missingMaterials");
   });
   it("dom, tratwa i naprawa też z nich korzystają", () => {
-    const { plan } = templates[0]!, chest = [box([slot("wood", 60), slot("plank", 60), slot("rope", 9), tools[2]!])];
+    const { plan } = templates[0]!, chest = [box([slot("wood", 60), slot("plank", 60), slot("twine", 9), tools[2]!])];
     const house = { place: { zone: 0, x: 0, z: 0, turn: 0 }, plan, built: [] }, { x, z } = cellCenter(plan.rooms[0][0]!);
     const home = game({ inventory: [], houses: [house], stores: [box([slot("plank", 60), tools[2]!], { x, z })], position: { x, z } });
     expect(nextPieces(home, house).length).toBeGreaterThan(0);

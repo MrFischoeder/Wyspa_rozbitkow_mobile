@@ -95,8 +95,8 @@ describe("beczki", () => {
 
 it("beczki i wiadro da się zrobić", () => {
   const made = (id: "bucket" | "woodBarrel" | "metalBarrel", station: "workshop" | "forge", needs: InventorySlot[]) => craft(game({ inventory: [...tools, slot("wrench"), slot("pliers"), ...needs], buildings: [nearby(station)] }), id).state;
-  expect(countItem(made("bucket", "workshop", [slot("plank", 3), slot("rope")]), "bucket")).toBe(1);
-  expect(made("woodBarrel", "workshop", [slot("plank", 6), slot("rope", 2), slot("resin")]).stores[0]!.kind).toBe("woodBarrel");
+  expect(countItem(made("bucket", "workshop", [slot("plank", 3), slot("twine", 3)]), "bucket")).toBe(1);
+  expect(made("woodBarrel", "workshop", [slot("plank", 6), slot("twine", 6), slot("resin")]).stores[0]!.kind).toBe("woodBarrel");
   expect(made("metalBarrel", "workshop", [slot("sheet", 3), slot("nails", 4)]).stores[0]!.kind).toBe("metalBarrel");
 });
 

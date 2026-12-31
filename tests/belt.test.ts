@@ -15,10 +15,10 @@ const full = (more = 0) => Array.from({ length: SLOTS.pockets + more }, () => sl
 
 describe("pas", () => {
   it("trzyma małe rzeczy, a w pochwie tylko nóż", () => {
-    let state = belted("knifeBelt", slot("needle"), slot("thread"), slot("knife"), slot("stone", 3), slot("bandage", 2));
-    for (const [id, bin] of [["needle", "belt"], ["thread", "belt"], ["knife", "sheath"]] as const) state = stash(state, id, bin).state;
+    let state = belted("knifeBelt", slot("needle"), slot("matches"), slot("knife"), slot("stone", 3), slot("bandage", 2));
+    for (const [id, bin] of [["needle", "belt"], ["matches", "belt"], ["knife", "sheath"]] as const) state = stash(state, id, bin).state;
     const { lists } = pouches(state);
-    expect([lists.belt.map(({ id }) => id), lists.sheath.map(({ id }) => id)]).toEqual([["needle", "thread"], ["knife"]]);
+    expect([lists.belt.map(({ id }) => id), lists.sheath.map(({ id }) => id)]).toEqual([["needle", "matches"], ["knife"]]);
     // Trzeciej małej rzeczy pas nie przyjmie, kamienia nigdy, a do pochwy nie wejdzie igła.
     const loose = belted("knifeBelt", slot("needle"), slot("knife"), slot("stone", 3));
     expect(stash(state, "bandage", "belt").events).toContainEqual({ type: "actionRejected", reason: "binFull" });
@@ -37,11 +37,11 @@ describe("pas", () => {
     expect([countItem(left, "bandage"), countItem(left, "stone")]).toEqual([2, 0]);
   });
   it("rozbudowuje się w dowolnej kolejności, a zakłada w okienku pasa", () => {
-    const sew = [slot("needle"), slot("knife"), slot("thread", 9)];
+    const sew = [slot("needle"), slot("knife"), slot("fiber", 9)];
     let state = game({ inventory: [...sew, slot("hide", 1)] });
     state = craft(state, "belt").state;
     expect(countItem(state, "belt")).toBe(1);
-    const parts = [slot("needle"), slot("needle"), slot("thread", 9), slot("sheath"), slot("beltPouch", 4)];
+    const parts = [slot("needle"), slot("needle"), slot("fiber", 9), slot("sheath"), slot("beltPouch", 4)];
     for (const path of [["knifeBelt", "pouchKnifeBelt", "bigKnifeBelt"], ["pouchBelt", "pouchKnifeBelt", "bigKnifeBelt"], ["pouchBelt", "bigBelt", "bigKnifeBelt"]] as const) {
       let now = game({ inventory: [slot("belt"), ...parts] });
       for (const id of path) { const made = craft(now, id); expect(countItem(made.state, id), `${path.join(" ")}: ${id}`).toBe(1); now = made.state; }

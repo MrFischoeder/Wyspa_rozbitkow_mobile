@@ -51,7 +51,7 @@ describe("poradnik", () => {
     for (const id of Object.keys(mends) as (keyof typeof items)[]) expect(text).toContain(items[id].name);
   });
   it("rozkłada koszt na surowce, licząc całe partie", () => {
-    expect(rawNeeds({ nails: 12, rope: 1 })).toEqual({ scrap: 4, fiber: 9 });
+    expect(rawNeeds({ nails: 12, twine: 3 })).toEqual({ scrap: 4, fiber: 9 });
     expect(rawNeeds({ nails: 7 })).toEqual(rawNeeds({ nails: 12 }));
   });
   it("strona ma miejsce na poradnik, a gra do niej prowadzi", () => {
