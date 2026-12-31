@@ -2981,6 +2981,7 @@ test("wyszukiwarka w recepturach: igła bez polskich liter, szycie i literówka"
   await expect(page.locator("#panel .row").first()).toContainText("Sposoby:");
   await expect(page.locator("#panel .found")).toContainText("Do czego się przyda");
   // Zegar płynie, ale pole nie traci liter ani miejsca do pisania.
+  await field.press("End");
   await page.waitForTimeout(1500);
   await field.pressSequentially("x");
   await expect(field).toHaveValue("iglax");
