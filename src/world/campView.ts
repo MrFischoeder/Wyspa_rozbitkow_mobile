@@ -1,3 +1,4 @@
+import { peekable } from "./peek";
 import { INDOOR } from "../game/data/sizes";
 import type { WindLevel } from "../game/data/mills";
 import { holdsPot } from "../game/kettle";
@@ -79,7 +80,7 @@ function crateOf(shape: BufferGeometry): BufferGeometry {
 
 export function createCampView(hearths: readonly { x: number; y: number; z: number }[] = []): CampView {
   const object = new Group(), standing = new Group();
-  const material = new MeshLambertMaterial({ vertexColors: true, flatShading: true }), blazing = flameMaterial();
+  const material = peekable(new MeshLambertMaterial({ vertexColors: true, flatShading: true }), true), blazing = flameMaterial();
   const flames = createFlames();
   // Światło istnieje cały czas, bo dodanie go później zmusiłoby telefon do przebudowy shaderów.
   const light = new PointLight(palette.flame, 0, 22, 1.4);

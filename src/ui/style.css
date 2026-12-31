@@ -394,7 +394,7 @@ body.aiming #messages p { font-size: 1.05rem; }
 #recipes-open:active { color: #ffc850; }
 #sneak, #run { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); top: calc(var(--top) + 194px); width: 44px; height: 44px; padding: 0; font-size: 1.5rem; }
 /* Zmiana celu w walce: po lewej od przycisku działania, pod kciukiem. */
-#next-foe { position: fixed; right: calc(env(safe-area-inset-right) + 140px); bottom: calc(var(--bottom) + 56px); width: 64px; height: 64px; min-width: 0; min-height: 0; padding: 4px; border-radius: 50%; background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); font-family: var(--brush); font-size: 0.9rem; }
+#next-foe { position: fixed; right: calc(env(safe-area-inset-right) + 140px); bottom: calc(var(--bottom) + 150px); width: 64px; height: 64px; min-width: 0; min-height: 0; padding: 4px; border-radius: 50%; background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); font-family: var(--brush); font-size: 0.9rem; }
 :is(.cinematic, .asleep, .placing, .fishing, .waking, .fencing) #next-foe { display: none; }
 #sneak { right: calc(env(safe-area-inset-right) + var(--edge) + 48px); }
 :is(#sneak, #run)[aria-pressed="true"] { filter: drop-shadow(0 0 5px #ffc850) drop-shadow(0 0 3px #ffc850); }

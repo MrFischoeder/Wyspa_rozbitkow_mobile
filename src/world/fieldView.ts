@@ -263,7 +263,7 @@ const WALL_VIEW = 3.6;
 /** W walce kamera przesuwa się w bok, żeby postać nie zasłaniała przeciwnika. */
 const SHOULDER = 1.15;
 /** Walka: kamera wyżej i dalej, a przeciwnik trochę z boku, żeby nie chował się za postacią. Po przesunięciu palcem słucha gracza przez `yield` sekund. */
-const LOCK = { pitch: 0.46, farther: 1.3, aside: 0.2, yield: 2.5 };
+const LOCK = { pitch: 0.54, farther: 1.3, aside: 0.4, yield: 2.5 };
 const BLOW_SECONDS = 0.46;
 /** Kamera zza ramienia przy celowaniu, po tej stronie, po której postać trzyma broń. */
 const AIM = { distance: 3.1, shoulder: -0.85 };

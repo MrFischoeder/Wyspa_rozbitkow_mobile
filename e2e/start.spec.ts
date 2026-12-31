@@ -3732,10 +3732,13 @@ test("przy dłuższej pracy postać gwiżdże albo mruczy", async ({ page }) => 
 
 test("walka: kamera namierza przeciwnika", async ({ page }, info) => {
   const errors = collectErrors(page), body = page.locator("body");
-  await open(page, "&heks=3&x=66&z=-30&kat=0&godzina=11&stwor=wildBoar&dalej=7&obok=60&spokoj&mam=spear");
+  await open(page, "&heks=3&x=66&z=-30&kat=0&godzina=11&stwor=wildBoar&dalej=5&spokoj&mam=spear");
+  await expect(body).toHaveAttribute("data-beasts", /wildBoar:(alert|chase|lunge|retreat)/, { timeout: 40_000 });
   await expect(body).toHaveAttribute("data-lock", "1/1", { timeout: 60_000 });
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `test-results/namierzanie-${info.project.name}.png` });
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: `test-results/namierzanie2-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });
 
@@ -3743,5 +3746,16 @@ test("o poranku słychać koguta z dziczy", async ({ page }) => {
   const errors = collectErrors(page);
   await open(page, "&heks=3&x=66&z=-30&kat=0&godzina=6&stwor=rooster&dalej=12&spokoj");
   await expect(page.locator("body")).toHaveAttribute("data-sounds", /rooster/, { timeout: 60_000 });
+  expect(errors).toEqual([]);
+});
+
+test("walka z kilkoma: przycisk „Cel” przechodzi na następnego", async ({ page }, info) => {
+  const errors = collectErrors(page), body = page.locator("body"), next = page.locator("#next-foe");
+  await open(page, "&heks=1&x=95&z=128&kat=0&godzina=12&baza&najazd=0&ilu=4&mam=spear");
+  await expect(next).toBeVisible({ timeout: 90_000 });
+  await page.screenshot({ path: `test-results/cel-${info.project.name}.png` });
+  const before = await body.getAttribute("data-lock");
+  await next.click();
+  await expect(body).not.toHaveAttribute("data-lock", before!);
   expect(errors).toEqual([]);
 });
