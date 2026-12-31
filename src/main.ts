@@ -2409,6 +2409,7 @@ function start(): void {
     if (!lock || !others.includes(lock)) lock = others[0] ?? null;
     nextFoe.hidden = others.length < 2 || aiming;
     document.body.dataset.lock = lock ? `${others.indexOf(lock) + 1}/${others.length}` : "";
+    document.body.dataset.foe = lock ? String(lock.spawn.id) : "";
     view.setFoe(lock);
   }
   /** Chwila po ostatnim ciosie. Kto jeszcze stuka w przycisk, gdy przeciwnik już padł, nie zacznie przez to ścinać drzewa. */

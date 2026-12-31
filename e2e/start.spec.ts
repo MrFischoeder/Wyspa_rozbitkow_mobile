@@ -1695,6 +1695,7 @@ test("wrak na lądzie widać z daleka, a łupy obok niego da się zabrać", asyn
 });
 
 test("pierwsze narzędzie powstaje z tego, co leży na ziemi", async ({ page }, info) => {
+  test.setTimeout(420_000);
   const errors = collectErrors(page), walker = createWalker(field, items), log = page.locator("#log"), action = page.locator("#action"), panel = page.locator("#panel");
   const spot = (o: { x: number; z: number }) => ({ x: o.x, z: o.z + 1.4 });
   const plant = items.find((o) => o.kind === "fiberPlant" && walker.nearest(spot(o))?.id === o.id)!, tree = items.find((o) => o.kind === "tree" && walker.nearest({ x: o.x, z: o.z + 1.9 })?.id === o.id)!;
@@ -1730,7 +1731,8 @@ test("pierwsze narzędzie powstaje z tego, co leży na ziemi", async ({ page }, 
   await page.screenshot({ path: `test-results/materialy-${info.project.name}.png` });
   // Sześć razy po 8 punktów zużywa siekierę do końca, ale deski i tak powstają.
   await page.getByRole("button", { name: "Zrób 6 razy: Deska" }).click();
-  await expect(log).toContainText("Deska × 12", { timeout: 60_000 });
+  // Sześć desek to sporo pracy, a bez karty graficznej gra rysuje kilka klatek na sekundę.
+  await expect(log).toContainText("Deska × 12", { timeout: 150_000 });
   await expect(log).toContainText("Zużyte do końca: siekiera");
   await carries(page, "plank", 12);
   expect(errors).toEqual([]);
@@ -3754,11 +3756,12 @@ test("o poranku słychać koguta z dziczy", async ({ page }) => {
 
 test("walka z kilkoma: przycisk „Cel” przechodzi na następnego", async ({ page }, info) => {
   const errors = collectErrors(page), body = page.locator("body"), next = page.locator("#next-foe");
-  await open(page, "&heks=1&x=95&z=128&kat=0&godzina=12&baza&najazd=0&ilu=4&mam=spear");
+  await open(page, "&heks=1&x=95&z=128&kat=0&godzina=12&stwor=wildBoar,wildBoar&dalej=6&spokoj&mam=spear");
   await expect(next).toBeVisible({ timeout: 90_000 });
   await page.screenshot({ path: `test-results/cel-${info.project.name}.png` });
-  const before = await body.getAttribute("data-lock");
+  // Numer na liście idzie po odległości, więc o zmianie celu mówi to, kto jest namierzony.
+  const before = await body.getAttribute("data-foe");
   await next.click();
-  await expect(body).not.toHaveAttribute("data-lock", before!);
+  await expect(body).not.toHaveAttribute("data-foe", before!);
   expect(errors).toEqual([]);
 });
