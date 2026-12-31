@@ -1194,6 +1194,8 @@ async function fishUntil(page: Page, fish: Locator, reelIn: () => Promise<void>)
 }
 
 test("łowienie wędką z brzegu i z tratwy", async ({ page }, info) => {
+  // Branie jest losowe, a na komputerze bez karty graficznej gra rysuje kilka klatek na sekundę: trzy minuty to za mało.
+  test.setTimeout(420_000);
   const errors = collectErrors(page), walker = createWalker(field, items), body = page.locator("body");
   // Mokry piasek, z którego sięga się wędką do wody.
   const spot = Array.from({ length: 200 * 200 }, (_, i) => ({ x: zoneCenter(0).x - 300 + (i % 200) * 3, z: zoneCenter(0).z - 300 + Math.floor(i / 200) * 3 })).find((p) => field.shoreAt(p.x, p.z) > 0.5 && field.shoreAt(p.x, p.z) < 3 && castSpot(field, "fishingRod", p, { x: 0, z: 1 }) && !walker.nearest(p) && walker.arrival(p).x === p.x)!;
