@@ -3788,6 +3788,6 @@ test("kawę pije się jednym przyciskiem, a lista zmian jest w menu", async ({ p
   await expect(page.locator("#ailments")).toContainText(/Kawa|Coffee/);
   await page.locator("#to-menu").click();
   await page.getByRole("button", { name: /Co nowego|What's new/ }).click();
-  await expect(page.locator(".news").first()).toContainText("0.58.0");
+  await expect(page.locator(".news", { hasText: "0.58.0" })).toBeVisible();
   expect(errors).toEqual([]);
 });

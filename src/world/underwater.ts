@@ -1,7 +1,7 @@
 import { DIVE } from "../game/data/balance";
 import { hazards, type HazardKind } from "../game/data/hazards";
 import type { NodeKind } from "../game/data/nodes";
-import { isOpenSea, wreckAt, type WreckKind } from "../game/data/wrecks";
+import { isOpenSea, wreckAt, wrecks, type WreckKind } from "../game/data/wrecks";
 import { createRng } from "../game/rng";
 import { isAttached } from "./crates";
 import type { Ground } from "./field";
@@ -40,6 +40,8 @@ export const REACHES = GRASP;
 const STING: Partial<Record<HazardKind, number>> = { jellyfish: 1.15, shark: 1.9, barracuda: 1.3, moray: 1.5 };
 
 export interface Underwater extends Ground {
+  /** Iglica wystająca nad wodę obok wraku, z promieniem przy dnie. */
+  crag?: Point & { reach: number };
   place: "dive";
   /** Numer wraku albo kwadratu dna. */
   wreck: number;
@@ -182,35 +184,49 @@ function planOf(kind: WreckKind, depth: number, seed: number): Plan {
   box("steel", [-1.3, 1.3], [4.1, 7.2], [-4, 1]);
   box("mast", [-0.12, 0.12], [7.2, 9.6], [-1.6, -1.36]);
   box("steel", [-2, 2], [-0.4, 2.8], [18.5, 24]);
-  // Łańcuch boi, która zdradza wrak na powierzchni.
-  box("mast", [-0.07, 0.07], [9.6, depth], [-1.55, -1.41]);
   return { boxes, treasure: at(0, 0.5, -15.8), slots: [at(1.4, 0.5, 5.4), at(-1.4, 0.5, -3.4), at(1.4, 0.5, 11.6), at(-1.4, 0.5, -6.8), at(1.4, 0.5, -11.4)], length: 44, width: 7 };
 }
 
 /** Dno, nad którym da się już zanurkować, i płytsze, nad którym nurkowi wystaje głowa. */
 export const DUCK = -2, SHOAL = -1.5;
-/** Do tej głębokości maszt albo komin zatopionego statku wystaje nad wodę. Głębsze wraki znaczy boja na łańcuchu. */
+/** Do tej głębokości maszt płytko zatopionego żaglowca albo kutra sam wystaje nad wodę. */
 export const SHALLOW = 13;
-/** Wrak opisany na mapie: co z niego sięga powierzchni, zależy od głębokości. */
+/** Podwodna iglica obok wraku: wystaje tuż nad wodę, a na niej tkwi urwany kawałek. `top` to promień szczytu, `slope` metry w dół na metr w bok. */
+export const CRAG = { height: 0.25, top: 2.6, slope: 2.6 } as const;
+const cragReach = (depth: number) => CRAG.top + (depth + CRAG.height) / CRAG.slope;
+export type MarkKind = "mast" | "mastRock" | "bowRock" | "sternRock" | "tailRock" | "noseRock" | "towerRock";
+/** Czy wrak sam sięga powierzchni masztem. Reszta ma obok skałę. */
+const hasMast = (kind: WreckKind, depth: number) => depth <= SHALLOW && (kind === "sailer" || kind === "cutter" || kind === "trawler");
+/** Który kawałek tkwi na skale. Statki jednego rodzaju dostają na przemian dziób i rufę. */
+function crownOf(kind: WreckKind, wreck: number): MarkKind {
+  if (kind === "plane") return wrecks.slice(0, wreck).filter((one) => one.kind === "plane").length % 2 ? "noseRock" : "tailRock";
+  if (kind === "submarine") return "towerRock";
+  if (kind === "sailer") return "mastRock";
+  return wrecks.slice(0, wreck).filter((one) => one.kind === kind).length % 2 ? "bowRock" : "sternRock";
+}
+/** Wrak opisany na mapie. Maszt płytkiego statku wystaje nad wodę, a z głębszych nic: ich ślad stoi na skale. */
 function markedPlan(kind: WreckKind, depth: number, seed: number): Plan {
   const plan = planOf(kind, depth, seed);
   if (kind === "submarine") return plan;
-  const { boxes } = plan, highest = boxes.filter(({ look }) => look === "mast").sort((a, b) => b.max.y - a.max.y)[0];
-  if (depth <= SHALLOW && highest && kind !== "plane") {
-    highest.max.y = Math.max(highest.max.y, depth + 3.2);
+  const { boxes } = plan;
+  if (hasMast(kind, depth)) {
+    const highest = boxes.filter(({ look }) => look === "mast").sort((a, b) => b.max.y - a.max.y)[0];
+    if (highest) highest.max.y = Math.max(highest.max.y, depth + 3.2);
     return plan;
   }
-  const under = boxes.flatMap((one) => (one.max.y <= depth - 2.5 ? [one] : one.min.y < depth - 2.5 ? [{ ...one, max: { ...one.max, y: depth - 2.5 } }] : [])), [x, z] = highest ? [(highest.min.x + highest.max.x) / 2, (highest.min.z + highest.max.z) / 2] : [0, -1.48];
-  const top = Math.max(0, ...under.filter(({ min, max }) => min.x <= x && max.x >= x && min.z <= z && max.z >= z).map(({ max }) => max.y));
-  return { ...plan, boxes: [...under, { look: "mast", min: { x: x - 0.07, y: top, z: z - 0.07 }, max: { x: x + 0.07, y: depth, z: z + 0.07 } }] };
+  const under = boxes.flatMap((one) => (one.max.y <= depth - 2.5 ? [one] : one.min.y < depth - 2.5 ? [{ ...one, max: { ...one.max, y: depth - 2.5 } }] : []));
+  return { ...plan, boxes: under };
 }
 const middleOf = (width: number): Point => ({ x: 0, z: -9 - width / 2 });
 const sceneSeed = (seed: number, wreck: number) => seed + 90_001 + wreck * 6151;
-/** Co widać nad wrakiem na powierzchni i gdzie, licząc od punktu zero. Stoi dokładnie nad masztem, kominem albo łańcuchem wraku. */
-export function wreckMark(seed: number, wreck: number): Point & { kind: "mast" | "funnel" | "buoy"; size: number } {
-  const { kind, depth } = wreckAt(wreck), { boxes, width } = markedPlan(kind, depth, sceneSeed(seed, wreck)), center = middleOf(width);
-  const { min, max } = boxes.filter(({ look }) => look === "mast").sort((a, b) => b.max.y - a.max.y)[0]!, high = max.y > depth + 1;
-  return { x: center.x + (min.z + max.z) / 2, z: center.z - (min.x + max.x) / 2, kind: !high ? "buoy" : kind === "steamer" ? "funnel" : "mast", size: high && max.x - min.x < 0.4 ? 0.62 : 1 };
+/** Gdzie od punktu zero stoi iglica: za burtą dalszą od łodzi, tak żeby nie przysypała wraku. */
+const cragAt = (depth: number, { width, boxes }: Pick<Plan, "width" | "boxes">): Point => { const center = middleOf(width); return { x: center.x, z: center.z - Math.max(width / 2, ...boxes.map(({ max }) => max.x)) - cragReach(depth) - 1 }; };
+/** Co widać nad wrakiem na powierzchni i gdzie, licząc od punktu zero. Maszt stoi nad wrakiem, a skała obok niego. */
+export function wreckMark(seed: number, wreck: number): Point & { kind: MarkKind; size: number } {
+  const { kind, depth } = wreckAt(wreck), plan = markedPlan(kind, depth, sceneSeed(seed, wreck)), { boxes, width } = plan, center = middleOf(width);
+  if (!hasMast(kind, depth)) return { ...cragAt(depth, plan), kind: crownOf(kind, wreck), size: 1 };
+  const { min, max } = boxes.filter(({ look }) => look === "mast").sort((a, b) => b.max.y - a.max.y)[0]!;
+  return { x: center.x + (min.z + max.z) / 2, z: center.z - (min.x + max.x) / 2, kind: "mast", size: max.x - min.x < 0.4 ? 0.62 : 1 };
 }
 /** Środek wraku na mapie, gdy punkt zero jest w `spot`. */
 export const wreckMiddle = (spot: Point): Point => ({ x: spot.x, z: spot.z - 12.5 });
@@ -244,7 +260,7 @@ export const bedDepth = (shore: number) => Math.min(20, Math.max(5, 4.5 + (-shor
 /** Głębokość morza w tym miejscu, jako ujemna wysokość dna. Przy plaży to zwykły teren, a dalej dno, na które się nurkuje. */
 export const floorAt = (land: Pick<Ground, "heightAt" | "shoreAt">, x: number, z: number): number => { const ground = land.heightAt(x, z), deep = smoothstep(4, 8.5, -ground); return (ground - 0.2) * (1 - deep) - bedDepth(land.shoreAt(x, z)) * deep; };
 
-/** Co leży na kwadracie dna bez opisanego wraku. Co szósty kryje mały wrak, o którym nie mówi żadna boja. */
+/** Co leży na kwadracie dna bez opisanego wraku. Co szósty kryje mały wrak, którego nic nie zdradza z góry. */
 function openSea(inner: number, depth: number) {
   const roll = createRng(inner + 7), pick = roll(), floor: FloorKind = pick < 0.34 ? "reef" : pick < 0.6 ? "boulders" : pick < 0.8 ? "forest" : "sand";
   const kind: WreckKind | null = depth >= 8.5 && roll() < 0.17 ? (roll() < 0.6 ? "cutter" : "plane") : null, finds: readonly NodeKind[] = kind === "plane" ? ["scrapPile", "suitcase", "scrapPile", "airRack"] : ["barrel", "timber", "sailRoll", "scrapPile"];
@@ -271,7 +287,9 @@ export function createUnderwater(seed: number, wreck: number, shore = -120): Und
   });
   /** Odległość od obrysu wraku. */
   const away = (x: number, z: number) => Math.hypot(Math.max(0, Math.abs(x - center.x) - length / 2), Math.max(0, Math.abs(z - center.z) - width / 2));
-  const heightAt = (x: number, z: number) => -depth + (rough(x / 11, z / 11) * (wild ? ground.rough : 1.5) + rough(x / 3.5 + 40, z / 3.5) * 0.3) * smoothstep(0.5, 7, away(x, z));
+  const crag = !wild && !hasMast(kind!, depth) ? cragAt(depth, plan) : null;
+  const bed = (x: number, z: number) => -depth + (rough(x / 11, z / 11) * (wild ? ground.rough : 1.5) + rough(x / 3.5 + 40, z / 3.5) * 0.3) * smoothstep(0.5, 7, away(x, z));
+  const heightAt = crag ? (x: number, z: number) => Math.max(bed(x, z), CRAG.height - Math.max(0, Math.hypot(x - crag.x, z - crag.z) - CRAG.top) * CRAG.slope + rough(x / 2.5, z / 2.5 + 9) * 0.35) : bed;
   const inBox = (x: number, y: number, z: number, gap: number) => boxes.some(({ min, max }) => x > min.x - gap && x < max.x + gap && y > min.y - gap && y < max.y + gap && z > min.z - gap && z < max.z + gap);
 
   const items: FieldItem[] = [];
@@ -288,7 +306,7 @@ export function createUnderwater(seed: number, wreck: number, shore = -120): Und
   const bottom = (gap: number): Point3 => {
     for (;;) {
       const angle = rng() * Math.PI * 2, r = Math.sqrt(rng()) * (DIVE_RADIUS - 2), x = center.x + Math.cos(angle) * r, z = center.z + Math.sin(angle) * r;
-      if (away(x, z) > gap && !inBox(x, heightAt(x, z) + 0.5, z, 1) && !items.some((o) => o.radius > 0 && Math.hypot(o.x - x, o.z - z) < o.radius + gap)) return { x, y: heightAt(x, z), z };
+      if (away(x, z) > gap && !(crag && Math.hypot(x - crag.x, z - crag.z) < cragReach(depth) + gap) && !inBox(x, heightAt(x, z) + 0.5, z, 1) && !items.some((o) => o.radius > 0 && Math.hypot(o.x - x, o.z - z) < o.radius + gap)) return { x, y: heightAt(x, z), z };
     }
   };
   for (let i = 0; i < (wild ? 8 : 16); i++) add("rock", bottom(2.5), 1 + rng() * 2, 0.72);
@@ -328,6 +346,7 @@ export function createUnderwater(seed: number, wreck: number, shore = -120): Und
 
   return {
     place: "dive", seed, wreck, kind, floor, depth, center, length, width, boxes, pockets, items, heightAt,
+    crag: crag ? { ...crag, reach: cragReach(depth) } : undefined,
     start: { x: 3, z: -3 },
     shoreAt: () => -60,
     margin: (p) => DIVE_RADIUS - Math.hypot(p.x - center.x, p.z - center.z),

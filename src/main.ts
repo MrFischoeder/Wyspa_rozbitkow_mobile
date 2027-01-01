@@ -160,7 +160,7 @@ import { fetchBodies } from "./world/bodies";
 import { createFieldView, type World } from "./world/fieldView";
 import type { Point } from "./world/hex";
 import { createInterior, furnish, barsOf, treasuresOf, TILE, type Interior, type Shaft } from "./world/interior";
-import { atSurface, SHALLOW, wreckMiddle, DIVE_LOOK, swimWay, createDiver, type Diver, type Point3, DUCK, SHOAL } from "./world/underwater";
+import { atSurface, wreckMark, wreckMiddle, DIVE_LOOK, swimWay, createDiver, type Diver, type Point3, DUCK, SHOAL } from "./world/underwater";
 import { createOcean, galeAt, DIVE_RANGE, DOCK, islandCenters, launchPoint, nearestShore, besideBoat, seaward, steer, type Voyage } from "./world/ocean";
 import { scatterAll } from "./world/scatter";
 import { beachRaft, boxFits, isAfloat, layBox, raftFits } from "./world/hauling";
@@ -203,7 +203,7 @@ const SPOTTED = 75;
 const DOOR_SEEN = 45;
 /** Wielkie ruiny wystają ponad drzewa, więc widać je wcześniej. */
 const TOWERING = 170;
-/** Z tylu metrów widać z łodzi maszt albo boję nad wrakiem. */
+/** Z tylu metrów widać z łodzi maszt albo skałę z kawałkiem wraku. */
 const WRECK_SPOTTED = 170;
 /** Co tyle sekund liczymy oddech pod wodą. */
 const BREATH_STEP = 0.4;
@@ -3289,7 +3289,7 @@ function start(): void {
     sea.wrecks.forEach((spot, id) => {
       if (spottedWrecks.has(id) || distanceTo(spot) > WRECK_SPOTTED) return;
       spottedWrecks.add(id);
-      if (wreck !== id) hud.say(wreckAt(id).depth <= SHALLOW && wreckAt(id).kind !== "plane" ? `👀 Na ${directionTo(spot)} coś wystaje z wody. To wrak!` : `👀 Na ${directionTo(spot)} widać boję. W głębi pod nią leży wrak!`);
+      if (wreck !== id) hud.say(wreckMark(state.seed, id).kind === "mast" ? `👀 Na ${directionTo(spot)} coś wystaje z wody. To wrak!` : `👀 Na ${directionTo(spot)} z wody sterczy kawałek wraku na skale!`);
     });
     const here = zoneAt(zone).island, away = islandCenters.map((center, island) => ({ center, island, distance: distanceTo(center) })).filter(({ island }) => island !== here || !close);
     const next = away.sort((a, b) => a.distance - b.distance)[0]!, seen = zones.some((one, id) => one.island === next.island && state.discovered[id]);

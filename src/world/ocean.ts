@@ -7,7 +7,7 @@ import { createRng } from "../game/rng";
 import type { Land } from "./field";
 import type { FieldItem, ItemKind } from "./fieldItems";
 import type { Point } from "./hex";
-import { wreckMark } from "./underwater";
+import { CRAG, wreckMark } from "./underwater";
 import type { Walker } from "./walker";
 
 // Morze między wyspami: rafy, wraki i ruch łodzi. Czysta matematyka, bez Three.js.
@@ -81,7 +81,9 @@ export function createOcean(land: Land): Ocean {
       if (spots.some((one) => Math.hypot(one.x - p.x, one.z - p.z) < 90)) continue;
       const mark = wreckMark(land.seed, spots.length);
       spots.push(p);
-      add(mark.kind, { x: p.x + mark.x, z: p.z + mark.z }, mark.size, 0, 0, deep() * Math.PI * 2);
+      // O skałę z urwanym kawałkiem rozbija się tratwa i opiera pływak.
+      const turn = deep() * Math.PI * 2;
+      add(mark.kind, { x: p.x + mark.x, z: p.z + mark.z }, mark.size, mark.kind === "mast" ? 0 : CRAG.top + 0.4, 0, turn);
       break;
     }
   }

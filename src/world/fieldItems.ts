@@ -35,7 +35,7 @@ export type ItemKind = "fish"
   // Tylko we wnętrzach.
   | "exit" | "bones" | "stalagmite" | "stalactite" | "caveRock" | "statue" | "cannon" | "pipes"
   // Na dnie morza oraz to, co z wraków wystaje nad wodę.
-  | "kelp" | "coral" | "seaBoulder" | "reefRock" | "seaFan" | "tubeSponge" | "seaGrass" | "starfish" | "urchin" | "octopus" | "mast" | "funnel" | "buoy";
+  | "kelp" | "coral" | "seaBoulder" | "reefRock" | "seaFan" | "tubeSponge" | "seaGrass" | "starfish" | "urchin" | "octopus" | "mast" | "mastRock" | "bowRock" | "sternRock" | "tailRock" | "noseRock" | "towerRock";
 export interface FieldItem extends Point {
   id: number;
   kind: ItemKind;

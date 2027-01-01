@@ -85,6 +85,7 @@ Postać rozbitka to jedyny model na szkielecie i z teksturą. Jego limity są w 
 | Płomień | 170 |
 | Wrak na lądzie (cały kadłub) | 2500 |
 | Wyposażenie wraku | 700 |
+| Kawałek zatopionego wraku na skale | 900 |
 | Kępka trawy | 20 |
 | Skała, kawałek skały | 40 |
 | Drzewo bez konarów | 110 |

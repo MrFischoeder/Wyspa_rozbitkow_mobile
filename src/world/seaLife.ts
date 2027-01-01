@@ -231,7 +231,7 @@ export function createSeaLife(seed: number, lairs?: readonly Point[]): SeaLife {
 }
 
 /** Manty i żółwie morskie, które spokojnie krążą wokół wraku. Zwraca je w chwili `time`. */
-export function visitorsOf(sea: Pick<Underwater, "seed" | "wreck" | "center" | "depth" | "heightAt">): (time: number) => readonly Animal[] {
+export function visitorsOf(sea: Pick<Underwater, "seed" | "wreck" | "center" | "depth" | "heightAt" | "crag">): (time: number) => readonly Animal[] {
   const rng = createRng(sea.seed * 7 + sea.wreck * 977 + 31), { center, depth } = sea;
   const paths = (["manta", "seaTurtle", "seaTurtle", ...(depth > 10 ? (["manta"] as const) : [])] as const).map((kind, i) => {
     const r = (kind === "manta" ? 0.62 : 0.45) * DIVE_RADIUS + rng() * 7;
@@ -241,6 +241,12 @@ export function visitorsOf(sea: Pick<Underwater, "seed" | "wreck" | "center" | "
     const a = turn + time * pace * way;
     one.x = center.x + Math.sin(a) * r;
     one.z = center.z + Math.cos(a) * r;
+    // Skałę obok wraku opływa się bokiem.
+    const { crag } = sea;
+    if (crag) {
+      const out = Math.hypot(one.x - crag.x, one.z - crag.z), keep = crag.reach + 1.5;
+      if (out < keep && out > 0.01) { one.x = crag.x + ((one.x - crag.x) / out) * keep; one.z = crag.z + ((one.z - crag.z) / out) * keep; }
+    }
     one.y = Math.max(sea.heightAt(one.x, one.z) + 1.2, y + Math.sin(time * 0.3 + turn) * 0.8);
     one.heading = a + (way * Math.PI) / 2;
     return one;

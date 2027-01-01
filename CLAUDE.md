@@ -276,6 +276,7 @@ Przeglądarkowa gra survivalowa 3D low-poly. Pełny plan, zasady gry i etapy: `P
 - Po obozie tropienie: niszczą najwyżej `wreckLeft` (mur, potem uprawy, dom zostaje). Gdy gracza nie ma, od fali `RAID.tracksFrom` dwóch idzie za nim (`raid.hunt`, miejsce wyjścia `trailFor`). Rezygnują o zmroku i gdy gracz jest w wodzie. Napadają najbogatszy obóz (`camps` i `baseHeart`), zapamiętany w `raid.camp`.
 - Kawa: krzew to `coffeePlant`, a ziarna na nim `coffeeBush` (dwa na heks wzgórz, numery od `COFFEE_IDS`). Nie da się go posadzić ani ściąć i tak ma być na razie. Czas działania to `coffee` w stanie, a `COFFEE.drain` spowalnia ubywanie staminy. Przycisk ☕ to `#gulp`.
 - Co nowego: przy każdej publikacji dopisz wpis na górze `src/game/data/news.ts` (pilnuje tego `tests/news.test.ts`), z tłumaczeniem w `en.json`.
+- Znaki wraków: płytki żaglowiec albo kuter pokazuje maszt, a każdy inny opisany wrak ma obok iglicę (`CRAG` w `underwater.ts`) z urwanym kawałkiem (`src/models/wreckRocks.ts`, części `mark*` z Meshy). Boi nad wrakami nie ma i właściciel ich nie chce.
 
 ## Sprawdzanie
 

@@ -1,4 +1,5 @@
 import { createWildGarden } from "../models/garden";
+import { createWreckRock } from "../models/wreckRocks";
 import { createBoltedPlate, createCrateDoor, createCrateFrame, createCratePlate, createTornPlate } from "../models/crates";
 import { createFallenLeaf, createMooncaps, createTreeFungus } from "../models/plants";
 import { createArmourStand, createSewingBox, createFirstAidBox, createVestCase } from "../models/armour";
@@ -14,7 +15,7 @@ import { createScrapPile, createToolbox, createContainer, createShipBox, createS
 import { createRuinModel } from "../models/ruins";
 import { createVillageFlames } from "../models/village";
 import { createSailRoll } from "../models/boats";
-import { createAirRack, createBuoy, createCoral, createDivingGear, createFunnel, createGoldChest, createSeaLocker, createKelp, createMast, createTimber, createGrouper, createSeaBoulder, createOctopus, createReefRock, createSeaFan, createSeaGrass, createStarfish, createTubeSponge, createUrchin } from "../models/sea";
+import { createAirRack, createCoral, createDivingGear, createGoldChest, createSeaLocker, createKelp, createMast, createTimber, createGrouper, createSeaBoulder, createOctopus, createReefRock, createSeaFan, createSeaGrass, createStarfish, createTubeSponge, createUrchin } from "../models/sea";
 import { TRUNK, VINE_ARM } from "./boughs";
 import type { FieldItem, ItemKind } from "./fieldItems";
 import type { Point } from "./hex";
@@ -200,8 +201,12 @@ export const itemModels: Record<ItemKind, () => Model[]> = {
   urchin: () => [{ near: createUrchin(), range: 30 }],
   octopus: () => [{ near: createOctopus(), range: 45 }],
   mast: () => [{ near: createMast(), range: Infinity }],
-  funnel: () => [{ near: createFunnel(), range: Infinity }],
-  buoy: () => [{ near: createBuoy(), range: Infinity }],
+  mastRock: () => [{ near: createWreckRock("mast"), range: Infinity }],
+  bowRock: () => [{ near: createWreckRock("bow"), range: Infinity }],
+  sternRock: () => [{ near: createWreckRock("stern"), range: Infinity }],
+  tailRock: () => [{ near: createWreckRock("tail"), range: Infinity }],
+  noseRock: () => [{ near: createWreckRock("nose"), range: Infinity }],
+  towerRock: () => [{ near: createWreckRock("tower"), range: Infinity }],
   // Te pływają, więc rysuje je `diveMesh.ts`.
   jellyfish: () => [],
   shark: () => [],

@@ -50,7 +50,7 @@ const POOLED = 220, STEPS = 12;
 const HIDDEN = -2.6;
 
 /** Budowle i wraki widać z każdej odległości. */
-const landmarks: ReadonlySet<ItemKind> = new Set(["cave", "temple", "fort", "bunker", "station", "village", "wreck", "mast", "funnel", "buoy"]);
+const landmarks: ReadonlySet<ItemKind> = new Set(["cave", "temple", "fort", "bunker", "station", "village", "wreck", "mast", "mastRock", "bowRock", "sternRock", "tailRock", "noseRock", "towerRock"]);
 const isTree = ({ kind }: FieldItem) => treeKinds.has(kind);
 /** Co widać z daleka i czym to rysować. */
 const distantKind = (item: FieldItem): "palm" | "tree" | "spire" | "rock" | "acacia" | "mangrove" | "copal" | "deadTree" | null =>

@@ -155,15 +155,3 @@ export const createMast = (): BufferGeometry => merge([
   part(new BoxGeometry(2.3, 2.2, 0.06), palette.sail, { at: [-1.5, 4.5, 0.14], rotate: [0.1, 0, 0.14] }),
   part(new BoxGeometry(1.2, 0.7, 0.05), palette.flag, { at: [-0.75, 8.1, 0], rotate: [0, 0, 0.08] }),
 ]);
-export const createFunnel = (): BufferGeometry => merge([
-  part(new CylinderGeometry(1.28, 1.32, 5, 9), palette.rust, { at: [0, 1.6, 0] }),
-  part(new CylinderGeometry(1.33, 1.34, 1, 9), palette.sail, { at: [0, 2.9, 0] }),
-  part(new CylinderGeometry(0.07, 0.07, 2.6, 5), palette.iron, { at: [0.9, 5, 0] }),
-  part(new BoxGeometry(1.2, 0.7, 0.05), palette.flag, { at: [0.3, 5.9, 0], rotate: [0, 0, 0.06] }),
-]);
-export const createBuoy = (): BufferGeometry => merge([
-  part(new CylinderGeometry(1.1, 0.8, 1.2, 9), palette.buoy, { at: [0, 0.3, 0] }),
-  part(new CylinderGeometry(1.12, 1.12, 0.3, 9), palette.sail, { at: [0, 0.5, 0] }),
-  part(new ConeGeometry(0.75, 3.6, 4, 1, true), palette.iron, { at: [0, 2.6, 0] }),
-  part(new IcosahedronGeometry(0.4, 0), palette.flag, { at: [0, 4.6, 0] }),
-]);

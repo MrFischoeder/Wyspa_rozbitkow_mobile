@@ -1,6 +1,14 @@
 /** Lista zmian pod przyciskiem „Co nowego”. Każdą publikację dopisuj na górze, z tym samym numerem co w `package.json`. */
 export const news: readonly { version: string; name: string; changes: readonly string[] }[] = [
   {
+    version: "0.59.0", name: "Wraki na skałach",
+    changes: [
+      "Boje nad wrakami zniknęły. Obok głębokich wraków z morza sterczy skała z urwanym ogonem lub dziobem samolotu, dziobem albo rufą statku czy kioskiem okrętu podwodnego.",
+      "Pięć nowych modeli rozbitych samolotów i statków.",
+      "Płytko zatopione statki nadal zdradza maszt.",
+    ],
+  },
+  {
     version: "0.58.0", name: "Kawa",
     changes: [
       "Na wzgórzach rosną dzikie krzewy kawy. Nie da się ich posadzić ani ściąć, a ziarna odrastają długo.",

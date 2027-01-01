@@ -146,5 +146,10 @@
   "beeBody": {"file": "pszczola", "triangles": 110, "size": ["x", 0.3], "base": "bottom", "tint": [1.25, 1.25, 1.25]},
  "dogBody": {"file": "dog", "triangles": 420, "turn": [0, -90, 0], "size": ["z", 1.35], "base": "bottom", "tint": [1.25,1.25,1.25]},
  "baboonBody": {"file": "baboon", "triangles": 440, "turn": [0, 90, 0], "size": ["z", 1.4], "base": "bottom", "tint": [1.35,1.35,1.35]},
- "hyenaBody": {"file": "hyena", "triangles": 440, "turn": [0, 90, 0], "size": ["z", 1.75], "base": "bottom", "tint": [1.25,1.25,1.25]}
+ "hyenaBody": {"file": "hyena", "triangles": 440, "turn": [0, 90, 0], "size": ["z", 1.75], "base": "bottom", "tint": [1.25,1.25,1.25]},
+  "markTail": {"file": "planeTail", "triangles": 600, "size": ["y", 1], "base": "center"},
+  "markNose": {"file": "planeNose", "triangles": 850, "size": ["x", 1], "base": "center"},
+  "markBow": {"file": "shipBow", "triangles": 650, "size": ["y", 1], "base": "center"},
+  "markStern": {"file": "shipStern", "triangles": 850, "size": ["y", 1], "base": "center"},
+  "markTower": {"file": "conningTower", "triangles": 700, "size": ["y", 1], "base": "center"}
 }
