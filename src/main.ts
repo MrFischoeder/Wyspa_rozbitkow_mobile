@@ -802,7 +802,7 @@ function start(): void {
   /** Praca przy ognisku lub łodzi, którą proponuje duży przycisk. */
   let errand: (() => void) | null = null, /** Druga czynność na osobnym kółku, gdy duży przycisk ma już co innego. */ spare: (() => void) | null = null;
   /** Kółka nad dużym przyciskiem zajmują miejsca po kolei, w tej kolejności. */
-  const RING = ["fish", "also", "aim", "upgrade", "split", "kindle", "boat-open", "stroll", "lift", "fold", "raze", "haul"] as const;
+  const RING = ["box-carry", "box-stow", "fish", "also", "aim", "upgrade", "split", "kindle", "boat-open", "stroll", "lift", "fold", "raze", "haul"] as const;
   const arrangeRing = () => {
     let slot = 0;
     for (const id of RING) {
@@ -1358,45 +1358,36 @@ function start(): void {
     panel.open("bag", undefined, true, { kind: "store", index });
   }
 
-  // Menu skrzyni: dwie ikony wokół dużego przycisku, pod tym samym kciukiem. Tak samo dla skrzyni, której nikt jeszcze nie otwierał.
+  // Przy skrzyni duży przycisk ją otwiera, a „Podnieś” stoi od razu nad nim. Tak samo przy skrzyni, której nikt jeszcze nie otwierał.
   type Faced = { kind: StoreKind; name: string; detail: string; key: string; place: Place & { y: number }; index: number; found: Target | null };
-  let faced: Faced | null = null, picked = "";
-  const boxMenu = element("box-menu");
+  let faced: Faced | null = null;
   const facedBox = (index: number): Faced => {
     const store = state.stores[index]!, { name } = stores[store.kind], box = containersNearby(state).find(({ ref }) => ref.kind === "store" && ref.index === index);
     return { kind: store.kind, name, detail: box ? fullness(box).join("/") : "", key: `store${index}`, place: { ...store, y: Math.max(0, mainland.walker.footing(store)) }, index, found: null };
   };
   const foundBox = (item: Target): Faced => { const node = gatherNodes[item.kind as NodeKind]; return { kind: node.box!, name: node.name, detail: CLOSED, key: `item${item.id}`, place: { x: item.x, z: item.z, y: item.y, turn: item.turn, zone: state.zone }, index: -1, found: item }; };
   const isBoxNode = (kind: Target["kind"]) => state.site === null && !state.dive && kind in gatherNodes && gatherNodes[kind as NodeKind].box !== undefined;
-  function chooseBox(on: boolean): void {
-    picked = on && faced ? faced.key : "";
-    boxMenu.hidden = !picked;
+  /** Kółka przy skrzyni widać, gdy duży przycisk jest jej. */
+  function showBox(shown: boolean): void {
+    const box = shown ? faced : null;
+    element("box-carry").hidden = !box || !canLift(box.kind);
     // Pusty plecak mieści się w noszonym.
-    element("box-stow").hidden = !faced || faced.found !== null || !isPack(faced.kind) || !wornPack(state) || state.stores[faced.index]!.items.length > 0;
-    document.body.classList.toggle("choosing", picked !== "");
-    if (!picked) return;
-  }
-  /** Dotknięcie dużego przycisku przy skrzyni. Gdy da się ją tylko otworzyć, otwiera się od razu. */
-  function tapBox(): void {
-    if (!faced) return;
-    if (picked) return chooseBox(false);
-    if (!canLift(faced.kind)) return void useBox("open");
-    chooseBox(true);
+    element("box-stow").hidden = !box || box.found !== null || !isPack(box.kind) || !wornPack(state) || state.stores[box.index]!.items.length > 0;
   }
   async function useBox(what: "open" | "carry" | "stow"): Promise<void> {
     const box = faced;
-    chooseBox(false);
+    showBox(false);
     if (!box || busy || resting() || hauled) return;
     // Znalezioną skrzynię trzeba najpierw podważyć. Potem jest zwykłym pojemnikiem.
     const index = box.found ? await work(box.found) : box.index;
     if (index === undefined || index < 0 || state.status !== "playing") return;
-    // Podważona skrzynia ma już nowy numer. Bez tego szybkie dotknięcie otworzyłoby menu starej i zaraz by je zamknęło.
+    // Podważona skrzynia ma już nowy numer.
     faced = facedBox(index);
     if (what === "open") openBox(index);
     else if (what === "stow") { if (apply(tuckPack(state, index))) showCamp(); }
     else lift(index);
   }
-  for (const what of ["open", "carry", "stow"] as const) element(`box-${what}`).addEventListener("click", (e) => { (e.currentTarget as HTMLElement).blur(); void useBox(what); });
+  for (const what of ["carry", "stow"] as const) element(`box-${what}`).addEventListener("click", (e) => { (e.currentTarget as HTMLElement).blur(); void useBox(what); });
   /** Najbliższy pojemnik, który da się wziąć w ręce, także na piętrze domu. */
   const boxNear = (): number => {
     if (state.site !== null || state.sailing !== null || state.swimming || state.dive || state.carrying) return -1;
@@ -2963,7 +2954,7 @@ function start(): void {
     if (foe) return fight(foe);
     if (!target && errand) return errand();
     if (!target) return;
-    if (faced?.found === target) return tapBox();
+    if (faced?.found === target) return void useBox("open");
     const take = isGatherable(target.kind) && toTake(state, target.kind);
     if (take) return void apply(hold(state, take));
     await work(target);
@@ -3021,7 +3012,7 @@ function start(): void {
     pulling = false;
     if (aiming) release();
   });
-  window.addEventListener("keydown", (e) => { if ((e.code === "KeyE" || (e.code === "Space" && !under && !canSneak())) && !e.repeat && !(e.target instanceof HTMLButtonElement)) void (picked ? useBox("open") : act()); });
+  window.addEventListener("keydown", (e) => { if ((e.code === "KeyE" || (e.code === "Space" && !under && !canSneak())) && !e.repeat && !(e.target instanceof HTMLButtonElement)) void act(); });
 
   /** Pokazuje we wnętrzu albo pod wodą to, co właśnie odrosło. */
   function refresh(): void {
@@ -3262,7 +3253,7 @@ function start(): void {
       const vessel = heldVessel(state)!, [now, room] = fullness({ ...stores[state.stores[barrelRef.index]!.kind], items: state.stores[barrelRef.index]!.items });
       return { verb: pour ? "Wlej" : "Napełnij", detail: `${pour ? pileName({ id: vessel, inside: heldWater(state, vessel) }) : items[vessel].name} · beczka ${now}/${room}`, run: () => void apply(pour ? pourHeld(state, barrelRef) : fillHeld(state, barrelRef)) };
     }
-    if (watched) { faced = facedBox(watched.index); return { ...boxLabel(faced.kind, faced.name, faced.detail), run: tapBox }; }
+    if (watched) { faced = facedBox(watched.index); return { ...boxLabel(faced.name, faced.detail), run: () => void useBox("open") }; }
     const raising = houseOffer(state);
     if (raising) return { verb: "Napraw", detail: raising.detail, run: () => void build("Naprawiasz dużą chatę", raising.effort, () => buildHouse(state, raising.index), raising.house.place) };
     if (byLadder) return byLadder;
@@ -3408,7 +3399,6 @@ function start(): void {
     showSpare(also);
     view.setFocus(faced && !busy ? { ...(faced as Faced).place, kind: (faced as Faced).kind, open: lids.isOpen((faced as Faced).place) } : null);
     if (!faced) { const part = !busy && !placing && target && isAttached(target.kind) && !lacksTool(target.kind as NodeKind) ? target : null; view.setGlow(part); if (part) view.setTarget(null); view.setFolding(part || element("raze").hidden || element("raze").dataset.store ? null : lit(state.buildings[foldable()])); }
-    if (picked && (busy || panel.isOpen() || (faced as Faced | null)?.key !== picked)) chooseBox(false);
     const now = performance.now();
     if (now > waterAt) { waterAt = now + 400; if (waterSeen !== waterLook(state)) showCamp(); penIn(); }
     if (now - lidsAt < 1000) return;
@@ -3516,8 +3506,7 @@ function start(): void {
     if (mark) hud.setAction({ verb: "Strzelaj", detail: `${creatures[mark.spawn.kind].name} · ${Math.max(1, Math.round(distanceTo(mark)))} m` });
     else if (foe) hud.setAction({ verb: ready ? "Mocny cios" : unaware(foe) ? "Zaskocz" : "Uderz", detail: `${creatures[foe.spawn.kind].name} ❤️ ${vigor(state, beastOf(foe))}%` });
     else if (brawl) hud.setAction({ verb: "Uderz", detail: `${creatures[brawl.spawn.kind].name} · ${Math.max(1, Math.round(distanceTo(brawl)))} m` });
-    else if (picked && faced && picked === (faced as Faced).key) hud.setAction({ verb: "Zamknij", detail: (faced as Faced).name });
-    else if (faced) hud.setAction(boxLabel((faced as Faced).kind, (faced as Faced).name, (faced as Faced).detail));
+    else if (faced) hud.setAction(boxLabel((faced as Faced).name, (faced as Faced).detail));
     else if (target?.kind === "water") hud.setAction(atSpring(state));
     else if (target && isGatherable(target.kind) && toTake(state, target.kind)) hud.setAction({ verb: "Weź do ręki", detail: items[toTake(state, target.kind)!].name });
     else if (target?.kind === "rubberTree") hud.setAction(tapLabel(state, zoneOf(target.id), idInZone(target.id)));
@@ -3958,6 +3947,7 @@ function start(): void {
     const aboard = state.sailing === null ? undefined : state.boats[state.sailing];
     element("stroll").hidden = !free || busy || state.dive !== null || !aboard || !walkable(aboard);
     element("fish").hidden = !free || busy || fishery() === null;
+    showBox(faced !== null && !busy && !placing && !foe && !hauled && !state.carrying && !panel.isOpen() && !bowMark());
     arrangeRing();
     document.body.dataset.pos = `${player.x.toFixed(1)},${player.z.toFixed(1)}`;
     document.body.dataset.yaw = view.yaw().toFixed(2);

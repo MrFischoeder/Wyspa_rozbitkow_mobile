@@ -77,10 +77,11 @@ test("dwie osoby spotykają się na jednej wyspie, widzą się i dzielą rzeczam
   await expect(page.locator("body")).toHaveAttribute("data-stores", "hidePack");
   // Kokosy leżące bliżej niż plecak podnosi się najpierw.
   await expect(async () => {
-    if (!(await other.locator("#box-open").isVisible())) await other.locator("#action").click({ timeout: 20_000 });
-    await expect(other.locator("#box-open")).toBeVisible({ timeout: 1500 });
+    const action = other.locator("#action");
+    if (!(await action.textContent())!.includes("Otwórz")) await action.click({ timeout: 20_000 });
+    await expect(action).toContainText("Otwórz", { timeout: 1500 });
   }).toPass({ timeout: 120_000 });
-  await other.locator("#box-open").click();
+  await other.locator("#action").click();
   await expect(other.locator("#panel-body")).toContainText("Dotknij rzeczy, żeby ją przenieść");
   await other.screenshot({ path: `test-results/razem-skrzynia-${info.project.name}.png` });
   await other.locator('[data-key="pack-on"]').click();

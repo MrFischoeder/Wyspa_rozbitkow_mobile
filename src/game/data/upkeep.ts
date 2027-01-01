@@ -16,8 +16,8 @@ export const UPKEEP = {
   keen: 1.25,
 } as const;
 
-/** Ma ostrze, które da się poprawić kamieniem. */
-export const edged: ReadonlySet<ItemId> = new Set(["axe", "knife", "spear", "stoneSpear", "stickSpear", "bambooSpear", "harpoon", "shovel", "pickaxe"]);
+/** Ma ostrze, które da się poprawić kamieniem. Noża się nie ostrzy: naprawia się go tylko w warsztacie. */
+export const edged: ReadonlySet<ItemId> = new Set(["axe", "spear", "stoneSpear", "stickSpear", "bambooSpear", "harpoon", "shovel", "pickaxe"]);
 
 /** Materiały na jedną naprawę. Zwykle około połowy tego, co na nową rzecz. */
 export const mends: Partial<Record<ItemId, Needs>> = {

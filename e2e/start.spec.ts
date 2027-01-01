@@ -491,7 +491,6 @@ test("plecak, skrzynia i przekładanie rzeczy", async ({ page }, info) => {
   await page.waitForTimeout(800);
   await shot("skrzynia");
   await action.click();
-  await page.locator("#box-open").click();
   await expect(panel).toContainText("Plecak 7/24");
   // Dotknięcie przekłada stos, a przycisk wszystkie materiały.
   await page.getByRole("button", { name: "Schowaj: Kokos, sztuk: 2" }).click();
@@ -587,9 +586,8 @@ test("skrzyni się nie pcha, a łóżko można złapać, przesunąć i puścić"
   // Jeden duży przycisk, a pod tym samym kciukiem dwie ikony.
   await expect(page.locator("#action")).toContainText("Skrzynia 1/16");
   await expect(page.locator("#haul")).toBeHidden();
-  await page.locator("#action").click();
   await expect(page.locator("#box-push")).toHaveCount(0);
-  for (const id of ["#box-open", "#box-carry"]) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+  for (const id of ["#action", "#box-carry"]) await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   await page.waitForTimeout(300);
   await page.screenshot({ path: `test-results/menu-skrzyni-${info.project.name}.png` });
   await resume(page, { position: at, stores: [{ kind: "bunk", zone: 0, x: at.x + Math.sin(way) * 1.5, z: at.z + Math.cos(way) * 1.5, turn: 0, items: [] }] });
@@ -612,7 +610,6 @@ test("pełną skrzynię bierze się w ręce, niesie i stawia gdzie indziej", asy
   const errors = collectErrors(page), body = page.locator("body"), lift = page.locator("#box-carry"), { x, z } = toLand(9), at = { x: slipway.x + x, z: slipway.z + z }, way = (200 * Math.PI) / 180 + Math.PI;
   const placed = { x: at.x + Math.sin(way) * 1.3, z: at.z + Math.cos(way) * 1.3 };
   await resume(page, { position: at, hand: "axe", inventory: [{ id: "axe", quantity: 1 }], stores: [{ kind: "chest", zone: 0, ...placed, turn: 0, items: [{ id: "wood", quantity: 3 }] }] });
-  await page.locator("#action").click();
   await expect(lift).toBeVisible();
   // Przyciski rozwijają się z małych, więc mierzymy je dopiero, gdy urosną.
   await expect.poll(async () => (await lift.boundingBox())?.height ?? 0, { timeout: 20_000 }).toBeGreaterThanOrEqual(44);
@@ -1105,7 +1102,7 @@ test("zmrok nie przerywa nurkowania", async ({ page }, info) => {
   await page.screenshot({ path: `test-results/nurkowanie-noca-${info.project.name}.png` });
 });
 
-test("nocą z daleka skrada się prawdziwe zwierzę, z którym da się walczyć i przed którym da się odskoczyć", async ({ page }, info) => {
+test("nocą łowcy z daleka tropią, otaczają i dopiero potem atakują", async ({ page }, info) => {
   const errors = collectErrors(page);
   const place = createWalker(field, jungleItems).arrival({ x: zoneCenter(1).x + 20, z: zoneCenter(1).z + 60 });
   // Łowca przyjdzie w ciągu kilku minut gry, czyli zaraz po wczytaniu.
@@ -1115,10 +1112,12 @@ test("nocą z daleka skrada się prawdziwe zwierzę, z którym da się walczyć 
     return met;
   })!;
   await resume(page, { zone: 1, position: place, minute: 1260, rng, stamina: 5, inventory: [{ id: "spear", quantity: 1 }], hand: "spear" });
-  await expect(page.locator("#log")).toContainText("coś się skrada", { timeout: 100_000 });
+  await expect(page.locator("#log")).toContainText("coś cię tropi", { timeout: 100_000 });
+  // Napis u góry mówi, kto tropi, i zostaje, dopóki łowcy są w pobliżu.
+  await expect(page.locator("#prowl")).toContainText("cię:", { timeout: 20_000 });
   // Sterowanie zostaje przy graczu: jest cios, także bez sił.
   await expect(page.locator("body")).not.toHaveClass(/cinematic/);
-  await expect(page.locator("#action")).toContainText(/Uderz|Pchnij|Dźgnij|Bij|Atakuj/, { timeout: 30_000 });
+  await expect(page.locator("#action")).toContainText(/Uderz|Mocny cios|Zaskocz/, { timeout: 150_000 });
   await page.screenshot({ path: `test-results/lowca-${info.project.name}.png` });
   await page.locator("#action").click();
   expect(errors).toEqual([]);
@@ -1685,10 +1684,9 @@ test("wrak na lądzie widać z daleka, a łupy obok niego da się zabrać", asyn
   await expect(page.locator("#action")).toContainText("Skrzynia ładunkowa");
   await page.screenshot({ path: `test-results/wrak-${info.project.name}.png` });
   const bag = await page.locator("body").getAttribute("data-bag");
-  await page.locator("#action").click();
   // Także skrzynię, której nikt jeszcze nie otwierał, da się od razu przenieść.
-  for (const id of ["#box-open", "#box-carry"]) await expect(page.locator(id)).toBeVisible();
-  await page.locator("#box-open").click();
+  await expect(page.locator("#box-carry")).toBeVisible();
+  await page.locator("#action").click();
   // Otwiera się okno skrzyni, a gracz sam wybiera, co z niej wziąć.
   await expect(page.locator("#panel-body")).toContainText("Skrzynia ładunkowa", { timeout: 45_000 });
   await expect(page.locator("body")).toHaveAttribute("data-bag", bag!);
@@ -1699,7 +1697,6 @@ test("wrak na lądzie widać z daleka, a łupy obok niego da się zabrać", asyn
   await page.locator("#panel-close").click();
   // Skrzynia zostaje: da się ją wziąć w ręce i odnieść.
   await expect(page.locator("body")).toHaveAttribute("data-lids", "1");
-  await page.locator("#action").click();
   await page.locator("#box-carry").click();
   await expect(page.locator("body")).toHaveAttribute("data-arms", /.+/);
   await page.screenshot({ path: `test-results/znaleziona-skrzynia-${info.project.name}.png` });
@@ -3094,26 +3091,25 @@ test("otwiera się ta skrzynia, na którą patrzy gracz, nawet tuż przy drugiej
   const box = (aside: number, things: { id: "stone" | "wood" | "twine"; quantity: number }[]) => ({ kind: "chest" as const, zone: 0, turn: way + Math.PI, x: spot.x + Math.sin(way) * 1.4 + Math.cos(way) * aside, z: spot.z + Math.cos(way) * 1.4 - Math.sin(way) * aside, items: things });
   await resume(page, { position: spot, inventory: [{ id: "stick", quantity: 2 }], stores: [box(1.1, [{ id: "wood", quantity: 3 }, { id: "twine", quantity: 3 }]), box(0, [{ id: "stone", quantity: 5 }])] });
   await expect(action).toContainText("Skrzynia 1/16");
-  // Na przycisku jest nazwa skrzyni, a co z nią zrobić, wybiera się dopiero po dotknięciu.
-  await expect(page.locator("#action-verb")).toHaveText("Skrzynia");
-  await expect(page.locator("#box-menu")).toBeHidden();
+  // Duży przycisk od razu otwiera skrzynię, a „Podnieś” stoi nad nim bez dotykania.
+  await expect(page.locator("#action-verb")).toHaveText("Otwórz");
+  await expect(page.locator("#box-carry")).toBeVisible();
   await page.screenshot({ path: `test-results/skrzynia-przy-drzewie-${info.project.name}.png` });
-  await action.click();
-  // Życzenie właściciela: kółka stoją w słupku nad dużym przyciskiem, a u góry Plecak nad Recepturami i oko w rzędzie z biegiem.
+  // Życzenie właściciela: kółka stoją w słupku nad dużym przyciskiem, a u góry oko w rzędzie z biegiem.
   type Spot = { x: number; y: number };
   const middle = async (id: string) => { const box = (await page.locator(id).boundingBox())!; return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
   await expect(page.locator("#box-carry")).toBeVisible();
   await page.waitForTimeout(300);
-  const [main, open, carry, bag, book, eye, sneak, run] = await Promise.all(["#action", "#box-open", "#box-carry", "#bag-open", "#recipes-open", "#own-eyes", "#sneak", "#run"].map(middle)) as [Spot, Spot, Spot, Spot, Spot, Spot, Spot, Spot];
-  expect(Math.abs(open.x - main.x)).toBeLessThan(3);
+  const [main, carry, bag, book, eye, sneak, run] = await Promise.all(["#action", "#box-carry", "#bag-open", "#recipes-open", "#own-eyes", "#sneak", "#run"].map(middle)) as [Spot, Spot, Spot, Spot, Spot, Spot, Spot];
   expect(Math.abs(carry.x - main.x)).toBeLessThan(3);
-  expect(carry.y).toBeLessThan(open.y - 70);
-  expect(Math.abs(bag.x - book.x)).toBeLessThan(20);
-  expect(book.y - bag.y).toBeGreaterThanOrEqual(44);
+  expect(carry.y).toBeLessThan(main.y - 70);
+  // Plecak leży na dole, między joystickiem a dużym przyciskiem.
+  expect(bag.x).toBeLessThan(main.x - 90);
+  expect(bag.y - book.y).toBeGreaterThan(200);
   expect(eye.y).toBeCloseTo(run.y, 0);
   expect(sneak.y).toBeCloseTo(run.y, 0);
   await page.screenshot({ path: `test-results/przyciski-skrzyni-${info.project.name}.png` });
-  await page.locator("#box-open").click();
+  await action.click();
   await expect(page.locator("[data-key=out-stone-0]")).toBeVisible();
   // Rzecz trafia właśnie do niej, a do sąsiedniej przełącza się jednym dotknięciem.
   await page.locator("[data-key=in-stick-0]").click();
@@ -3685,7 +3681,7 @@ test("na pokładzie wraku skrzynię da się podnieść, położyć i zejść z n
   const way = (200 * Math.PI) / 180 + Math.PI, ahead = (p: { x: number; z: number }) => ({ x: p.x + Math.sin(way) * 1.3, z: p.z + Math.cos(way) * 1.3, level: 1 as const });
   const spots = Array.from({ length: 300 }, (_, i) => on(8.2 + (i % 20) * 0.25, -2.4 + Math.floor(i / 20) * 0.32)), start = spots.find((p) => [p, ahead(p)].every((q) => Math.abs(near.footing(q) - deck) < 0.05 && near.arrival(q).x === q.x) && near.deckFits(p, ahead(p), 0.55))!;
   await resume(page, { zone: 8, position: start, minute: 11 * 60, stores: [{ kind: "strongChest", items: [], zone: 8, turn: 0, ...ahead(start) }] });
-  const lift = async () => { await expect(action).toContainText("Wzmocniona skrzynia", { timeout: 20_000 }); await action.click(); await page.locator("#box-carry").click(); await expect(body).toHaveAttribute("data-arms", "0", { timeout: 20_000 }); };
+  const lift = async () => { await expect(action).toContainText("Wzmocniona skrzynia", { timeout: 20_000 }); await page.locator("#box-carry").click(); await expect(body).toHaveAttribute("data-arms", "0", { timeout: 20_000 }); };
   await lift();
   await expect(action).toContainText("Połóż");
   await page.screenshot({ path: `test-results/skrzynia-poklad-${info.project.name}.png` });
@@ -3725,7 +3721,6 @@ test("skrzynia zdjęta z regału sama wskakuje z powrotem na wolną półkę", a
   const list = () => page.evaluate((key) => (JSON.parse(localStorage.getItem(key)!) as { state: GameState }).state.stores.map(({ kind, shelf }) => `${kind} ${shelf ?? "-"}`), SAVE_KEY);
   // Na wprost jest środkowa półka.
   await expect(action).toContainText("Kosz", { timeout: 20_000 });
-  await action.click();
   await page.locator("#box-carry").click();
   await expect(action).toContainText("Połóż");
   await page.waitForTimeout(600);

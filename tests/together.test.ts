@@ -491,15 +491,15 @@ describe("wspólna wyspa", () => {
 
   it("okno plecaka działa jak w zwykłej grze: wydzielanie, ostrzenie, naprawa i odkładanie pnia", () => {
     const { room, heard } = island(), of = (id: ItemId) => room.view(0).inventory.filter((one) => one.id === id);
-    room.view(0).inventory.push({ id: "coconut", quantity: 5 }, { id: "stone", quantity: 2 }, { id: "knife", quantity: 1, wear: 80 });
+    room.view(0).inventory.push({ id: "coconut", quantity: 5 }, { id: "stone", quantity: 2 }, { id: "axe", quantity: 1, wear: 80 });
     room.wish(0, { t: "split", item: "coconut", amount: 3 });
     expect(of("coconut").map((one) => [one.quantity, one.apart !== undefined])).toEqual([[2, false], [3, true]]);
     room.wish(0, { t: "drop", item: "coconut", apart: of("coconut")[1]!.apart! });
     expect(of("coconut").map((one) => one.quantity)).toEqual([2]);
-    room.wish(0, { t: "hone", index: room.view(0).inventory.findIndex((one) => one.id === "knife") });
+    room.wish(0, { t: "hone", index: room.view(0).inventory.findIndex((one) => one.id === "axe") });
     run(room, 20);
-    expect(of("knife")[0]!.wear).toBeLessThan(80);
-    room.wish(0, { t: "mend", index: room.view(0).inventory.findIndex((one) => one.id === "knife") });
+    expect(of("axe")[0]!.wear).toBeLessThan(80);
+    room.wish(0, { t: "mend", index: room.view(0).inventory.findIndex((one) => one.id === "axe") });
     expect(rejections(heard[0]!)).toHaveLength(1);
     const { x, z } = where(room, 0), lying = room.view(0).dropped;
     lying.length = 0;

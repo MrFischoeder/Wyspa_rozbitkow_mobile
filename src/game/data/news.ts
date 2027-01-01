@@ -7,6 +7,9 @@ export const news: readonly { version: string; name: string; changes: readonly s
       "Napis u góry i znaczniki na kompasie pokazują, kto cię tropi i skąd.",
       "Nie tylko dzik: psy, hieny, pawiany, jaguar.",
       "Zamiast szans na atak gra mówi po prostu, że po zmroku zwierzęta są bardziej aktywne.",
+      "Przycisk plecaka jest na dole, między joystickiem a dużym przyciskiem, i ma nową ikonę.",
+      "Przy skrzyni duży przycisk od razu ją otwiera, a „Podnieś” stoi nad nim.",
+      "Noża już się nie ostrzy: naprawia się go w warsztacie.",
     ],
   },
   {

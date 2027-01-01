@@ -375,9 +375,9 @@ function play(first: ToPhone & { t: "room" }): void {
   quit.addEventListener("click", () => toLobby());
   element("to-menu").addEventListener("click", () => { element("to-menu").blur(); bag.showIsle(); });
   /** Pojemnik w rękach: zna go tylko ten, kto go niesie. */
-  let arms: Store | null = null, faced: Faced | null = null, picked = "", then: "open" | "carry" | "stow" | null = null;
+  let arms: Store | null = null, faced: Faced | null = null, then: "open" | "carry" | "stow" | null = null;
   interface Faced { key: string; kind: StoreKind; name: string; detail: string; place: Place; index: number; item: FieldItem | null }
-  const lids = createLids(), boxMenu = element("box-menu"), boxRef = (index: number): BoxRef => { const { kind, x, z } = state.stores[index]!; return { index, kind, x, z }; };
+  const lids = createLids(), boxRef = (index: number): BoxRef => { const { kind, x, z } = state.stores[index]!; return { index, kind, x, z }; };
   /** Budowlę najpierw ustawia się cieniem, a resztę serwer robi od razu. */
   const request = (wish: Wish) => { if (wish.t === "craft" && recipes[wish.recipe].result.kind !== "item" && !recipes[wish.recipe].upgrades && wish.recipe !== "pier") startPlacing(recipes[wish.recipe].result.id as BuildingId | StoreKind, wish); else ask(wish); };
   const bag = createBag(element, request, () => { const way = inFront(); return Math.atan2(way.x, way.z); }, isleTab, {
@@ -537,7 +537,12 @@ function play(first: ToPhone & { t: "room" }): void {
     });
     return best;
   };
-  const chooseBox = (on: boolean) => { picked = on && faced ? faced.key : ""; boxMenu.hidden = !picked; element("box-stow").hidden = !faced || faced.item !== null || !isPack(faced.kind) || !wornPack(state) || state.stores[faced.index]!.items.length > 0; document.body.classList.toggle("choosing", picked !== ""); };
+  /** Kółka przy skrzyni widać, gdy duży przycisk jest jej. */
+  const showBox = (shown: boolean) => {
+    const box = shown ? faced : null;
+    element("box-carry").hidden = !box || !canLift(box.kind);
+    element("box-stow").hidden = !box || box.item !== null || !isPack(box.kind) || !wornPack(state) || state.stores[box.index]!.items.length > 0;
+  };
   const openStore = (index: number) => { scape.play({ id: "chest" }); bag.openBox(index); };
   const liftStore = (index: number) => {
     if (state.carrying) return hud.say("Masz pełne ręce. Najpierw połóż to, co niesiesz.");
@@ -545,13 +550,13 @@ function play(first: ToPhone & { t: "room" }): void {
   };
   const useBox = (what: "open" | "carry" | "stow") => {
     const box = faced;
-    chooseBox(false);
+    showBox(false);
     if (!box || job || roast || arms) return;
     // Znalezioną skrzynię trzeba najpierw podważyć, a potem jest już zwykłym pojemnikiem.
     if (box.item) { then = what; return ask({ t: "gather", id: box.item.id }); }
     if (what === "open") openStore(box.index); else if (what === "stow") ask({ t: "box", box: boxRef(box.index), do: "tuck" }); else liftStore(box.index);
   };
-  for (const what of ["open", "carry", "stow"] as const) element(`box-${what}`).addEventListener("click", (e) => { (e.currentTarget as HTMLElement).blur(); useBox(what); });
+  for (const what of ["carry", "stow"] as const) element(`box-${what}`).addEventListener("click", (e) => { (e.currentTarget as HTMLElement).blur(); useBox(what); });
   const showCamp = () => view.setCamp(placing?.moved ? { ...state, buildings: state.buildings.filter((one) => !isMoved(one)) } : state, blocksIn(state), ground, lids.isOpen);
   const populate = (zone: number, found?: readonly FieldItem[]) => {
     if (!isle.settle(zone, state, found)) return;
@@ -1077,12 +1082,12 @@ function play(first: ToPhone & { t: "room" }): void {
     if (countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0 && walker.rockAt(player)) { view.setTarget(null); return isHeld(state, "shell") ? offer("Rozbij", "Muszla o skałę", { t: "crack" }) : offer("Weź do ręki", "Muszla", { t: "hold", item: "shell" }); }
     faced = faceBox(target);
     if (faced) {
-      const { key, kind, name, detail } = faced;
+      const { name, detail } = faced;
       target = null;
       view.setTarget(null);
       view.setGlow(null);
-      errand = () => { if (picked) chooseBox(false); else if (canLift(kind)) chooseBox(true); else useBox("open"); };
-      return hud.setAction(picked === key ? { verb: "Zamknij", detail: name } : boxLabel(kind, name, detail));
+      errand = () => useBox("open");
+      return hud.setAction(boxLabel(name, detail));
     }
     const ladder = ladderOffer(here);
     if (ladder && ladder.away < 0.75) { view.setTarget(null); return offer(ladder.verb, ladder.detail, { t: "climb" }); }
@@ -1284,7 +1289,7 @@ function play(first: ToPhone & { t: "room" }): void {
     element("sleep").hidden = !!job || !!roast || !!angling || !!placing || !!asleep || !!arms || cellar !== null || afloat || state.sailing !== null || bag.isOpen() || !(isNight(state) || state.minute >= SLEEP.evening);
     element("fish").hidden = !!asleep || !!job || !!roast || !!angling || !!placing || cellar !== null || bag.isOpen() || afloat || state.sailing !== null || fishing() === null;
     if (asleep || job || roast || angling || placing) faced = null;
-    if (picked && (bag.isOpen() || (faced as Faced | null)?.key !== picked)) chooseBox(false);
+    showBox(!bag.isOpen() && !job && !arms);
     view.setFocus(faced && { ...(faced as Faced).place, y: Math.max(0, walker.footing((faced as Faced).place)), kind: (faced as Faced).kind, open: lids.isOpen((faced as Faced).place) });
     if (lids.count() && lids.update(now, state.stores.filter((one) => Math.hypot(one.x - player.x, one.z - player.z) < LID.near))) showCamp();
     if (!bag.isOpen()) peeked = "";

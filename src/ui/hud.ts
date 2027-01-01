@@ -1,3 +1,4 @@
+import { edged } from "../game/data/upkeep";
 import { recipeName } from "../game/steps";
 import { isSearched } from "../game/remains";
 import { raftParts } from "../game/raftPlan";
@@ -12,8 +13,8 @@ import { preys } from "../game/data/traps";
 import { heldTool } from "../game/upkeep";
 import { pages } from "../game/data/story";
 import { locks } from "../game/data/locks";
-import type { StoreKind } from "../game/data/stores";
-import { canLift } from "../game/hauling";
+import type { } from "../game/data/stores";
+import { } from "../game/hauling";
 import { creatures, type CreatureId } from "../game/data/creatures";
 import { crops } from "../game/data/crops";
 import { items, type ItemId } from "../game/data/items";
@@ -282,7 +283,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "dressed": return `${items[event.itemId].icon} ${event.on ? "Zakładasz" : "Zdejmujesz"}: ${items[event.itemId].name.toLowerCase()}`;
     case "itemCrafted": return `${lookOf(event.itemId, event.make).icon} Gotowe: ${lookOf(event.itemId, event.make).name}${event.quantity > 1 ? ` × ${event.quantity}` : ""}`;
     case "toolBroke": return event.itemId === "shellBlade" ? "🐚 Ostrze z muszli pękło. Starczyło na jedną robotę." : event.itemId === "sewingKit" ? "✂️ Zestaw do szycia zużyty." : `💥 Zużyte do końca: ${items[event.itemId].name.toLowerCase()}. Zrób nowe.`;
-    case "toolWorn": return `⚠️ ${items[event.itemId].icon} ${items[event.itemId].name}: zaraz się złamie. Naostrz albo napraw w warsztacie.`;
+    case "toolWorn": return `⚠️ ${items[event.itemId].icon} ${items[event.itemId].name}: zaraz się złamie. ${edged.has(event.itemId) ? "Naostrz albo napraw w warsztacie." : "Napraw w warsztacie."}`;
     case "toolMended": return `${event.honed ? "🪨 Naostrzone" : "🔧 Naprawione"}: ${lookOf(event.itemId, event.make).name.toLowerCase()}, stan ${Math.floor(event.condition)}`;
     case "buildingFolded": return `📦 Złożone: ${buildings[event.buildingId].name}. Wybierz nowe miejsce.`;
     case "trunkAdded": return event.left ? `🪾 Pień dołożony. Brakuje jeszcze kłód: ${event.left}.` : "🪾 Pień dołożony. Kłód już nie brakuje.";
@@ -366,7 +367,7 @@ export interface Hud {
 /** Znaleziona skrzynia, której jeszcze nikt nie podważył. */
 export const CLOSED = "Jeszcze zamknięte";
 /** Przycisk przy skrzyni nosi jej nazwę, bo dopiero po dotknięciu wybiera się, co z nią zrobić. Co da się tylko otworzyć, ma od razu „Otwórz”. */
-export const boxLabel = (kind: StoreKind, name: string, detail: string) => (canLift(kind) ? { verb: name, detail } : { verb: "Otwórz", detail: detail ? `${name} ${detail}` : name });
+export const boxLabel = (name: string, detail: string) => ({ verb: "Otwórz", detail: detail ? `${name} ${detail}` : name });
 
 /** W strefie kontenera: ile zostało czasu, zanim zabiorą ją fale. */
 export function tideNotice(state: Parameters<typeof crateAround>[0] & Pick<GameState, "mode">, at: { x: number; z: number }): string | null {

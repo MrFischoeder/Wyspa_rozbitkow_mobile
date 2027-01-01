@@ -279,6 +279,8 @@ Przeglądarkowa gra survivalowa 3D low-poly. Pełny plan, zasady gry i etapy: `P
 - Znaki wraków: płytki żaglowiec albo kuter pokazuje maszt, a każdy inny opisany wrak ma obok iglicę (`CRAG` w `underwater.ts`) z urwanym kawałkiem (`src/models/wreckRocks.ts`, części `mark*` z Meshy). Boi nad wrakami nie ma i właściciel ich nie chce.
 - Nocni łowcy: kto przychodzi, mówi `nightPacks` w `data/animals.ts`, a krążenie, zacieśnianie koła i atak po kolei to `CREEP` i `isCircling` w `world/creatures.ts`. Napis `#prowl` i znaczniki na kompasie to `watchProwlers` w `main.ts`. Gracz nie chce napisów o szansie ataku ani zwierząt wyskakujących znikąd.
 
+- Przycisk plecaka leży na dole, między joystickiem a dużym przyciskiem (oba rozsunięte do brzegów). Przy skrzyni duży przycisk od razu ją otwiera, a `box-carry` („Podnieś”) i `box-stow` to kółka nad nim (`showBox`). Noża się nie ostrzy (nie ma go w `edged`), tylko naprawia w warsztacie.
+
 ## Sprawdzanie
 
 - `npm test`: testy zasad. `BALANCE=1 npx vitest run tests/playthrough.test.ts --silent=false --reporter=verbose` pokazuje, jak często i jak szybko wygrywa bot

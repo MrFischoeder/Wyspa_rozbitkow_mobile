@@ -55,6 +55,11 @@ describe("ostrzenie i naprawa", () => {
     expect(honeProblem(bag({ id: "hammer", quantity: 1, wear: 90 }, { id: "stone", quantity: 3 }), 0)).toBe("missingItem");
     expect(honeProblem(bag(), 4)).toBe("missingItem");
   });
+  it("noża się nie ostrzy, tylko naprawia w warsztacie", () => {
+    const knife = { id: "knife" as const, quantity: 1, wear: 90 };
+    expect(honeProblem(bag(knife, { id: "stone", quantity: 3 }), 0)).toBe("missingItem");
+    expect(mendProblem(shop(knife, { id: "blade", quantity: 1 }), 0)).toBeNull();
+  });
   it("naprawa wymaga warsztatu i materiałów, a przywraca pełny stan", () => {
     const parts = [{ id: "stick" as const, quantity: 2 }, { id: "twine" as const, quantity: 2 }], worn = { id: "axe" as const, quantity: 1, wear: 50 };
     expect(mendProblem(bag(worn, ...parts), 0)).toBe("needsWorkshop");
