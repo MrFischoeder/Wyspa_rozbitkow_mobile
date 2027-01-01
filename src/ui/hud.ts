@@ -19,7 +19,7 @@ import { crops } from "../game/data/crops";
 import { animals } from "../game/data/animals";
 import { items, type ItemId } from "../game/data/items";
 import { DIVE } from "../game/data/balance";
-import { hazards, type HazardKind } from "../game/data/hazards";
+import { hazards, PIRANHA, type HazardKind } from "../game/data/hazards";
 import { milestones, TECH_TREE } from "../game/data/milestones";
 import { buildings, recipes, type RecipeId } from "../game/data/recipes";
 import { stores } from "../game/data/stores";
@@ -149,7 +149,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
 const beastNames = Object.fromEntries((Object.keys(creatures) as CreatureId[]).map((id) => [id, creatures[id].name.toLowerCase()])) as Record<CreatureId, string>;
 export const causes = {
   ...beastNames,
-  spider: hazards.spider.name, dartTrap: hazards.dartTrap.name, brokenFloor: hazards.brokenFloor.name, mine: hazards.mine.name, vent: hazards.vent.name, jellyfish: hazards.jellyfish.name, shark: hazards.shark.name, barracuda: hazards.barracuda.name, moray: hazards.moray.name,
+  spider: hazards.spider.name, dartTrap: hazards.dartTrap.name, brokenFloor: hazards.brokenFloor.name, mine: hazards.mine.name, vent: hazards.vent.name, jellyfish: hazards.jellyfish.name, shark: hazards.shark.name, barracuda: hazards.barracuda.name, moray: hazards.moray.name, piranha: PIRANHA.name,
   animal: "dzikie zwierzę", sea: "zatonięcie tratwy", drowning: "utonięcie", worn: "utonięcie z braku sił", storm: "burza", eruption: "kamień z wulkanu", hunger: "głód", thirst: "pragnienie",
 } as const;
 
@@ -239,7 +239,6 @@ export function describe(event: GameEvent, told = true): string | null {
     case "drank": return event.thirst >= 1 ? `💧 Napojenie +${Math.round(event.thirst)}` : "Nie chce ci się pić.";
     case "moved": return event.firstVisit ? `Nowe miejsce: ${zoneAt(event.to).name}` : null;
     case "consumed": return `${items[event.itemId].restores?.hunger ? "Zjedzone" : "Użyte"}: ${items[event.itemId].name}`;
-    case "attacked": return `Nocny atak: ${animals[event.animal].icon} ${animals[event.animal].name.toLowerCase()}! Zdrowie −${event.amount}`;
     case "tribeTrust": return `🤝 ${event.why === "greeting" ? "Przywitanie" : "Dar przyjęty"}. Zaufanie osady +${event.gained}`;
     case "tribeFriend": return "🛖 Osada uważa cię za przyjaciela!";
     case "bought": return `🪙 Kupione: ${items[event.itemId].name} × ${event.quantity}`;
@@ -264,7 +263,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "attackAvoided": return `Nocą krążyło tu zwierzę: ${animals[event.animal].icon} ${animals[event.animal].name.toLowerCase()}. Obóz je odstraszył.`;
     case "ailing": return event.kind === "bleeding" ? "🩹 Głęboka rana, krwawisz! Załóż opatrunek albo okład." : event.kind === "poison" ? "🔻 To było trujące! Pomoże napar z mięty." : "🐍 Jad krąży w twojej krwi! Pomoże odtrutka.";
     case "cured": return event.kind === "bleeding" ? "💚 Krwawienie ustało." : event.kind === "poison" ? "💚 Zatrucie minęło." : "💚 Jad przestał działać.";
-    case "damaged": return event.cause === "animal" ? null : event.cause === "worn" ? `Brak sił, toniesz! Zdrowie −${Math.ceil(event.amount)}` : event.cause === "drowning" ? `Brakuje ci powietrza! Zdrowie −${event.amount}` : event.cause in creatures ? `${creatures[event.cause as CreatureId].icon} ${creatures[event.cause as CreatureId].threat!.message} Zdrowie −${event.amount}` : event.cause in hazards ? `${hazards[event.cause as HazardKind].icon} ${hazards[event.cause as HazardKind].message} Zdrowie −${event.amount}` : `Zdrowie −${event.amount} (${causes[event.cause]})`;
+    case "damaged": return event.cause === "animal" ? null : event.cause === "worn" ? `Brak sił, toniesz! Zdrowie −${Math.ceil(event.amount)}` : event.cause === "drowning" ? `Brakuje ci powietrza! Zdrowie −${event.amount}` : event.cause in creatures ? `${creatures[event.cause as CreatureId].icon} ${creatures[event.cause as CreatureId].threat!.message} Zdrowie −${event.amount}` : event.cause === "piranha" ? `${PIRANHA.icon} ${PIRANHA.message} Zdrowie −${event.amount}` : event.cause in hazards ? `${hazards[event.cause as HazardKind].icon} ${hazards[event.cause as HazardKind].message} Zdrowie −${event.amount}` : `Zdrowie −${event.amount} (${causes[event.cause]})`;
     case "laidAtFeet": return `${items[event.itemId].icon} Plecak pełny, więc leży przed tobą: ${items[event.itemId].name}${event.quantity > 1 ? ` ×${event.quantity}` : ""}`;
     case "itemDropped": return event.poured ? `💦 Wylane: ${items[event.itemId].name.toLowerCase()}${event.quantity > 1 ? ` ×${event.quantity}` : ""}` : event.lost ? `🌊 Wpadło do wody: ${pileName({ id: event.itemId, inside: event.filled ?? {} })}` : `${iconOf({ id: event.itemId, inside: event.filled ?? {} })} ${event.sunk ? "Opada na dno" : "Leży obok ciebie"}: ${pileName({ id: event.itemId, inside: event.filled ?? {} })}${event.quantity > 1 ? ` ×${event.quantity}` : ""}`;
     case "spilled": return `${event.from === "boulder" || event.from === "obsidianRock" || event.from === "fallenObsidian" || event.from === "oreVein" ? "Rozbite" : "Ścięte"}! Na ziemi leży: ${(Object.entries(event.items) as [ItemId, number][]).map(([id, count]) => `${items[id].icon} ${items[id].name.toLowerCase()} ${count}`).join(", ")}`;

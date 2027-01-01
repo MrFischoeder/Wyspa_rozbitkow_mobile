@@ -40,7 +40,7 @@ export type Rejection =
   | "notHere" | "badPlan" | "farFromHouse" | "insideSite" | "tooDark" | "liftDead" | "hatchBolted" | "needsKey" | "needsCode" | "swimming" | "cantHold" | "unknownRecipe"
   | "farFromStore" | "storeFull" | "storeNotEmpty" | "shelvesFull" | "backpackInUse" | "tooMuchLying" | "handsFull" | "wrongHand" | "packInTheWay" | "tanksOnBack" | "tooMuchForTank" | "binFull";
 
-export type DamageCause = HazardKind | CreatureId | "sea" | "drowning" | "worn" | "eruption" | "animal" | "storm" | "hunger" | "thirst";
+export type DamageCause = HazardKind | CreatureId | "piranha" | "sea" | "drowning" | "worn" | "eruption" | "animal" | "storm" | "hunger" | "thirst";
 
 /** Co się wydarzyło. Grafika i interfejs tylko na to reagują. */
 export type GameEvent =
@@ -179,9 +179,8 @@ export type GameEvent =
   /** Cios gracza. `left` to ile zdrowia zostało stworzeniu, w procentach. */
   | { type: "creatureHit"; kind: CreatureId; left: number }
   | { type: "creatureSlain"; kind: CreatureId }
-  | { type: "attacked"; animal: AnimalId; amount: number }
   /** Z ciemności wychodzi prawdziwe zwierzę. Nie rani samo: gracz może walczyć, odskoczyć albo uciec. */
-  | { type: "stalked"; animal: AnimalId }
+  | { type: "stalked"; animal: AnimalId; woke?: true }
   /** Zwierzę podeszło, ale obóz je zatrzymał. */
   | { type: "attackAvoided"; animal: AnimalId }
   /** Wskaźnik właśnie spadł do zera. */

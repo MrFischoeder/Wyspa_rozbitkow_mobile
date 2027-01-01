@@ -63,6 +63,8 @@ import { createSky } from "./sky";
 import { LEVEL, type Underwater } from "./underwater";
 import type { Blood } from "./blood";
 import { createBloodView } from "./bloodView";
+import { createPiranhaView } from "./piranhaView";
+import type { Shoal } from "./piranhas";
 import { createSeabirds, type Seabird } from "./seabirds";
 import { createSeabirdView } from "./seabirdView";
 import { createShotView } from "./shotView";
@@ -182,6 +184,8 @@ export interface FieldView {
   setArc(points: readonly Spot[] | null, landed?: boolean): void;
   /** Krople i ślady krwi, i to, czy rozbitek krwawi. */
   setBlood(blood: Blood, sore: boolean): void;
+  /** Ławice piranii w rzekach. */
+  setPiranhas(shoals: readonly Shoal[], player: { x: number; z: number }, time: number): void;
   setLugging(load: ItemId | null, box?: StoreKind | null): void;
   setNuts(nuts: readonly HangingNut[]): void;
   /** Rysuje klatkę. Pod wodą `player.y` to głębokość. `moved` to droga przebyta od poprzedniej klatki. */
@@ -323,6 +327,8 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
 
   const camp = createCampView(isles.stations.filter(({ kind }) => kind === "village").map(({ x, y, z }) => ({ x, y: y + 0.6, z })));
   scene.add(camp.object);
+  const piranhas = createPiranhaView();
+  scene.add(piranhas.object);
   let carried: LightSource | null = null, inHand = "", floating = false;
   const archipelago: LandView = createLandView(isles);
   scene.add(archipelago.object);
@@ -464,7 +470,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
   let hung: GameState["taps"];
   const drawn = { x: Infinity, z: 0, yaw: 0 }, shaded = { x: Infinity, z: 0, minute: 0 };
   /** Widok z oczu: włączony przez gracza, w tej klatce, kąt, w który obraca się praca albo cios, i wstawanie po przebudzeniu od 0 do 1. */
-  let ownEyes = false, first = false, facing: number | null = null, low = false, rising: number | null = null;
+  let glanced = false, ownEyes = false, first = false, facing: number | null = null, low = false, rising: number | null = null;
   const eye = new Vector3(), look = new Vector3(), forward = new Vector3();
   const height = (p: Position) => Math.max(walker.footing(p), (field.waterAt?.(p.x, p.z) ?? 0) - 0.7);
   let above: Point | null = null, draft: InstancedMesh | null = null;
@@ -899,7 +905,9 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
         camera.updateProjectionMatrix();
         drawn.x = Infinity;
       }
-      if (first && facing !== null) yaw += Math.atan2(Math.sin(facing + Math.PI - yaw), Math.cos(facing + Math.PI - yaw)) * Math.min(1, dt * 7);
+      // Kto sam się rozejrzał przy pracy, tego kamera nie ciągnie z powrotem.
+      if (facing === null) glanced = false;
+      if (first && facing !== null && !glanced) yaw += Math.atan2(Math.sin(facing + Math.PI - yaw), Math.cos(facing + Math.PI - yaw)) * Math.min(1, dt * 7);
       let y = under ? player.y ?? -1 : player.y ?? height(player);
       const onRuin = !under && !ship && walker.footing(player) > field.heightAt(player.x, player.z) + 0.1;
       if ((houses.length || onRuin) && !under && !ship) {
@@ -1352,7 +1360,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       drawn.x = Infinity;
     },
     look(dYaw, dPitch) {
-      if (dYaw || dPitch) yielding = LOCK.yield;
+      if (dYaw || dPitch) { yielding = LOCK.yield; glanced = true; }
       yaw += dYaw;
       if (rising !== null) return;
       if (first) pitch = Math.min(1.3, Math.max(-1.3, pitch + dPitch));
@@ -1445,11 +1453,12 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
     },
     setFishing(next) {
       if (!next && angler) castaway.relax();
+      const begun = next && !angler;
       angler = next;
       if (!next) { angled = ""; return; }
       const from = castaway.group.position, way = Math.atan2(next.at.x - from.x, next.at.z - from.z);
       castaway.group.rotation.y = way;
-      if (first) yaw = way + Math.PI;
+      if (first && begun) yaw = way + Math.PI;
     },
     setAiming(next) {
       // Przy celowaniu kamera patrzy prawie poziomo, a potem wraca trochę wyżej.
@@ -1467,6 +1476,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       // Pływak wystawia nad wodę tylko głowę, a w wodzie środek postaci jest wyżej niż jej stopy.
       return { x: from.x + Math.sin(ahead) * 0.5 - Math.cos(yaw) * 0.25, y: from.y + 1.5, z: from.z + Math.cos(ahead) * 0.5 + Math.sin(yaw) * 0.25 };
     },
+    setPiranhas(shoals, player, time) { piranhas.update(shoals, player, time); },
     setBlood(blood, sore) { bloodied.set(blood); castaway.bleed(sore); },
     setLugging(load, box = null) { castaway.lug(load, box); },
     setNuts(nuts) { loose.setNuts(nuts); },

@@ -156,7 +156,7 @@ describe("dom chroni", () => {
     }
     const house = finished(home), at = inCell(house, home.rooms[0][0]!);
     for (const rng of seeds(200)) {
-      expect(eventsOf(sleep(night(house, at, { rng })), "attacked")).toEqual([]);
+      expect(eventsOf(sleep(night(house, at, { rng })), "stalked")).toEqual([]);
       expect(eventsOf(wait(night(house, at, { rng }), 300), "stalked")).toEqual([]);
     }
   });

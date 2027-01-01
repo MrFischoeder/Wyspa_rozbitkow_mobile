@@ -21,7 +21,9 @@ export type CreatureId =
   // Hodowla (`farm.ts`): dzikie da się oswoić, a pszczoły krążą przy ulu.
   | "hen" | "rooster" | "chick" | "goat" | "bees"
   // Papugi większa i mniejsza od zwykłej (`world/parrots.ts`).
-  | "macaw" | "parakeet";
+  | "macaw" | "parakeet"
+  // Drapieżniki polujące stadem. Piranie z rzek to nie stworzenia, tylko `world/piranhas.ts`.
+  | "feralDog" | "baboon" | "hyena";
 
 /** To, co mają tylko stworzenia, które atakują gracza. */
 export interface Threat {
@@ -112,6 +114,9 @@ export const creatures: Record<CreatureId, Creature> = {
   chief: { name: "Wódz osady", icon: "👑", pace: 0.9, folk: true },
   cannibal: { name: "Kanibal z oszczepami", icon: "👹", pace: 1.6, threat: { health: 50, minDamage: 7, maxDamage: 12, sight: 40, view: 2.6, hearing: 25, habit: "Rzuca zza osłony i co chwilę ją zmienia. Traf go, gdy się wychyli albo przebiega.", chase: 4.3, stamina: 7, reach: 2, message: "Kanibal cię zranił!", loot: [{ id: "gold", chance: 45 }, { id: "twine", chance: 25 }], returnDays: 1 } },
   cannibalBrute: { name: "Kanibal z maczugą", icon: "🏏", pace: 1.5, threat: { health: 85, minDamage: 11, maxDamage: 18, sight: 40, view: 2.6, hearing: 25, habit: "Podbiega na wprost. Zejdź w bok przed zamachem i uderz, gdy się cofa.", chase: 4.1, stamina: 9, reach: 2.2, message: "Kanibal uderzył cię maczugą!", loot: [{ id: "gold", chance: 60 }, { id: "hide", chance: 35 }], returnDays: 1 } },
+  feralDog: { name: "Zdziczały pies", icon: "🐕", pace: 1.2, threat: { health: 32, minDamage: 4, maxDamage: 7, sight: 13, view: 1.6, hearing: 13, habit: "Poluje watahą. Gdy jeden cię zobaczy, przybiegną wszystkie.", chase: 5.2, stamina: 8, reach: 1.9, message: "Pogryzł cię zdziczały pies!", loot: [{ id: "meat", chance: 60 }, { id: "rawHide", chance: 60 }, { id: "bone", chance: 80 }], returnDays: 20 } },
+  baboon: { name: "Pawian", icon: "🦍", pace: 1.1, threat: { health: 38, minDamage: 4, maxDamage: 7, sight: 12, view: 1.8, hearing: 10, habit: "Krzykiem zwołuje stado. Ogień trzyma go z daleka.", chase: 4.8, stamina: 7, reach: 1.9, message: "Pawian wbił w ciebie kły!", loot: [{ id: "meat", chance: 70 }, { id: "bone", chance: 80 }], returnDays: 20 } },
+  hyena: { name: "Hiena", icon: "🐺", pace: 1, threat: { health: 60, minDamage: 7, maxDamage: 11, sight: 12, view: 1.5, hearing: 12, habit: "Chodzi stadem i ma bardzo mocne szczęki.", chase: 4.9, stamina: 10, reach: 2.1, message: "Hiena szarpnęła cię szczękami!", loot: [{ id: "rawHide", chance: 70 }, { id: "bone", chance: 100, most: 2 }], returnDays: 25 } },
 };
 
 /** Zdrowie i zdobycz każdego, kogo da się zranić. */
@@ -119,7 +124,7 @@ export const lifeOf = (kind: CreatureId): Pick<Threat, "health" | "loot" | "retu
 
 /** Rozmiar ciała tych, które po zranieniu krwawią: od niego zależą ślady na ziemi. Bez krwi są kości, bandaże, pancerzyki i wszystko, co pływa. */
 export const BLOODY: Partial<Record<CreatureId, number>> = {
-  wildBoar: 1.6, jaguar: 1.7, crocodile: 1.9, monitor: 0.9, viper: 0.4, snake: 0.4, treeSnake: 0.4, turtle: 0.8, parrot: 0.35, macaw: 0.45, parakeet: 0.25, capybara: 1.1, monkey: 0.6, bat: 0.5, warrior: 1, cannibal: 1, cannibalBrute: 1.2,
+  wildBoar: 1.6, jaguar: 1.7, feralDog: 1.1, baboon: 1, hyena: 1.5, crocodile: 1.9, monitor: 0.9, viper: 0.4, snake: 0.4, treeSnake: 0.4, turtle: 0.8, parrot: 0.35, macaw: 0.45, parakeet: 0.25, capybara: 1.1, monkey: 0.6, bat: 0.5, warrior: 1, cannibal: 1, cannibalBrute: 1.2,
 };
 export const bleeds = (kind: CreatureId) => BLOODY[kind] !== undefined;
 
@@ -211,6 +216,19 @@ export const feathered: Partial<Record<BiomeId, readonly Habitat[]>> = {
   savanna: [{ kind: "parakeet", groups: 4, size: [4, 7], shore: [20, 1000] }],
   hills: [{ kind: "macaw", groups: 2, size: [2, 3], shore: [15, 1000] }, { kind: "parakeet", groups: 2, size: [4, 6], shore: [15, 1000] }],
   mountains: [{ kind: "macaw", groups: 4, size: [2, 3], shore: [15, 1000] }],
+};
+/** Kto atakuje stadem: gdy jeden rzuci się w pogoń, dołączają pobliscy tego samego gatunku. */
+export const PACK: ReadonlySet<CreatureId> = new Set<CreatureId>(["wildBoar", "crocodile", "monitor", "feralDog", "baboon", "hyena"]);
+/** `call`: z tylu metrów słyszą, że jeden ruszył. `biting`: tyle naraz rzuca się na gracza, reszta czeka na swoją kolej. */
+export const HUNT = { call: 20, biting: 2 };
+/** Do tylu sztuk rosną dawne stada i samotnicy. `spawnLand` dokłada brakujące na końcu, żeby nikt nie zmienił numeru. */
+export const HERDS: Partial<Record<CreatureId, number>> = { wildBoar: 3, crocodile: 2, monitor: 2 };
+/** Stada, które doszły na samym końcu. */
+export const prowlers: Partial<Record<BiomeId, readonly Habitat[]>> = {
+  beach: [{ kind: "feralDog", groups: 1, size: [3, 4], shore: [20, 200] }],
+  jungle: [{ kind: "feralDog", groups: 1, size: [3, 5], shore: [20, 1000] }, { kind: "baboon", groups: 1, size: [4, 6], shore: [20, 1000] }],
+  savanna: [{ kind: "hyena", groups: 2, size: [3, 4], shore: [25, 1000] }, { kind: "feralDog", groups: 1, size: [3, 4], shore: [20, 1000] }],
+  hills: [{ kind: "baboon", groups: 2, size: [4, 6], shore: [20, 1000] }],
 };
 export const PARROTS: ReadonlySet<CreatureId> = new Set<CreatureId>(["parrot", "macaw", "parakeet"]);
 export const habitats: Record<BiomeId, readonly Habitat[]> = {

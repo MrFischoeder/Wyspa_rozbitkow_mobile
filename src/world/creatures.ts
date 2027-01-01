@@ -1,7 +1,7 @@
 import type { FolkJob } from "../models/folkMoves";
 import { RUN } from "../game/data/balance";
 import { FARM, isBird, isFarmAnimal } from "../game/data/farm";
-import { COILED, CROCODILES, creatures, DRINKERS, LURKERS, dwellers, feathered, CHARGE, FIGHT, habitats, JAGUARS, moreHens, nesting, PARROTS, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
+import { COILED, CROCODILES, creatures, DRINKERS, LURKERS, dwellers, feathered, CHARGE, FIGHT, habitats, HERDS, HUNT, JAGUARS, moreHens, PACK, prowlers, nesting, PARROTS, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
 import { zoneAt } from "../game/data/zones";
 import { createRng } from "../game/rng";
 import type { Position } from "../game/state";
@@ -91,6 +91,8 @@ export interface Surroundings {
   folk?: (one: Animal, dt: number) => boolean;
 }
 
+/** Nocny łowca idzie tak wolno (metry na sekundę), a rzuca się dopiero z tylu metrów. */
+export const CREEP = { pace: 1.4, rush: 8 };
 /** Tylko tak blisko gracza stworzenia żyją i widać je na ekranie. */
 export const ALIVE = 75;
 /** Tak daleko od swojego miejsca najwyżej pobiegnie za graczem. */
@@ -227,6 +229,19 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
   };
 
   const snakes = createSnakes(walker, rng, { go, turnTo, enter, senses, dry });
+  /** Jeden ruszył w pogoń, więc pobliscy z jego stada biegną w to samo miejsce. */
+  const rouse = (one: Animal, to: Point) => {
+    if (!PACK.has(one.spawn.kind)) return;
+    for (const mate of near) {
+      if (mate === one || mate.spawn.kind !== one.spawn.kind || mate.spawn.tame || mate.mood !== "calm" || distance(mate, one) > HUNT.call) continue;
+      enter(mate, "chase");
+      mate.goal = { x: to.x, z: to.z };
+      mate.stamina = creatures[mate.spawn.kind].threat!.stamina;
+      mate.aware = 1;
+    }
+  };
+  /** Naraz rzuca się tylko kilku ze stada, a reszta czeka obok. */
+  const crowded = (one: Animal) => PACK.has(one.spawn.kind) && near.filter((mate) => mate !== one && mate.spawn.kind === one.spawn.kind && mate.mood === "lunge").length >= HUNT.biting;
   /** Prawda, gdy stworzenie właśnie dosięgło gracza. */
   const live = (one: Animal, dt: number, around: Surroundings): boolean => {
     const { player } = around, { shy, flies, threat, pace } = creatures[one.spawn.kind], away = distance(one, player), level = Math.abs(walker.footing(one) - walker.footing(player)) < 1.6;
@@ -275,8 +290,15 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
     else one.aware = one.mood === "tired" ? 0 : 1;
     switch (one.mood) {
       case "alert":
+        // Nocny łowca wie, gdzie jest gracz, i najpierw powoli podchodzi.
+        if (one.spawn.stalker && !safe && away > CREEP.rush && go(one, player, CREEP.pace, dt, around)) { one.time = 0; one.aware = 1; return false; }
         turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 8);
-        if (one.time >= PACE.alert) { one.stamina = threat.stamina; enter(one, sees ? "chase" : "calm"); }
+        if (one.time >= PACE.alert) {
+          const hunts = sees || (one.spawn.stalker === true && !safe);
+          one.stamina = threat.stamina;
+          enter(one, hunts ? "chase" : "calm");
+          if (hunts) { one.goal = { x: player.x, z: player.z }; rouse(one, player); }
+        }
         return false;
       case "chase": {
         one.stamina -= dt;
@@ -284,7 +306,11 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
         if (safe || one.stamina <= 0 || astray > LEASH) { enter(one, "tired"); return false; }
         // Po chybionej szarży sapie w miejscu: to chwila, żeby uderzyć.
         if (one.winded && one.winded > 0) { one.winded -= dt; turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 2); return false; }
-        if (sees && away < (threat.charge ? CHARGE.from : threat.reach * 0.85)) { enter(one, "lunge"); return false; }
+        if (sees && away < (threat.charge ? CHARGE.from : threat.reach * 0.85)) {
+          if (crowded(one)) turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 5);
+          else enter(one, "lunge");
+          return false;
+        }
         // Gdy gracz zniknie za rogiem, biegnie tam, gdzie widział go ostatnio.
         if (!one.goal || (!sees && distance(one, one.goal) < 0.8) || (!go(one, one.goal, threat.chase, dt, around) && !sees)) enter(one, "calm");
         return false;
@@ -357,6 +383,7 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
       // Wąż po ciosie nie wraca, tylko odpełza w inne miejsce.
       if (isSnake(one.spawn.kind)) return snakes.escape(one);
       if (!creatures[one.spawn.kind].threat) return enter(one, "flee");
+      rouse(one, from);
       if (one.mood !== "retreat") { enter(one, "retreat"); one.time = PACE.retreat - 0.55; }
       one.stamina = Math.max(one.stamina, 4);
     },
@@ -455,6 +482,19 @@ export function spawnLand(land: Land, zone: number): Spawn[] {
   // Ary i papużki doszły jeszcze później.
   if (!village) for (const { kind, groups, size, shore } of feathered[biome] ?? []) for (let n = 0; n < groups; n++) group(kind, size[0] + Math.floor(rng() * (size[1] - size[0] + 1)), shore);
   if (!village) for (const { kind, groups, size, shore } of moreHens[biome] ?? []) for (let n = 0; n < groups; n++) group(kind, size[0] + Math.floor(rng() * (size[1] - size[0] + 1)), shore);
+  // Dawne stada dostają towarzystwo, a za nimi są nowe drapieżniki. Wszystko na końcu, żeby nikt nie zmienił numeru.
+  // Osada zostaje, jak była: dzieci muszą być ostatnie na jej liście.
+  if (!village) for (const [kind, size] of Object.entries(HERDS) as [CreatureId, number][]) {
+    const herds: Spawn[][] = [];
+    for (const one of spawns.filter((spawn) => spawn.kind === kind)) (herds.find(([first]) => !far(one, first!, 8)) ?? herds[herds.push([]) - 1]!).push(one);
+    for (const members of herds) for (let n = members.length, tries = 0; n < size && tries < 30; tries++) {
+      const p = { x: members[0]!.x + (rng() * 2 - 1) * 5, z: members[0]!.z + (rng() * 2 - 1) * 5 };
+      if (!fits(p, true)) continue;
+      add(kind, p);
+      n++;
+    }
+  }
+  if (!field.wrecked && !village) for (const { kind, groups, size, shore } of prowlers[biome] ?? []) for (let n = 0; n < groups; n++) group(kind, size[0] + Math.floor(rng() * (size[1] - size[0] + 1)), shore);
   return spawns;
 }
 

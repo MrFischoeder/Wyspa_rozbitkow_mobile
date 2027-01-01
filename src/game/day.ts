@@ -7,10 +7,9 @@ import { animals, nightAnimals, PROTECTION, type AnimalId } from "./data/animals
 import { items, type ItemId } from "./data/items";
 import { insideKey } from "./data/sites";
 import { isWet, weathers } from "./data/weather";
-import { zoneAt } from "./data/zones";
+import { zoneAt, everyZone } from "./data/zones";
 import { isStuck } from "./cooking";
-import { shieldOf } from "./hands";
-import { armor, chance, changeStat, countItem, damage, hasLight, hasNearby, houseCover, isNight, isSheltered, put, randomInt, softened, useTool, type TurnResult } from "./effects";
+import { armor, chance, changeStat, countItem, damage, hasLight, hasNearby, houseCover, isNight, isSheltered, put, randomInt, type TurnResult } from "./effects";
 import { stirVolcano } from "./eruption";
 import { growGarden } from "./growth";
 import { farmMorning } from "./herd";
@@ -58,24 +57,19 @@ export function nightRisk(state: GameState): NightRisk {
   return { animal, atSea, chance: Math.round(animals[animal].chance * factor), shelter, campfire, weapon: bestWeapon(state), indoors, frail };
 }
 
-function strike(turn: TurnResult, { animal, shelter, weapon }: NightRisk): void {
-  const { minDamage, maxDamage } = animals[animal], strength = randomInt(turn, minDamage, maxDamage);
-  const shield = shieldOf(turn.state), block = shield && items[shield].block;
-  const amount = Math.round(strength * (shelter ? PROTECTION.shelterDamage : 1) * (weapon ? armor(weapon) : 1) * (block ?? 1));
-  if (shield && block) useTool(turn, shield, items[shield].wear?.hit ?? 0);
-  if (weapon) useTool(turn, weapon, items[weapon].wear?.hit ?? 0);
-  turn.events.push({ type: "attacked", animal, amount: Math.min(softened(turn.state, amount, "animal"), Math.ceil(turn.state.health)) });
-  damage(turn, amount, "animal");
-}
-
-/** Atak na śpiącego w ciągu tylu minut. Osobny rzut mówi, czy podeszło i odstraszył je obóz. Cała noc daje razem szansę z `nightRisk`. */
+/**
+ * Nocny gość u śpiącego w ciągu tylu minut. Sam nie rani: budzi, a zwierzę widać, jak podchodzi (`stalked`).
+ * Osobny rzut mówi, czy podeszło i odstraszył je obóz. Cała noc daje razem szansę z `nightRisk`.
+ */
 export function attackSleeper(turn: TurnResult, minutes: number): void {
   const risk = nightRisk(turn.state), part = Math.min(1, nightMinutes(turn.state, minutes) / NIGHT_LENGTH);
-  if (risk.atSea || part === 0 || turn.state.bitten) return;
+  // W podziemiach nie ma skąd podejść: tam mieszkają własne stworzenia.
+  if (risk.atSea || turn.state.site !== null || part === 0 || turn.state.bitten) return;
   const inTime = (whole: number) => 100 * (1 - (1 - whole / 100) ** part);
   if (chance(turn, inTime(risk.chance))) {
     turn.state.bitten = true;
-    return strike(turn, risk);
+    turn.events.push({ type: "stalked", animal: risk.animal, woke: true });
+    return;
   }
   if (chance(turn, inTime(animals[risk.animal].chance - risk.chance))) turn.events.push({ type: "attackAvoided", animal: risk.animal });
 }
@@ -137,7 +131,7 @@ function regrow(turn: TurnResult): void {
   state.regrowing = state.regrowing.filter(({ day }) => day > state.day);
   // Liany i bambusy pojawiają się gdzie indziej, a miejsce po ściętych zostaje puste.
   for (const { zone, kind, full } of ready) if (kind === "agavePlant" && state.split) growAgave(state, (count) => randomInt(turn, 0, count - 1));
-  else if (kind) {
+  else if (kind && zone < everyZone.length) {
     if (state.sprouts.length >= SPROUTS.ids) continue;
     // Krzaków jest dużo, więc numery wracają. Ten, który jeszcze gdzieś rośnie, zostaje zajęty.
     while (state.sprouts.some((one) => one.zone === zone && one.id === FINDS.sprouts + (state.sprouted % SPROUTS.ids))) state.sprouted++;

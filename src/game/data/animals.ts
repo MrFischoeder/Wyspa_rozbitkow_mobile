@@ -7,13 +7,11 @@ export interface Animal {
   icon: string;
   /** Szansa w procentach, że podejdzie nocą do kogoś, kto śpi bez żadnej ochrony. */
   chance: number;
-  minDamage: number;
-  maxDamage: number;
 }
 
 export const animals: Record<AnimalId, Animal> = {
-  boar: { name: "Dzik", icon: "🐗", chance: 45, minDamage: 12, maxDamage: 22 },
-  panther: { name: "Pantera", icon: "🐆", chance: 70, minDamage: 20, maxDamage: 35 },
+  boar: { name: "Dzik", icon: "🐗", chance: 45 },
+  panther: { name: "Pantera", icon: "🐆", chance: 70 },
 };
 
 /** Kto grasuje nocą w danym miejscu. */
@@ -29,6 +27,4 @@ export const PROTECTION = {
   lightChance: 0.4,
   /** Kto nocą chodzi, ten zwraca na siebie uwagę częściej niż śpiący. */
   awakeFactor: 1.5,
-  /** Przez ściany szałasu zwierzę rani słabiej. */
-  shelterDamage: 0.5,
 };

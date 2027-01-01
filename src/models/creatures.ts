@@ -1,7 +1,7 @@
 import { BufferAttribute, type BufferGeometry } from "three";
 import type { CreatureId } from "../game/data/creatures";
 import type { SeabirdKind } from "../world/seabirds";
-import { boned, createBat, createBees, createBoarBeast, createCapybara, createCrab, createGoat, createChick, createHen, createRooster, createJaguar, createManta, createMonkey, createParrot, createReptile, createShark, createSpider, createTurtle } from "./beasts";
+import { boned, createBat, createBees, createBaboon, createBoarBeast, createFeralDog, createHyena, createCapybara, createCrab, createGoat, createChick, createHen, createRooster, createJaguar, createManta, createMonkey, createParrot, createReptile, createShark, createSpider, createTurtle } from "./beasts";
 import { meshy } from "./meshy";
 import { createPerson, type PersonLook } from "./people";
 import type { RiggedKind } from "./rigs";
@@ -31,7 +31,7 @@ export type PersonKind = keyof typeof personLooks;
 export const isPerson = (kind: CreatureId): kind is PersonKind => Object.hasOwn(personLooks, kind);
 
 const rigged: Record<Exclude<RiggedKind, SeabirdKind>, () => BufferGeometry> = {
-  wildBoar: createBoarBeast, jaguar: () => createJaguar(), crocodile: () => createReptile("crocodile"), monitor: () => createReptile("monitor"), capybara: createCapybara, goat: createGoat, hen: createHen, rooster: createRooster, chick: createChick, monkey: createMonkey, bees: createBees,
+  wildBoar: createBoarBeast, feralDog: createFeralDog, baboon: createBaboon, hyena: createHyena, jaguar: () => createJaguar(), crocodile: () => createReptile("crocodile"), monitor: () => createReptile("monitor"), capybara: createCapybara, goat: createGoat, hen: createHen, rooster: createRooster, chick: createChick, monkey: createMonkey, bees: createBees,
   macaw: () => createParrot("macaw"), parrot: () => createParrot("parrot"), parakeet: () => createParrot("parakeet"), crab: createCrab, turtle: () => createTurtle(true), bat: createBat, giantSpider: createSpider,
   reefShark: createShark, dolphin, manta: createManta, seaTurtle: () => createTurtle(false),
 };

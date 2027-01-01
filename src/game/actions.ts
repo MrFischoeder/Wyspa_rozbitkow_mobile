@@ -1,3 +1,4 @@
+import { fury } from "./mode";
 import { bagSlots, bagUsed } from "./effects";
 import { isHeldBird } from "./data/farm";
 import { countIn, hasTool, standIn, takeFrom, byBunk, isSheltered } from "./effects";
@@ -23,7 +24,7 @@ import { WELLS } from "./data/crops";
 import { isWell } from "./wells";
 import { BOTTLED, CUPS, husks, vessels, waters } from "./data/liquids";
 import { isTrap, traps } from "./data/traps";
-import { hazards, type HazardKind } from "./data/hazards";
+import { hazards, PIRANHA, type HazardKind } from "./data/hazards";
 import { shooters } from "./data/ranged";
 import { SEEDS } from "./data/crops";
 import { items, type ItemId } from "./data/items";
@@ -375,7 +376,16 @@ export function stepOn(state: GameState, hazard: Thing<HazardKind>): TurnResult 
     const key = keyOf(state, hazard), taken = state.gathered[key] ?? [];
     if (taken.includes(id)) return "alreadyGathered";
     turn.state.gathered[key] = [...taken, id];
-    damage(turn, randomInt(turn, hazards[kind].minDamage, hazards[kind].maxDamage), kind);
+    // Zwierzęta biją mocniej, a pułapki i miny jak dawniej.
+    damage(turn, Math.round(randomInt(turn, hazards[kind].minDamage, hazards[kind].maxDamage) * (kind === "shark" || kind === "barracuda" || kind === "moray" ? fury(state) : 1)), kind);
+  });
+}
+
+/** Ławica piranii dosięgła gracza brodzącego w rzece. */
+export function nibble(state: GameState): TurnResult {
+  return takeTurn(state, {}, (turn) => {
+    if (state.sailing !== null || state.site !== null) return "notHere";
+    damage(turn, Math.round(randomInt(turn, PIRANHA.minDamage, PIRANHA.maxDamage) * fury(state)), "piranha");
   });
 }
 

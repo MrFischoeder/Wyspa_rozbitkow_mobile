@@ -22,7 +22,7 @@ import "./ui/style.css";
 import { crops, sown, WELL, WELLS } from "./game/data/crops";
 import { emptyBed, plantable } from "./game/garden";
 import { daysLeft, isRipe } from "./game/growth";
-import { chooseWeapon, consume, openerOf, craft, drink, canCatchRain, catchRain, drop, enterSite, enterZone, enterWater, gather, hold, jump, leaveSite, scoopBog, paddle, stepOn, wait, walk } from "./game/actions";
+import { nibble, chooseWeapon, consume, openerOf, craft, drink, canCatchRain, catchRain, drop, enterSite, enterZone, enterWater, gather, hold, jump, leaveSite, scoopBog, paddle, stepOn, wait, walk } from "./game/actions";
 import { ARMS, HANDS, CAMP_RANGE, CLOCK, COLLECTOR, COOKING, DIVE, ERUPTION, JUMP, LIGHT, PLACING, RUN, TIRED_SPEED, WORK, RAIN_CUP } from "./game/data/balance";
 import { treeKinds, gatherNodes, type NodeKind } from "./game/data/nodes";
 import { isPack, stores, type StoreKind } from "./game/data/stores";
@@ -70,6 +70,7 @@ import { createChart } from "./ui/chart";
 import { createControls } from "./ui/controls";
 import { BLOODY, creatures, lifeOf, FIGHT, SNEAK, type CreatureId } from "./game/data/creatures";
 import type { HazardKind } from "./game/data/hazards";
+import { createBites, shoalsOf, type Shoal } from "./world/piranhas";
 import { shooterFor, shooters, type Shooter, spears } from "./game/data/ranged";
 import { holdable, razer, razing } from "./game/effects";
 import { canHold } from "./game/turn";
@@ -460,7 +461,7 @@ function start(): void {
   if (isLook(guise)) state = { ...state, look: guise };
   const choosing = !state.look && (fresh || (!testing && !params.has("debug")));
   if (choosing) fetchBodies(); else void view.setLook(state.look ?? "bearded");
-  const controls = createControls(canvas, element("stick"), element("knob"));
+  const controls = createControls(canvas, element("stick"), element("knob"), () => busy || document.body.classList.contains("asleep"));
   const action = element<HTMLButtonElement>("action"), fade = element("fade");
 
   /** Cały archipelag. Rzeczy dochodzą po kolei, heks za heksem. */
@@ -909,7 +910,7 @@ function start(): void {
       const text = describe(event, tells(state));
       if (text) hud.say(text);
       if (event.type === "damaged") hud.flash();
-      if (event.type === "stalked") stalk(event.animal);
+      if (event.type === "stalked") stalk(event.animal, event.woke === true);
       // Kura, która wyrwała się z rąk, wraca na łąkę i ucieka od gracza.
       if (event.type === "henFled" && event.id !== undefined) { countSlain(); wildlife.release(event.zone!, event.id, { x: player.x + inFront().x, z: player.z + inFront().z }); }
       const cue = cueOf(event, { armed: state.hand !== null, shielded: state.offhand !== null && items[state.offhand].block !== undefined });
@@ -2436,16 +2437,19 @@ function start(): void {
     }
     assailed = enemy !== null;
   };
-  /** Nocą z ciemności wychodzi prawdziwe zwierzę, zwykle z boku albo zza pleców, i od razu rusza na gracza. */
+  /** Nocą z ciemności wychodzi prawdziwe zwierzę. Pojawia się daleko przed oczami i najpierw się skrada, żeby było je widać. */
   let stalkers = 0;
-  function stalk(animal: AnimalId): void {
+  function stalk(animal: AnimalId, woke: boolean): void {
     if (herd !== wildlife || state.sailing !== null || state.site !== null || lab || (testing && params.has("spokoj")) || wildlife.near().some(({ spawn, mood }) => spawn.stalker && mood !== "dead")) return;
-    const kind: CreatureId = animal === "boar" ? "wildBoar" : "jaguar", way = inFront(), back = Math.atan2(-way.x, -way.z), { walker } = mainland;
-    const spot = [10, 8, 6.5].flatMap((away) => [0.5, -0.5, 1, -1, 1.5, -1.5, 0, 2.2, -2.2, 3].map((side) => ({ x: player.x + Math.sin(back + side) * away, z: player.z + Math.cos(back + side) * away })))
-      .find((p) => walker.footing(p) > 0.2 && Math.abs(walker.footing(p) - walker.footing(player)) < 3 && walker.clearLine(player, p) && !walker.homes().some((home) => home.distance(p) < 1.5));
+    const kind: CreatureId = animal === "boar" ? "wildBoar" : "jaguar", way = inFront(), ahead = Math.atan2(way.x, way.z), { walker } = mainland;
+    const spot = [24, 20, 16, 12, 9].flatMap((away) => [0, 0.35, -0.35, 0.7, -0.7, 1.2, -1.2, 2, -2, 3.14].map((side) => ({ x: player.x + Math.sin(ahead + side) * away, z: player.z + Math.cos(ahead + side) * away })))
+      .find((p) => walker.footing(p) > 0.2 && Math.abs(walker.footing(p) - walker.footing(player)) < 4 && walker.clearLine(player, p) && !walker.homes().some((home) => home.distance(p) < 1.5));
     if (!spot) return;
     wildlife.add([{ id: 20_000 + state.day * 10 + (stalkers++ % 10), kind, ...spot, zone: zoneUnder(spot), stalker: true }]);
-    hud.say(`${creatures[kind].icon} Z ciemności wychodzi ${creatures[kind].name.toLowerCase()}! Zejdź mu z drogi, uderz albo uciekaj do ognia.`);
+    // Zbudzony od razu patrzy w tę stronę.
+    if (woke) view.lookAt(player, spot);
+    scape.play({ id: animal === "panther" ? "jaguar" : "boar", gain: 0.6 });
+    hud.say(woke ? `${creatures[kind].icon} Budzi cię szelest. Na ${directionTo(spot)} coś się skrada!` : `${creatures[kind].icon} Słyszysz szelest. Na ${directionTo(spot)} coś się skrada!`);
   }
   /** Zamach, gdy przeciwnik jest jeszcze za daleko na cios. */
   const swipe = (at: Point) => { letFall(); if (!state.carrying) { sheathed ??= { hand: state.hand, since: 0 }; const armed = structuredClone(state); drawWeapon(armed); state = armed; } const now = performance.now() / 1000; if (now - struck < swingOf(weaponOf(state))) return; struck = now; scape.play({ id: "swing" }); view.strike(player, at); };
@@ -2758,6 +2762,23 @@ function start(): void {
     document.body.dataset.blood = String(blood.stains.length);
   }
   /** Rana od stworzenia przerywa pracę i sen. */
+  /** Ławice piranii i to, kiedy gryzą brodzącego. */
+  const bitten = createBites();
+  let shoals: Shoal[] | null = null, warned = -Infinity;
+  function swarm(dt: number): void {
+    shoals ??= shoalsOf(isles.rivers, isles.fields.find((field) => field.wrecked)?.start);
+    const land = world.field.place === "land";
+    view.setPiranhas(land ? shoals : [], player, performance.now() / 1000);
+    if (!land || lab?.peaceful || state.status !== "playing") return;
+    const near = shoals.some((o) => Math.hypot(o.x - player.x, o.z - player.z) < 14);
+    if (near && performance.now() / 1000 - warned > 60) { warned = performance.now() / 1000; hud.say("🐟 W rzece kipi od piranii! Nie wchodź w wodę w tym miejscu."); }
+    const wading = state.sailing === null && !state.swimming && isles.inRiver(player.x, player.z) && world.walker.footing(player) < (isles.waterAt?.(player.x, player.z) ?? 0);
+    if (!bitten(dt, shoals, player, wading)) return;
+    endJob(false);
+    panel.close();
+    apply(nibble(state));
+    if (dozing) getUp();
+  }
   function maul(kind: CreatureId): void {
     endJob(false);
     panel.close();
@@ -2795,6 +2816,7 @@ function start(): void {
       maul(one.spawn.kind);
     }
     if (herd !== wildlife) return;
+    swarm(dt);
     const circling = seaLife.threatened(), lurking = seaLife.lurks();
     if (seaLife.update(dt, { player, swimming: state.swimming && !under, ship: voyage, shoreAt: isles.shoreAt, waveAt: (x, z) => waveAt(x, z, waterTime.value) })) maul("reefShark");
     if (!circling && seaLife.threatened()) hud.say("🦈 Rekin cię wyczuł i podpływa. Wracaj na brzeg albo na tratwę.");

@@ -284,6 +284,17 @@ async function untilThrow(page: Page) {
   }, { timeout: 120_000, intervals: [200] }).toBe("aim");
 }
 
+/** Przeciąga palcem po lewej dolnej części ekranu i sprawdza, że kamera się obróciła. */
+async function glance(page: Page) {
+  const yaw = () => page.evaluate(() => Number(document.body.dataset.yaw)), before = await yaw();
+  const touch = await page.context().newCDPSession(page), { width, height } = page.viewportSize()!;
+  const at = (x: number) => ({ touchPoints: [{ x, y: height * 0.62 }] });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", ...at(width * 0.1) });
+  for (let i = 1; i <= 8; i++) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", ...at(width * (0.1 + i * 0.04)) });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(async () => Math.abs((await yaw()) - before)).toBeGreaterThan(0.3);
+}
+
 async function resume(page: Page, changes: Partial<GameState>) {
   const state: GameState = { ...newGame(7), weather: "sunny", position: beach, milestones: [...milestoneIds], ...changes };
   await page.goto("./?debug");
@@ -344,6 +355,8 @@ test("narzędzia, obóz i powrót do zapisanej gry", async ({ page }, info) => {
   await shot("gotowanie-wybor");
   await page.locator('#panel [data-key="cookedFish"]').click();
   await expect(page.locator("#stove")).toBeVisible();
+  // Kto piecze, ten się rozgląda: palec w lewym dolnym rogu, gdzie zwykle jest joystick, obraca kamerę.
+  if (info.project.name === "telefon") await glance(page);
   await takeOff(page);
   await carries(page, "cookedFish", undefined, 45_000);
 
@@ -1092,7 +1105,7 @@ test("zmrok nie przerywa nurkowania", async ({ page }, info) => {
   await page.screenshot({ path: `test-results/nurkowanie-noca-${info.project.name}.png` });
 });
 
-test("nocą z ciemności wychodzi prawdziwe zwierzę, z którym da się walczyć i przed którym da się odskoczyć", async ({ page }, info) => {
+test("nocą z daleka skrada się prawdziwe zwierzę, z którym da się walczyć i przed którym da się odskoczyć", async ({ page }, info) => {
   const errors = collectErrors(page);
   const place = createWalker(field, jungleItems).arrival({ x: zoneCenter(1).x + 20, z: zoneCenter(1).z + 60 });
   // Łowca przyjdzie w ciągu kilku minut gry, czyli zaraz po wczytaniu.
@@ -1102,7 +1115,7 @@ test("nocą z ciemności wychodzi prawdziwe zwierzę, z którym da się walczyć
     return met;
   })!;
   await resume(page, { zone: 1, position: place, minute: 1260, rng, stamina: 5, inventory: [{ id: "spear", quantity: 1 }], hand: "spear" });
-  await expect(page.locator("#log")).toContainText("Z ciemności wychodzi", { timeout: 100_000 });
+  await expect(page.locator("#log")).toContainText("coś się skrada", { timeout: 100_000 });
   // Sterowanie zostaje przy graczu: jest cios, także bez sił.
   await expect(page.locator("body")).not.toHaveClass(/cinematic/);
   await expect(page.locator("#action")).toContainText(/Uderz|Pchnij|Dźgnij|Bij|Atakuj/, { timeout: 30_000 });

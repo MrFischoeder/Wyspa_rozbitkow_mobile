@@ -7,7 +7,7 @@ import type { Point } from "../src/world/hex";
 
 import { gather, wait } from "../src/game/actions";
 import { SLOTS } from "../src/game/data/balance";
-import { creatures, dwellers, nesting, FIGHT, lifeOf, SNEAK, type CreatureId } from "../src/game/data/creatures";
+import { creatures, dwellers, nesting, FIGHT, HUNT as PACKHUNT, lifeOf, SNEAK, type CreatureId } from "../src/game/data/creatures";
 import { items } from "../src/game/data/items";
 import { hulks } from "../src/game/data/hulks";
 import { gatherNodes, type NodeKind } from "../src/game/data/nodes";
@@ -135,12 +135,13 @@ describe("walka", () => {
   it("broń w ręce osłabia ranę, a każda rana mieści się w granicach", () => {
     for (const kind of hostile) for (const rng of seeds(20)) {
       const { minDamage, maxDamage } = creatures[kind].threat!, bare = 100 - sufferBite(game({ rng }), kind).state.health, armed = 100 - sufferBite(game({ rng, hand: "spear", inventory: [{ id: "spear", quantity: 1 }] }), kind).state.health;
-      const fierce = creatures[kind].folk || kind.startsWith("cannibal") ? 1 : FIGHT.fierce;
+      // W trybie „Na luzie” ciosy są o piątą część mocniejsze.
+      const fierce = (creatures[kind].folk || kind.startsWith("cannibal") ? 1 : FIGHT.fierce) * 1.2;
       expect(bare).toBeGreaterThanOrEqual(Math.round(minDamage * fierce));
       expect(bare).toBeLessThanOrEqual(Math.round(maxDamage * fierce));
       expect(armed).toBeLessThan(bare);
-      // Nikt nie zabija zdrowego gracza dwoma ugryzieniami.
-      expect(Math.round(maxDamage * fierce) * 2).toBeLessThan(100);
+      // Nawet w trudnym trybie jedno ugryzienie nie zabiera więcej niż 60 zdrowia.
+      expect(Math.round(maxDamage * (fierce / 1.2) * 1.5)).toBeLessThanOrEqual(60);
     }
     expect(eventsOf(sufferBite(game({ health: 1 }), "zombie"), "gameLost")[0]?.cause).toBe("zombie");
   });
@@ -305,6 +306,37 @@ describe("ruch", () => {
     const bites = run(herd, 12, () => around()).length;
     expect(bites).toBeGreaterThan(1);
     expect(bites).toBeLessThan(12 / (PACE.lunge + PACE.retreat) + 1);
+  });
+  it("stado rusza razem, ale gryzie najwyżej dwoje naraz, a samotnik nikogo nie woła", () => {
+    const pack = (kind: CreatureId) => createHerd(walker, dry, 1, [0, 1, 2, 3].map((id) => ({ id, kind, x: start.x + (id ? 12 + id : 3.4), z: start.z + id, zone: 1 })));
+    for (const [kind, called] of [["feralDog", true], ["jaguar", false]] as const) {
+      const herd = pack(kind);
+      herd.update(0.001, around({ prey: false }));
+      // Tylko pierwszy patrzy na gracza; reszta stoi tyłem i daleko.
+      for (const one of herd.near()) Object.assign(one, { heading: one.spawn.id ? Math.PI / 2 : -Math.PI / 2, rest: 99, goal: null });
+      let lunging = 0, joined = false;
+      for (let i = 0; i < 200; i++) {
+        herd.update(0.05, around());
+        const rest = herd.near().filter((one) => one.spawn.id > 0);
+        joined ||= rest.every((one) => one.mood !== "calm");
+        lunging = Math.max(lunging, herd.near().filter((one) => one.mood === "lunge").length);
+      }
+      expect(joined, kind).toBe(called);
+      if (called) expect(lunging).toBeLessThanOrEqual(PACKHUNT.biting);
+    }
+  });
+  it("nocny łowca najpierw powoli podchodzi, a rzuca się dopiero z bliska", () => {
+    const herd = createHerd(walker, dry, 1, [{ id: 0, kind: "wildBoar", x: start.x + 22, z: start.z, zone: 1, stalker: true }]);
+    let crept = 0;
+    for (let t = 0; t < 30; t += 0.05) {
+      herd.update(0.05, around());
+      const one = herd.near()[0]!;
+      if (one.mood !== "alert") break;
+      crept = t;
+    }
+    // Od 22 do 8 metrów idzie około dziesięciu sekund.
+    expect(crept).toBeGreaterThan(8);
+    expect(herd.near()[0]!.mood).toBe("chase");
   });
   it.each(kinds.filter((id) => !creatures[id].threat))("%s nigdy nie rani", (kind) => {
     const herd = meet(kind, 2);

@@ -70,24 +70,18 @@ describe("życie we wnętrzu", () => {
   it("obóz z heksu nie chroni w środku, za to burza nie sięga", () => {
     const camp = [nearby("shelter"), nearby("campfire")];
     const storms = seeds(200).map((rng) => sleep(game({ site: 0, rng, minute: 1200, weather: "storm", buildings: camp })));
-    expect(storms.some((r) => eventsOf(r, "attacked").length > 0)).toBe(true);
+    // W podziemiach nie ma skąd podejść.
+    expect(storms.every((r) => eventsOf(r, "stalked").length === 0)).toBe(true);
     expect(storms.every((r) => eventsOf(r, "damaged").every((d) => d.cause !== "storm"))).toBe(true);
     expect(sleepQuality(game({ site: 0, buildings: camp })).sheltered).toBe(false);
   });
   it.each(Object.keys(hazards) as HazardKind[])("%s rani raz, w swoich granicach", (kind) => {
     const { minDamage, maxDamage } = hazards[kind];
     const amounts = new Set(seeds(400).map((rng) => 100 - stepOn(game({ site: 0, rng }), { id: 9, kind }).state.health));
-    expect([Math.min(...amounts), Math.max(...amounts)]).toEqual([minDamage, maxDamage]);
+    // Morskie drapieżniki biją mocniej jak reszta zwierząt, a pułapki po staremu.
+    const fury = kind === "shark" || kind === "barracuda" || kind === "moray" ? 1.2 : 1;
+    expect([Math.min(...amounts), Math.max(...amounts)]).toEqual([Math.round(minDamage * fury), Math.round(maxDamage * fury)]);
     expect(rejection(stepOn(stepOn(game({ site: 0 }), { id: 9, kind }).state, { id: 9, kind }))).toBe("alreadyGathered");
-  });
-});
-
-describe("znaleziska zmieniają grę", () => {
-  it("włócznia o połowę zmniejsza rany od nocnych zwierząt", () => {
-    const wound = (rng: number, armed: boolean) => eventsOf(sleep(game({ rng, minute: 1200, inventory: armed ? [{ id: "spear", quantity: 1 }] : [] })), "attacked")[0]?.amount ?? 0;
-    const bitten = seeds(100).filter((rng) => wound(rng, false) > 0);
-    expect(bitten.length).toBeGreaterThan(20);
-    for (const rng of bitten) expect(wound(rng, true)).toBe(Math.round(wound(rng, false) * 0.5));
   });
 });
 

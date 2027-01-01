@@ -135,7 +135,7 @@ export const NUT_CRACK: Cue = { id: "hammer", gain: 0.22, rate: 1.2, after: 1.7 
 export const jobCue = (job: string | null): Cue => (job && jobCues[job]) || { id: "stepGrass", rate: 0.9, gain: 0.4 };
 
 const voices: Partial<Record<CreatureId, Cue>> = {
-  wildBoar: { id: "boar" }, viper: { id: "snake" }, snake: { id: "snake" }, treeSnake: { id: "snake" }, jaguar: { id: "jaguar" }, crocodile: { id: "crocodile" }, monitor: { id: "snake", rate: 0.8 }, zombie: { id: "zombie" }, mummy: { id: "zombie", rate: 0.82 }, giantSpider: { id: "snake", rate: 1.25 },
+  wildBoar: { id: "boar" }, feralDog: { id: "predator", rate: 1.35 }, baboon: { id: "monkeys", rate: 0.7 }, hyena: { id: "predator", rate: 0.9 }, viper: { id: "snake" }, snake: { id: "snake" }, treeSnake: { id: "snake" }, jaguar: { id: "jaguar" }, crocodile: { id: "crocodile" }, monitor: { id: "snake", rate: 0.8 }, zombie: { id: "zombie" }, mummy: { id: "zombie", rate: 0.82 }, giantSpider: { id: "snake", rate: 1.25 },
 };
 /** Głos stworzenia, które zauważyło gracza. */
 export const voiceOf = (kind: CreatureId): Cue | null => voices[kind] ?? null;
@@ -150,7 +150,7 @@ export function cueOf(event: GameEvent, { armed, shielded }: { armed: boolean; s
     case "damaged": return event.cause in voices || event.cause === "skeleton" || event.cause === "warrior" || event.cause === "cannibal" || event.cause === "cannibalBrute" ? (shielded ? { id: "shield" } : { id: "punch", rate: 0.85 }) : event.cause === "eruption" ? { id: "rock" } : null;
     case "shot": return event.itemId === "spear" || !/arrow|bolt|harpoon/i.test(event.itemId) ? { id: "swing" } : { id: "bow" };
     case "boxOpened": return { id: "chest" };
-    case "attacked": case "attackAvoided": return { id: event.animal === "panther" ? "jaguar" : "boar", gain: event.type === "attacked" ? 1 : 0.4 };
+    case "attackAvoided": return { id: event.animal === "panther" ? "jaguar" : "boar", gain: 0.4 };
     case "tremor": case "eruptionStarted": return { id: "thunder", rate: 0.5 };
     case "houseStruck": return { id: "rock" };
     case "capsized": return { id: "splash" };

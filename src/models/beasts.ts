@@ -40,6 +40,21 @@ const withEyes = (body: BufferGeometry, color: number, y: number, z: number, r: 
 export const boarBody = () => meshy("boarBody");
 export const createBoarBeast = () => withEyes(beast("boarBody"), c.redEyes, 0.655, 0.69, 0.028, 0.35);
 
+export const createFeralDog = () => withEyes(beast("dogBody"), c.eyeDark, 0.81, 0.56, 0.018);
+export const createBaboon = () => withEyes(beast("baboonBody"), c.nightEyes, 0.84, 0.54, 0.018, 0.3);
+/** Cętki giną przy upraszczaniu, więc dokłada je kod, tak jak jaguarowi. */
+export function createHyena(): BufferGeometry {
+  const body = beast("hyenaBody"), spots: BufferGeometry[] = [], front = new Vector3(0, 0, 1), turn = new Euler();
+  for (const side of [-1, 1]) for (const [row, y] of [0.46, 0.57, 0.68].entries()) for (let i = 0; i < 7; i++) {
+    const z = 0.3 - i * 0.15 - (row % 2) * 0.07, spot = sideAt(body, side, y + Math.sin(i * 2.3 + row * 1.7) * 0.025, z);
+    if (!spot) continue;
+    turn.setFromQuaternion(new Quaternion().setFromUnitVectors(front, spot.out));
+    const { x, y: h, z: d } = spot.at.addScaledVector(spot.out, 0.006);
+    spots.push(part(new CircleGeometry(0.026 + ((i + row) % 3) * 0.007, 5), c.jaguarSpot, { at: [x, h, d], rotate: [turn.x, turn.y, turn.z] }));
+  }
+  return withEyes(merge([body, lit(merge(spots))]), c.eyeDark, 0.75, 0.72, 0.022);
+}
+
 const FUR = new Color(c.jaguar);
 /** Wielki kot. Jaguar ma cętki dołożone z kodu, a pantera to ta sama sylwetka w czerni. */
 export function createJaguar(black = false): BufferGeometry {

@@ -20,7 +20,7 @@ const lifts: Record<string, number> = { KeyR: 1, KeyC: -1, KeyF: -1 };
  * Dotyk w lewej dolnej części ekranu to joystick, wszędzie indziej obrót kamery.
  * Mysz zawsze obraca kamerę, a chodzi się klawiaturą.
  */
-export function createControls(surface: HTMLElement, stick: HTMLElement, knob: HTMLElement): Controls {
+export function createControls(surface: HTMLElement, stick: HTMLElement, knob: HTMLElement, held: () => boolean = () => false): Controls {
   const pressed = new Set<string>(), look = { x: 0, y: 0 }, move = { x: 0, y: 0 };
   let movePointer: number | null = null, origin = { x: 0, y: 0 };
   const looking = new Map<number, { x: number; y: number }>();
@@ -32,7 +32,8 @@ export function createControls(surface: HTMLElement, stick: HTMLElement, knob: H
   };
   surface.addEventListener("pointerdown", (e) => {
     surface.setPointerCapture(e.pointerId);
-    if (e.pointerType !== "mouse" && movePointer === null && e.clientX < window.innerWidth * 0.55 && e.clientY > window.innerHeight * 0.45) {
+    // Kto łowi, gotuje, pracuje albo leży, nie chodzi, więc rozgląda się z każdego miejsca ekranu.
+    if (e.pointerType !== "mouse" && movePointer === null && !held() && e.clientX < window.innerWidth * 0.55 && e.clientY > window.innerHeight * 0.45) {
       movePointer = e.pointerId;
       origin = { x: e.clientX, y: e.clientY };
       showStick(true);

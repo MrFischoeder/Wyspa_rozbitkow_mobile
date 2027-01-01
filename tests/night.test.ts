@@ -14,7 +14,7 @@ import { eventsOf, game as morning, memoryStore, nearby, rejection, seeds, raftO
 
 const evening = (changes: Partial<GameState> = {}) => morning({ minute: CLOCK.dusk, ...changes });
 /** Losowość, przy której żadne zwierzę nie podchodzi, żeby atak nie mieszał się do pozostałych zasad. */
-const quiet = seeds(100).find((rng) => sleep(evening({ rng, zone: 1 })).events.every((e) => e.type !== "attacked"))!;
+const quiet = seeds(100).find((rng) => sleep(evening({ rng, zone: 1 })).events.every((e) => e.type !== "stalked"))!;
 const game = (changes: Partial<GameState> = {}) => evening({ rng: quiet, ...changes });
 
 describe("sen", () => {
@@ -56,17 +56,17 @@ describe("sen", () => {
     expect(dead.state).toMatchObject({ health: 0, status: "lost" });
   });
   it("po ataku zwierzę tej nocy już nie wraca do śpiącego, ale następnej może", () => {
-    const bitten = seeds(100).map((rng) => sleep(evening({ rng, zone: 1 }))).filter((night) => eventsOf(night, "attacked").length > 0);
+    const bitten = seeds(100).map((rng) => sleep(evening({ rng, zone: 1 }))).filter((night) => eventsOf(night, "stalked").length > 0);
     for (const { state } of bitten) {
       expect(state.bitten).toBe(true);
       const rest = sleep({ ...state, health: 100 });
-      expect([eventsOf(rest, "attacked").length, rest.state.day, rest.state.bitten]).toEqual([0, 2, false]);
+      expect([eventsOf(rest, "stalked").length, rest.state.day, rest.state.bitten]).toEqual([0, 2, false]);
     }
   });
   it("atak budzi", () => {
-    const bitten = seeds(100).map((rng) => sleep(evening({ rng, zone: 1 }))).filter((night) => eventsOf(night, "attacked").length > 0);
+    const bitten = seeds(100).map((rng) => sleep(evening({ rng, zone: 1 }))).filter((night) => eventsOf(night, "stalked").length > 0);
     expect(bitten.length).toBeGreaterThan(40);
-    for (const night of bitten) expect([eventsOf(night, "attacked").length, night.state.day]).toEqual([1, 1]);
+    for (const night of bitten) expect([eventsOf(night, "stalked").length, night.state.day]).toEqual([1, 1]);
   });
 });
 
@@ -162,20 +162,17 @@ const camp = { none: [], shelter: [nearby("shelter")], campfire: [nearby("campfi
 const placed = (zone: number, protection: keyof typeof camp) => camp[protection].map((b) => ({ ...b, zone }));
 
 describe("ataki na śpiącego", { timeout: 20_000 }, () => {
-  /** Udział nocy z atakiem w procentach oraz rany. */
+  /** Udział nocy, w których coś podeszło, w procentach. */
   const measure = (zone: number, protection: keyof typeof camp, minute: number = CLOCK.dusk) => {
     const nights = seeds(4000).map((rng) => sleep(evening({ rng, zone, minute, thirst: 100, buildings: placed(zone, protection) }), 30));
-    const attacks = nights.flatMap((n) => eventsOf(n, "attacked"));
-    return { percent: attacks.length / 40, wounds: attacks.map((a) => a.amount), animals: new Set(attacks.map((a) => a.animal)), avoided: nights.flatMap((n) => eventsOf(n, "attackAvoided")).length / 40 };
+    const attacks = nights.flatMap((n) => eventsOf(n, "stalked"));
+    return { percent: attacks.length / 40, animals: new Set(attacks.map((a) => a.animal)), avoided: nights.flatMap((n) => eventsOf(n, "attackAvoided")).length / 40 };
   };
   it.each([[0, "none"], [0, "shelter"], [0, "campfire"], [1, "none"], [1, "shelter"], [1, "campfire"]] as const)("na heksie %i z ochroną %s szansa zgadza się z ostrzeżeniem", (zone, protection) => {
     const { chance, animal } = nightRisk(evening({ zone, buildings: placed(zone, protection) }));
-    const { percent, wounds, animals: seen } = measure(zone, protection);
+    const { percent, animals: seen } = measure(zone, protection);
     expect(Math.abs(percent - chance)).toBeLessThan(3);
     expect([...seen]).toEqual([animal]);
-    const half = protection === "shelter" ? 0.5 : 1;
-    expect(Math.min(...wounds)).toBe(Math.round(animals[animal].minDamage * half));
-    expect(Math.max(...wounds)).toBe(Math.round(animals[animal].maxDamage * half));
   });
   it("w dżungli jest groźniej niż na plaży, a każda część obozu pomaga", () => {
     const chance = (zone: number, protection: keyof typeof camp) => nightRisk(evening({ zone, buildings: placed(zone, protection) })).chance;
@@ -194,13 +191,12 @@ describe("ataki na śpiącego", { timeout: 20_000 }, () => {
   });
   it("pół nocy to mniejsze ryzyko, a drzemka w dzień jest bezpieczna", () => {
     expect(Math.abs(measure(1, "none", 60).percent - 100 * (1 - (1 - animals.panther.chance / 100) ** 0.5))).toBeLessThan(3);
-    for (const rng of seeds(300)) expect(eventsOf(sleep(morning({ rng, zone: 1 })), "attacked")).toEqual([]);
+    for (const rng of seeds(300)) expect(eventsOf(sleep(morning({ rng, zone: 1 })), "stalked")).toEqual([]);
   });
-  it("jedna noc nie zabija zdrowego gracza, ale rannego może", () => {
-    for (const rng of seeds(300)) expect(sleep(evening({ rng, zone: 1 })).state.status).toBe("playing");
-    const killed = seeds(50).map((rng) => sleep(evening({ rng, zone: 1, health: 5 }))).find((n) => n.state.status === "lost")!;
-    expect(killed.events.at(-1)).toEqual({ type: "gameLost", cause: "animal" });
-    expect(eventsOf(killed, "dayStarted")).toHaveLength(0);
+  it("nic nie rani z ciemności: zwierzę dopiero podchodzi i budzi", () => {
+    const woken = seeds(300).map((rng) => sleep(evening({ rng, zone: 1, health: 5 }))).filter((night) => eventsOf(night, "stalked").length > 0);
+    expect(woken.length).toBeGreaterThan(100);
+    for (const night of woken) expect([eventsOf(night, "stalked")[0]!.woke, eventsOf(night, "damaged"), night.state.status]).toEqual([true, [], "playing"]);
   });
 });
 
@@ -225,7 +221,7 @@ describe("nocny łowca przy czuwającym", () => {
   it("zwierzę samo nie rani: o wyniku decyduje walka na mapie", () => {
     for (const rng of seeds(100)) {
       const night = wait(evening({ rng, zone: 1 }), 300);
-      expect([eventsOf(night, "attacked"), eventsOf(night, "damaged"), night.state.health]).toEqual([[], [], 100]);
+      expect([eventsOf(night, "damaged"), night.state.health]).toEqual([[], 100]);
     }
   });
   it("światło w ręce pomaga, a pełny obóz chroni całkowicie", () => {

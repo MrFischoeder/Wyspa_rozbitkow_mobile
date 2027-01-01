@@ -26,7 +26,7 @@ export const palette = {
   mahogany: 0x8e3f2a, mahoganyLeaf: 0x9c5a2e,
   waterNear: 0x2f9fb5, waterFar: 0x0c3853, sunray: 0xbfeef0, kelp: 0x4f8a3a, grouper: 0x8a5a3a, grouperLight: 0xc99a68, reefRock: 0xb7a48a, urchin: 0x3a2447, octopus: 0xb8543c, octopusLight: 0xe09a78, kelpLight: 0x86b04a, corals: [0xf0705a, 0xf5a742, 0xd86ab0, 0x7a6be0, 0xf2d95c],
   wreckWood: 0x7d6a4c, wreckWoodDark: 0x5f5140, wreckSteel: 0x7a6455, wreckSteelDark: 0x5c5350, shark: 0x46596a, sharkBelly: 0xd4dee0, jelly: 0xf59ad0, jellyLight: 0xffd3ef,
-  barracuda: 0x9fb6bf, barracudaDark: 0x4d6470, moray: 0x8a7a2e, moraySpot: 0xd8c65a, dolphin: 0x6d8fa8, dolphinBelly: 0xdfe8ea, manta: 0x2f4656, mantaBelly: 0xcfdcdf, seaTurtle: 0x5f8a5a, seaTurtleShell: 0x7a5a34,
+  piranha: 0x7d8a72, piranhaBelly: 0xc2482f, barracuda: 0x9fb6bf, barracudaDark: 0x4d6470, moray: 0x8a7a2e, moraySpot: 0xd8c65a, dolphin: 0x6d8fa8, dolphinBelly: 0xdfe8ea, manta: 0x2f4656, mantaBelly: 0xcfdcdf, seaTurtle: 0x5f8a5a, seaTurtleShell: 0x7a5a34,
   tank: 0xe0b52c, rubber: 0x24313a, fins: 0xf0c330, buoy: 0xe4572e,
   flag: 0xe4572e, iron: 0x4d4a48, gold: 0xf2c14e, marker: 0xfff3b0,
   kevlar: 0x34393d, kevlarDark: 0x1f2326, steel: 0x9aa3a8, brass: 0xb08a3c,

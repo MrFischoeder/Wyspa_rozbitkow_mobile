@@ -222,7 +222,7 @@ describe("żegluga", () => {
   it("na morzu nie ma nocnych ataków, a schronienie na brzegu nie działa", () => {
     const state = atSea("small", { position: { x: 0, z: 0 }, buildings: [nearby("shelter")] });
     expect(nightRisk(state)).toMatchObject({ chance: 0, atSea: true, shelter: false });
-    for (let rng = 1; rng < 60; rng++) expect(eventsOf(sleep({ ...state, rng, minute: 1200 }), "attacked")).toEqual([]);
+    for (let rng = 1; rng < 60; rng++) expect(eventsOf(sleep({ ...state, rng, minute: 1200 }), "stalked")).toEqual([]);
   });
 });
 

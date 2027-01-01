@@ -143,5 +143,8 @@
   "goatBody": {"file": "koza", "triangles": 440, "size": ["z", 1.35], "base": "bottom", "tint": [1.25, 1.25, 1.25], "turn": [0, 90, 0]},
   "henBody": {"file": "kura", "triangles": 400, "size": ["y", 0.72], "base": "bottom", "tint": [1.25, 1.25, 1.25]},
   "monkeyBody": {"file": "malpa", "triangles": 440, "size": ["y", 0.85], "base": "bottom", "tint": [1.25, 1.25, 1.25], "turn": [0, 90, 0]},
-  "beeBody": {"file": "pszczola", "triangles": 110, "size": ["x", 0.3], "base": "bottom", "tint": [1.25, 1.25, 1.25]}
+  "beeBody": {"file": "pszczola", "triangles": 110, "size": ["x", 0.3], "base": "bottom", "tint": [1.25, 1.25, 1.25]},
+ "dogBody": {"file": "dog", "triangles": 420, "turn": [0, -90, 0], "size": ["z", 1.35], "base": "bottom", "tint": [1.25,1.25,1.25]},
+ "baboonBody": {"file": "baboon", "triangles": 440, "turn": [0, 90, 0], "size": ["z", 1.4], "base": "bottom", "tint": [1.35,1.35,1.35]},
+ "hyenaBody": {"file": "hyena", "triangles": 440, "turn": [0, 90, 0], "size": ["z", 1.75], "base": "bottom", "tint": [1.25,1.25,1.25]}
 }

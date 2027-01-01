@@ -12,6 +12,9 @@ export interface Hazard {
   maxDamage: number;
 }
 
+/** Ławica w rzece (`world/piranhas.ts`) to nie rzecz na mapie: gryzie, dopóki stoisz w wodzie obok niej. */
+export const PIRANHA = { name: "piranie", icon: "🐟", message: "Piranie szarpią cię za nogi! Wyjdź z wody.", minDamage: 2, maxDamage: 4 };
+
 export const hazards: Record<HazardKind, Hazard> = {
   spider: { name: "jadowity pająk", icon: "🕷️", message: "Ukąsił cię pająk!", minDamage: 6, maxDamage: 14 },
   dartTrap: { name: "pułapka z zatrutymi strzałkami", icon: "🏹", message: "Pułapka! Trafiły cię strzałki.", minDamage: 10, maxDamage: 20 },
