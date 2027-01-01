@@ -46,6 +46,8 @@ import { CLIMB, isJob, jobTime, type Job } from "./models/moves";
 import { lightning } from "./world/weatherView";
 import { climbAboard, dive, emerge, holdBreath, swim } from "./game/diving";
 import { berthOf, BERTHS, claimBed, nightRisk } from "./game/night";
+import { nightPacks } from "./game/data/animals";
+import { isCircling } from "./world/creatures";
 import { items, type ItemId } from "./game/data/items";
 import { planCraft } from "./game/crafting";
 import { needsList } from "./game/parts";
@@ -2442,16 +2444,40 @@ function start(): void {
   let stalkers = 0;
   function stalk(animal: AnimalId, woke: boolean): void {
     if (herd !== wildlife || state.sailing !== null || state.site !== null || lab || (testing && params.has("spokoj")) || wildlife.near().some(({ spawn, mood }) => spawn.stalker && mood !== "dead")) return;
-    const kind: CreatureId = animal === "boar" ? "wildBoar" : "jaguar", way = inFront(), ahead = Math.atan2(way.x, way.z), { walker } = mainland;
-    const spot = [24, 20, 16, 12, 9].flatMap((away) => [0, 0.35, -0.35, 0.7, -0.7, 1.2, -1.2, 2, -2, 3.14].map((side) => ({ x: player.x + Math.sin(ahead + side) * away, z: player.z + Math.cos(ahead + side) * away })))
-      .find((p) => walker.footing(p) > 0.2 && Math.abs(walker.footing(p) - walker.footing(player)) < 4 && walker.clearLine(player, p) && !walker.homes().some((home) => home.distance(p) < 1.5));
-    if (!spot) return;
-    wildlife.add([{ id: 20_000 + state.day * 10 + (stalkers++ % 10), kind, ...spot, zone: zoneUnder(spot), stalker: true }]);
+    const packs = nightPacks[zoneAt(state.zone).biome], { kind, count } = packs[(state.day + stalkers) % packs.length]!;
+    const way = inFront(), ahead = Math.atan2(way.x, way.z), { walker } = mainland, taken: Point[] = [];
+    // Podchodzą z różnych stron i z daleka, z ciemności. Pierwsze od przodu, żeby było je widać.
+    for (let i = 0; i < count; i++) {
+      const spot = [28, 24, 20, 16, 12].flatMap((away) => [0, 0.35, -0.35, 0.7, -0.7, 1.2, -1.2, 2, -2, 3.14].map((side) => ({ x: player.x + Math.sin(ahead + (i * 2 * Math.PI) / count + side) * away, z: player.z + Math.cos(ahead + (i * 2 * Math.PI) / count + side) * away })))
+        .find((p) => walker.footing(p) > 0.2 && Math.abs(walker.footing(p) - walker.footing(player)) < 4 && walker.clearLine(player, p) && !walker.homes().some((home) => home.distance(p) < 1.5) && taken.every((o) => Math.hypot(o.x - p.x, o.z - p.z) > 3));
+      if (spot) taken.push(spot);
+    }
+    const first = taken[0];
+    if (!first) return;
+    wildlife.add(taken.map((spot, order) => ({ id: 20_000 + state.day * 10 + (stalkers++ % 10), kind, ...spot, zone: zoneUnder(spot), stalker: true as const, order })));
     // Zbudzony od razu patrzy w tę stronę.
-    if (woke) view.lookAt(player, spot);
+    if (woke) view.lookAt(player, first);
     scape.play({ id: animal === "panther" ? "jaguar" : "boar", gain: 0.6 });
-    hud.say(woke ? `${creatures[kind].icon} Budzi cię szelest. Na ${directionTo(spot)} coś się skrada!` : `${creatures[kind].icon} Słyszysz szelest. Na ${directionTo(spot)} coś się skrada!`);
+    hud.say(woke ? `👀 Budzi cię szelest. Na ${directionTo(first)} coś cię tropi!` : `👀 Słyszysz szelest. Na ${directionTo(first)} coś cię tropi!`);
   }
+  /** Stały napis i znaczniki na kompasie, dopóki nocni łowcy idą za graczem. */
+  let prowlMarks: readonly Point[] = [], growlAt = 0, ringed = false;
+  function watchProwlers(now: number): void {
+    const after = herd !== wildlife || state.status !== "playing" || state.site !== null || state.sailing !== null ? [] : wildlife.near().filter(({ spawn, mood }) => spawn.stalker && mood !== "dead" && mood !== "calm" && mood !== "tired");
+    prowlMarks = after;
+    const chip = element("prowl");
+    chip.hidden = !after.length;
+    if (!after.length) { ringed = false; return; }
+    const { icon, name } = creatures[after[0]!.spawn.kind], many = after.length > 1, who = many ? `${name} × ${after.length}` : name;
+    const attacking = after.some((one) => !isCircling(one)), near = after.every((one) => distanceTo(one) < 16);
+    const text = attacking ? `⚔️ ${icon} ${many ? `Atakują: ${who}` : `Atakuje: ${who}`}` : near ? `${icon} ${many ? `Otaczają cię: ${who}` : `Krąży wokół ciebie: ${who}`}` : `${icon} ${many ? `Tropią cię: ${who}` : `Tropi cię: ${who}`}`;
+    if (chip.textContent !== text) chip.textContent = text;
+    if (near && !ringed && !attacking) { ringed = true; hud.say(`${icon} ${many ? `Otaczają cię: ${who}` : `Krąży wokół ciebie: ${who}`}. Rozpal ogień, schowaj się albo szykuj broń.`); }
+    // Słychać je, zanim uderzą.
+    if (now > growlAt) { growlAt = now + 5; scape.play({ id: after[0]!.spawn.kind === "wildBoar" ? "boar" : "jaguar", gain: Math.max(0.2, 0.7 - distanceTo(after[0]!) / 60) }); }
+  }
+  // Z &tropia nocni łowcy przychodzą zaraz po starcie.
+  if (testing && params.has("tropia")) window.setTimeout(() => stalk("boar", false), 4000);
   /** Zamach, gdy przeciwnik jest jeszcze za daleko na cios. */
   const swipe = (at: Point) => { letFall(); if (!state.carrying) { sheathed ??= { hand: state.hand, since: 0 }; const armed = structuredClone(state); drawWeapon(armed); state = armed; } const now = performance.now() / 1000; if (now - struck < swingOf(weaponOf(state))) return; struck = now; scape.play({ id: "swing" }); view.strike(player, at); };
   /** Skradanie: wolniejszy, cichy chód. Nie da się skradać w wodzie ani na tratwie. */
@@ -3883,7 +3909,8 @@ function start(): void {
     const steering = state.sailing !== null && !state.dive && !onDeck;
     fencing.update(dt);
     view.setOwnEyes(ownEyes && !steering && !fencing.isOpen() && !placing && !farewell && !document.body.classList.contains("cinematic"));
-    compass.update(state, view.yaw(), under ? under.at : player, under ? [] : raidMarks);
+    watchProwlers(now / 1000);
+    compass.update(state, view.yaw(), under ? under.at : player, under ? [] : [...raidMarks, ...prowlMarks]);
     nameStars(resting() ? null : view.gazing());
     // Mapa rysuje się po drodze, na lądzie i na morzu. Pod ziemią i pod wodą nie widać okolicy.
     noteLand();

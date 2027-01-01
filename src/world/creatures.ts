@@ -21,7 +21,7 @@ import { WALK_SPEED, type Walker } from "./walker";
 /** Skąd pochodzi stworzenie. Numer jest stały dla danego miejsca, więc zapis pamięta, kto został pokonany. */
 /** Zryw dzikiej kury: z tylu metrów się płoszy, tyle sekund biegnie z tą prędkością i tyle potem stoi. */
 export const HEN = { near: 3.6, dash: 1.1, run: 4.6, rest: 1.5 };
-export interface Spawn extends Point { id: number; kind: CreatureId; zone?: number; /** Mieszkaniec osady z listy `people`. */ person?: number; /** Który to napastnik w najeździe (`raiders.ts`). */ raider?: number; /** Tubylec z wersji deweloperskiej: chodzi spokojnie i nie walczy. */ tame?: true; /** Nocny łowca: od razu wie, gdzie jest gracz, a rano odchodzi. */ stalker?: true; /** Zwierzę z hodowli: `x` i `z` to jego domek, a chodzi w tej odległości od niego. Płot i ściany mu nie przeszkadzają. */ yard?: readonly [number, number] }
+export interface Spawn extends Point { id: number; kind: CreatureId; zone?: number; /** Mieszkaniec osady z listy `people`. */ person?: number; /** Który to napastnik w najeździe (`raiders.ts`). */ raider?: number; /** Tubylec z wersji deweloperskiej: chodzi spokojnie i nie walczy. */ tame?: true; /** Nocny łowca: od razu wie, gdzie jest gracz, a rano odchodzi. */ stalker?: true; /** Który z tropiącej watahy rzuca się w tej kolejności. */ order?: number; /** Zwierzę z hodowli: `x` i `z` to jego domek, a chodzi w tej odległości od niego. Płot i ściany mu nie przeszkadzają. */ yard?: readonly [number, number] }
 
 /** Człowiek, którym rządzi osada, a nie zwykłe zachowanie zwierząt. */
 export const isPerson = ({ person, raider }: Spawn) => person !== undefined || raider !== undefined;
@@ -49,6 +49,8 @@ export interface Animal extends Position {
   aware: number;
   /** Gaśnie od 1 do 0 po ciosie gracza. */
   hurt: number;
+  /** Ile sekund nocny łowca już krąży wokół gracza. */
+  prowl?: number;
   /** Dla morskich: wysokość środka ciała i pochylenie przodu w górę. */
   y?: number;
   pitch?: number;
@@ -91,8 +93,12 @@ export interface Surroundings {
   folk?: (one: Animal, dt: number) => boolean;
 }
 
-/** Nocny łowca idzie tak wolno (metry na sekundę), a rzuca się dopiero z tylu metrów. */
-export const CREEP = { pace: 1.4, rush: 8 };
+/**
+ * Nocny łowca najpierw krąży wokół gracza: koło zaczyna się na `from` metrach i zacieśnia o `close` m/s aż do `ring`.
+ * Po `wait` sekundach (każdy następny z watahy o `gap` później) podchodzi tempem `pace`, a rzuca się z `rush` metrów.
+ */
+export const CREEP = { pace: 1.8, round: 2.6, rush: 8, from: 24, ring: 10, close: 0.8, wait: 20, gap: 7 };
+export const isCircling = ({ spawn, mood, prowl = 0 }: Pick<Animal, "spawn" | "mood" | "prowl">): boolean => spawn.stalker === true && mood === "alert" && prowl < CREEP.wait + (spawn.order ?? 0) * CREEP.gap;
 /** Tylko tak blisko gracza stworzenia żyją i widać je na ekranie. */
 export const ALIVE = 75;
 /** Tak daleko od swojego miejsca najwyżej pobiegnie za graczem. */
@@ -290,7 +296,18 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
     else one.aware = one.mood === "tired" ? 0 : 1;
     switch (one.mood) {
       case "alert":
-        // Nocny łowca wie, gdzie jest gracz, i najpierw powoli podchodzi.
+        // Nocny łowca wie, gdzie jest gracz: krąży coraz ciaśniej, a potem podchodzi.
+        // Kto sam do niego podejdzie, ten od razu ma walkę.
+        if (isCircling(one) && away <= CREEP.rush) one.prowl = Infinity;
+        if (!safe && isCircling(one)) {
+          one.prowl = (one.prowl ?? 0) + dt;
+          const radius = Math.max(CREEP.ring, CREEP.from - one.prowl * CREEP.close), angle = Math.atan2(one.x - player.x, one.z - player.z);
+          // Kto ma przeszkodę po drodze, zawraca.
+          if (!([0.5, -0.5].some((turn) => go(one, { x: player.x + Math.sin(angle + turn) * radius, z: player.z + Math.cos(angle + turn) * radius }, CREEP.round, dt, around)))) turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 4);
+          one.time = 0;
+          one.aware = 1;
+          return false;
+        }
         if (one.spawn.stalker && !safe && away > CREEP.rush && go(one, player, CREEP.pace, dt, around)) { one.time = 0; one.aware = 1; return false; }
         turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 8);
         if (one.time >= PACE.alert) {
@@ -303,7 +320,7 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
       case "chase": {
         one.stamina -= dt;
         if (sees) one.goal = { x: player.x, z: player.z };
-        if (safe || one.stamina <= 0 || astray > LEASH) { enter(one, "tired"); return false; }
+        if (safe || one.stamina <= 0 || (astray > LEASH && !one.spawn.stalker)) { enter(one, "tired"); return false; }
         // Po chybionej szarży sapie w miejscu: to chwila, żeby uderzyć.
         if (one.winded && one.winded > 0) { one.winded -= dt; turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 2); return false; }
         if (sees && away < (threat.charge ? CHARGE.from : threat.reach * 0.85)) {

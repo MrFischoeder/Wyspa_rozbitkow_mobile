@@ -16,7 +16,6 @@ import type { StoreKind } from "../game/data/stores";
 import { canLift } from "../game/hauling";
 import { creatures, type CreatureId } from "../game/data/creatures";
 import { crops } from "../game/data/crops";
-import { animals } from "../game/data/animals";
 import { items, type ItemId } from "../game/data/items";
 import { DIVE } from "../game/data/balance";
 import { hazards, PIRANHA, type HazardKind } from "../game/data/hazards";
@@ -260,7 +259,7 @@ export function describe(event: GameEvent, told = true): string | null {
     case "tribePeace": return "🕊️ Osada przyjęła przeprosiny. Zaufanie trzeba zbudować od nowa.";
     case "creatureHit": return null;
     case "creatureSlain": return `${creatures[event.kind].icon} Pokonane: ${creatures[event.kind].name.toLowerCase()}`;
-    case "attackAvoided": return `Nocą krążyło tu zwierzę: ${animals[event.animal].icon} ${animals[event.animal].name.toLowerCase()}. Obóz je odstraszył.`;
+    case "attackAvoided": return "Nocą krążyło tu dzikie zwierzę. Obóz je odstraszył.";
     case "ailing": return event.kind === "bleeding" ? "🩹 Głęboka rana, krwawisz! Załóż opatrunek albo okład." : event.kind === "poison" ? "🔻 To było trujące! Pomoże napar z mięty." : "🐍 Jad krąży w twojej krwi! Pomoże odtrutka.";
     case "cured": return event.kind === "bleeding" ? "💚 Krwawienie ustało." : event.kind === "poison" ? "💚 Zatrucie minęło." : "💚 Jad przestał działać.";
     case "damaged": return event.cause === "animal" ? null : event.cause === "worn" ? `Brak sił, toniesz! Zdrowie −${Math.ceil(event.amount)}` : event.cause === "drowning" ? `Brakuje ci powietrza! Zdrowie −${event.amount}` : event.cause in creatures ? `${creatures[event.cause as CreatureId].icon} ${creatures[event.cause as CreatureId].threat!.message} Zdrowie −${event.amount}` : event.cause === "piranha" ? `${PIRANHA.icon} ${PIRANHA.message} Zdrowie −${event.amount}` : event.cause in hazards ? `${hazards[event.cause as HazardKind].icon} ${hazards[event.cause as HazardKind].message} Zdrowie −${event.amount}` : `Zdrowie −${event.amount} (${causes[event.cause]})`;
@@ -315,15 +314,12 @@ export function describe(event: GameEvent, told = true): string | null {
   }
 }
 
-/** Ostrzeżenie na noc: kto grasuje, jak duże jest ryzyko i czego brakuje obozowi. */
-export function describeRisk({ animal, atSea, chance, shelter, campfire, weapon, indoors, frail }: NightRisk): string {
+/** Słowo na noc. Bez szans i bez nazw zwierząt: kto naprawdę idzie, to widać i słychać. */
+export function describeRisk({ atSea, chance, indoors, frail }: NightRisk): string {
   if (atSea) return "Na wodzie zwierzęta ci nie grożą.";
   if (indoors) return "Dom jest zamknięty. Nic tu nie wejdzie.";
-  if (frail) return chance === 0 ? "Dom jest zamknięty, a ogień odstrasza zwierzęta. Tu jest bezpiecznie." : "Ściany z liści są słabe. Zwierzę może się przedrzeć, ryzyko małe. Rozpal obok ognisko albo wzmocnij ściany.";
-  if (chance === 0) return "Ogień i szałas odstraszą zwierzęta. Tu jest bezpiecznie.";
-  const level = chance >= 50 ? "duże" : chance >= 20 ? "średnie" : "małe";
-  const missing = shelter ? "Obok nie ma ogniska." : campfire ? "Obok nie ma szałasu." : "Obok nie ma szałasu ani ogniska.";
-  return `${missing} ${animals[animal].icon} ${animals[animal].name} może zaatakować, ryzyko ${level}.${weapon ? ` Masz broń (${items[weapon].icon} ${items[weapon].name.toLowerCase()}), więc zrani słabiej.` : ""}`;
+  if (chance === 0) return frail ? "Dom jest zamknięty, a ogień odstrasza zwierzęta. Tu jest bezpiecznie." : "Ogień i szałas odstraszą zwierzęta. Tu jest bezpiecznie.";
+  return "🌙 Po zmroku dzikie zwierzęta są bardziej aktywne. Ogień i dach je odstraszają.";
 }
 
 /** Jak nazwać użycie rzeczy, która coś przywraca. */

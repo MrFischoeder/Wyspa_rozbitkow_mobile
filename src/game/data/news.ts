@@ -1,6 +1,15 @@
 /** Lista zmian pod przyciskiem „Co nowego”. Każdą publikację dopisuj na górze, z tym samym numerem co w `package.json`. */
 export const news: readonly { version: string; name: string; changes: readonly string[] }[] = [
   {
+    version: "0.60.0", name: "Nocni łowcy",
+    changes: [
+      "W nocy nikt nie wyskakuje już znikąd: tropi cię wataha albo drapieżnik, krąży coraz bliżej i dopiero potem atakuje.",
+      "Napis u góry i znaczniki na kompasie pokazują, kto cię tropi i skąd.",
+      "Nie tylko dzik: psy, hieny, pawiany, jaguar.",
+      "Zamiast szans na atak gra mówi po prostu, że po zmroku zwierzęta są bardziej aktywne.",
+    ],
+  },
+  {
     version: "0.59.0", name: "Wraki na skałach",
     changes: [
       "Boje nad wrakami zniknęły. Obok głębokich wraków z morza sterczy skała z urwanym ogonem lub dziobem samolotu, dziobem albo rufą statku czy kioskiem okrętu podwodnego.",

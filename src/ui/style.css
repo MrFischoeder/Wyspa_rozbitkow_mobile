@@ -33,7 +33,7 @@ button:focus-visible { outline: none; filter: drop-shadow(0 0 2px #3fae1f) drop-
 #top { position: fixed; pointer-events: none; left: calc(env(safe-area-inset-left) + var(--edge)); top: var(--top);
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 2 * var(--edge)); }
 /* Napisy na obrazie gry nie mają okienek. */
-#top, #version, #to-menu, #sleep, #bag-open, #recipes-open, #sneak, #own-eyes, #run, #gulp, #messages, #raid, #ailments, #work, #angling, #stove, #bed, #looks, #menu, #end { color: var(--cream); font-family: var(--brush); text-shadow: var(--hang); }
+#top, #version, #to-menu, #sleep, #bag-open, #recipes-open, #sneak, #own-eyes, #run, #gulp, #messages, #raid, #prowl, #ailments, #work, #angling, #stove, #bed, #looks, #menu, #end { color: var(--cream); font-family: var(--brush); text-shadow: var(--hang); }
 #where, #stats { padding: 0 4px; }
 h1 { font-size: 1.5rem; line-height: 1.1; }
 #day { font-size: 1.1rem; }
@@ -297,8 +297,9 @@ a.do.wide { display: grid; place-content: center; text-align: center; text-decor
 .chart.big { display: block; width: min(100%, 400px); margin: 8px auto 0; }
 #minimap { position: fixed; left: var(--edge); top: calc(var(--top) + 134px); width: 118px; height: 118px; pointer-events: none; }
 #raid { position: fixed; left: var(--edge); top: calc(var(--top) + 98px); padding: 0 4px; color: #ff9a78; font-size: 1.2rem; white-space: nowrap; pointer-events: none; }
-#raid[hidden], .cinematic #raid, #ailments[hidden], .cinematic #ailments { display: none; }
+#raid[hidden], .cinematic #raid, #prowl[hidden], .cinematic #prowl, #ailments[hidden], .cinematic #ailments { display: none; }
 #ailments { position: fixed; left: var(--edge); top: calc(var(--top) + 128px); padding: 0 4px; color: #ff9a78; font-size: 1.05rem; white-space: pre; pointer-events: none; }
+#prowl { position: fixed; left: var(--edge); top: calc(var(--top) + 258px); white-space: nowrap; padding: 0 4px; color: #ff9a78; font-size: 1.1rem; line-height: 1.15; pointer-events: none; }
 #map-open { position: fixed; left: calc(env(safe-area-inset-left) + var(--edge)); top: calc(var(--top) + 212px); min-height: 44px; padding: 0 6px; color: var(--cream); font-size: 1.2rem; text-shadow: var(--hang); }
 #map-open:active { color: #ffc850; }
 body:has(#minimap:not([hidden])) #map-open { top: calc(var(--top) + 254px); }

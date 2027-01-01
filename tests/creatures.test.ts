@@ -17,7 +17,7 @@ import { ignores, weaponOf } from "../src/game/hands";
 import { dodge, hitCreature, hurtOf, isSlain, lungeOf, sufferBite, swingOf, vigor } from "../src/game/fight";
 import { loadGame, saveGame } from "../src/game/save";
 import type { GameState, Position } from "../src/game/state";
-import { createHerd, wake, PACE, spawnInside, spawnLand, type Animal, type Spawn, type Surroundings } from "../src/world/creatures";
+import { CREEP, isCircling, createHerd, wake, PACE, spawnInside, spawnLand, type Animal, type Spawn, type Surroundings } from "../src/world/creatures";
 import { isSnake } from "../src/world/snakes";
 import { ENTRANCE } from "../src/world/field";
 import { createInterior, furnish, TILE } from "../src/world/interior";
@@ -325,18 +325,36 @@ describe("ruch", () => {
       if (called) expect(lunging).toBeLessThanOrEqual(PACKHUNT.biting);
     }
   });
-  it("nocny łowca najpierw powoli podchodzi, a rzuca się dopiero z bliska", () => {
-    const herd = createHerd(walker, dry, 1, [{ id: 0, kind: "wildBoar", x: start.x + 22, z: start.z, zone: 1, stalker: true }]);
-    let crept = 0;
-    for (let t = 0; t < 30; t += 0.05) {
+  it("nocny łowca najpierw krąży coraz bliżej, a rzuca się dopiero po dłuższej chwili", () => {
+    const herd = createHerd(walker, dry, 1, [{ id: 0, kind: "wildBoar", x: start.x + 24, z: start.z, zone: 1, stalker: true }]);
+    let circled = 0, turned = 0, last = Math.PI / 2, closest = Infinity;
+    for (let t = 0; t < 60; t += 0.05) {
       herd.update(0.05, around());
       const one = herd.near()[0]!;
       if (one.mood !== "alert") break;
-      crept = t;
+      circled = t;
+      const angle = Math.atan2(one.x - start.x, one.z - start.z);
+      turned += Math.abs(Math.atan2(Math.sin(angle - last), Math.cos(angle - last)));
+      last = angle;
+      if (isCircling(one)) closest = Math.min(closest, Math.hypot(one.x - start.x, one.z - start.z));
     }
-    // Od 22 do 8 metrów idzie około dziesięciu sekund.
-    expect(crept).toBeGreaterThan(8);
+    expect(circled).toBeGreaterThan(CREEP.wait);
+    // Obchodzi gracza, a nie idzie prosto, i zanim skończy krążyć, trzyma dystans.
+    expect(turned).toBeGreaterThan(Math.PI);
+    expect(closest).toBeGreaterThan(CREEP.rush);
+    expect(closest).toBeLessThan(16);
     expect(herd.near()[0]!.mood).toBe("chase");
+  });
+  it("wataha otacza z różnych stron i rzuca się po kolei", () => {
+    const spawns = [0, 1, 2].map((order) => ({ id: order, kind: "feralDog" as const, x: start.x + Math.sin(order * 2.1) * 24, z: start.z + Math.cos(order * 2.1) * 24, zone: 1, stalker: true as const, order }));
+    const herd = createHerd(walker, dry, 1, spawns);
+    for (let t = 0; t < CREEP.wait - 1; t += 0.05) herd.update(0.05, around());
+    const angles = herd.near().map((one) => Math.atan2(one.x - start.x, one.z - start.z)).sort((a, b) => a - b);
+    expect(herd.near().every(isCircling)).toBe(true);
+    expect(angles[1]! - angles[0]!).toBeGreaterThan(1);
+    expect(angles[2]! - angles[1]!).toBeGreaterThan(1);
+    for (let t = 0; t < 2; t += 0.05) herd.update(0.05, around());
+    expect(herd.near().filter(isCircling).length).toBe(2);
   });
   it.each(kinds.filter((id) => !creatures[id].threat))("%s nigdy nie rani", (kind) => {
     const herd = meet(kind, 2);
