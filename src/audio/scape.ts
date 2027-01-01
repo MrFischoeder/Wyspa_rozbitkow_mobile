@@ -1,7 +1,7 @@
 import type { CreatureId } from "../game/data/creatures";
 import { isWet, type WeatherId } from "../game/data/weather";
 import { windAt } from "../world/wind";
-import { ambience, CICADAS, FOWL, GAPS, jobCue, nextVoice, voiceOf, type Scene, type ShotId, type Surface } from "./mix";
+import { ambience, CICADAS, FOWL, GAPS, jobCue, NUT_CRACK, nextVoice, voiceOf, type Scene, type ShotId, type Surface } from "./mix";
 import { createPod, POD } from "./pod";
 import type { Sound } from "./sound";
 
@@ -31,7 +31,7 @@ export interface Moment {
 const EARSHOT = 32, STRIDE = { walk: 1.05, run: 1.5 };
 
 /** Łączy to, co dzieje się na mapie, z dźwiękami: kroki, tło, pracę, zwierzęta i grzmoty. Ten sam dla zwykłej gry i wspólnej wyspy. */
-const isMeal = ({ id }: { id: ShotId }) => id === "eat" || id === "drink";
+const isMeal = ({ id }: { id: ShotId }) => id === "eat" || id === "drink" || id === "gulp";
 
 export function createScape(sound: Sound) {
   let gone = 0, look = 0, strokes = 0, task = 0, /** Posiłek już zabrzmiał przy pierwszym kęsie, więc nie powtarza się, gdy rzecz znika z plecaka. */ fed = false, flashed = false, lush = false, dark = false, wild = false, singing = false, song = 5, buzz = 0, wet: boolean | null = null, under = false, /** Ile sekund temu postać była w powietrzu. */ landed = 9, levels: ReturnType<typeof ambience> | null = null, here: Moment | null = null;
@@ -94,7 +94,7 @@ export function createScape(sound: Sound) {
         task = now.work.time;
         const cue = jobCue(now.work.job);
         // Jedzenie i picie to jedno nagranie na cały posiłek, od razu z pierwszym kęsem.
-        if (isMeal(cue)) { if (!strokes) { strokes = 1; fed = true; sound.play(cue); } }
+        if (isMeal(cue)) { if (!strokes) { strokes = 1; fed = true; if (now.work.job === "crackNut") sound.play(NUT_CRACK); sound.play(cue); } }
         else {
           fed = false;
           const done = Math.floor(task / now.work.beat);

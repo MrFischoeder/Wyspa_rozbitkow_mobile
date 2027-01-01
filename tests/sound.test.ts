@@ -127,9 +127,9 @@ it("zwierzęta mają własne głosy, a praca własne odgłosy", () => {
   expect([voiceOf("wildBoar")?.id, voiceOf("viper")?.id, voiceOf("jaguar")?.id, voiceOf("crocodile")?.id, voiceOf("zombie")?.id, voiceOf("crab")]).toEqual(["boar", "snake", "jaguar", "crocodile", "zombie", null]);
   expect([jobCue("axe").id, jobCue("hammer").id, jobCue("pickaxe").id, jobCue("saw").id, jobCue("shovel").id, jobCue("anvil").id, jobCue(null).id]).toEqual(["axe", "hammer", "pick", "saw", "shovel", "anvil", "stepGrass"]);
 });
-it("zebrana rzecz szeleści, jedzenie chrupie, a woda i leki nie", () => {
+it("zebrana rzecz szeleści, z kokosa się łyka, a woda i leki nie", () => {
   const found = (itemId: "stick" | "water") => cueOf({ type: "itemFound", itemId, quantity: 1 }, bare)?.id, ate = (itemId: "coconut" | "bandage") => cueOf({ type: "consumed", itemId }, bare)?.id;
-  expect([found("stick"), found("water"), ate("coconut"), ate("bandage")]).toEqual(["pickup", undefined, "eat", undefined]);
+  expect([found("stick"), found("water"), ate("coconut"), ate("bandage")]).toEqual(["pickup", undefined, "gulp", undefined]);
 });
 it("kanibale krzyczą, gdy wysiądą na brzeg", () => { expect(cueOf({ type: "raidLanded", size: 4 }, bare)?.id).toBe("warcry"); });
 it("kroki, postać i przyroda mają osobne głośności", () => {
