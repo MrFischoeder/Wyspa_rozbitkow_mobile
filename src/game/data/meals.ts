@@ -10,7 +10,7 @@ export const isHandMove = (id: string): id is HandMove => (handMoves as readonly
 export const mealSeconds: Readonly<Record<MealMove, number>> = { bite: 2.4, munch: 2.19, spoon: 2.8, sip: 2, gnaw: 2.61, crackNut: 3.6, dress: 2.19 };
 const ways: Partial<Record<ItemId, MealMove>> = {
   coconut: "crackNut",
-  water: "sip", dirtyWater: "sip", compote: "sip", milk: "sip", mintTea: "sip", toadDrops: "sip", antidote: "sip", strongAntidote: "sip", strongBrew: "sip", elixir: "sip", moonElixir: "sip",
+  water: "sip", dirtyWater: "sip", compote: "sip", milk: "sip", mintTea: "sip", coffee: "sip", toadDrops: "sip", antidote: "sip", strongAntidote: "sip", strongBrew: "sip", elixir: "sip", moonElixir: "sip",
   berries: "munch", redBerries: "munch", darkBerries: "munch", strawberry: "munch", driedFruit: "munch", sunflower: "munch", bolete: "munch", amanita: "munch", pills: "munch", mint: "munch", plantain: "munch", reishi: "munch", mooncap: "munch",
   soup: "spoon", fishSoup: "spoon", stew: "spoon", hunterStew: "spoon", mush: "spoon", jam: "spoon", honey: "spoon", pickles: "spoon", pottedMeal: "spoon", cannedFood: "spoon", fruitSalad: "spoon", omelette: "spoon", roast: "spoon",
   tuna: "gnaw", tunaSteak: "gnaw", cookedMussels: "spoon", fish: "gnaw", cookedFish: "gnaw", smokedFish: "gnaw", saltedFish: "gnaw", lobster: "gnaw", cookedLobster: "gnaw", roastMeat: "gnaw", skewers: "gnaw", roastedCorn: "gnaw", watermelon: "gnaw", pineapple: "gnaw", pumpkin: "gnaw", gourd: "gnaw",

@@ -33,7 +33,7 @@ button:focus-visible { outline: none; filter: drop-shadow(0 0 2px #3fae1f) drop-
 #top { position: fixed; pointer-events: none; left: calc(env(safe-area-inset-left) + var(--edge)); top: var(--top);
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 2 * var(--edge)); }
 /* Napisy na obrazie gry nie mają okienek. */
-#top, #version, #to-menu, #sleep, #bag-open, #recipes-open, #sneak, #own-eyes, #run, #messages, #raid, #ailments, #work, #angling, #stove, #bed, #looks, #menu, #end { color: var(--cream); font-family: var(--brush); text-shadow: var(--hang); }
+#top, #version, #to-menu, #sleep, #bag-open, #recipes-open, #sneak, #own-eyes, #run, #gulp, #messages, #raid, #ailments, #work, #angling, #stove, #bed, #looks, #menu, #end { color: var(--cream); font-family: var(--brush); text-shadow: var(--hang); }
 #where, #stats { padding: 0 4px; }
 h1 { font-size: 1.5rem; line-height: 1.1; }
 #day { font-size: 1.1rem; }
@@ -42,7 +42,7 @@ h1 { font-size: 1.5rem; line-height: 1.1; }
   font-size: 0.8rem; opacity: 0.75; padding: 2px 4px; }
 #sleep, #bag-open, #recipes-open { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); top: calc(var(--top) + 148px);
   min-height: 44px; padding: 0 6px; font-size: 1.3rem; }
-:is(#to-menu, #sleep, #bag-open, #recipes-open, #sneak, #own-eyes, #run):active { color: #ffc850; }
+:is(#to-menu, #sleep, #bag-open, #recipes-open, #sneak, #own-eyes, #run, #gulp):active { color: #ffc850; }
 #debug { position: fixed; right: var(--edge); top: calc(var(--top) + 200px); pointer-events: none;
   font-size: 0.72rem; color: #fff; background: rgb(20 9 2 / 0.8); padding: 6px 9px; border-radius: 6px; text-align: right; }
 
@@ -360,7 +360,7 @@ body.placing :is(#sleep, #bag-open, #recipes-open) { display: none; }
 #fencing p { margin: 0 auto; max-width: 34em; color: var(--cream); text-shadow: var(--hang); font-size: 1.15rem; }
 #fencing div { display: grid; gap: 8px; justify-self: end; width: 150px; }
 #fencing button { min-height: 52px; pointer-events: auto; }
-body.fencing :is(#sleep, #bag-open, #recipes-open, #map-open, #action, #stick, #own-eyes, #sneak, #run, #lift, #haul, #fold, #raze, #upgrade, #also, #boat-open, #aim, #kindle, #split, #stroll, #messages) { display: none; }
+body.fencing :is(#sleep, #bag-open, #recipes-open, #map-open, #action, #stick, #own-eyes, #sneak, #run, #gulp, #lift, #haul, #fold, #raze, #upgrade, #also, #boat-open, #aim, #kindle, #split, #stroll, #messages) { display: none; }
 
 /* Łowienie: naprężenie żyłki albo cień ryby na górnym pasku, a na dolnym droga ryby do brzegu. */
 #angling, #stove { position: fixed; left: 50%; top: calc(var(--top) + 98px); transform: translateX(-50%); width: min(300px, 100% - 40px); text-align: center; font-size: 1.25rem; }
@@ -392,6 +392,8 @@ body.aiming #messages p { font-size: 1.05rem; }
 #sleep { top: calc(var(--top) + 242px); }
 #recipes-open { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); top: calc(var(--top) + 146px); min-height: 44px; padding: 0 6px; color: var(--cream); font-family: var(--brush); text-shadow: var(--hang); font-size: 1.2rem; }
 #recipes-open:active { color: #ffc850; }
+/* Łyk kawy pod ręką, gdy trzeba walczyć albo brakuje sił. */
+#gulp { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); top: calc(var(--top) + 242px); width: 44px; height: 44px; padding: 0; font-size: 1.5rem; }
 #sneak, #run { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge)); top: calc(var(--top) + 194px); width: 44px; height: 44px; padding: 0; font-size: 1.5rem; }
 /* Zmiana celu w walce: po lewej od przycisku działania, pod kciukiem. */
 #next-foe { position: fixed; right: calc(env(safe-area-inset-right) + 140px); bottom: calc(var(--bottom) + 150px); width: 64px; height: 64px; min-width: 0; min-height: 0; padding: 4px; border-radius: 50%; background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); font-family: var(--brush); font-size: 0.9rem; }
@@ -402,7 +404,7 @@ body.aiming #messages p { font-size: 1.05rem; }
 #own-eyes { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge) + 96px); top: calc(var(--top) + 194px); width: 44px; height: 44px; font-size: 1.7rem; }
 #own-eyes[aria-pressed="true"] { filter: drop-shadow(0 0 5px #ffc850) drop-shadow(0 0 3px #ffc850); }
 #action.charged { background-image: var(--hot); }
-:is(.cinematic, .asleep, .placing, .fishing) :is(#own-eyes, #sneak, #run, #dodge, #aim, #sight, #haul, #fold, #raze, #upgrade, #also, #boat-open, #lift, #stroll, #split, #kindle) { display: none; }
+:is(.cinematic, .asleep, .placing, .fishing) :is(#own-eyes, #sneak, #run, #gulp, #dodge, #aim, #sight, #haul, #fold, #raze, #upgrade, #also, #boat-open, #lift, #stroll, #split, #kindle) { display: none; }
 
 
 .trust { height: 14px; margin: 6px 0 10px; border-radius: 7px; background: rgb(0 0 0 / 0.18); overflow: hidden; }
@@ -564,3 +566,9 @@ body.quick :is(#stick, #action, #box-menu button, #placing, #dodge, #aim, #fish,
 #panel .about .room { margin: 6px 0; font-weight: 700; }
 #panel .about .more { display: block; margin: 4px 0; }
 .about .use { margin: 4px 0; font-size: 1rem; }
+/* Lista zmian w menu. */
+.news { text-align: left; padding: 10px 14px; margin: 0; border-radius: 14px; background: rgb(20 12 4 / 0.55); }
+.news h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 4px; font-size: 1.15rem; }
+.news h3 small { font-size: 0.8rem; opacity: 0.75; }
+.news ul { margin: 0; padding-left: 18px; font-family: var(--hand); line-height: 1.35; }
+.news li + li { margin-top: 4px; }

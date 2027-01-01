@@ -17,7 +17,7 @@ import { CORNER, nearestSide, type Point } from "./hex";
 export type ItemKind = "fish"
   // Dawne miejsca węży. Na mapę nie trafiają, bo węże to dziś stworzenia, ale trzymają numery i odstępy pozostałych rzeczy.
   | "snake" | "treeSnake"
-  | NodeKind | HazardKind | SiteKind | HulkKind | "station" | "village" | "villageFire" | "seismograph" | "water" | "grass" | "flowers" | "rock" | "spire" | "wreck"
+  | NodeKind | HazardKind | SiteKind | HulkKind | "station" | "village" | "coffeePlant" | "villageFire" | "seismograph" | "water" | "grass" | "flowers" | "rock" | "spire" | "wreck"
   // Część wraku na lądzie, której nie widać, bo rysuje ją jeden model. Tylko zatrzymuje postać.
   | "hull"
   // Jezioro lawy: zatrzymuje postać, a rysuje je `landMesh.ts`.
@@ -556,6 +556,22 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
   }
   // Skalny przylądek bywa tuż przy osadzie. Skały, które stanęłyby w środku, znikają, a numery reszty się nie zmieniają.
   const village = field.stations.find(({ kind }) => kind === "village");
+  // Dzikie krzewy kawy, rzadkie i tylko na wzgórzach. Na samym końcu, żeby nie zmienić numerów innych rzeczy.
+  // Krzew zostaje zawsze, a same ziarna (`coffeeBush`) znikają po zebraniu i z czasem wracają w tym samym miejscu.
+  if (field.biome === "hills") {
+    const before = items.length;
+    late("coffeePlant", COFFEE_BUSHES, 9, 0, 1.6, (p) => {
+      const stream = land.streamAt(p.x, p.z);
+      return shore(p) > 24 && dry(p) && open(p) && far(p, field.start, 14) && (!stream || stream.off > stream.half + 3) && land.capeAt(p.x, p.z) < -5;
+    });
+    // Numery mają własne, stałe, więc nie zależą od tego, ile rzeczy stoi na heksie przed nimi.
+    for (const [n, bush] of items.slice(before).entries()) {
+      bush.y = land.heightAt(bush.x, bush.z);
+      bush.id = worldId(zone, COFFEE_IDS + n * 2);
+      add("coffeeBush", bush, bush.scale, 0, bush.y);
+      Object.assign(items.at(-1)!, { id: worldId(zone, COFFEE_IDS + n * 2 + 1), turn: bush.turn, tint: bush.tint });
+    }
+  }
   // Ławic przy brzegu już nie ma (ryby pływają po całym morzu, `fishing.ts`), ale ich numery zostają zajęte.
   return items.filter((o) => !washed.has(o)).filter(({ kind, id, ...p }) => !gone.has(idInZone(id)) && kind !== "fish" && kind !== "snake" && kind !== "treeSnake" && ((kind !== "spire" && kind !== "chest") || !village?.within(p, 1)));
 }
@@ -569,6 +585,10 @@ const BOUNTY = {
   open: [["fiberPlant", 26, 12], ["boulder", 12, 20]],
   lush: [["fiberPlant", 22, 14], ["boulder", 14, 20]],
 } as const satisfies { start: number; vines: number; open: readonly (readonly [NodeKind, number, number])[]; lush: readonly (readonly [NodeKind, number, number])[] };
+/** Ile krzewów kawy rośnie na wzgórzach jednego heksu. */
+const COFFEE_BUSHES = 2;
+/** Od tego numeru na heksie liczą się krzewy kawy i ich ziarna. */
+const COFFEE_IDS = 15_800;
 /** Ile pędów z tykwami rośnie na heksie dżungli. */
 const GOURDS = 4;
 /** Na jakich terenach zostały stare ogródki. */
@@ -644,7 +664,7 @@ const kinds: readonly ItemKind[] = [
   "coconut", "fish", "leafPlant", "berryBush", "vine", "snake", "urn", "barrel", "crate",
   "plane", "ship", "freighter", "container", "hull", "suitcase", "shipBox", "sailRoll", "stickPile", "fallenFrond", "fiberPlant", "bambooClump", "reedBed", "fallenLog", "resinStump", "clayPit", "boulder", "bananaPlant", "mangoTree", "pineapplePlant", "wildPotato", "wildCorn", "toolbox", "scrapPile", "plating", "tiki", "moai", "helenaCase", "fieldNotes", "station", "seismograph", "stationLog", "village", "villageFire", "treeSnake", "fallenObsidian", "agavePlant", "aloePlant", "guacoPlant", "firstAidBox", "oldSack", "vestCase", "armourStand", "washedPlank", "rubberTree",
   "redBerryBush", "wolfBerryBush", "mintPatch", "plantainPatch", "boleteRing", "amanitaRing", "bulrush", "lilyPads", "sewingBox",
-  "tornPlate", "cratePlate", "crateDoor", "seaCrate", "crateWall", "gourdVine", "treeFungus", "mooncapRing", "wildGarden", "riverWeed", "driftLog", "seaSlab", "seaCliff", "musselBed"
+  "tornPlate", "cratePlate", "crateDoor", "seaCrate", "crateWall", "gourdVine", "treeFungus", "mooncapRing", "wildGarden", "riverWeed", "driftLog", "seaSlab", "seaCliff", "musselBed", "coffeePlant", "coffeeBush"
 ];
 /** Tyle liczb opisuje jedną rzecz po spakowaniu. */
 const SIZE = 10;

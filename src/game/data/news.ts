@@ -1,0 +1,46 @@
+/** Lista zmian pod przyciskiem „Co nowego”. Każdą publikację dopisuj na górze, z tym samym numerem co w `package.json`. */
+export const news: readonly { version: string; name: string; changes: readonly string[] }[] = [
+  {
+    version: "0.58.0", name: "Kawa",
+    changes: [
+      "Na wzgórzach rosną dzikie krzewy kawy. Nie da się ich posadzić ani ściąć, a ziarna odrastają długo.",
+      "Zielone ziarna wypalisz w kamiennym piecu, a potem zagotujesz w garnku z wodą.",
+      "Kubek kawy od razu oddaje siły i przez jakiś czas ubywają dwa razy wolniej. Możesz ją wypić w środku walki.",
+      "Nowy przycisk „Co nowego” z listą zmian.",
+    ],
+  },
+  {
+    version: "0.57.0", name: "Stada i drapieżniki",
+    changes: [
+      "Przeciwnicy biją mocniej, a niektórzy atakują całym stadem.",
+      "Nowe zwierzęta: zdziczałe psy, pawiany i hieny, a w rzekach piranie.",
+      "Nocne ataki widać z daleka: zwierzę najpierw się skrada, a śpiącego budzi szelest.",
+      "Przy gotowaniu, łowieniu i pracy można rozglądać się palcem.",
+    ],
+  },
+  {
+    version: "0.56.0", name: "Walka i kury",
+    changes: [
+      "Namierzanie w walce: kamera trzyma przeciwnika.",
+      "Kompas pokazuje, gdzie są kanibale.",
+      "Kogut pieje o poranku, a kury cicho gdaczą.",
+      "Nowe dźwięki picia.",
+    ],
+  },
+  {
+    version: "0.55.0", name: "Porządek w obozie",
+    changes: [
+      "Opisy w księdze rozwijają się przyciskiem.",
+      "Przy dłuższych pracach słychać gwizdanie.",
+      "Beczki na płyny, regały na skrzynie i rozbieranie warsztatów.",
+    ],
+  },
+  {
+    version: "0.54.0", name: "Kanibale i łupy",
+    changes: [
+      "Kanibale napadają najbogatszy obóz.",
+      "Ciała można przeszukać.",
+      "Nowe odgłosy piorunów i stłumione bębny.",
+    ],
+  },
+];

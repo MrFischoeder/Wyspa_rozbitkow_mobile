@@ -11,7 +11,7 @@ type Way = "grass" | "tree" | "palm" | "hang";
 /** Największe wychylenie czubka w burzy, w metrach. Przy ładnej pogodzie to około jednej trzeciej. */
 const bends: Partial<Record<ItemKind | "bough" | "sprig", readonly [Way, number]>> = {
   palm: ["palm", 1.1], tree: ["tree", 0.75], mahogany: ["tree", 0.6], rubberTree: ["tree", 0.75], acacia: ["tree", 0.6], mangrove: ["tree", 0.5], copal: ["tree", 0.6], mangoTree: ["tree", 0.5], bananaPlant: ["tree", 0.6],
-  bambooClump: ["grass", 0.8], reedBed: ["grass", 0.4], bulrush: ["grass", 0.35], wildCorn: ["grass", 0.3], grass: ["grass", 0.32], sprig: ["grass", 0.32], bush: ["grass", 0.2], berryBush: ["grass", 0.2], redBerryBush: ["grass", 0.2], wolfBerryBush: ["grass", 0.2],
+  bambooClump: ["grass", 0.8], reedBed: ["grass", 0.4], bulrush: ["grass", 0.35], wildCorn: ["grass", 0.3], grass: ["grass", 0.32], sprig: ["grass", 0.32], bush: ["grass", 0.2], berryBush: ["grass", 0.2], coffeePlant: ["grass", 0.2], coffeeBush: ["grass", 0.2], redBerryBush: ["grass", 0.2], wolfBerryBush: ["grass", 0.2],
   leafPlant: ["grass", 0.28], fiberPlant: ["grass", 0.32], flowers: ["grass", 0.16], guacoPlant: ["grass", 0.2], mintPatch: ["grass", 0.1], plantainPatch: ["grass", 0.08], wildPotato: ["grass", 0.12], pineapplePlant: ["grass", 0.08],
   bough: ["grass", 0.22], vine: ["hang", 0.45],
 };

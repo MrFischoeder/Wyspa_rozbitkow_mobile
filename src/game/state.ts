@@ -397,6 +397,8 @@ export interface GameState {
   ailments?: Partial<Record<Ailment, number>>;
   /** Ile minut działa jeszcze ciepły posiłek. */
   hearty?: number;
+  /** Tyle minut działa jeszcze kawa. */
+  coffee?: number;
   /** Zużycie zaostrzonego patyka, który jest w robocie, w procentach. Brak to nowy. */
   stickWear?: number;
   stats: { itemsCrafted: number; distanceTraveled: number; foodEaten: number };

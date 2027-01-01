@@ -243,6 +243,22 @@ export function createBerryBush({ berry = palette.berry }: { berry?: number } = 
   return merge([leaves, part(new IcosahedronGeometry(0.44, 0), 0x3f6a1c, { at: [0, 0.27, 0], scale: [1, 0.95, 1] })]);
 }
 
+/** Krzew kawy: ten sam krzak co jagodowy, tylko wyższy i ciemny, o lśniących liściach, bez jagód. */
+export function createCoffeeBush(): BufferGeometry {
+  const leaves = dyed(meshy("berryBush", { at: [0, -0.12, 0], scale: [1, 2, 1.05] }), (r, g, b) => b > r && b > g, 0x2f6b34);
+  return merge([shaded(leaves, (r, g) => g > r, 0.72), part(new IcosahedronGeometry(0.36, 0), 0x1f4a24, { at: [0, 0.36, 0], scale: [1, 1.4, 1] })]);
+}
+
+/** Grona zielonych ziaren na krzewie kawy. Osobna rzecz, bo po zebraniu znika, a krzew zostaje. */
+export function createCoffeeBeans(): BufferGeometry {
+  const clusters = Array.from({ length: 11 }, (_, i) => {
+    const turn = i * 2.4, high = 0.32 + (i % 5) * 0.15, out = 0.61 - Math.abs(high - 0.55) * 0.35;
+    return Array.from({ length: 4 }, (_, n) => part(new OctahedronGeometry(0.068, 0), i % 3 ? 0xc9f25a : 0xffe97a,
+      { at: [Math.sin(turn) * out + (n % 2 ? 0.05 : -0.04), high - n * 0.05, Math.cos(turn) * out + (n > 1 ? 0.04 : -0.03)] }));
+  });
+  return merge(clusters.flat());
+}
+
 /** Roślina o dużych liściach, jasna, żeby odcinała się od krzaków. */
 export function createLeafPlant({ seed }: { seed: number }): BufferGeometry {
   const rng = createRng(seed);

@@ -418,8 +418,8 @@ export function createHud(find: (id: string) => HTMLElement): Hud {
       find("thirst").classList.toggle("low", state.thirst < LOW);
       // Krwawienie i jad: ile jeszcze potrwają.
       const { bleeding, venom, poison } = state.ailments ?? {}, still = (minutes: number) => (minutes >= 60 ? `: ${Math.ceil(minutes / 60)} h` : `: ${Math.ceil(minutes)} min`), left = (minutes: number) => (tells(state) ? still(minutes) : "");
-      find("ailments").hidden = !state.ailments || state.status !== "playing";
-      find("ailments").textContent = [bleeding && `🩹 Krwawisz${left(bleeding)}`, venom && `🐍 Jad${left(venom)}`, poison && `🔻 Zatrucie${left(poison)}`].filter(Boolean).join("\n");
+      find("ailments").hidden = (!state.ailments && !state.coffee) || state.status !== "playing";
+      find("ailments").textContent = [state.coffee && `☕ Kawa${left(state.coffee)}`, bleeding && `🩹 Krwawisz${left(bleeding)}`, venom && `🐍 Jad${left(venom)}`, poison && `🔻 Zatrucie${left(poison)}`].filter(Boolean).join("\n");
       const dive = state.dive ?? state.tunnel;
       find("breath").hidden = !dive;
       if (dive) {

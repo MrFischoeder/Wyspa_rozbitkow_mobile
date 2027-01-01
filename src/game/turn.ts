@@ -1,6 +1,6 @@
 import { airIn, nextTank, tankAir, tanksOn, useAir } from "./air";
 import { isStormProof, wears } from "./armour";
-import { DIVE, JOB, LIGHT, PER_HOUR, STAMINA, HEAL, STARVING, type Effort } from "./data/balance";
+import { DIVE, JOB, LIGHT, PER_HOUR, STAMINA, HEAL, STARVING, type Effort, COFFEE } from "./data/balance";
 import { isWet, weathers } from "./data/weather";
 import { ail } from "./ailments";
 import { burnHearths } from "./hearth";
@@ -42,7 +42,7 @@ export function takeTurn(state: GameState, { minutes = 0, work = 0, effort = "li
   const turn: TurnResult = { state: structuredClone(state), events: [] };
   passTime(turn, minutes, effort, lying);
   tire(turn, work, effort);
-  changeStat(turn, "stamina", -stamina);
+  changeStat(turn, "stamina", -stamina * (turn.state.coffee ? COFFEE.drain : 1));
   if (minutes > 0) burnLight(turn, minutes);
   // Głód, burza albo zwierzę mogły zakończyć grę, zanim gracz skończył.
   if (turn.state.status !== "playing") return turn;
@@ -104,9 +104,11 @@ export function passTime(turn: TurnResult, minutes: number, effort: Effort = "li
   const { state } = turn, before = { ...state }, hours = minutes / 60;
   tire(turn, minutes, effort);
   const pace = STAMINA.perMinute[effort], starved = state.hunger === 0 || state.thirst === 0;
-  changeStat(turn, "stamina", pace * minutes * (pace <= 0 ? 1 : starved ? STAMINA.starved : state.hearty ? STAMINA.hearty : 1));
+  changeStat(turn, "stamina", pace * minutes * (pace <= 0 ? (state.coffee ? COFFEE.drain : 1) : starved ? STAMINA.starved : state.hearty ? STAMINA.hearty : 1));
   if (state.hearty) state.hearty -= minutes;
   if ((state.hearty ?? 1) <= 0) delete state.hearty;
+  if (state.coffee) state.coffee -= minutes;
+  if ((state.coffee ?? 1) <= 0) delete state.coffee;
   if (before.stamina > 0 && state.stamina === 0) turn.events.push({ type: "exhausted", stat: "stamina" });
   if (state.hunger === 0) drain(turn, STARVING.hunger * hours, "hunger");
   if (state.thirst === 0) drain(turn, STARVING.thirst * hours, "thirst");

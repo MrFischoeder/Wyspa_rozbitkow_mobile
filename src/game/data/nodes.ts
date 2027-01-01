@@ -4,7 +4,7 @@ import type { ItemId } from "./items";
 import type { FoundBox, StoreKind } from "./stores";
 
 /** Rzeczy na mapie, które można zabrać. */
-export type NodeKind = "wildGarden" | "musselBed" | "treeFungus" | "mooncapRing" | "gourdVine" | "palm" | "tree" | "mahogany" | "acacia" | "mangrove" | "copal" | "deadTree" | "obsidianRock" | "fallenObsidian" | "oreVein" | "driftwood" | "stone" | "shell" | "coconut" | "chest" | "berryBush" | "leafPlant" | "vine"
+export type NodeKind = "wildGarden" | "musselBed" | "treeFungus" | "mooncapRing" | "gourdVine" | "coffeeBush" | "palm" | "tree" | "mahogany" | "acacia" | "mangrove" | "copal" | "deadTree" | "obsidianRock" | "fallenObsidian" | "oreVein" | "driftwood" | "stone" | "shell" | "coconut" | "chest" | "berryBush" | "leafPlant" | "vine"
   // Tylko we wnętrzach.
   | "sailRoll" | "urn" | "altar" | "barrel" | "strongbox" | "crate" | "locker" | "ironKey" | "captainKey" | "nest"
   // Fabuła: strony dziennika i sejf z Sercem Góry.
@@ -106,6 +106,7 @@ export const gatherNodes: Record<NodeKind, GatherNode> = {
   mintPatch: { name: "Mięta", action: "Zerwij", work: 8, effort: "light", gives: ["mint"], min: 2, max: 4, regrowDays: 5, roams: true },
   /** Zdziczały ogródek po dawnych mieszkańcach: uprawy, których nie ma nigdzie indziej. */
   wildGarden: { name: "Stary ogródek", action: "Zbierz", work: 20, effort: "light", gives: ["strawberry", "tomato", "pumpkin", "watermelon", "sunflower"], all: true, min: 1, max: 1, regrowDays: 9, seeds: true },
+  coffeeBush: { name: "Krzew kawy", action: "Zbierz", work: 18, effort: "light", gives: ["greenCoffee"], min: 3, max: 5, regrowDays: 24 },
   gourdVine: { name: "Tykwy", action: "Zbierz", work: 12, effort: "light", gives: ["gourd"], min: 1, max: 2, regrowDays: 28, seeds: true },
   plantainPatch: { name: "Babka", action: "Zerwij", work: 8, effort: "light", gives: ["plantain"], min: 2, max: 4, regrowDays: 5, roams: true },
   boleteRing: { name: "Brązowe grzyby", action: "Zbierz", work: 8, effort: "light", gives: ["bolete"], min: 1, max: 3, regrowDays: 6, roams: true },

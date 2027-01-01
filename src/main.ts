@@ -1060,7 +1060,8 @@ function start(): void {
   async function eat(id: ItemId, apart?: number): Promise<void> {
     if (busy) return;
     const now = () => consume(state, id, apart);
-    if (hauled || state.carrying || state.sailing !== null || state.swimming || state.dive) { const done = apply(now()); if (done) panel.close(); return; }
+    // Łyk kawy to chwila, więc da się ją wypić także w środku walki.
+    if (items[id].boost || hauled || state.carrying || state.sailing !== null || state.swimming || state.dive) { const done = apply(now()); if (done) panel.close(); return; }
     const move = mealMove(id), opener = openerOf(state);
     const result = await toil(`${move === "dress" ? "Opatrujesz się" : isDrink(id) ? "Pijesz" : "Jesz"}: ${mealName(id)}`, 0, now, { ...player }, move, undefined, mealSeconds[move], { id, ...(opener && { opener }) });
     if (result) apply(result);
@@ -2472,6 +2473,7 @@ function start(): void {
     if (on) sneak(false);
   };
   element("run").addEventListener("click", () => run(!runs));
+  element("gulp").addEventListener("click", () => void eat("coffee"));
   const canRun = () => canSneak() && !state.carrying && !hauled && !aiming && !sneaking && !winded;
   const leapNow = () => {
     if (leap || busy || hauled || placing || ride || resting() || !canSneak() || !apply(jump(state))) return;
@@ -3923,6 +3925,7 @@ function start(): void {
     element("aim").hidden = !aiming && (!free || busy || placing !== null || (!readyShooter(state) && !waterWeapon(state)) || hauled !== null || (voyage !== null && !onRaft(state)));
     document.body.dataset.shots = `${flights.length}|${state.dropped.map(({ itemId }) => itemId).join(" ")}`;
     document.body.dataset.sneaking = String(sneaking);
+    element("gulp").hidden = !free || busy || state.sailing !== null || countItem(state, "coffee") === 0 || (!herd?.hunters() && state.stamina > 50);
     element("run").hidden = !free || busy || !canSneak() || state.carrying !== null || hauled !== null;
     document.body.dataset.pace = leap ? "skok" : sprinting ? "bieg" : "";
     const aboard = state.sailing === null ? undefined : state.boats[state.sailing];

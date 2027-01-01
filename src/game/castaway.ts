@@ -15,7 +15,7 @@ export const heirsAllowed = (state: GameState) => state.heirs !== undefined;
  */
 export function nextCastaway(state: GameState, spot: Place): GameState {
   // Kto ich przysłał za poprzednikiem, ten za następnym nie idzie.
-  const { hearty: _hearty, ailments: _ailments, look: _look, raid: _raid, worn, ...kept } = state, left = [...Object.values(worn ?? {}), ...state.inventory].slice(0, stores.bundle.slots);
+  const { hearty: _hearty, coffee: _coffee, ailments: _ailments, look: _look, raid: _raid, worn, ...kept } = state, left = [...Object.values(worn ?? {}), ...state.inventory].slice(0, stores.bundle.slots);
   return {
     ...kept,
     status: "playing",

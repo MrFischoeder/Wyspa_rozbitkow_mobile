@@ -223,6 +223,7 @@ function isPlayableState(value: unknown): value is GameState {
     (value.ailments === undefined || (isRecord(value.ailments) && Object.keys(value.ailments).length > 0 && Object.entries(value.ailments).every(([kind, left]) => Object.hasOwn(AILMENTS.lasts, kind) && isNumber(left, 0, 600) && left !== 0))) &&
     (value.quick === undefined || (Array.isArray(value.quick) && (value.quick.length === QUICK || value.quick.length === QUICK + 1) && value.quick.every((id) => id === null || (typeof id === "string" && Object.hasOwn(items, id))))) &&
     (value.stickWear === undefined || (isNumber(value.stickWear, 0, 99) && value.stickWear !== 0)) &&
+    (value.coffee === undefined || (isNumber(value.coffee, 0, 600) && value.coffee !== 0)) &&
     (value.hearty === undefined || (isNumber(value.hearty, 0, 600) && value.hearty !== 0)) &&
     Array.isArray(value.journal) && new Set(value.journal).size === value.journal.length && value.journal.every((id) => pageIds.includes(id as PageId)) &&
     (value.heart === undefined || value.heart === "carried" || value.heart === "returned") &&

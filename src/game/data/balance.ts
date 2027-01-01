@@ -75,6 +75,9 @@ export const PER_HOUR = {
 };
 export type Effort = keyof typeof PER_HOUR;
 /** Stamina wraca sama. Zabierają ją tylko ciężka praca, walka, pływanie, bieg i skoki. */
+/** Kawa: tyle razy wolniej ubywają siły, póki działa. */
+export const COFFEE = { drain: 0.5 };
+
 export const STAMINA = {
   /** Tyle przybywa (albo ubywa) przez minutę na zegarze. Stojąc odpoczywa się najszybciej: od zera do pełna w 24 sekundy. Pływając, starcza jej na około 500 metrów. */
   perMinute: { idle: 3.5, busy: 0, walk: 2, run: -3.3, light: 2, hard: 0, swim: -0.13, paddle: -0.4, sleep: 3.5, sleepInShelter: 3.5 } satisfies Record<Effort, number>,

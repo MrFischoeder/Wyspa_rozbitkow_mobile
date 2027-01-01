@@ -3778,3 +3778,16 @@ test("walka z kilkoma: przycisk „Cel” przechodzi na następnego", async ({ p
   await expect(body).not.toHaveAttribute("data-foe", before!);
   expect(errors).toEqual([]);
 });
+
+test("kawę pije się jednym przyciskiem, a lista zmian jest w menu", async ({ page }, info) => {
+  const errors = collectErrors(page), gulp = page.locator("#gulp");
+  await resume(page, { stamina: 20, inventory: [{ id: "coffee", quantity: 2 }] });
+  await expect(gulp).toBeVisible({ timeout: 60_000 });
+  await page.screenshot({ path: `test-results/kawa-${info.project.name}.png` });
+  await gulp.click();
+  await expect(page.locator("#ailments")).toContainText(/Kawa|Coffee/);
+  await page.locator("#to-menu").click();
+  await page.getByRole("button", { name: /Co nowego|What's new/ }).click();
+  await expect(page.locator(".news").first()).toContainText("0.58.0");
+  expect(errors).toEqual([]);
+});

@@ -401,6 +401,8 @@ export function consume(state: GameState, itemId: ItemId, apart?: number): TurnR
     changeStat(turn, "hunger", restores.hunger ?? 0);
     changeStat(turn, "thirst", restores.thirst ?? 0);
     changeStat(turn, "health", restores.health ?? 0);
+    changeStat(turn, "stamina", restores.stamina ?? 0);
+    if (items[itemId].boost) turn.state.coffee = Math.max(turn.state.coffee ?? 0, items[itemId].boost);
     cure(turn, items[itemId].cures ?? []);
     if (items[itemId].poisons) fallIll(turn, "poison");
     if (items[itemId].hearty) turn.state.hearty = Math.max(turn.state.hearty ?? 0, items[itemId].hearty);

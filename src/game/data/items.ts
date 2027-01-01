@@ -2,7 +2,7 @@ import { DIVE } from "./balance";
 import type { NodeKind } from "./nodes";
 
 export type ItemId =
-  | "crowbar" | "gourd" | "gourdFlask" | "waterskin" | "sealedSkin" | "coconut" | "fish" | "tuna" | "tunaSteak" | "mussels" | "cookedMussels" | "berries" | "water" | "dirtyWater" | "cookedFish" | "skewers" | "meat" | "roastMeat" | "cannedFood" | "medkit" | "aloe" | "guaco" | "redBerries" | "darkBerries" | "mint" | "plantain" | "bolete" | "amanita" | "reishi" | "mooncap" | "strongAntidote" | "moonElixir" | "herbBandage" | "mintTea" | "toadDrops" | "strongBrew" | "nightSalve" | "elixir" | "bandage" | "poultice" | "salve" | "antidote" | "pills" | "balm"
+  | "crowbar" | "gourd" | "gourdFlask" | "waterskin" | "sealedSkin" | "coconut" | "fish" | "tuna" | "tunaSteak" | "mussels" | "cookedMussels" | "berries" | "water" | "dirtyWater" | "greenCoffee" | "roastedCoffee" | "coffee" | "cookedFish" | "skewers" | "meat" | "roastMeat" | "cannedFood" | "medkit" | "aloe" | "guaco" | "redBerries" | "darkBerries" | "mint" | "plantain" | "bolete" | "amanita" | "reishi" | "mooncap" | "strongAntidote" | "moonElixir" | "herbBandage" | "mintTea" | "toadDrops" | "strongBrew" | "nightSalve" | "elixir" | "bandage" | "poultice" | "salve" | "antidote" | "pills" | "balm"
   | "egg" | "flour" | "milk" | "honey" | "omelette" | "cheese" | "pancakes" | "strawberry" | "tomato" | "pumpkin" | "watermelon" | "sunflower" | "banana" | "mango" | "pineapple" | "driedFruit" | "smokedFish" | "smokedMeat" | "cornBread" | "roast" | "fruitSalad" | "stew" | "compote" | "bakedPotato" | "roastedCorn" | "soup"
   | "trunk" | "sledge" | "wood" | "stick" | "branch" | "plank" | "fiber" | "twine" | "vine" | "weave" | "blade" | "obsidianBlade" | "bamboo" | "reed" | "bark" | "resin" | "latex" | "rawRubber" | "rubber" | "clay" | "brick" | "canvas" | "charcoal" | "compost" | "sweetPotato" | "corn" | "potatoSlip" | "cornSeed" | "pineappleCrown" | "strawberryRunner" | "tomatoSeed" | "pumpkinSeed" | "watermelonSeed" | "sunflowerSeed" | "gourdSeed" | "aloePup" | "bambooShoot" | "scrap" | "metal" | "nails" | "sheet" | "salt" | "jar" | "saltedFish" | "saltedMeat" | "jam" | "pickles" | "fishSoup" | "hunterStew" | "pottedMeal" | "mush" | "burntMeal" | "stone" | "leaf" | "shell" | "obsidian" | "hardwood" | "sailcloth" | "gold" | "pearl"
   | "axe" | "hammer" | "cutlass" | "woodShield" | "fishingRod" | "castNet" | "knife" | "torch" | "lighter" | "matches" | "fireSteel" | "tinder" | "shellBlade" | "sharpStick" | "stoneSpear" | "grassSeed" | "liveHen" | "liveRooster" | "feather" | "featherArrow" | "fishOnStick" | "lobsterOnStick" | "meatOnStick" | "potatoOnStick" | "cornOnStick" | "rawSkewer" | "shavings" | "spear" | "stickSpear" | "bambooSpear" | "bow" | "arrow" | "obsidianArrow" | "obsidianClub" | "crossbow" | "bolt" | "harpoon" | "speargun"
@@ -29,7 +29,9 @@ export interface Item {
   cures?: readonly Ailment[];
   /** Trujące na surowo: kto to zje, dostaje zatrucia. Pracownicy tego nie ruszą, a na tratwę się nie liczy. */
   poisons?: true;
-  restores?: { hunger?: number; thirst?: number; health?: number };
+  restores?: { hunger?: number; thirst?: number; health?: number; stamina?: number };
+  /** Tyle minut na zegarze siły ubywają wolniej (kawa). */
+  boost?: number;
   /** Do czego służy, jeśli nie widać tego gdzie indziej. */
   purpose?: string;
   /** Świeże jedzenie psuje się w nocy. */
@@ -132,6 +134,9 @@ export const items: Record<ItemId, Item> = {
   mooncap: { name: "Księżycowy grzyb", icon: "🌚", category: "material", stack: 10, purpose: "Świeci w ciemności, rośnie tylko w jaskiniach. Składnik najmocniejszego leku." },
   strongAntidote: { name: "Mocna odtrutka", icon: "🧫", category: "food", stack: 6, restores: { health: 30 }, cures: ["venom", "poison"], purpose: "Zatrzymuje jad i zatrucie, a przy tym dobrze leczy." },
   moonElixir: { name: "Księżycowy eliksir", icon: "🔮", category: "food", stack: 4, restores: { health: 55 }, cures: ["bleeding", "venom", "poison"], hearty: 240, purpose: "Najmocniejszy lek, jaki da się zrobić samemu. Pomaga na wszystko i na długo oddaje siły." },
+  greenCoffee: { name: "Zielone ziarna kawy", icon: "🫛", category: "material", stack: 20, purpose: "Rosną tylko na dzikich krzewach na wzgórzach. Wypal je w kamiennym piecu." },
+  roastedCoffee: { name: "Palona kawa", icon: "🤎", category: "material", stack: 20, purpose: "Zagotuj w garnku z wodą." },
+  coffee: { name: "Kawa", icon: "☕", category: "food", stack: 6, restores: { stamina: 50, thirst: 8 }, boost: 360, purpose: "Od razu oddaje siły, a potem ubywają dwa razy wolniej. Można ją wypić w środku walki." },
   mintTea: { name: "Napar z mięty", icon: "🧉", category: "food", stack: 6, restores: { health: 10 }, cures: ["poison"], purpose: "Leczy zatrucie po jagodach i grzybach." },
   toadDrops: { name: "Krople z muchomora", icon: "🧪", category: "food", stack: 6, restores: { health: 14 }, cures: ["venom", "poison"], purpose: "Zatrzymują jad i zatrucie." },
   strongBrew: { name: "Wywar wzmacniający", icon: "🍵", category: "food", stack: 6, restores: { health: 18 }, hearty: 240, purpose: "Leczy i przez cztery godziny szybciej oddaje siły." },

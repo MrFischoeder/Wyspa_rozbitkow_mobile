@@ -1,4 +1,5 @@
 import { PRESS } from "./press";
+import { news } from "../game/data/news";
 import { locale } from "../i18n/lang";
 import { otherLanguage, switchLanguage } from "./language";
 import { looks } from "../game/data/looks";
@@ -32,7 +33,7 @@ interface Options {
 }
 /** Druga gra: z menu każdej z nich przechodzi się do tej drugiej (życzenie właściciela). */
 const OTHER_GAME = "https://mrfischoeder.github.io/Wyspa_rozbitkow/";
-type Screen = "main" | "save" | "load" | "sound";
+type Screen = "main" | "save" | "load" | "sound" | "news";
 
 const hour = (minute: number) => `${Math.floor(minute / 60)}:${String(Math.floor(minute % 60)).padStart(2, "0")}`;
 /** Krótki opis gry na przycisku. */
@@ -80,8 +81,13 @@ export function createMenu({ store, current, onContinue, onNew, onLoad, onQuit, 
       ...(opening ? [button("film", "🌋", "Intro", "Obejrzyj jeszcze raz", () => film.replay())] : []),
       button("language", "🌐", otherLanguage(), "", switchLanguage),
       ...(opening ? [] : [button("quit", "🚪", "Wyjdź do menu startowego", "Gra zapisze się sama", onQuit)]),
+      button("news", "📰", "Co nowego", "Lista zmian w grze", () => go("news")),
       button("sound", "🔔", "Głośność", "Kroki, przyroda i muzyka", () => go("sound")),
     );
+  };
+  const drawNews = () => {
+    title.textContent = "Co nowego";
+    body.replaceChildren(...news.map(({ version, name, changes }) => make("article", "news", make("h3", "", make("b", "", name), make("small", "", version)), make("ul", "", ...changes.map((change) => make("li", "", change))))), back());
   };
   const drawSound = () => { title.textContent = "Głośność"; body.replaceChildren(extra, back()); };
   const drawSlots = () => {
@@ -109,7 +115,7 @@ export function createMenu({ store, current, onContinue, onNew, onLoad, onQuit, 
     });
     body.replaceChildren(...(note ? [make("p", "note", note)] : []), ...list, make("p", "small", saving ? `Masz ${SLOT_COUNT} miejsc. Trwająca gra zapisuje się też sama.` : "Zapisy są w tej przeglądarce, na tym urządzeniu."), back());
   };
-  const draw = () => { if (screen === "main") drawMain(); else if (screen === "sound") drawSound(); else drawSlots(); root.scrollTop = 0; };
+  const draw = () => { if (screen === "main") drawMain(); else if (screen === "sound") drawSound(); else if (screen === "news") drawNews(); else drawSlots(); root.scrollTop = 0; };
   window.addEventListener("keydown", (e) => {
     if (e.code !== "Escape" || root.hidden) return;
     e.stopImmediatePropagation();
