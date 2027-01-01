@@ -79,9 +79,9 @@ export function createMenu({ store, current, onContinue, onNew, onLoad, onQuit, 
       link("📘", "Poradnik", "Receptury, mapa i fabuła", "poradnik/"),
       link("🌴", "Wersja zaawansowana", "Druga gra, trudniejsza i większa", OTHER_GAME),
       ...(opening ? [button("film", "🌋", "Intro", "Obejrzyj jeszcze raz", () => film.replay())] : []),
-      button("language", "🌐", otherLanguage(), "", switchLanguage),
+      // Dwa krótkie przyciski obok siebie, żeby menu nie wyjeżdżało pod ekran.
+      make("div", "pair", button("language", "🌐", otherLanguage(), "", switchLanguage), button("news", "📰", "Co nowego", "", () => go("news"))),
       ...(opening ? [] : [button("quit", "🚪", "Wyjdź do menu startowego", "Gra zapisze się sama", onQuit)]),
-      button("news", "📰", "Co nowego", "Lista zmian w grze", () => go("news")),
       button("sound", "🔔", "Głośność", "Kroki, przyroda i muzyka", () => go("sound")),
     );
   };

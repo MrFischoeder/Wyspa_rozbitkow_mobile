@@ -493,6 +493,9 @@ body.choosing :is(#aim, #haul, #fold, #raze, #upgrade, #also, #boat-open, #lift,
 #menu .entry b { font-size: 1.35rem; font-weight: 400; }
 #menu .entry b:last-child { grid-row: span 2; }
 #menu .entry span { font-family: var(--hand); font-size: 1rem; }
+#menu .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#menu .pair .entry { grid-template-columns: 36px 1fr; column-gap: 6px; padding-inline: 12px; }
+#menu .pair b { font-size: 1.15rem; }
 #menu .sure { background-image: var(--blood); }
 #menu .slot { display: flex; gap: 8px; align-items: stretch; }
 #menu .drop { flex: none; min-width: 48px; min-height: 44px; padding: 0 12px; background: var(--plank) center / 100% 100%; color: var(--cream); font-family: var(--brush); font-size: 1.1rem; }
