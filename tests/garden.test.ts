@@ -112,7 +112,7 @@ describe("studnia", () => {
   it("dołek pogłębia się w studzienkę, a potem w studnię, i za każdym razem robi się głodno", () => {
     const bag = (id: "waterHole" | "dugWell" | "well") => [...tools, slot("shovel"), ...Object.entries(recipes[id].requirements).map(([one, count]) => slot(one as ItemId, count))], dig = (from: GameState, id: "waterHole" | "dugWell" | "well") => craft({ ...from, inventory: bag(id), stamina: 100, hunger: 80 }, id);
     const hole = dig(game({}), "waterHole").state, dug = dig(hole, "dugWell").state, deep = dig(dug, "well").state;
-    expect(hole.buildings).toMatchObject([{ id: "waterHole", water: WELLS.waterHole.start }]);
+    expect(hole.buildings).toMatchObject([{ id: "waterHole", water: 0, dry: 120 }]);
     expect(dug.buildings).toMatchObject([{ id: "dugWell", water: WELLS.dugWell.start }]);
     expect(deep.buildings.map(({ id, water }) => [id, water])).toEqual([["well", WELLS.well.start]]);
     expect(80 - hole.hunger).toBeGreaterThan(8);
@@ -134,6 +134,13 @@ describe("studnia", () => {
     let state = game({ thirst: 20, buildings: [{ ...nearby("well"), water: WELLS.well.holds }], hand: "pot", inventory: [slot("pot")] });
     for (let i = 0; i < 9 && portionsIn(state.buildings[0]!); i++) state = drinkFromWell({ ...state, thirst: 20, inventory: [slot("pot")] }, 0).state;
     expect([state.buildings[0]!.water! < 1, rejection(drinkFromWell(state, 0))]).toEqual([true, "wellEmpty"]);
+    // Do świeżego dołka woda podchodzi dopiero po dwóch godzinach.
+    const fresh: Building[] = [{ ...nearby("waterHole"), water: 0, dry: 120 }];
+    seep(fresh, 119, true);
+    expect([portionsIn(fresh[0]!), hoursToDrink(fresh[0]!)]).toEqual([0, expect.closeTo(1 / 60, 5)]);
+    seep(fresh, 1, false);
+    expect(fresh[0]).toMatchObject({ water: WELLS.waterHole.holds });
+    expect(fresh[0]!.dry).toBeUndefined();
     // Zegar sam napełnia dołek.
     expect(wait(game({ buildings: [{ ...nearby("waterHole"), water: 0 }] }), 60).state.buildings[0]!.water).toBeGreaterThan(0.2);
   });

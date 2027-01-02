@@ -12,7 +12,7 @@ export const PIRANHAS = {
 
 /** Ławice wszystkich rzek. Omija plażę, na której zaczyna się gra. */
 export function shoalsOf(rivers: readonly River[], home?: { x: number; z: number } | null): Shoal[] {
-  return rivers.flatMap(({ bends }) => PIRANHAS.along.flatMap((share) => {
+  return rivers.filter(({ twin }) => !twin).flatMap(({ bends }) => PIRANHAS.along.flatMap((share) => {
     const bend = bends[Math.floor(bends.length * share)];
     return bend && !(home && Math.hypot(bend.x - home.x, bend.z - home.z) < 60) ? [{ x: bend.x, z: bend.z, level: Math.max(0, bend.level) }] : [];
   }));

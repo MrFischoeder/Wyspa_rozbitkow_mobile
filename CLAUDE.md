@@ -283,6 +283,8 @@ Przeglądarkowa gra survivalowa 3D low-poly. Pełny plan, zasady gry i etapy: `P
 
 - Studnie kopane (dołek, studzienka, studnia) dzieli co najmniej `WELL.apart` metrów (`crowdsWell` w `wells.ts`). Dawne, stojące bliżej, zostają.
 
+- Od v0.62.0 na wyspie są dwie rzeki (`twin` w stanie; `riversOf` w `field.ts` wytycza drugą po cyplach, a jej brzegi mają numery od `TWIN_IDS`). Woda z każdej rzeki jest pitna, brudna tylko z bagna. Świeży dołek na wodę jest pusty przez `WELLS.waterHole.first` minut (`dry` w budowli).
+
 ## Sprawdzanie
 
 - `npm test`: testy zasad. `BALANCE=1 npx vitest run tests/playthrough.test.ts --silent=false --reporter=verbose` pokazuje, jak często i jak szybko wygrywa bot

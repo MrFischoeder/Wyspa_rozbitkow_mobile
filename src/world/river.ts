@@ -1,7 +1,7 @@
 import type { Point } from "./hex";
 import { lerp, smoothstep, type Noise2D } from "./noise";
 
-// Rzeki: jedna na wyspę, od najwyższego miejsca do ujścia w morzu. Czysta matematyka, bez Three.js. Bieg wynika z terenu, więc nie ma go w zapisie.
+// Rzeki: dwie na wyspę, od najwyższego miejsca do ujścia w morzu. Czysta matematyka, bez Three.js. Bieg wynika z terenu, więc nie ma go w zapisie.
 
 /** Połowa szerokości strumienia u źródła i rzeki przy ujściu, głębokość i oczko siatki, na której szuka się drogi. */
 export const RIVER = { spring: 2.9, mouth: 7.5, depth: 0.62, bank: 0.45, step: 18, /** Dłuższa rzeka nie jest już lepsza. */ long: 700, /** Tak daleko przed gracza sięga nabieranie wody. */ reach: 2.6, /** Tyle metrów od źródła woda jest czysta. */ clean: 35 };
@@ -13,7 +13,7 @@ export interface Fall extends Point { top: number; bottom: number; half: number;
 
 /** Punkt koryta: poziom lustra, połowa szerokości, zasięg skarpy i to, jak wysoki brzeg trzyma wodę (przy morzu wcale). */
 export interface Bend extends Point { level: number; half: number; slope: number; lift: number; /** Droga od źródła. */ along: number; /** Jak bardzo widać wodę; bez tego całkiem. */ veil?: number }
-export interface River { island: number; bends: readonly Bend[]; fall?: Fall }
+export interface River { island: number; bends: readonly Bend[]; fall?: Fall; /** Druga rzeka wyspy. */ twin?: true }
 /** Miejsce przy rzece: odległość od środka nurtu i cechy koryta w tym miejscu. */
 export interface Stream { off: number; /** Głębokość w tym miejscu: raz głęboczek, raz bystrze. */ deep: number; level: number; half: number; slope: number; lift: number; along: number; /** Kierunek nurtu. */ way: Point }
 export interface Keep extends Point { r: number }

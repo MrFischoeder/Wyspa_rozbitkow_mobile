@@ -1,8 +1,8 @@
 import { OLD_SITES, siteAt, sites } from "../game/data/sites";
 import { coneAt, VOLCANO } from "./volcano";
-import { hasNewCaves, hasCapes, hasFalls, hasFreshWater, hasRivers, neighborOf, sides, zoneAt, zoneCenter, zones, zoneUnder, type BiomeId, type Zone } from "../game/data/zones";
+import { hasNewCaves, hasCapes, hasFalls, hasFreshWater, hasRivers, hasTwins, neighborOf, sides, zoneAt, zoneCenter, zones, zoneUnder, type BiomeId, type Zone } from "../game/data/zones";
 import { hulks, isStranded, strandings } from "../game/data/hulks";
-import { capeFinder, COVER, placeHeadlands, raised, type Headland } from "./headland";
+import { capeFinder, HEADLAND, COVER, placeHeadlands, raised, type Headland } from "./headland";
 import { createRng } from "../game/rng";
 import { APOTHEM, CORNER, nearestSide, normals, type Point } from "./hex";
 import { createRuin, inFrontOf, isRuin, levelRadius, ruinOrigin, ruinShape, type Ruin, type Outpost } from "./ruins";
@@ -317,16 +317,28 @@ function createField(options: FieldOptions): Field {
 export const depthInZone = (zone: number, p: Point) => { const { x, z } = zoneCenter(zone); return nearestSide({ x: p.x - x, z: p.z - z }).distance; };
 
 /** Rzeki wszystkich wysp: omijają wejścia, ruiny, osadę, statek i plażę, na której zaczyna się gra. */
-function riversOf(seed: number, fields: readonly Field[], heightAt: (x: number, z: number) => number, shoreAt: (x: number, z: number) => number): River[] {
+/** Druga rzeka: tyle metrów od źródła i od koryta pierwszej, i co najmniej tyle punktów długości. */
+const SECOND = { spring: 220, apart: 90, long: 24, seed: 40 };
+function riversOf(seed: number, fields: readonly Field[], heightAt: (x: number, z: number) => number, shoreAt: (x: number, z: number) => number, /** Pierwsze rzeki i cyple: z nimi liczy się tylko drugie. */ made?: { rivers: readonly River[]; capes: readonly Headland[] }): River[] {
   return [...new Set(fields.map(({ zone }) => zoneAt(zone).island))].flatMap((island) => {
     const mine = fields.filter(({ zone }) => zoneAt(zone).island === island), pad = CORNER + 30, xs = mine.map(({ center }) => center.x), zs = mine.map(({ center }) => center.z);
     const keeps = mine.flatMap((o): Keep[] => {
       const keep = (p: Point | null, r: number): Keep[] => (p ? [{ x: p.x, z: p.z, r }] : []);
       return [...o.entrances.flatMap((p) => keep(p, 45)), ...o.ruins.flatMap((p) => keep(p, 75)), ...o.stations.flatMap((p) => keep(p, 85)), ...keep(o.stoneRing, 38), ...keep(o.hill, 9), ...keep(o.cape, 24), ...(o.wrecked ? [...keep(o.start, 60), ...keep(o.wreck, 60)] : []), ...keep(o.pond, 48), ...keep(o.lava, 48)];
     });
-    const falls = island === 0 && hasFalls(), draw = (room: number) => createRiver({ island, box: { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, z0: Math.min(...zs) - pad, z1: Math.max(...zs) + pad }, heightAt, shoreAt, keeps: keeps.map((o) => ({ ...o, r: o.r * room })), home: mine.find(({ wrecked }) => wrecked)?.start, noise: createNoise(seed + 900 + island), falls });
+    const falls = island === 0 && hasFalls(), ground = { island, box: { x0: Math.min(...xs) - pad, x1: Math.max(...xs) + pad, z0: Math.min(...zs) - pad, z1: Math.max(...zs) + pad }, heightAt, shoreAt };
+    const draw = (room: number) => createRiver({ ...ground, keeps: keeps.map((o) => ({ ...o, r: o.r * room })), home: mine.find(({ wrecked }) => wrecked)?.start, noise: createNoise(seed + 900 + island), falls });
+    const river = (avoid: readonly Keep[], salt: number) => createRiver({ ...ground, keeps: avoid, noise: createNoise(seed + salt + island) });
     // Rzeka z wodospadem ma być zawsze: gdy omijane miejsca zagradzają jej drogę do morza, przechodzi bliżej nich.
-    return draw(1) ?? (falls ? draw(0.6) ?? draw(0.3) : null) ?? [];
+    if (!made) return draw(1) ?? (falls ? draw(0.6) ?? draw(0.3) : null) ?? [];
+    const first = made.rivers.find((one) => one.island === island);
+    if (!first) return [];
+    // Druga rzeka ma własne źródło i własne ujście: nie dochodzi do pierwszej i omija cyple. Na ciasnej wyspie przechodzi bliżej omijanych miejsc.
+    const taken: Keep[] = [{ x: first.bends[0]!.x, z: first.bends[0]!.z, r: SECOND.spring }, ...first.bends.filter((_, i) => i % 4 === 0 || i === first.bends.length - 1).map(({ x, z }) => ({ x, z, r: SECOND.apart }))];
+    const capes = made.capes.flatMap(({ x, z, way }) => [0, 0.5, 1].map((t): Keep => ({ x: x + way.x * HEADLAND.long * t, z: z + way.z * HEADLAND.long * t, r: 45 })));
+    const other = (room: number) => { const found = river([...keeps.map((o) => ({ ...o, r: o.r * room })), ...capes, ...taken.map((o) => ({ ...o, r: o.r * Math.max(0.6, room) }))], 901 + SECOND.seed); return found && found.bends.length >= SECOND.long ? found : null; };
+    const second = other(1) ?? other(0.6) ?? other(0.3);
+    return second ? [{ ...second, twin: true as const }] : [];
   });
 }
 
@@ -394,8 +406,12 @@ export function createLand(seed: number): Land {
     return { heightsOf, heightAt };
   };
   const beachAt = (x: number, z: number) => { const found = blend(x, z); return found.length === 0 ? offshore(x, z) : mixed(x, z, (field) => field.shoreAt(x, z), 0); };
-  const rivers = hasRivers() ? riversOf(seed, fields, dryShape, beachAt) : [], streamAt = rivers.length ? streamFinder(rivers) : () => null, dry = gridded(dryShape);
-  const capes = hasCapes() ? capesOf(seed, fields, beachAt, (p) => streamAt(p.x, p.z) !== null) : [], capeAt = capes.length ? capeFinder(capes, seed) : () => -Infinity, bump = createNoise(seed + 4_022);
+  const firsts = hasRivers() ? riversOf(seed, fields, dryShape, beachAt) : [], firstAt = firsts.length ? streamFinder(firsts) : () => null, dry = gridded(dryShape);
+  // Druga rzeka omija miejsca cypli także w świecie bez nich, więc płynie tak samo w obu.
+  const heads = hasCapes() || hasTwins() ? capesOf(seed, fields, beachAt, (p) => firstAt(p.x, p.z) !== null) : [], capes = hasCapes() ? heads : [];
+  // Drugie rzeki dopiero po cyplach, więc cyple stoją tam, gdzie w świecie bez nich.
+  const rivers = firsts.length && hasTwins() ? [...firsts, ...riversOf(seed, fields, dryShape, beachAt, { rivers: firsts, capes: heads })] : firsts, streamAt = rivers.length ? streamFinder(rivers) : () => null;
+  const capeAt = capes.length ? capeFinder(capes, seed) : () => -Infinity, bump = createNoise(seed + 4_022);
   const shoreAt = capes.length ? (x: number, z: number) => Math.max(beachAt(x, z), capeAt(x, z) + COVER) : beachAt;
   const wetShape = rivers.length ? (x: number, z: number) => { const stream = streamAt(x, z), ground = dryShape(x, z); return stream ? carved(ground, stream) : ground; } : dryShape;
   const shapeAt = capes.length ? (x: number, z: number) => raised(wetShape(x, z), capeAt(x, z), bump(x / 6, z / 6)) : wetShape;
@@ -436,9 +452,6 @@ export function bogNear(land: Land, from: Point, way: Point): Point | null {
 /** Czy rzeka zalałaby coś, co gracz już zbudował. */
 export const floods = (land: Pick<Land, "streamAt">, { buildings, houses, stores }: { buildings: readonly Point[]; houses: readonly { place: Point }[]; stores: readonly Point[] }): boolean =>
   [...buildings.map((o) => ({ o, r: 2 })), ...stores.map((o) => ({ o, r: 1 })), ...houses.map(({ place }) => ({ o: place, r: 7 }))].some(({ o, r }) => { const stream = land.streamAt(o.x, o.z); return stream !== null && stream.off < stream.half + 1.6 + r; });
-
-/** Czy to miejsce rzeki leży przy źródle, gdzie woda jest jeszcze czysta. */
-export const atSource = (land: Pick<Land, "streamAt">, p: Point): boolean => (land.streamAt(p.x, p.z)?.along ?? Infinity) <= RIVER.clean;
 
 /** Czy przebudowa koryta pod wodospad zabrałaby coś, co gracz tam zbudował. */
 export const crowds = (land: Pick<Land, "rivers">, { buildings, houses, stores }: { buildings: readonly Point[]; houses: readonly { place: Point }[]; stores: readonly Point[] }): boolean =>

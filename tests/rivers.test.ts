@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { craft, filterWater, scoopBog } from "../src/game/actions";
+import { craft, filterWater, drink, scoopBog } from "../src/game/actions";
 import { loadGame, saveGame } from "../src/game/save";
 import { filterOffer } from "../src/game/chores";
 import { islands, placeIslands, zones } from "../src/game/data/zones";
@@ -20,14 +20,20 @@ describe("rzeki", () => {
   beforeAll(() => { placeIslands(rollLayout(7)); land = createLand(7); });
   afterAll(() => placeIslands(null));
 
-  it("każda wyspa ma jedną, która płynie w dół, poszerza się i wpada do morza", () => {
-    expect(land.rivers.map(({ island }) => island).sort((a, b) => a - b)).toEqual(islands.map((_, i) => i));
+  it("każda wyspa ma dwie, z których każda płynie w dół, poszerza się i wpada do morza", () => {
+    expect(islands.map((_, i) => land.rivers.filter(({ island }) => island === i).length)).toEqual(islands.map(() => 2));
     for (const { bends } of land.rivers) {
       const first = bends[0]!, last = bends.at(-1)!;
       expect(last.half).toBeGreaterThan(first.half * 1.5);
       for (let n = 1; n < bends.length; n++) expect(bends[n]!.level).toBeLessThanOrEqual(bends[n - 1]!.level + 1e-6);
       expect(land.shoreAt(last.x, last.z)).toBeLessThan(8);
       expect(last.level).toBeLessThan(0.5);
+    }
+  });
+  it("druga ma własne źródło i nie schodzi się z pierwszą", () => {
+    for (const second of land.rivers.filter(({ twin }) => twin)) {
+      const first = land.rivers.find(({ island, twin }) => island === second.island && !twin)!;
+      for (const a of second.bends) expect(Math.min(...first.bends.map((b) => Math.hypot(a.x - b.x, a.z - b.z)))).toBeGreaterThan(30);
     }
   });
   it("w korycie jest płytka woda, a na brzegu sucho", () => {
@@ -133,15 +139,13 @@ describe("budowa mostu", () => {
 
 describe("filtr do wody", () => {
   const filter = { id: "waterFilter" as const, zone: 0, x: 1, z: 0, turn: 0 }, dry = game({ thirst: 40, hand: "bucket", inventory: [{ id: "bucket", quantity: 1 }, { id: "bottle", quantity: 1 }], position: { x: 0, z: 0 } });
-  it("z rzeki nabiera się brudną wodę do naczynia w ręce, a filtr zamienia ją całą w pitną", () => {
+  it("woda z rzeki nadaje się do picia, a brudna jest tylko z bagna", () => {
+    const full = drink(dry, true).state;
+    expect([countItem(full, "dirtyWater"), countItem(full, "water") > 0]).toEqual([0, true]);
     expect(rejection(scoopBog(dry))).toBe("notHere");
-    const full = scoopBog(dry, true).state, clean = filterWater({ ...full, buildings: [filter] }, 0).state;
-    expect([countItem(full, "dirtyWater"), countItem(full, "water")]).toEqual([5, 0]);
-    expect([countItem(clean, "dirtyWater"), countItem(clean, "water")]).toEqual([0, 5]);
-    expect(clean.inventory.some(({ foul }) => foul)).toBe(false);
   });
   it("proponuje się tylko temu, kto niesie brudną wodę i stoi obok", () => {
-    const near = { ...dry, buildings: [filter] }, full = { ...scoopBog(near, true).state };
+    const near = { ...dry, buildings: [filter] }, full = { ...near, inventory: [{ id: "bucket" as const, quantity: 1 }, { id: "dirtyWater" as const, quantity: 5 }] };
     expect(filterOffer(near)).toBeNull();
     expect(filterOffer(full)?.verb).toBe("Przefiltruj");
     expect(filterOffer({ ...full, position: { x: 30, z: 0 } })).toBeNull();

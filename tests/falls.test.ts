@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { drink } from "../src/game/actions";
 import { placeIslands } from "../src/game/data/zones";
 import { rollLayout } from "../src/game/layout";
-import { atSource, createLand, WADE_DEPTH, type Land } from "../src/world/field";
+import { createLand, WADE_DEPTH, type Land } from "../src/world/field";
 import { createWalker, WALK_SPEED } from "../src/world/walker";
 import { game, rejection } from "./helpers";
 
@@ -38,8 +38,6 @@ describe("wodospad i źródło", () => {
       expect(fall!.top - fall!.bottom, `świat ${seed}`).toBeGreaterThanOrEqual(8.9);
       expect(spring.level - land.heightAt(spring.x, spring.z), `świat ${seed}`).toBeLessThan(-WADE_DEPTH + 0.3);
       expect(land.inRiver(spring.x, spring.z)).toBe(true);
-      expect(atSource(land, spring)).toBe(true);
-      expect(atSource(land, bends.at(-1)!)).toBe(false);
     }
   });
 

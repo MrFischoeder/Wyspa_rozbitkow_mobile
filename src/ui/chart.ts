@@ -59,7 +59,7 @@ export function createChart(names: boolean, outlines: readonly IslandOutline[]):
   }
   const spots = names ? placeNames(unit, size) : [];
   const labels = islandCenters.map((center, island) => {
-    const { coast, terrains, river } = outlines[island]!, lands = [shape("path", { d: trace(coast), class: "coast" }), ...terrains.map(({ biome, areas }) => shape("path", { d: trace(areas), class: `terrain ${biome}` })), riverLine(river)];
+    const { coast, terrains, rivers } = outlines[island]!, lands = [shape("path", { d: trace(coast), class: "coast" }), ...terrains.map(({ biome, areas }) => shape("path", { d: trace(areas), class: `terrain ${biome}` })), ...rivers.map(riverLine)];
     const spot = names ? spots[island]! : { x: center.x, z: center.z + 45 * unit };
     const label = shape("text", { x: spot.x, y: spot.z, "font-size": (names ? 76 : 150) * unit, "text-anchor": "middle" }), group = shape("g", {}), scenery = shape("g", { class: "scenery" });
     group.append(...lands, scenery, label);

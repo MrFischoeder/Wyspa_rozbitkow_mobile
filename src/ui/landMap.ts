@@ -19,7 +19,7 @@ const DRAWN: Record<string, string> = { "🕳️": "cave", "🏛️": "ruins", "
 export function createLandMap(outlines: readonly IslandOutline[], onTap: (at: { x: number; z: number }, pin: number, /** Ile metrów mapy to grubość palca. */ finger: number) => void = () => {}) {
   const svg = shape("svg", { class: "land-map", role: "img", "aria-label": "Mapa odkrytego terenu" }), clip = shape("clipPath", { id: "seen-land" }), drawn = shape("g", { "clip-path": "url(#seen-land)", class: "chart" }), known = shape("g", { class: "known" });
   drawn.append(shape("rect", { x: -9000, y: -9000, width: 18_000, height: 18_000, class: "sea" }), known);
-  for (const { coast, terrains, river } of outlines) known.append(shape("path", { d: trace(coast), class: "coast" }), ...terrains.map(({ biome, areas }) => shape("path", { d: trace(areas), class: `terrain ${biome}` })), riverLine(river), shape("path", { d: trace(coast), class: "ink" }));
+  for (const { coast, terrains, rivers } of outlines) known.append(shape("path", { d: trace(coast), class: "coast" }), ...terrains.map(({ biome, areas }) => shape("path", { d: trace(areas), class: `terrain ${biome}` })), ...rivers.map(riverLine), shape("path", { d: trace(coast), class: "ink" }));
   const scenery = shape("g", { class: "scenery" }), rose = shape("image", { href: art("rose"), class: "north" });
   const edge = shape("path", { class: "edge" }), marks = shape("g", { class: "marks" }), arrow = shape("path", { d: "M0 70 L42 -48 L0 -22 L-42 -48 Z", class: "me" });
   const pins = shape("g", { class: "pins" });

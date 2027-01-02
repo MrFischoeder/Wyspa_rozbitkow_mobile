@@ -3,7 +3,7 @@ import { art, groundAt, islandStamps, stampAt, within } from "../src/ui/stamps";
 import type { IslandOutline } from "../src/world/outline";
 
 const square = (r: number) => [{ x: -r, z: -r }, { x: r, z: -r }, { x: r, z: r }, { x: -r, z: r }];
-const island: IslandOutline = { coast: [square(600)], terrains: [{ biome: "jungle", areas: [square(300)] }], river: [] };
+const island: IslandOutline = { coast: [square(600)], terrains: [{ biome: "jungle", areas: [square(300)] }], rivers: [] };
 
 test("teren na mapie: plaża przy brzegu, dżungla w środku, dalej morze", () => {
   expect(within([square(10), square(4)], 0, 0)).toBe(false);

@@ -44,7 +44,7 @@ export function surveyArchipelago(): Atlas {
   return {
     zones: zones.map((_, zone) => ({ things: average(lands.map((land) => scatterField(land, zone)), isNode), animals: average(lands.map((land) => spawnLand(land, zone))) })),
     sites: sites.map((_, site) => { const insides = SEEDS.map((seed) => createInterior(seed, site)); return { things: average(insides.map(furnish), isNode), animals: average(insides.map(spawnInside)) }; }),
-    islands: islands.map((_, island) => { const { coast, terrains, river } = outlineIsland(lands[0]!, island); return { coast: trace(coast), terrains: terrains.map(({ biome, areas }) => ({ biome, path: trace(areas) })), river: river.map(({ x, z }, i) => `${i ? "L" : "M"}${x.toFixed(0)} ${z.toFixed(0)}`).join("") }; }),
+    islands: islands.map((_, island) => { const { coast, terrains, rivers } = outlineIsland(lands[0]!, island); return { coast: trace(coast), terrains: terrains.map(({ biome, areas }) => ({ biome, path: trace(areas) })), river: rivers.map((river) => river.map(({ x, z }, i) => `${i ? "L" : "M"}${x.toFixed(0)} ${z.toFixed(0)}`).join("")).join("") }; }),
     view: { x, z, width: Math.max(...centers.map((o) => o.x)) + 420 - x, height: Math.max(...centers.map((o) => o.z)) + 480 - z },
   };
 }

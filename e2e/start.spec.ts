@@ -3314,9 +3314,10 @@ test("łopata w ręce: dołek na wodę, pogłębianie i picie", async ({ page },
   await action.click();
   await stepUntilFree(page);
   await action.click();
-  // Zwykły przycisk służy do wody, a rozbudowa ma własny, więc pełny dołek też da się pogłębić.
+  // Zwykły przycisk służy do wody, a rozbudowa ma własny, więc dołek da się pogłębić także wtedy, gdy czeka na wodę.
   const upgrade = page.locator("#upgrade");
-  await expect(action).toContainText(/Dołek na wodę [12]\/2/, { timeout: 60_000 });
+  // Świeży dołek jest pusty: woda podejdzie dopiero po dwóch godzinach.
+  await expect(action).toContainText("pusto, woda za 2 godz.", { timeout: 60_000 });
   await expect(upgrade).toBeVisible();
   await expect(upgrade).toContainText("Pogłęb");
   await page.screenshot({ path: `test-results/dolek-${info.project.name}.png` });
@@ -3621,10 +3622,10 @@ test("most: jedno dotknięcie w księdze i przejście na drugi brzeg", async ({ 
 test("rzeka: nabieranie wody, łowienie z brzegu i filtr", async ({ page }, info) => {
   const errors = collectErrors(page), action = page.locator("#action"), bank = "?seed=7&heks=29&x=-86&z=126&kat=137&spokoj&godzina=11";
   await page.goto(`${bank}&mam=bucket`);
-  await expect(action).toContainText("Brudna woda do naczynia w ręce", { timeout: 45_000 });
+  await expect(action).toContainText("Słodka woda do naczynia w ręce", { timeout: 45_000 });
   await page.screenshot({ path: `test-results/rzeka-${info.project.name}.png` });
   await action.click();
-  await expect(page.locator("body")).toHaveAttribute("data-bag", /dirtyWater/, { timeout: 20_000 });
+  await expect(page.locator("body")).toHaveAttribute("data-bag", /(^| )water:/, { timeout: 20_000 });
 
   await page.goto(`${bank}&mam=fishingRod`);
   const fish = page.getByRole("button", { name: "Łów ryby" });

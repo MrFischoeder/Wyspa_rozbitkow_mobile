@@ -154,7 +154,7 @@ import { modeNames, modes, tells, withMode, type Mode } from "./game/mode";
 import { buryWorld } from "./game/slots";
 import { rollLayout } from "./game/layout";
 import { buries } from "./world/headland";
-import { atSource, bogNear, createLand, crowds, depthInZone, floods, riverNear, VOLCANO, WADE_DEPTH } from "./world/field";
+import { bogNear, createLand, crowds, depthInZone, floods, riverNear, VOLCANO, WADE_DEPTH } from "./world/field";
 import { isAttached } from "./world/crates";
 import { cratesAshore, noteCrate } from "./game/crates";
 import { hulkName, isHulk, isStranded } from "./game/data/hulks";
@@ -300,14 +300,17 @@ function start(): void {
   const testPlans = { ...boatPlans, home: fullRaft, old: bigRaft };
   if (testBoat && Object.hasOwn(testPlans, testBoat)) state = { ...state, sailing: 0, boats: [{ ...finished(testPlans[testBoat as keyof typeof testPlans]), zone: state.zone, x: 0, z: 0, turn: 0 }] };
 
-  const settle = (rivers: boolean, capes: boolean, falls: boolean) => { placeIslands(state.scattered ? rollLayout(state.seed, state.wide === true, state.split === true, state.deep === true, rivers, capes, falls, state.homely === true) : null); return createLand(state.seed); };
+  const settle = (rivers: boolean, capes: boolean, falls: boolean, twin = true) => { placeIslands(state.scattered ? rollLayout(state.seed, state.wide === true, state.split === true, state.deep === true, rivers, capes, falls, state.homely === true, twin) : null); return createLand(state.seed); };
   let isles = settle(true, true, true);
   // Dawny świat też dostaje rzeki, chyba że w korycie coś już stoi.
   if (!state.rivers && state.scattered) { if (floods(isles, state)) isles = settle(false, true, true); else state = { ...state, rivers: true }; }
+  // Druga rzeka też dochodzi, jeśli w jej korycie nic nie stoi.
+  const twin = () => state.twin === true;
+  if (!state.twin && state.rivers && state.scattered) { if (floods(isles, state)) isles = settle(true, true, true, false); else state = { ...state, twin: true }; }
   // To samo ze skalistymi cyplami.
-  if (!state.capes && state.scattered) { if (buries(isles.capeAt, state)) isles = settle(state.rivers === true, false, true); else state = { ...state, capes: true }; }
+  if (!state.capes && state.scattered) { if (buries(isles.capeAt, state)) isles = settle(state.rivers === true, false, true, twin()); else state = { ...state, capes: true }; }
   // Wodospad przebudowuje zbocze, więc w dawnym świecie pojawia się tylko, gdy nic tam nie stoi.
-  if (!state.falls && state.scattered) { if (crowds(isles, state)) isles = settle(state.rivers === true, state.capes === true, false); else state = { ...state, falls: true }; }
+  if (!state.falls && state.scattered) { if (crowds(isles, state)) isles = settle(state.rivers === true, state.capes === true, false, twin()); else state = { ...state, falls: true }; }
   const sea = createOcean(isles), seabed = createSeabed(state.seed, isles, sea.wrecks, sea.items);
   if (saved) state = clearRuins(state, isles, (zone) => scatterField(isles, zone));
   // ?baza stawia dookoła gracza (albo `&oboz=-40` metrów dalej) duży obóz. Drzew nie omija, więc trzeba wybrać polanę.
@@ -2306,16 +2309,16 @@ function start(): void {
   }
 
   /** Nabiera brudnej wody z bagna. */
-  const scoop = async (at: Point, river = false) => { const result = await toil("Nabierasz wodę…", WORK.drink, () => scoopBog(state, river), Object.assign({ kind: "water" as const }, at)); if (result) apply(result); };
-  /** Rozlewisko bagna albo rzeka tuż przed graczem. Bez pustego naczynia i z łopatą w ręce przycisk się nie pojawia. */
+  const scoop = async (at: Point) => { const result = await toil("Nabierasz wodę…", WORK.drink, () => scoopBog(state), Object.assign({ kind: "water" as const }, at)); if (result) apply(result); };
+  /** Rzeka albo rozlewisko bagna tuż przed graczem. Bez naczynia i z łopatą w ręce przycisk się nie pojawia. */
   const bogJob = () => {
-    // U źródła rzeki woda jest czysta: pije się ją i nabiera jak ze stawu.
+    // Woda z rzeki jest czysta: pije się ją i nabiera jak ze stawu.
     const up = state.site === null && !state.swimming && state.hand !== "shovel" ? riverNear(isles, player, inFront()) : null;
-    if (up && atSource(isles, up)) return { ...atSpring(state, true), run: () => void toil(vesselToFill(state) ? "Nabierasz wodę…" : "Pijesz…", WORK.drink, () => drink(state, true), Object.assign({ kind: "water" as const }, up)).then((result) => result && apply(result)) };
+    if (up) return { ...atSpring(state, true), run: () => void toil(vesselToFill(state) ? "Nabierasz wodę…" : "Pijesz…", WORK.drink, () => drink(state, true), Object.assign({ kind: "water" as const }, up)).then((result) => result && apply(result)) };
     if (waterRoom(state, "dirtyWater") <= 0 || state.hand === "shovel" || state.site !== null || state.swimming) return null;
     const spare = vesselToFill(state, "dirtyWater") ? null : emptyVessel(state, "dirtyWater");
-    const pool = isMurky(state.zone) ? bogNear(isles, player, inFront()) : null, at = pool ?? riverNear(isles, player, inFront());
-    return at && { ...atBog(state), run: () => void (spare ? apply(hold(state, spare)) : scoop(at, !pool)) };
+    const pool = isMurky(state.zone) ? bogNear(isles, player, inFront()) : null;
+    return pool && { ...atBog(state), run: () => void (spare ? apply(hold(state, spare)) : scoop(pool)) };
   };
   /** Stojąc w deszczu, łapie się wodę do jednej skorupy po kokosie. */
   const catchDrop = async () => {

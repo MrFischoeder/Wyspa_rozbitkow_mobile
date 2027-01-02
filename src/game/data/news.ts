@@ -1,6 +1,10 @@
 /** Lista zmian pod przyciskiem „Co nowego”. Każdą publikację dopisuj na górze, z tym samym numerem co w `package.json`. */
 export const news: readonly { version: string; name: string; changes: readonly string[] }[] = [
   {
+    version: "0.62.0", name: "Więcej wody",
+    changes: ["Na każdej wyspie płynie teraz druga rzeka.", "Woda z rzek nadaje się do picia od razu. Brudna jest tylko woda z bagien.", "Świeżo wykopany dołek na wodę napełnia się po 2 godzinach gry."],
+  },
+  {
     version: "0.61.0", name: "Studnie",
     changes: ["Studnie muszą dzielić co najmniej 200 m. Te, które już stoją, zostają."],
   },

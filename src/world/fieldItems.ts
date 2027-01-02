@@ -405,9 +405,9 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
     }
   }
   // Koryto i brzegi rzeki: pojedyncze kamienie w nurcie, a dookoła krzaki, pałki, trawa i kwiaty. Woła się to na samym końcu.
-  const banks = () => {
+  const banks = (second: boolean) => {
     const wet = createRng(field.seed * 223 + 7), below = (p: Point) => land.heightAt(p.x, p.z);
-    for (const { bends } of land.rivers) for (let n = 2; n + 1 < bends.length; n++) {
+    for (const { bends, twin } of land.rivers) if (Boolean(twin) === second) for (let n = 2; n + 1 < bends.length; n++) {
       const a = bends[n]!, b = bends[n + 1]!, long = Math.hypot(b.x - a.x, b.z - a.z) || 1, across = { x: -(b.z - a.z) / long, z: (b.x - a.x) / long };
       const put = (kind: ItemKind, off: number, scale: number, radius: number, gap: number) => {
         const slide = wet(), p = { x: a.x + (b.x - a.x) * slide + across.x * off, z: a.z + (b.z - a.z) * slide + across.z * off };
@@ -538,7 +538,7 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
     for (const o of items) { const stream = land.streamAt(o.x, o.z); if (stream && stream.off < stream.half + 1.3) washed.add(o); }
     for (const o of items) if (clings(o)) { const host = hostOf(o, near(o, 5)); if (host && washed.has(host)) washed.add(o); }
     for (const o of items) if (!washed.has(o) && !offStream(o)) o.y += land.heightAt(o.x, o.z) - field.heightAt(o.x, o.z);
-    banks();
+    banks(false);
   }
   // To, co stałoby w skalnym cyplu, znika, a reszta na jego skraju staje na nowym gruncie.
   if (land.capes.some((cape) => cape.zone === zone)) {
@@ -572,6 +572,12 @@ export function scatterField(land: Land, zone: number): FieldItem[] {
       Object.assign(items.at(-1)!, { id: worldId(zone, COFFEE_IDS + n * 2 + 1), turn: bush.turn, tint: bush.tint });
     }
   }
+  // Brzegi drugiej rzeki na samym końcu i z własnymi numerami, więc numery reszty są jak w świecie bez niej.
+  if (land.rivers.length) {
+    const before = items.length;
+    banks(true);
+    for (const [n, one] of items.slice(before).entries()) one.id = worldId(zone, TWIN_IDS + n);
+  }
   // Ławic przy brzegu już nie ma (ryby pływają po całym morzu, `fishing.ts`), ale ich numery zostają zajęte.
   return items.filter((o) => !washed.has(o)).filter(({ kind, id, ...p }) => !gone.has(idInZone(id)) && kind !== "fish" && kind !== "snake" && kind !== "treeSnake" && ((kind !== "spire" && kind !== "chest") || !village?.within(p, 1)));
 }
@@ -589,6 +595,7 @@ const BOUNTY = {
 const COFFEE_BUSHES = 2;
 /** Od tego numeru na heksie liczą się krzewy kawy i ich ziarna. */
 const COFFEE_IDS = 15_800;
+const TWIN_IDS = 13_000;
 /** Ile pędów z tykwami rośnie na heksie dżungli. */
 const GOURDS = 4;
 /** Na jakich terenach zostały stare ogródki. */

@@ -104,6 +104,8 @@ export interface Building extends Place {
   deck?: number;
   /** Porcje wody w zbieraczu albo studni. */
   water?: number;
+  /** Minuty, po których w świeżo wykopanym dołku pojawi się woda. */
+  dry?: number;
   /** Co rośnie w grządce. */
   crop?: Crop;
   /** Do grządki dochodzi rynienka i czy zatkały ją liście. */
@@ -274,6 +276,8 @@ export interface GameState {
   capes?: true;
   /** Wodospad na rzece dużej wyspy. */
   falls?: true;
+  /** Druga rzeka na wyspach. Brak tylko w dawnym świecie, w którym zalałaby budowle. */
+  twin?: true;
   /** Bieżący stan generatora losowego. */
   rng: number;
   status: "playing" | "won" | "lost";
@@ -420,6 +424,7 @@ export function newGame(seed: number): GameState {
     rivers: true,
     capes: true,
     falls: true,
+    twin: true,
     rng,
     status: "playing",
     day: 1,

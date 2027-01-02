@@ -56,7 +56,7 @@ export function stampAt(outlines: readonly IslandOutline[], step: number, i: num
     const wide = size * step * (0.9 + mix(i, j, 4) * 0.2), reach = wide * 0.55;
     // Ląd nie wchodzi na wodę ani w rzekę, a morskie rysunki nie włażą na brzeg.
     const clear = ([[-reach, 0], [reach, 0], [0, -reach * 0.6], [0, reach * 0.6]] as const).every(([dx, dz]) => (groundAt(outlines, x + dx, z + dz) === "sea") === (ground === "sea"));
-    if (!clear || outlines.some(({ river }) => river.some((p) => Math.hypot(p.x - x, p.z - z) < reach))) return null;
+    if (!clear || outlines.some(({ rivers }) => rivers.flat().some((p) => Math.hypot(p.x - x, p.z - z) < reach))) return null;
     return { name, x, z, size: wide };
   }
   return null;

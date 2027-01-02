@@ -21,7 +21,7 @@ import { takeHint, takeKey } from "./locks";
 import { knows } from "./milestones";
 import { DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, WORK, STAMINA, HEAL, BUNK } from "./data/balance";
 import { WELLS } from "./data/crops";
-import { isWell, crowdsWell } from "./wells";
+import { isWell, crowdsWell, freshWell } from "./wells";
 import { BOTTLED, CUPS, husks, vessels, waters } from "./data/liquids";
 import { isTrap, traps } from "./data/traps";
 import { hazards, PIRANHA, type HazardKind } from "./data/hazards";
@@ -315,7 +315,7 @@ export function catchRain(state: GameState): TurnResult {
   });
 }
 
-/** Picie prosto ze zbiornika. `spring` to źródło rzeki, którego miejsce zna świat. */
+/** Picie prosto ze zbiornika. `spring` to rzeka, którego miejsce zna świat. */
 export function drink(state: GameState, spring = false): TurnResult {
   return takeTurn(state, { work: WORK.drink }, (turn) => {
     if (state.sailing !== null || state.site !== null || !(spring || hasFreshWater(state.zone))) return "noFreshWater";
@@ -325,10 +325,10 @@ export function drink(state: GameState, spring = false): TurnResult {
   });
 }
 
-/** Nabiera surowej wody z bagna albo z rzeki (`river`) do pustych naczyń, najpierw do tego w ręce. Do naczyń z wodą pitną nie leje, żeby jej nie zepsuć. Czy gracz stoi przy rozlewisku, pilnuje świat. */
-export function scoopBog(state: GameState, river = false): TurnResult {
+/** Nabiera surowej wody z bagna do pustych naczyń, najpierw do tego w ręce. Do naczyń z wodą pitną nie leje, żeby jej nie zepsuć. Czy gracz stoi przy rozlewisku, pilnuje świat. */
+export function scoopBog(state: GameState): TurnResult {
   return takeTurn(state, { work: WORK.drink }, (turn) => {
-    if (state.sailing !== null || state.site !== null || !(river || isMurky(state.zone))) return "notHere";
+    if (state.sailing !== null || state.site !== null || !isMurky(state.zone)) return "notHere";
     const held = vesselToFill(state, "dirtyWater"), { inventory } = turn.state;
     if (!held) return emptyVessel(state, "dirtyWater") ? "toolNotHeld" : "needsEmptyVessel";
     const quantity = Math.min(roomLeft(state, held, "dirtyWater"), waterRoom(state, "dirtyWater"), bagRoom(state, "dirtyWater"));
@@ -466,10 +466,10 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
       one.id = result.id;
       delete one.added;
       // Pogłębiona studnia od razu ma więcej wody.
-      if (isWell(result.id)) one.water = Math.max(one.water ?? 0, WELLS[result.id].start);
+      if (isWell(result.id)) { one.water = Math.max(one.water ?? 0, WELLS[result.id].start); delete one.dry; }
       turn.events.push({ type: "buildingBuilt", buildingId: result.id, zone: state.zone });
     } else if (result.kind === "building") {
-      turn.state.buildings.push({ id: result.id, ...placeFor(state, spot), ...(fire && { cold: true as const, fuel: isFurnace(result.id) ? 0 : HEARTH.start }), ...(result.id === "kitchen" && { pot: { inside: [] } }), ...(isWell(result.id) && { water: WELLS[result.id].start }), ...(isTrap(result.id) && { trap: { left: traps[result.id].uses } }) });
+      turn.state.buildings.push({ id: result.id, ...placeFor(state, spot), ...(fire && { cold: true as const, fuel: isFurnace(result.id) ? 0 : HEARTH.start }), ...(result.id === "kitchen" && { pot: { inside: [] } }), ...(isWell(result.id) && freshWell(result.id)), ...(isTrap(result.id) && { trap: { left: traps[result.id].uses } }) });
       // Wkopany odcinek znika ze znacznika narysowanego na ziemi.
       if (state.fencePlan && isFence(result.id)) { const at = turn.state.buildings.at(-1)!; turn.state.fencePlan = state.fencePlan.filter((one) => Math.hypot(one.x - at.x, one.z - at.z) > 0.6); }
       turn.events.push({ type: "buildingBuilt", buildingId: result.id, zone: state.zone });
