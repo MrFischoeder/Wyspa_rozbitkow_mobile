@@ -2524,7 +2524,7 @@ test("pracę zaczętą przez pomyłkę przerywa przycisk", async ({ page }, info
   await expect(stop).toBeVisible();
   expect((await stop.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.waitForTimeout(1200);
-  await page.screenshot({ path: `test-results/przerwij-${info.project.name}.png` });
+  // Zrzut dopiero przy drugim rąbaniu: trwa długo i praca zdążyłaby się skończyć przed przerwaniem.
   await stop.click();
   await expect(page.locator("#work")).toBeHidden();
   await expect(action).toBeEnabled();
@@ -2534,6 +2534,7 @@ test("pracę zaczętą przez pomyłkę przerywa przycisk", async ({ page }, info
   await expect(page.locator("body")).not.toHaveAttribute("data-laid", /trunk/);
   await action.click();
   await expect(stop).toBeVisible();
+  await page.screenshot({ path: `test-results/przerwij-${info.project.name}.png` });
   expect(errors).toEqual([]);
 });
 
