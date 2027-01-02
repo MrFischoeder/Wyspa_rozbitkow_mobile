@@ -22,6 +22,8 @@ export const carcassOf = (kind: CreatureId): CarcassId | undefined => carcassIds
 export const HIDES = {
   /** Wysiłek i stępienie noża przy oprawianiu. */
   dress: 45, wear: 3,
+  /** Tyle metrów od gracza da się oprawić: włócznia sięga dalej niż ręka, więc zdobycz pada kawałek dalej. */
+  reach: 4.6,
   /** Praca przy stojaku. */
   work: 14,
   /** Tyle skór mieści stojak i tyle suchych świtów schną. W deszczowy dzień nie schną wcale. */

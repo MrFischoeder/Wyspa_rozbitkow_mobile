@@ -10,7 +10,7 @@ import { makeOf } from "./game/data/upkeep";
 import { tapLabel } from "./game/tapping";
 import { burnsFor, fuelIn, type Log } from "./game/hearth";
 import { canKindle, crackShell, feedHearth, fireSource, handFeed, hearthSource, isCold, KINDLE, lightHearth, lightTorch } from "./game/fire";
-import { carcassIds, HIDES, isCarcass } from "./game/data/carcasses";
+import { carcassIds, carcassOf, HIDES, isCarcass } from "./game/data/carcasses";
 import { dress } from "./game/hides";
 import { isSearched, loot, slainNear, REMAINS } from "./game/remains";
 import { isTrap, TRAPPING, traps } from "./game/data/traps";
@@ -804,9 +804,9 @@ function start(): void {
   /** Wejścia, o których gracz już wie. */
   const spotted = new Set<number>(), spottedWrecks = new Set<number>();
   /** Praca przy ognisku lub łodzi, którą proponuje duży przycisk. */
-  let errand: (() => void) | null = null, /** Druga czynność na osobnym kółku, gdy duży przycisk ma już co innego. */ spare: (() => void) | null = null;
+  let casting = false, errand: (() => void) | null = null, /** Druga czynność na osobnym kółku, gdy duży przycisk ma już co innego. */ spare: (() => void) | null = null;
   /** Kółka nad dużym przyciskiem zajmują miejsca po kolei, w tej kolejności. */
-  const RING = ["box-carry", "box-stow", "fish", "also", "aim", "upgrade", "split", "kindle", "boat-open", "stroll", "lift", "fold", "raze", "haul"] as const;
+  const RING = ["box-carry", "box-stow", "fish", "also", "aim", "jab", "upgrade", "split", "kindle", "boat-open", "stroll", "lift", "fold", "raze", "haul"] as const;
   const arrangeRing = () => {
     let slot = 0;
     for (const id of RING) {
@@ -912,6 +912,8 @@ function start(): void {
     // Nieśmiertelny rozbitek z wersji deweloperskiej jest zawsze syty i wypoczęty.
     if (lab?.undying && state.status !== "won") state = { ...state, status: "playing", health: 100, hunger: 100, thirst: 100, stamina: 100 };
     if (state.hunted !== hunted && result.events.some((e) => e.type === "creatureSlain" || e.type === "dayStarted")) countSlain();
+    // Po zabiciu przycisk prawie od razu przechodzi na oprawianie.
+    if (result.events.some((e) => e.type === "creatureSlain")) struck = Math.min(struck, performance.now() / 1000 - FIGHT.calm + 0.5);
     for (const event of result.events) {
       const text = describe(event, tells(state));
       if (text) hud.say(text);
@@ -1205,7 +1207,9 @@ function start(): void {
   /** Ciała do narysowania. Przeszukane leży jeszcze chwilę, a potem zapada się w ziemię. */
   const lain = new Map<string, Animal>(), fading = new Map<string, { animal: Animal; since: number }>();
   const bodyKey = (kind: CreatureId, id: number, site: number | null) => `${kind}:${id}:${site}`;
-  const withBodies = (near: readonly Animal[]): readonly Animal[] => {
+  const withBodies = (all: readonly Animal[]): readonly Animal[] => {
+    // Po dużym zwierzęciu zostaje tusza, więc ono samo znika, żeby nie było dwóch ciał.
+    const near = all.filter((one) => !(one.mood === "dead" && !state.dive && carcassOf(one.spawn.kind)));
     const now = performance.now() / 1000, shown = new Map<string, Animal>();
     for (const one of state.slain ?? []) {
       const key = bodyKey(one.kind, one.id, one.site);
@@ -2414,6 +2418,7 @@ function start(): void {
     view.setFoe(lock);
   }
   /** Chwila po ostatnim ciosie. Kto jeszcze stuka w przycisk, gdy przeciwnik już padł, nie zacznie przez to ścinać drzewa. */
+  const isSpearHeld = () => { const held = weaponOf(state); return held !== null && spears.has(held); };
   const catching = () => performance.now() / 1000 - struck < FIGHT.calm;
   /** Czy obok ucieka zwierzyna. W pogoni drzewa i rośliny do cięcia nie zabierają przycisku. */
   const stalking = () => moving && (herd?.near() ?? []).some((one) => one.mood === "flee" && creatures[one.spawn.kind].game && distanceTo(one) < 8);
@@ -2581,6 +2586,16 @@ function start(): void {
     else if (near.hazard && !under) view.look(0, Math.atan2(1.9 - near.y, away) - view.pitch());
   };
   element("aim").addEventListener("click", () => { takeAim(!aiming); element("aim").blur(); });
+  /** Włócznią można dźgać zawsze, nie tylko wtedy, gdy ktoś stoi tuż obok. */
+  element("jab").addEventListener("click", () => {
+    element("jab").blur();
+    if (busy || resting() || state.carrying || state.status !== "playing") return;
+    takeAim(false);
+    const near = herd?.foe(player, lungeOf(weaponOf(state)), Infinity);
+    if (near && !isBird(near.spawn.kind)) return fight(near);
+    const way = inFront();
+    swipe({ x: player.x + way.x * 2, z: player.z + way.z * 2 });
+  });
   const drawn = () => { const pull = readyShooter(state)?.pull ?? 0; return pullSince === null ? 0 : pull === 0 ? 1 : Math.min(1, (performance.now() / 1000 - pullSince) / pull); };
   /** W co można teraz trafić. */
   const prey = (): Prey[] => {
@@ -2942,7 +2957,7 @@ function start(): void {
   /** Do kogo strzela przycisk, gdy bronią do walki jest łuk. Z bardzo bliska postać bije tym, co ma. */
   const bowMark = (): Animal | null => { const enemy = chosenBow(state) && !state.carrying && !hauled && state.sailing === null ? rival(true) : null; return enemy && distanceTo(enemy) > 1.2 ? enemy : null; };
   /** Do czego służy teraz przycisk, i do czego służył, gdy palec go dotknął. */
-  const purpose = () => (foe || rival() ? "fight" : target ? `${target.kind}:${target.id}` : "job");
+  const purpose = () => (foe || rival() ? "fight" : casting ? "fish" : target ? `${target.kind}:${target.id}` : "job");
   let meant: string | null = null;
   async function act(): Promise<void> {
     if (dozing) return getUp();
@@ -3308,7 +3323,14 @@ function start(): void {
     view.setTarget(null);
     const wreck = wreckBelow();
     errand = close ? () => void dock() : canDuck() ? () => plunge() : null;
-    hud.setAction(berth ? { verb: "Przycumuj", detail: "Do pomostu" } : close ? { verb: "Przybij", detail: state.discovered[zone] ? zoneAt(zone).name : "Nieznany brzeg" } : !canDuck() ? null : wreck >= 0 ? { verb: "Nurkuj", detail: `${wreckAt(wreck).depth} m w dół${emptyWreck(wreck)}` } : { verb: "Nurkuj", detail: bedNote() });
+    const cast = !close && !berth && !busy ? fishery() : null;
+    casting = cast !== null;
+    if (cast) {
+      // Nurkowanie schodzi wtedy na kółko.
+      if (canDuck()) also = { verb: "Nurkuj", detail: wreck >= 0 ? `${wreckAt(wreck).depth} m w dół` : bedNote(), run: () => plunge() };
+      errand = () => fishAtSea();
+    }
+    hud.setAction(cast ? { verb: "Łów ryby", detail: items[cast.tool].name } : berth ? { verb: "Przycumuj", detail: "Do pomostu" } : close ? { verb: "Przybij", detail: state.discovered[zone] ? zoneAt(zone).name : "Nieznany brzeg" } : !canDuck() ? null : wreck >= 0 ? { verb: "Nurkuj", detail: `${wreckAt(wreck).depth} m w dół${emptyWreck(wreck)}` } : { verb: "Nurkuj", detail: bedNote() });
     sea.wrecks.forEach((spot, id) => {
       if (spottedWrecks.has(id) || distanceTo(spot) > WRECK_SPOTTED) return;
       spottedWrecks.add(id);
@@ -3413,6 +3435,7 @@ function start(): void {
     document.body.dataset.lids = String(lids.count());
   };
   const look = (time: number) => {
+    casting = false;
     if (under) return lookUnder(under, time);
     if (voyage) return lookAtSea();
     if (state.swimming) return lookAfloat();
@@ -3442,7 +3465,8 @@ function start(): void {
     // Rzecz leżąca obok skrzyni nie zasłania skrzyni, na którą patrzy gracz.
     const way = inFront(), near = state.carrying || still ? null : facedStore();
     if (laid >= 0 && near && near.look - BOX_FIRST <= gaze(player, way, { x: state.dropped[laid]!.x, z: state.dropped[laid]!.z, radius: 0.2 })) laid = -1;
-    target = laid >= 0 || state.carrying || still ? null : world.walker.nearest(player, (kind) => (!isGatherable(kind) ? true : ignores(state, kind) || (hunt && gatherNodes[kind].needs) ? null : !lacksTool(kind)));
+    const beyond = laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && distanceTo(state.dropped[laid]!) >= HANDS.reach;
+    target = (laid >= 0 && !beyond) || state.carrying || still ? null : world.walker.nearest(player, (kind) => (!isGatherable(kind) ? true : ignores(state, kind) || (hunt && gatherNodes[kind].needs) ? null : !lacksTool(kind)));
     if (target) {
       // Z drzewa i skrzyni obok siebie wygrywa to, na co patrzy gracz, a przy podobnym wyniku skrzynia.
       const chest = world.walker.nearest(player, isBoxNode);
@@ -3453,6 +3477,7 @@ function start(): void {
       const box = near && state.stores[near.index]!, closer = box && !isBoxNode(target.kind) && gatherNodes[target.kind as NodeKind]?.action === "Otwórz" && distanceTo(box) - stores[box.kind].size <= distanceTo(target) - target.radius;
       if (near && (closer || near.look - (isBoxNode(target.kind) ? 0 : lead) <= gaze(player, way, target))) target = null;
     }
+    if (beyond && (target || near)) laid = -1;
     // Drabina wraku wygrywa ze skrzynią obok, gdy gracz patrzy na nią.
     const rungs = target && !still ? world.walker.rungsBy(player) : null;
     if (rungs && gaze(player, way, rungs.at) <= gaze(player, way, target!)) target = null;
@@ -3501,6 +3526,7 @@ function start(): void {
     if (quarry && !foe && !brawl && !still && !busy) also = { verb: "Zabij", detail: creatures[quarry.spawn.kind].name, run: () => slay(quarry) };
     errand = job?.run ?? null;
     // Krzak dopiero wtedy, gdy obok nie ma nic innego do zrobienia.
+    const busyHands = target !== null || laid >= 0 || corpse >= 0;
     if (!target && !job && !foe && !still) target = world.walker.bushAt(player);
     if (!foe && target && isBoxNode(target.kind)) faced = foundBox(target);
     if (foe || brawl) faced = null;
@@ -3510,8 +3536,8 @@ function start(): void {
     action.classList.toggle("charged", ready);
     const mark = bowMark();
     if (mark) hud.setAction({ verb: "Strzelaj", detail: `${creatures[mark.spawn.kind].name} · ${Math.max(1, Math.round(distanceTo(mark)))} m` });
-    else if (foe) hud.setAction({ verb: ready ? "Mocny cios" : unaware(foe) ? "Zaskocz" : "Uderz", detail: `${creatures[foe.spawn.kind].name} ❤️ ${vigor(state, beastOf(foe))}%` });
-    else if (brawl) hud.setAction({ verb: "Uderz", detail: `${creatures[brawl.spawn.kind].name} · ${Math.max(1, Math.round(distanceTo(brawl)))} m` });
+    else if (foe) hud.setAction({ verb: ready ? "Mocny cios" : unaware(foe) ? "Zaskocz" : isSpearHeld() ? "Dźgnij" : "Uderz", detail: `${creatures[foe.spawn.kind].name} ❤️ ${vigor(state, beastOf(foe))}%` });
+    else if (brawl) hud.setAction({ verb: isSpearHeld() ? "Dźgnij" : "Uderz", detail: `${creatures[brawl.spawn.kind].name} · ${Math.max(1, Math.round(distanceTo(brawl)))} m` });
     else if (faced) hud.setAction(boxLabel((faced as Faced).name, (faced as Faced).detail));
     else if (target?.kind === "water") hud.setAction(atSpring(state));
     else if (target && isGatherable(target.kind) && toTake(state, target.kind)) hud.setAction({ verb: "Weź do ręki", detail: items[toTake(state, target.kind)!].name });
@@ -3522,6 +3548,16 @@ function start(): void {
       hud.setAction({ verb, detail: tool && lacksTool(target.kind as NodeKind) ? `${name} · ${tool === "axe" || tool === "shovel" ? "potrzebna" : tool === "pliers" ? "potrzebne" : "potrzebny"} ${items[tool].name.toLowerCase()}` : timed(name, effort) });
     } else if (job) hud.setAction(job);
     else hud.setAction(null);
+    // Z wędką albo włócznią w ręce przodem do wody łowienie bierze duży przycisk, a picie schodzi na kółko.
+    const cast = !foe && !brawl && !mark && !faced && !still && !busy && !state.carrying && !busyHands ? fishery() : null;
+    casting = cast !== null;
+    if (cast) {
+      also = also ?? job;
+      target = null;
+      view.setTarget(null);
+      errand = () => fishAtSea();
+      hud.setAction({ verb: "Łów ryby", detail: items[cast.tool].name });
+    }
     const inside = world.field.place === "site" ? world.field : null;
     const siphon = inside && nearSiphon(inside);
     if (siphon && distanceTo(siphon.mouth) < 7) hud.setNotice(`🌊 ${inside.levels.length ? "Syfon, za nim niższy poziom" : "Zalany tunel"}: ${describeTunnel(siphon.length)}${state.offhand === "torch" ? " Pochodnia w wodzie zgaśnie." : ""}`);
@@ -3952,7 +3988,9 @@ function start(): void {
     document.body.dataset.pace = leap ? "skok" : sprinting ? "bieg" : "";
     const aboard = state.sailing === null ? undefined : state.boats[state.sailing];
     element("stroll").hidden = !free || busy || state.dive !== null || !aboard || !walkable(aboard);
-    element("fish").hidden = !free || busy || fishery() === null;
+    // Gdy duży przycisk sam bije, osobne kółko nie jest potrzebne.
+    element("jab").hidden = !free || busy || placing !== null || hauled !== null || state.carrying !== null || voyage !== null || state.sailing !== null || !state.hand || !spears.has(state.hand) || (!aiming && (foe !== null || rival() !== null));
+    element("fish").hidden = !free || busy || casting || fishery() === null;
     showBox(faced !== null && !busy && !placing && !foe && !hauled && !state.carrying && !panel.isOpen() && !bowMark());
     arrangeRing();
     document.body.dataset.pos = `${player.x.toFixed(1)},${player.z.toFixed(1)}`;

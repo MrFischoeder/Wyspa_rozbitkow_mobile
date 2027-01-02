@@ -1,3 +1,4 @@
+import { HIDES, isCarcass } from "./data/carcasses";
 import { isHeldBird } from "./data/farm";
 import { creatures } from "./data/creatures";
 import { crops, isSown } from "./data/crops";
@@ -134,7 +135,7 @@ export function laidNear(state: GameState, y: number): number {
   dropped.forEach((one, i) => {
     const d = Math.hypot(one.x - position.x, one.z - position.z);
     // Wody z ziemi nie da się podnieść bez naczynia, więc najpierw bierze się naczynie.
-    if (one.quantity !== undefined && !(dive && items[one.itemId].heavy) && !dry(one.itemId) && one.site === site && d < away && d < (items[one.itemId].heavy ? HANDS.reach : SHOOTING.reach) && Math.abs(one.y - y) < 2) { best = i; away = d; }
+    if (one.quantity !== undefined && !(dive && items[one.itemId].heavy) && !dry(one.itemId) && one.site === site && d < away && d < (isCarcass(one.itemId) ? HIDES.reach : items[one.itemId].heavy ? HANDS.reach : SHOOTING.reach) && Math.abs(one.y - y) < 2) { best = i; away = d; }
   });
   return best;
 }

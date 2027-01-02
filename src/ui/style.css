@@ -64,7 +64,7 @@ body:has(#work:not([hidden])) #messages { top: calc(max(31%, var(--top) + 292px)
 #stick { position: fixed; left: 72px; top: calc(100% - var(--bottom) - 96px); width: 126px; height: 126px; margin: -63px 0 0 -63px; background: var(--hoop) center / 100% 100%;
   opacity: 0.86; display: grid; place-items: center; pointer-events: none; }
 #stick.active { opacity: 1; }
-body:has(#bed:not([hidden])) :is(#bag-open, #stick, #action, #aim, #haul, #fold, #raze, #upgrade, #also, #boat-open, #lift, #box-carry, #box-stow, #stroll, #split, #kindle, #also) { visibility: hidden; }
+body:has(#bed:not([hidden])) :is(#bag-open, #stick, #action, #aim, #jab, #haul, #fold, #raze, #upgrade, #also, #boat-open, #lift, #box-carry, #box-stow, #stroll, #split, #kindle, #also) { visibility: hidden; }
 #knob { width: 64px; height: 64px; background: var(--knob) center / 100% 100%; filter: drop-shadow(0 4px 3px rgb(20 9 2 / 0.55)); }
 @media (hover: hover) and (pointer: fine) { #stick { display: none; } }
 
@@ -81,8 +81,8 @@ body:has(#bed:not([hidden])) :is(#bag-open, #stick, #action, #aim, #haul, #fold,
 #end h2, #bed h2 { font-size: 1.9rem; line-height: 1.1; }
 #end p { margin: 8px 0 18px; line-height: 1.45; }
 /* Deski: wszystko, co się naciska kciukiem. */
-#again, #bed button, #fish, #dodge, #aim, #haul, #fold, #raze, #upgrade, #also, #boat-open, #lift, #box-carry, #box-stow, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop, #work-stop) { background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); font-size: 1.15rem; }
-:is(#again, #bed button, #fish, #dodge, #aim, #haul, #fold, #raze, #upgrade, #also, #boat-open, #lift, #box-carry, #box-stow, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop, #work-stop), .do):active { filter: brightness(1.12); transform: translateY(1px); }
+#again, #bed button, #fish, #dodge, #aim, #jab, #haul, #fold, #raze, #upgrade, #also, #boat-open, #lift, #box-carry, #box-stow, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop, #work-stop) { background: var(--plank) center / 100% 100%; color: var(--cream); text-shadow: var(--hang); font-size: 1.15rem; }
+:is(#again, #bed button, #fish, #dodge, #aim, #jab, #haul, #fold, #raze, #upgrade, #also, #boat-open, #lift, #box-carry, #box-stow, #stroll, #split, #kindle, #placing button, #fencing button, :is(#angling-stop, #stove-stop, #work-stop), .do):active { filter: brightness(1.12); transform: translateY(1px); }
 #again { min-height: 54px; padding: 0 28px; }
 
 #looks { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: radial-gradient(rgb(20 9 2 / 0.6), rgb(20 9 2 / 0.25)); text-align: center; }
@@ -367,7 +367,7 @@ body.placing :is(#sleep, #bag-open, #recipes-open) { display: none; }
 #fencing p { margin: 0 auto; max-width: 34em; color: var(--cream); text-shadow: var(--hang); font-size: 1.15rem; }
 #fencing div { display: grid; gap: 8px; justify-self: end; width: 150px; }
 #fencing button { min-height: 52px; pointer-events: auto; }
-body.fencing :is(#sleep, #bag-open, #recipes-open, #map-open, #action, #stick, #own-eyes, #sneak, #run, #gulp, #lift, #box-carry, #box-stow, #haul, #fold, #raze, #upgrade, #also, #boat-open, #aim, #kindle, #split, #stroll, #messages) { display: none; }
+body.fencing :is(#sleep, #bag-open, #recipes-open, #map-open, #action, #stick, #own-eyes, #sneak, #run, #gulp, #lift, #box-carry, #box-stow, #haul, #fold, #raze, #upgrade, #also, #boat-open, #aim, #jab, #kindle, #split, #stroll, #messages) { display: none; }
 
 /* Łowienie: naprężenie żyłki albo cień ryby na górnym pasku, a na dolnym droga ryby do brzegu. */
 #angling, #stove { position: fixed; left: 50%; top: calc(var(--top) + 98px); transform: translateX(-50%); width: min(300px, 100% - 40px); text-align: center; font-size: 1.25rem; }
@@ -411,7 +411,7 @@ body.aiming #messages p { font-size: 1.05rem; }
 #own-eyes { position: fixed; right: calc(env(safe-area-inset-right) + var(--edge) + 96px); top: calc(var(--top) + 194px); width: 44px; height: 44px; font-size: 1.7rem; }
 #own-eyes[aria-pressed="true"] { filter: drop-shadow(0 0 5px #ffc850) drop-shadow(0 0 3px #ffc850); }
 #action.charged { background-image: var(--hot); }
-:is(.cinematic, .asleep, .placing, .fishing) :is(#own-eyes, #sneak, #run, #gulp, #dodge, #aim, #sight, #haul, #fold, #raze, #upgrade, #also, #boat-open, #lift, #box-carry, #box-stow, #stroll, #split, #kindle) { display: none; }
+:is(.cinematic, .asleep, .placing, .fishing) :is(#own-eyes, #sneak, #run, #gulp, #dodge, #aim, #jab, #sight, #haul, #fold, #raze, #upgrade, #also, #boat-open, #lift, #box-carry, #box-stow, #stroll, #split, #kindle) { display: none; }
 
 
 .trust { height: 14px; margin: 6px 0 10px; border-radius: 7px; background: rgb(0 0 0 / 0.18); overflow: hidden; }
@@ -526,25 +526,25 @@ body.menu > :not(#scene, #menu, #fade, #version, script) { display: none !import
 #panel .volume { color: inherit; }
 
 /* Dodatkowe akcje: słupek kółek prosto nad dużym przyciskiem, więc kciuk jeździ tylko góra-dół i nic nie zachodzi na joystick. Miejsce (`data-slot`) przydziela gra po kolei tym, które widać. */
-:is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul) { position: fixed; width: 80px; height: 80px; min-width: 0; min-height: 0; padding: 5px; border-radius: 50%; right: calc(env(safe-area-inset-right) + 26px); bottom: calc(var(--bottom) + var(--up, 162px));
+:is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul) { position: fixed; width: 80px; height: 80px; min-width: 0; min-height: 0; padding: 5px; border-radius: 50%; right: calc(env(safe-area-inset-right) + 26px); bottom: calc(var(--bottom) + var(--up, 162px));
   background: var(--slice) center / 100% 100%; color: #2a170c; text-shadow: 0 0 4px #ffe2a6, 0 0 7px #ffe2a6; filter: drop-shadow(0 4px 4px rgb(20 9 2 / 0.5)); font-size: 0.9rem; line-height: 1.05; text-align: center; overflow-wrap: anywhere; }
-:is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul).wordy { font-size: 0.76rem; }
-:is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="1"] { --up: 246px; }
-:is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="2"] { --up: 330px; }
-:is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="3"] { --up: 414px; }
-:is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="4"] { --up: 498px; }
-:is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="5"] { --up: 582px; }
+:is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul).wordy { font-size: 0.76rem; }
+:is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="1"] { --up: 246px; }
+:is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="2"] { --up: 330px; }
+:is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="3"] { --up: 414px; }
+:is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="4"] { --up: 498px; }
+:is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="5"] { --up: 582px; }
 /* Na niskim ekranie kółka są mniejsze, żeby słupek nie wchodził na przyciski u góry. */
 @media (max-height: 760px) {
-  :is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul) { width: 66px; height: 66px; right: calc(env(safe-area-inset-right) + 33px); font-size: 0.78rem; }
-  :is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul).wordy { font-size: 0.68rem; }
-  :is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="1"] { --up: 232px; }
-  :is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="2"] { --up: 302px; }
-  :is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="3"] { --up: 372px; }
-  :is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="4"] { --up: 442px; }
-  :is(#dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="5"] { --up: 512px; }
+  :is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul) { width: 66px; height: 66px; right: calc(env(safe-area-inset-right) + 33px); font-size: 0.78rem; }
+  :is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul).wordy { font-size: 0.68rem; }
+  :is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="1"] { --up: 232px; }
+  :is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="2"] { --up: 302px; }
+  :is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="3"] { --up: 372px; }
+  :is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="4"] { --up: 442px; }
+  :is(#dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul)[data-slot="5"] { --up: 512px; }
 }
-:is(#aim, #stroll)[aria-pressed="true"] { filter: drop-shadow(0 0 6px #ffc850) drop-shadow(0 0 3px #ffc850); }
+:is(#aim, #jab, #stroll)[aria-pressed="true"] { filter: drop-shadow(0 0 6px #ffc850) drop-shadow(0 0 3px #ffc850); }
 #also { line-height: 1; }
 #also b { display: block; font-size: 0.95rem; }
 #also span { display: block; font-size: 0.68rem; max-height: 2.1em; overflow: hidden; }
@@ -555,7 +555,7 @@ body.menu > :not(#scene, #menu, #fade, #version, script) { display: none !import
 #quickbar button { width: 52px; height: 52px; min-width: 0; min-height: 0; padding: 0; background: var(--slot) center / 100% 100%; font-size: 1.75rem; }
 #quickbar button:disabled { opacity: 0.45; }
 #quickbar button[aria-pressed="true"] { background-image: var(--lit); filter: drop-shadow(0 0 5px #ffc850) drop-shadow(0 0 3px #ffc850); }
-body.quick :is(#next-foe, #bag-open, #stick, #action, #placing, #dodge, #aim, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul) { --bottom: calc(env(safe-area-inset-bottom) + 58px); }
+body.quick :is(#next-foe, #bag-open, #stick, #action, #placing, #dodge, #aim, #jab, #fish, #upgrade, #also, #split, #kindle, #boat-open, #stroll, #lift, #box-carry, #box-stow, #fold, #raze, #haul) { --bottom: calc(env(safe-area-inset-bottom) + 58px); }
 :is(.cinematic, .asleep, .placing, .fishing, .fencing, .waking, .diving) #quickbar, body:has(#bed:not([hidden])) #quickbar { visibility: hidden; }
 .pins-row p { margin: 6px 0 2px; }
 .pins-slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }

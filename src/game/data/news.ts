@@ -1,6 +1,10 @@
 /** Lista zmian pod przyciskiem „Co nowego”. Każdą publikację dopisuj na górze, z tym samym numerem co w `package.json`. */
 export const news: readonly { version: string; name: string; changes: readonly string[] }[] = [
   {
+    version: "0.63.0", name: "Łowienie i polowanie",
+    changes: ["„Łów ryby” jest teraz na dużym przycisku.", "Po upolowaniu zwierzęcia „Oprawiaj” pojawia się od razu, bez podchodzenia.", "Włócznią można teraz dźgać w każdej chwili: kółko „Dźgnij” obok „Celuj”.", "Po dużym zwierzęciu zostaje jedno ciało: samo zwierzę nie zapada się już obok tuszy."],
+  },
+  {
     version: "0.62.0", name: "Więcej wody",
     changes: ["Na każdej wyspie płynie teraz druga rzeka.", "Woda z rzek nadaje się do picia od razu. Brudna jest tylko woda z bagien.", "Świeżo wykopany dołek na wodę napełnia się po 2 godzinach gry."],
   },

@@ -279,7 +279,7 @@ async function book(page: Page) {
 /** Czeka, aż podpłynie ryba. Czasem nic nie bierze i trzeba zacząć od nowa. */
 async function untilThrow(page: Page) {
   await expect.poll(async () => {
-    if (!(await page.evaluate(() => document.body.dataset.fishing))) await page.locator("#fish").click({ timeout: 3000 }).catch(() => {});
+    if (!(await page.evaluate(() => document.body.dataset.fishing))) await page.getByRole("button", { name: "Łów ryby" }).click({ timeout: 3000 }).catch(() => {});
     return page.evaluate(() => document.body.dataset.fishing);
   }, { timeout: 120_000, intervals: [200] }).toBe("aim");
 }
@@ -2374,7 +2374,7 @@ test("po pokładzie tratwy chodzi się na morzu", async ({ page }, info) => {
   // Bez sternika tratwa stoi w miejscu.
   expect(await position(page)).toEqual(at);
   await shot("na-pokladzie");
-  await page.locator("#fish").click();
+  await page.getByRole("button", { name: "Łów ryby" }).click();
   await expect(body).toHaveAttribute("data-fishing", /.+/);
   // Najpierw wypatruje się ryby, a rzuca dopiero, gdy podpłynie.
   await untilThrow(page);
@@ -3785,5 +3785,20 @@ test("kawę pije się jednym przyciskiem, a lista zmian jest w menu", async ({ p
   await page.locator("#to-menu").click();
   await page.getByRole("button", { name: /Co nowego|What's new/ }).click();
   await expect(page.locator(".news", { hasText: "0.58.0" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("włócznią dźga się z kółka, a po zwierzęciu od razu można oprawiać", async ({ page }) => {
+  const errors = collectErrors(page), action = page.locator("#action"), jab = page.locator("#jab");
+  await page.goto("?seed=7&heks=0&x=40&z=60&godzina=10&kat=0&spokoj&stwor=turtle&dalej=2.8&mam=spear,knife");
+  await expect(action).toContainText("Zaskocz", { timeout: 60_000 });
+  // Gdy duży przycisk sam bije, kółka nie ma.
+  await expect(jab).toBeHidden();
+  await action.click();
+  // Żółw leży dalej niż na wyciągnięcie ręki, a przycisk i tak przechodzi na oprawianie.
+  await expect(action).toContainText(/Weź do ręki|Oprawiaj/, { timeout: 30_000 });
+  await expect(jab).toBeVisible();
+  expect((await jab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await jab.click();
   expect(errors).toEqual([]);
 });

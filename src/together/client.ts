@@ -1,3 +1,4 @@
+import { spears } from "../game/data/ranged";
 import { raftNearby } from "../game/modules";
 import { windAhead } from "../game/mills";
 import type { HouseMaterial } from "../game/plan";
@@ -90,7 +91,8 @@ import { createFencing, fenceOffer } from "../ui/fencing";
 import { isFence } from "../game/data/raid";
 import { fenceAhead } from "../world/fences";
 import { towerBeside, towersOf, towerUnder } from "../world/tower";
-import { HIDES, isCarcass } from "../game/data/carcasses";
+import { HANDS } from "../game/data/balance";
+import { carcassOf, HIDES, isCarcass } from "../game/data/carcasses";
 import { BLOODY, creatures, FIGHT, SNEAK } from "../game/data/creatures";
 import { lungeOf, swingOf, vigor } from "../game/fight";
 import { isArmed } from "../game/tribe";
@@ -833,6 +835,16 @@ function play(first: ToPhone & { t: "room" }): void {
   };
   let aimNote = "", aimTold = 0;
   element("aim").addEventListener("click", () => { takeAim(!aiming); element("aim").blur(); });
+  /** Włócznią można dźgać zawsze, nie tylko wtedy, gdy ktoś stoi tuż obok. */
+  element("jab").addEventListener("click", () => {
+    element("jab").blur();
+    if (job || roast || angling || asleep || arms || bag.isOpen() || state.carrying || state.status !== "playing") return;
+    takeAim(false);
+    const near = foeNear(beasts.near(), walker, player, lungeOf(state.hand), Infinity);
+    if (near) return hit(near);
+    const way = inFront();
+    swipe({ x: player.x + way.x * 2, z: player.z + way.z * 2 });
+  });
   /** Rusza pociskami i toczącymi się rzeczami. Pocisk, który już w coś uderzył, czeka na wiadomość z serwera. */
   const flyShots = (dt: number) => {
     const mine = flights.filter(({ site }) => (site ?? null) === siteNow());
@@ -844,7 +856,7 @@ function play(first: ToPhone & { t: "room" }): void {
   let self = first.you;
   /** Zamach, gdy przeciwnik jest jeszcze za daleko na cios. */
   const letFall = () => { if (arms) { const spot = walker.storeSpot(player, inFront(), stores[arms.kind].size) ?? player; ask({ t: "setBox", x: spot.x, z: spot.z, turn: 0 }); } else if (state.carrying) ask({ t: "setDown", turn: Math.atan2(inFront().x, inFront().z) }); };
-  const swipe = (one: Animal) => { letFall(); if (seconds() - struck < swingOf(state.hand)) return; struck = seconds(); scape.play({ id: "swing", gain: 0.7 }); view.strike(player, one); };
+  const swipe = (one: { x: number; z: number }) => { letFall(); if (seconds() - struck < swingOf(state.hand)) return; struck = seconds(); scape.play({ id: "swing", gain: 0.7 }); view.strike(player, one); };
   const evadeNow = () => {
     if (state.sailing !== null || job || roast || angling || asleep || arms || afloat || ride || evade || state.status !== "playing" || seconds() < rested) return;
     const wish = controls.direction(), rival = foeNear(beasts.near(), walker, player, 4), way = wish.x || wish.y ? view.toWorld(wish.x, wish.y) : rival ? { x: player.x - rival.x, z: player.z - rival.z } : null;
@@ -1027,6 +1039,7 @@ function play(first: ToPhone & { t: "room" }): void {
   /** Cień następnego odcinka muru, dopóki przycisk go proponuje. */
   let fenceShade = false;
   const lookAround = () => {
+    casting = false;
     if (fenceShade) { fenceShade = false; view.setShade(null); }
     faced = null;
     foe = null;
@@ -1053,8 +1066,11 @@ function play(first: ToPhone & { t: "room" }): void {
       errand = () => (ok ? ask({ t: "setBox", x: place.x, z: place.z, turn: place.turn }) : hud.say("Tu się nie zmieści. Znajdź miejsce, w którym cień jest zielony."));
       return;
     }
-    const here = { ...state, position: player }, laid = laidNear(here, walker.footing(player));
-    target = laid >= 0 ? null : walker.nearest(player, (kind) => { if (kind === "water") return true; const { needs } = gatherNodes[kind]; return ignores(state, kind) ? null : !needs || countItem(state, needs) > 0; });
+    const here = { ...state, position: player };
+    let laid = laidNear(here, walker.footing(player));
+    const beyond = laid >= 0 && isCarcass(state.dropped[laid]!.itemId) && Math.hypot(state.dropped[laid]!.x - player.x, state.dropped[laid]!.z - player.z) >= HANDS.reach;
+    target = laid >= 0 && !beyond ? null : walker.nearest(player, (kind) => { if (kind === "water") return true; const { needs } = gatherNodes[kind]; return ignores(state, kind) ? null : !needs || countItem(state, needs) > 0; });
+    if (beyond && target) laid = -1;
     foe = foeNear(beasts.near(), walker, player, lungeOf(state.hand), state.carrying && !brawl ? 0 : target ? Math.hypot(target.x - player.x, target.z - player.z) : Infinity);
     // Gołą ręką nikt nie zaczepia spokojnego zwierzęcia, gdy obok leży coś do podniesienia.
     if (foe && laid >= 0 && !isArmed(state) && !creatures[foe.spawn.kind].threat) foe = null;
@@ -1066,7 +1082,7 @@ function play(first: ToPhone & { t: "room" }): void {
       const one = rival, sure = foe !== null, ready = sure && charged();
       action.classList.toggle("charged", ready);
       errand = () => (sure ? hit(one) : swipe(one));
-      return hud.setAction(sure ? { verb: ready ? "Mocny cios" : unaware(one) ? "Zaskocz" : "Uderz", detail: `${creatures[one.spawn.kind].name} ❤️ ${healthOf(one)}%` } : { verb: "Uderz", detail: `${creatures[one.spawn.kind].name} · ${Math.max(1, Math.round(Math.hypot(one.x - player.x, one.z - player.z)))} m` });
+      return hud.setAction(sure ? { verb: ready ? "Mocny cios" : unaware(one) ? "Zaskocz" : state.hand && spears.has(state.hand) ? "Dźgnij" : "Uderz", detail: `${creatures[one.spawn.kind].name} ❤️ ${healthOf(one)}%` } : { verb: state.hand && spears.has(state.hand) ? "Dźgnij" : "Uderz", detail: `${creatures[one.spawn.kind].name} · ${Math.max(1, Math.round(Math.hypot(one.x - player.x, one.z - player.z)))} m` });
     }
     action.classList.remove("charged");
     view.setTarget(target && isAttached(target.kind) ? null : target);
@@ -1160,11 +1176,14 @@ function play(first: ToPhone & { t: "room" }): void {
       return isCarcass(itemId) && !state.carrying && hasTool(state, "knife") ? offer("Oprawiaj", `${items[itemId].name} · ${duration(HIDES.dress)}`, { t: "dress" }) : offer("Podnieś", pileName({ id: itemId, inside: filled ?? {} }), { t: "pick", index: laid });
     }
     if (countItem(state, "shell") > 0 && countItem(state, "knife") + countItem(state, "shellBlade") === 0 && walker.rockAt(player)) { view.setTarget(null); return isHeld(state, "shell") ? offer("Rozbij", "Muszla o skałę", { t: "crack" }) : offer("Weź do ręki", "Muszla", { t: "hold", item: "shell" }); }
+    // Przodem do wody i z wędką w ręce łowienie bierze duży przycisk.
+    if (!target && fishing()) { casting = true; view.setTarget(null); return offer("Łów ryby", items[state.hand!].name, { t: "cast", turn: wayOf() }); }
     if (!target || !isNode(target)) return hud.setAction(null);
     const { id } = target, { action: verb, name, work, needs } = gatherNodes[target.kind as NodeKind], take = toTake(state, target.kind as NodeKind);
     if (take) return offer("Weź do ręki", items[take].name, { t: "hold", item: take });
     offer(verb, needs && countItem(state, needs) === 0 ? `${name} · potrzeba: ${items[needs].name.toLowerCase()}` : timed(name, work), { t: "gather", id });
   };
+  let casting = false;
   /** Czy gracz stracił grunt pod nogami. Telefon wie to od razu, a serwer po chwili. */
   let afloat = isle.isAfloat(player, false), chased = false, circling = false;
   const sideOfWorld = (dx: number, dz: number) => sides[(Math.round(Math.atan2(dz, dx) / (Math.PI / 4)) + 8) % 8]!;
@@ -1278,18 +1297,20 @@ function play(first: ToPhone & { t: "room" }): void {
       anglingBar.show(angling.now, tells(state));
       view.setFishing({ ...angling, pulling });
       view.setTarget(null);
-    } else if (ride) { target = errand = null; view.setTarget(null); hud.setAction(null); } else if (placing) aimShade(); else if (aiming) { foe = null; faced = null; showAim(); } else lookAround();
+    } else if (ride) { target = errand = null; casting = false; view.setTarget(null); hud.setAction(null); } else if (placing) aimShade(); else if (aiming) { foe = null; faced = null; showAim(); } else lookAround();
     flyShots(dt);
     element("aim").hidden = ride !== null || !aiming && !canAim();
+    element("jab").hidden = !!job || !!roast || !!angling || !!placing || !!asleep || !!arms || bag.isOpen() || afloat || ride !== null || state.sailing !== null || !!state.carrying || !state.hand || !spears.has(state.hand) || (!aiming && (foe !== null || brawl !== null));
     const hunted = beasts.near().some((one) => one.rival === 0 && isHunting(one));
     element("dodge").hidden = !!job || !!roast || !!angling || !!asleep || !!arms || bag.isOpen() || !hunted;
     element("sneak").hidden = !!job || !!roast || !!angling || !!placing || !!asleep || afloat || state.sailing !== null || bag.isOpen();
     run.hidden = afloat || state.sailing !== null;
     if (job || roast || angling || asleep) { foe = null; takeAim(false); }
-    view.setCreatures([...beasts.near(), ...beasts.sharks()], hunted || chased);
+    // Po dużym zwierzęciu zostaje tusza, więc ono samo znika, żeby nie było dwóch ciał.
+    view.setCreatures([...beasts.near().filter((one) => !(one.mood === "dead" && carcassOf(one.spawn.kind))), ...beasts.sharks()], hunted || chased);
     bleed(dt, Math.hypot(player.x - from.x, player.z - from.z));
     element("sleep").hidden = !!job || !!roast || !!angling || !!placing || !!asleep || !!arms || cellar !== null || afloat || state.sailing !== null || bag.isOpen() || !(isNight(state) || state.minute >= SLEEP.evening);
-    element("fish").hidden = !!asleep || !!job || !!roast || !!angling || !!placing || cellar !== null || bag.isOpen() || afloat || state.sailing !== null || fishing() === null;
+    element("fish").hidden = !!asleep || !!job || !!roast || !!angling || !!placing || cellar !== null || bag.isOpen() || afloat || state.sailing !== null || casting || fishing() === null;
     if (asleep || job || roast || angling || placing) faced = null;
     showBox(!bag.isOpen() && !job && !arms);
     view.setFocus(faced && { ...(faced as Faced).place, y: Math.max(0, walker.footing((faced as Faced).place)), kind: (faced as Faced).kind, open: lids.isOpen((faced as Faced).place) });

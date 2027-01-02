@@ -1,6 +1,5 @@
 import type { CreatureId } from "./data/creatures";
 import { HIDES } from "./data/carcasses";
-import { HANDS } from "./data/balance";
 import { bagRoom, put, useTool, type TurnResult } from "./effects";
 import { isHeld } from "./hands";
 import { hasTool, takeTurn } from "./turn";
@@ -25,7 +24,7 @@ export const REMAINS = {
 export function slainNear(state: GameState): number {
   const { position, slain = [], site, sailing, swimming, dive } = state;
   if (!position || sailing !== null || swimming || dive) return -1;
-  let best = -1, away: number = HANDS.reach;
+  let best = -1, away: number = HIDES.reach;
   slain.forEach((one, i) => {
     const d = Math.hypot(one.x - position.x, one.z - position.z);
     if (one.site === site && d <= away) { best = i; away = d; }
