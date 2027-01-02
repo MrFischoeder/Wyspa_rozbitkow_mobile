@@ -854,7 +854,7 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       ship.raft = raft;
       ship.voyage = voyage;
     },
-    setFilm(shot) { filming = shot; },
+    setFilm(shot) { filming = shot; beasts.bare(shot !== null); },
     render(now, dt, awake, moved) {
       // Śpiący w łóżku jest na nim, a nie tam, gdzie stał przed chwilą.
       const player = asleep && berth ? { x: berth.x, z: berth.z, ...(berth.level && { level: berth.level }), ...(awake.y !== undefined && { y: awake.y }) } : awake;
@@ -1254,6 +1254,8 @@ export function createFieldView(canvas: HTMLCanvasElement, isles: Land, reducedM
       }
       if (filming) {
         const { eye: at, to, fov = 50 } = filming;
+        // Kółka celownika i wyboru to znaki gry, nie świata.
+        marker.visible = landing.visible = false;
         camera.position.set(at.x, at.y, at.z);
         eye.copy(camera.position);
         camera.fov = fov;

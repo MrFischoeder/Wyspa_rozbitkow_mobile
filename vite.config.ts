@@ -52,7 +52,7 @@ export default defineConfig({
   base: "/Wyspa_rozbitkow_mobile/",
   plugins: process.env.VITEST ? [] : [texts(), pages()],
   define: { __APP_VERSION__: JSON.stringify(`v${pkg.version} · ${commit}`) },
-  build: { chunkSizeWarningLimit: 900, rollupOptions: { input: { gra: at("./index.html"), poradnik: at("./poradnik/index.html"), poradnikPl: at("./poradnik/pl/index.html"), razem: at("./razem/index.html") } } },
+  build: { chunkSizeWarningLimit: 900, rollupOptions: { input: { gra: at("./index.html"), poradnik: at("./poradnik/index.html"), poradnikPl: at("./poradnik/pl/index.html"), razem: at("./razem/index.html"), film: at("./film/index.html") } } },
   // Testy liczące szanse z tysięcy nocy trwają kilka sekund, a na wolnym komputerze dłużej.
   test: { include: ["tests/**/*.test.ts"], testTimeout: 20_000, setupFiles: ["tests/balance.setup.ts"] },
 });

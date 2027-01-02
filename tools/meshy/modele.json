@@ -1,4 +1,5 @@
 {
+  "galleon": {"file": "galleon", "triangles": 2400, "size": ["x", 30], "base": "bottom"},
   "palmTrunk": {"file": "pien", "triangles": 60, "size": ["y", 1]},
   "log": {"file": "kloda", "triangles": 110, "size": ["x", 1], "base": "center"},
   "nut": {"file": "kokos", "triangles": 60, "turn": [-90, 0, 0], "size": ["y", 1], "base": "center"},

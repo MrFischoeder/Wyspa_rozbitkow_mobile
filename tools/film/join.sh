@@ -10,5 +10,7 @@ let at = 0, last = "0:v", graph = [];
 shots.slice(1).forEach((shot, i) => { at += shots[i].seconds - FADE; graph.push(`[${last}][${i + 1}:v]xfade=transition=fade:duration=${FADE}:offset=${at.toFixed(2)}[v${i}]`); last = `v${i}`; });
 const end = at + shots.at(-1).seconds;
 graph.push(`[${last}]fade=t=in:d=0.6,fade=t=out:st=${(end - 0.8).toFixed(2)}:d=0.8,format=yuv420p[out]`);
-require("node:child_process").execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", graph.join(";"), "-map", "[out]", "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-movflags", "+faststart", out], { stdio: "inherit" });
+require("node:child_process").execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...inputs, "-filter_complex", graph.join(";"), "-map", "[out]", "-c:v", "libx264", "-preset", "slow", "-crf", "31", "-movflags", "+faststart", out], { stdio: "inherit" });
 ' "$from" "$to"
+# Na koniec muzyka i dźwięki.
+node sound.cjs "$to"

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2b1609" />
+    <meta name="description" content="Film z gry Wyspa Rozbitków: sztorm, wraki, dżungla i wulkan." />
+    <meta property="og:title" content="Wyspa Rozbitków: Kasia Edition" />
+    <meta property="og:type" content="video.other" />
+    <meta property="og:image" content="https://mrfischoeder.github.io/Wyspa_rozbitkow_mobile/film.jpg" />
+    <link rel="icon" type="image/png" href="%BASE_URL%ikona-48.png" />
+    <link rel="apple-touch-icon" href="%BASE_URL%ikona-180.png" />
+    <!--pismo-->
+    <title>Wyspa Rozbitków: film</title>
+  </head>
+  <body>
+    <video id="reel" poster="%BASE_URL%film.jpg" playsinline preload="auto"></video>
+    <p id="line" aria-live="polite"></p>
+    <div id="cover">
+      <h1>Wyspa Rozbitków</h1>
+      <p>Kasia Edition</p>
+      <button id="play" type="button">Odtwórz film</button>
+      <a href="../">Zagraj</a>
+      <a id="save" download="wyspa-rozbitkow.mp4">Pobierz film</a>
+    </div>
+    <script type="module" src="/src/reel.ts"></script>
+  </body>
+</html>

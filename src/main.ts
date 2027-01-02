@@ -410,6 +410,13 @@ function start(): void {
       stores: [...state.stores, ...(["woodBarrel", "metalBarrel", "woodBarrel"] as const).map((kind, i) => ({ kind, ...at(6 + i * 1.1, -4.5), items: full ? [{ id: i === 2 ? "dirtyWater" as const : "water" as const, quantity: Math.floor(full * stores[kind].holds!.water!) }] : [] }))],
       inventory: [...state.inventory, { id: "bamboo", quantity: 6 }, { id: "strawberryRunner", quantity: 3 }, { id: "pumpkinSeed", quantity: 2 }, { id: "bambooShoot", quantity: 2 }] };
   }
+  // Dwie sceny do intra: &kurnik stawia tuż przed graczem kurnik z kurami i daje kukurydzę, a &budowa daje rzeczy na chatę.
+  if (testing && params.has("film") && (params.has("kurnik") || params.has("budowa"))) {
+    const center = zoneCenter(state.zone), x = center.x + number("x", 0), z = center.z + number("z", 0), bill = Object.entries(hutBills.bamboo.needs).map(([id, quantity]) => ({ id: id as ItemId, quantity: quantity! }));
+    state = params.has("budowa")
+      ? { ...state, inventory: [...state.inventory, ...bill, { id: "hammer", quantity: 1 }], buildings: [...state.buildings, { id: "workshop", zone: state.zone, x: x + 40, z: z + 40, turn: 0 }] }
+      : { ...state, inventory: [...state.inventory, { id: "corn", quantity: 3 }], buildings: [...state.buildings, { id: "coop", zone: state.zone, x: x - 1.1, z: z - 2, turn: 0, herd: 3 }] };
+  }
   // &hodowla stawia przed graczem kurnik, zagrodę i ul z tyloma rzeczami do zebrania (`=0` bez nich), a do tego dwie grządki i jedzenie.
   if (testing && params.has("hodowla")) {
     const center = zoneCenter(state.zone), at = (dx: number, dz: number) => ({ zone: state.zone, x: center.x + number("x", 0) + dx, z: center.z + number("z", 0) + dz, turn: 0 }), goods = number("hodowla", 5), ready = goods ? { goods } : {};
@@ -420,7 +427,8 @@ function start(): void {
   if (testing && params.has("wiatraki")) {
     const center = zoneCenter(state.zone), at = (dx: number, dz: number, turn = 0) => ({ zone: state.zone, x: center.x + number("x", 0) + dx, z: center.z + number("z", 0) + dz, turn }), how = params.get("wiatraki"), trouble = how === "polamane" ? { sails: "broken" as const } : how === "zwiniete" ? { sails: "furled" as const } : how === "zaciete" ? { jammed: true as const } : {};
     state = { ...state, inventory: [...state.inventory, { id: "corn", quantity: 6 }, { id: "wood", quantity: 5 }, { id: "stick", quantity: 6 }, { id: "leaf", quantity: 8 }, { id: "hammer", quantity: 1 }],
-      buildings: how === "akwedukt" ? [...state.buildings, { id: "windPump", ...at(8, -7), water: 14 }, { id: "aqueduct", ...at(3.5, -12) }, { id: "aqueduct", ...at(-4.5, -10) }, { id: "basin", ...at(-1.6, -4.5), water: 12 }] : [...state.buildings, { id: "windQuern", ...at(0, -2.8), goods: 6, ...trouble }, { id: "windSaw", ...at(-5.5, -7), load: 4, goods: 8, ...trouble }, { id: "windPump", ...at(5.5, -8), water: 14, ...trouble }, { id: "aqueduct", ...at(3, -18) }, { id: "aqueduct", ...at(-8, -22) }, { id: "basin", ...at(-9, -13), water: 12 }, { id: "bed", ...at(-3, -12), gutter: true, crop: { kind: "corn", grown: 4, watered: true, compost: false } }] };
+      buildings: how === "film" ? [...state.buildings, { id: "windPump", ...at(0, 0), water: 14 }, ...[11, 22, 33].map((far) => ({ id: "aqueduct" as const, ...at(Math.sin(number("ku", 0) * Math.PI / 180) * far, Math.cos(number("ku", 0) * Math.PI / 180) * far) })),
+        { id: "basin", ...at(Math.sin(number("ku", 0) * Math.PI / 180) * 42, Math.cos(number("ku", 0) * Math.PI / 180) * 42), water: 12 }, ...[-6, -2, 2, 6].map((aside) => { const way = number("ku", 0) * Math.PI / 180; return { id: "bed" as const, ...at(Math.sin(way) * 49 + Math.cos(way) * aside, Math.cos(way) * 49 - Math.sin(way) * aside, way), gutter: true as const, crop: { kind: "corn" as const, grown: 4, watered: true, compost: false } }; })] : how === "akwedukt" ? [...state.buildings, { id: "windPump", ...at(8, -7), water: 14 }, { id: "aqueduct", ...at(3.5, -12) }, { id: "aqueduct", ...at(-4.5, -10) }, { id: "basin", ...at(-1.6, -4.5), water: 12 }] : [...state.buildings, { id: "windQuern", ...at(0, -2.8), goods: 6, ...trouble }, { id: "windSaw", ...at(-5.5, -7), load: 4, goods: 8, ...trouble }, { id: "windPump", ...at(5.5, -8), water: 14, ...trouble }, { id: "aqueduct", ...at(3, -18) }, { id: "aqueduct", ...at(-8, -22) }, { id: "basin", ...at(-9, -13), water: 12 }, { id: "bed", ...at(-3, -12), gutter: true, crop: { kind: "corn", grown: 4, watered: true, compost: false } }] };
   }
   if (testing && params.has("wiatr")) {
     const wanted = number("wiatr", 2);
@@ -3719,6 +3727,8 @@ function start(): void {
   };
   /** Podaje muzyce nastrój: menu, walka, żywioły, morze, podziemia i pora dnia. */
   const playMusic = () => {
+    // Intro ma własną muzykę.
+    if (document.body.dataset.film) return music.wish(null);
     const place = state.dive ? "dive" as const : state.site !== null ? "site" as const : "land" as const, phase = volcanoPhase(state), foe = rival();
     music.wish(songOf({
       place, menu: document.body.classList.contains("menu"), over: farewell || state.status === "won" ? "won" : state.status === "lost" ? "lost" : null,
@@ -4019,6 +4029,6 @@ function start(): void {
     requestAnimationFrame(loop);
   };
   // Nagrywanie intra: skrypt `tools/film/record.cjs` sam ustawia kamerę i pyta, gdzie co jest.
-  if (testing && params.has("film")) Object.assign(window, { film: { set: view.setFilm, isles, all: () => world.items, find: (kind: string) => world.items.filter((o) => o.kind === kind), height: (x: number, z: number) => Math.max(0, mainland.walker.footing({ x, z })), player: () => player, animals: () => herd?.near() ?? [], voyage: () => voyage } });
+  if (testing && params.has("film")) Object.assign(window, { film: { set: view.setFilm, isles, all: () => world.items, find: (kind: string) => world.items.filter((o) => o.kind === kind), height: (x: number, z: number) => Math.max(0, mainland.walker.footing({ x, z })), player: () => player, animals: () => herd?.near() ?? [], diver: () => under?.at ?? null, stand: () => standing(), sharks: () => seaLife.near(), wrecks: () => sea.wrecks, middles: () => sea.wrecks.map(wreckMiddle), hulks: () => landHulks, voyage: () => voyage } });
   requestAnimationFrame(loop);
 }

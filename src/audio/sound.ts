@@ -120,7 +120,8 @@ export function createSound(): Sound {
     ambient(levels) {
       if (!context || context.state !== "running" || volumes.nature === 0) return;
       for (const id of loops) {
-        const level = levels[id], now = running.get(id);
+        // Pod filmem z dźwiękiem wyspa milknie.
+        const level = document.body.dataset.film ? 0 : levels[id], now = running.get(id);
         if (now) {
           if (level < 0.01 && now.level < 0.01) { now.source.stop(context.currentTime + 3); running.delete(id); continue; }
           if (Math.abs(now.level - level) > 0.004) now.gain.gain.setTargetAtTime(level, context.currentTime, 0.7);

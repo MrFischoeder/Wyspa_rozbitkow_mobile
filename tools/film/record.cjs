@@ -27,6 +27,17 @@ const clock = () => {
     for (const key of shot.keys ?? []) await page.keyboard.down(key);
     await page.evaluate(`${orbit}; window.shotOf = (${shot.cam}); freeze();
       window.frame = (t, ms) => { film.set(shotOf(t, shotAt)); step(ms); return document.getElementById("scene").toDataURL("image/jpeg", 0.95); };`);
+    // `acts` to dotknięcia przycisków w chwili `t` ujęcia. Zwykłe kliknięcie Playwrighta czekałoby na zatrzymany zegar.
+    const acts = [...(shot.acts ?? [])];
+    const act = async (t) => {
+      while (acts.length && acts[0][0] <= t) {
+        const [, how, what] = acts.shift();
+        if (how === "click") await page.evaluate((selector) => document.querySelector(selector)?.click(), what);
+        else if (how === "down") { const box = await page.locator(what).boundingBox(); if (box) { await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); } } else if (how === "up") await page.mouse.up();
+        else if (how === "key") await page.keyboard.down(what); else if (how === "keyup") await page.keyboard.up(what);
+      }
+    };
+    while (acts.length && acts[0][0] < 0) { await act(acts[0][0]); await page.evaluate(() => { for (let i = 0; i < 4; i++) frame(0, 100); }); }
     // Rozgrzewka: świat dogrywa okolicę kamery, a stworzenia ruszają.
     for (let i = 0; i < (shot.wait ?? 2) * 8; i++) await page.evaluate(() => { frame(0, 125); });
     const count = Math.round(shot.seconds * FPS), bytes = async (t, ms) => Buffer.from((await page.evaluate(([a, b]) => frame(a, b), [t, ms])).split(",")[1], "base64");
@@ -34,7 +45,7 @@ const clock = () => {
       for (const [i, t] of [0, 0.5, 1].entries()) { for (let j = 0; j < 12; j++) await bytes(t, (shot.seconds * 1000) / 24); fs.writeFileSync(`${out}/${shot.name}-${i}.jpg`, await bytes(t, 1)); }
     } else {
       const film = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(FPS), "-c:v", "mjpeg", "-i", "-", "-c:v", "libx264", "-crf", "12", "-preset", "veryfast", "-pix_fmt", "yuv420p", `${out}/${shot.name}.mp4`], { stdio: ["pipe", "inherit", "inherit"] });
-      for (let i = 0; i < count; i++) if (!film.stdin.write(await bytes(i / (count - 1), 1000 / FPS))) await new Promise((done) => film.stdin.once("drain", done));
+      for (let i = 0; i < count; i++) if (!film.stdin.write((await act(i / (count - 1)), await bytes(i / (count - 1), 1000 / FPS)))) await new Promise((done) => film.stdin.once("drain", done));
       film.stdin.end();
       await new Promise((done) => film.once("close", done));
     }

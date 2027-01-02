@@ -24,7 +24,7 @@ it.each(ids)("%s: model z Meshy jest mały, pokolorowany i bez błędnych liczb"
   // Chaty i wrak widać z bliska po jednej sztuce, więc mogą być dokładniejsze.
   const large = ["hutBody", "chiefHutBody", "shipwreckBody", "raftCabin"].includes(id);
   // Do wraków na lądzie wchodzi się pieszo, a w okolicy stoi najwyżej jeden. Ich wyposażenie widać tylko w środku.
-  const wreck = id.startsWith("wreck") || id.startsWith("mark"), fitting = ["raftDeck", "raftRudder", "raftSail", "planeSeats", "planeYokes", "shipHelm", "shipEngine", "shipBunk", "hatchDoor"].includes(id);
+  const wreck = id.startsWith("wreck") || id.startsWith("mark") || id === "galleon", fitting = ["raftDeck", "raftRudder", "raftSail", "planeSeats", "planeYokes", "shipHelm", "shipEngine", "shipBunk", "hatchDoor"].includes(id);
   const box = /^(chest|pack|suitcase|basket|barrel|vest)/.test(id);
   expect(trianglesOf(id)).toBeLessThanOrEqual(wreck ? 2500 : box ? 800 : fitting ? 700 : large ? 1400 : id.endsWith("Body") ? 800 : 400);
   expect(meshyData[id].length).toBeLessThan(wreck ? 45_000 : box ? 14_000 : fitting ? 13_000 : large ? 25_000 : id.endsWith("Body") ? 14_000 : 8000);
@@ -37,7 +37,7 @@ it.each(ids)("%s: model z Meshy jest mały, pokolorowany i bez błędnych liczb"
   const longest = Math.max(size.x, size.y, size.z);
   // Ubrania i plecaki są od razu w metrach, na miarę postaci, a najmniejsze zwierzęta są krótsze.
   expect(longest).toBeGreaterThan(/^(bee|hen|parakeet)/.test(id) ? 0.29 : /^(vest|cap|boot|sandal|pack|airBottle)/.test(id) ? 0.35 : 0.95);
-  expect(longest).toBeLessThan(large ? 9.1 : id.startsWith("mark") ? 2.1 : id.endsWith("Body") || id.startsWith("bush") || id === "longSpear" || id === "raftRudder" || id === "seaSlab" ? 4.3 : 1.2);
+  expect(longest).toBeLessThan(id === "galleon" ? 30.1 : large ? 9.1 : id.startsWith("mark") ? 2.1 : id.endsWith("Body") || id.startsWith("bush") || id === "longSpear" || id === "raftRudder" || id === "seaSlab" ? 4.3 : 1.2);
 });
 it("rośliny i owoce z Meshy są lekkie, bo grządka powtarza je dwanaście razy", () => {
   const triangles = (one: ReturnType<typeof createPalm>) => one.getAttribute("position").count / 3;

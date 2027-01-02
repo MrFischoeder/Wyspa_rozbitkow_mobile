@@ -1,5 +1,5 @@
-/** Kształt wraku: żaglowiec, parowiec przełamany na pół, okręt podwodny, samolot, kuter albo jeden z trzech statków do zwiedzania (`vessel.ts`). */
-export type WreckKind = "sailer" | "steamer" | "submarine" | "plane" | "cutter" | "trawler" | "transport" | "warship";
+/** Kształt wraku: piracki galeon z dziurą w burcie, żaglowiec, parowiec przełamany na pół, okręt podwodny, samolot, kuter albo jeden z trzech statków do zwiedzania (`vessel.ts`). */
+export type WreckKind = "galleon" | "sailer" | "steamer" | "submarine" | "plane" | "cutter" | "trawler" | "transport" | "warship";
 
 export interface Wreck {
   name: string;
@@ -16,7 +16,7 @@ export const wrecks: readonly Wreck[] = [
   { name: "Szkuner „Mewa”", kind: "sailer", island: 1, depth: 10 },
   { name: "Parowiec „Halina”", kind: "steamer", island: 5, depth: 12 },
   { name: "Frachtowiec „Orion”", kind: "steamer", island: 2, depth: 15 },
-  { name: "Galeon „Santa Rosa”", kind: "sailer", island: 3, depth: 18 },
+  { name: "Galeon „Santa Rosa”", kind: "galleon", island: 3, depth: 18 },
   { name: "Okręt podwodny „Narwal”", kind: "submarine", island: 4, depth: 21 },
   { name: "Wodnosamolot „Albatros”", kind: "plane", island: 0, depth: 10 },
   { name: "Kuter „Rybitwa”", kind: "cutter", island: 1, depth: 9 },

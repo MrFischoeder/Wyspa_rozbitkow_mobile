@@ -98,12 +98,17 @@ const NEAR = { split: 1.12, saw: 0.62 } as const;
 
 export interface CreatureView {
   /** Pieńki i kozły, przy których ktoś teraz pracuje. */
+  /** Bez znaczników nad głowami i pól ataku: tak nagrywa się intro. */
+  bare(on: boolean): void;
   benches(): Bench[];
+  /** Bez znaczników nad głowami i pól ataku: tak nagrywa się intro. */
+  bare(on: boolean): void;
   object: Group;
   update(animals: readonly Animal[], now: number, heightOf: (at: Position) => number, still: boolean, camera: Camera): void;
 }
 
 export function createCreatureView(): CreatureView {
+  let bared = false;
   const object = new Group(), skin = createSkin(), folkSkin = createFolkSkin(), benches: Bench[] = [], helper = new Object3D(), seen = new Frustum(), lens = new Matrix4(), body = new Sphere(undefined, 3.5);
   const flocks = new Map<CreatureId | "perch", Flock>(), rigged = new Map<RiggedKind, RiggedFlock>(), strides = createStrides();
   const riggedOf = (kind: CreatureId & RiggedKind) => { let flock = rigged.get(kind); if (!flock) { flock = createRiggedFlock(kind, creatureModels[kind](), MOST); rigged.set(kind, flock); object.add(flock.mesh); } return flock; };
@@ -204,6 +209,7 @@ export function createCreatureView(): CreatureView {
   return {
     object,
     benches: () => [...benches],
+    bare: (on) => { bared = on; },
     update(animals, now, heightOf, still, camera) {
       camera.updateMatrixWorld();
       const passed = Math.min(0.1, Math.max(0, now - before));
@@ -289,7 +295,8 @@ export function createCreatureView(): CreatureView {
       for (const flock of rigged.values()) flock.done();
       for (const marks of [sectors, lanes]) { marks.visible = marks.count > 0; marks.instanceMatrix.needsUpdate = true; }
       signs.instanceMatrix.needsUpdate = signs.instanceColor!.needsUpdate = true;
-      signs.visible = signs.count > 0;
+      signs.visible = !bared && signs.count > 0;
+      if (bared) sectors.visible = lanes.visible = false;
       shade.instanceMatrix.needsUpdate = true;
       shade.visible = shade.count > 0;
     },

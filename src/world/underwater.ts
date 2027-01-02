@@ -20,6 +20,8 @@ export interface Box {
   min: Point3;
   max: Point3;
   look: "hull" | "deck" | "steel" | "steelDeck" | "mast" | "door" | "bunk";
+  /** Tylko zatrzymuje nurka: w tym miejscu widać model wraku, a nie deski. */
+  unseen?: true;
 }
 
 /** Tak daleko od środka mapy można odpłynąć. */
@@ -88,6 +90,34 @@ function planOf(kind: WreckKind, depth: number, seed: number): Plan {
   const boxes: Box[] = [];
   const box = (look: Box["look"], [x0, x1]: [number, number], [y0, y1]: [number, number], [z0, z1]: [number, number]) => boxes.push({ look, min: { x: x0, y: y0, z: z0 }, max: { x: x1, y: y1, z: z1 } });
   const at = (x: number, y: number, z: number): Slot => ({ x, y, z });
+  if (kind === "galleon") {
+    // Kształt galeonu to model (`galleon` w `meshyData.ts`), 30 m długości: dziób na końcu z dodatnim z, dziura w burcie po stronie łodzi (ujemne x).
+    // Deskami wyłożone jest tylko wnętrze za dziurą, a dziób, rufę i maszty pokazuje sam model.
+    const unseen = (x: [number, number], y: [number, number], z: [number, number], look: Box["look"] = "hull") => { box(look, x, y, z); boxes[boxes.length - 1]!.unseen = true; };
+    box("deck", [-3.4, 3.4], [1.6, 2], [-8.4, 3.4]);
+    box("deck", [-4.1, 4.1], [8, 8.4], [-8.4, 3.4]);
+    // Niżej kadłub się zwęża, więc ściany są tam bliżej siebie.
+    for (const side of [-1, 1]) box("hull", side < 0 ? [-3.4, -3.1] : [3.1, 3.4], [2, 3.2], side < 0 ? [-8.4, -6] : [-8.4, 3.4]);
+    box("hull", [-3.4, -3.1], [2, 3.2], [2, 3.4]);
+    box("hull", [3.8, 4.1], [3.2, 8], [-8.4, 3.4]);
+    // Dziura w burcie: 8 m szerokości i 4,4 m wysokości.
+    box("hull", [-4.1, -3.8], [3.2, 8], [-8.4, -6]);
+    box("hull", [-4.1, -3.8], [3.2, 8], [2, 3.4]);
+    box("hull", [-4.1, -3.8], [6.4, 8], [-6, 2]);
+    // Ściany na końcach, a na uskoku burt półka, żeby nie było szpar.
+    for (const [z0, z1] of [[-8.9, -8.4], [3.4, 3.9]] as const) { box("hull", [-3.4, 3.4], [2, 3.2], [z0, z1]); box("hull", [-4.1, 4.1], [3.2, 8], [z0, z1]); }
+    box("deck", [3.1, 4.1], [3.05, 3.2], [-8.4, 3.4]);
+    for (const [z0, z1] of [[-8.4, -6], [2, 3.4]] as const) box("deck", [-4.1, -3.1], [3.05, 3.2], [z0, z1]);
+    // Pod podłogą, rufa z kasztelem, dziób i kikuty masztów.
+    unseen([-2.6, 2.6], [0, 1.6], [-9, 4]);
+    unseen([-4, 4], [3, 11.5], [-14, -8.9]);
+    unseen([-0.5, 0.5], [0, 3], [-13, -8.9]);
+    unseen([-3.2, 3.2], [3, 8.4], [3.9, 6.5]);
+    unseen([-1.4, 1.4], [5, 9], [6.5, 9]);
+    unseen([1.2, 2.2], [8.4, 15.8], [-5.4, -4.5], "mast");
+    unseen([-1.8, -0.8], [8.4, 14.6], [2.4, 3.3], "mast");
+    return { boxes, treasure: at(0, 2, -7.4), slots: [at(1.9, 2, -2.4), at(-2, 2, 2.4), at(2.1, 2, 2.2), at(1.8, 2, 0.2), at(-2, 2, -6.8), at(2.2, 2, -5)], length: 30, width: 11 };
+  }
   if (kind === "sailer") {
     box("hull", [-3.5, 3.5], [-0.6, 0.35], [-12, 12]);
     box("hull", [3.15, 3.5], [0.35, 4.4], [-12, 12]);
@@ -201,7 +231,7 @@ const hasMast = (kind: WreckKind, depth: number) => depth <= SHALLOW && (kind ==
 function crownOf(kind: WreckKind, wreck: number): MarkKind {
   if (kind === "plane") return wrecks.slice(0, wreck).filter((one) => one.kind === "plane").length % 2 ? "noseRock" : "tailRock";
   if (kind === "submarine") return "towerRock";
-  if (kind === "sailer") return "mastRock";
+  if (kind === "sailer" || kind === "galleon") return "mastRock";
   return wrecks.slice(0, wreck).filter((one) => one.kind === kind).length % 2 ? "bowRock" : "sternRock";
 }
 /** Wrak opisany na mapie. Maszt płytkiego statku wystaje nad wodę, a z głębszych nic: ich ślad stoi na skale. */
@@ -277,9 +307,9 @@ export function createUnderwater(seed: number, wreck: number, shore = -120): Und
   const center = middleOf(width);
   // Wrak leży burtą do łodzi: jego długość biegnie wzdłuż osi x.
   const place = ({ x, y, z }: Slot): Point3 => ({ x: center.x + z, y: y - depth, z: center.z - x });
-  const boxes = plan.boxes.map(({ min, max, look }): Box => {
+  const boxes = plan.boxes.map(({ min, max, look, unseen }): Box => {
     const a = place(min), b = place(max);
-    return { look, min: { x: a.x, y: a.y, z: b.z }, max: { x: b.x, y: b.y, z: a.z } };
+    return { look, unseen, min: { x: a.x, y: a.y, z: b.z }, max: { x: b.x, y: b.y, z: a.z } };
   });
   const pockets = (plan.pockets ?? []).map(({ min, max, water, dry }): Pocket => {
     const a = place(min), b = place(max);

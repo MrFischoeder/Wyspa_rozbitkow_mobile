@@ -2068,8 +2068,14 @@ test("intro: za pierwszym razem film z podpisami, potem menu", async ({ page }, 
   await expect(start).toBeHidden();
   await page.screenshot({ path: `test-results/intro-${info.project.name}.png` });
   expect((await page.locator("#film-skip").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // Film z dźwiękiem: gra milknie. Gdy przeglądarka nie puściła go sama, włącza go przycisk.
+  const sounded = page.locator("#film-sound");
+  if (await sounded.isVisible()) await sounded.click();
+  await expect(page.locator("body")).toHaveAttribute("data-film", "sound");
+  expect(await page.locator("#film").evaluate((one: HTMLVideoElement) => one.muted)).toBe(false);
   await page.locator("#film-skip").click();
   await expect(start).toBeVisible();
+  await expect(page.locator("body")).toHaveAttribute("data-film", "");
   await expect(menu.getByRole("link", { name: "Wersja zaawansowana" })).toHaveAttribute("href", "https://mrfischoeder.github.io/Wyspa_rozbitkow/");
   await page.screenshot({ path: `test-results/intro-menu-${info.project.name}.png` });
   // Drugi raz film jest już tylko tłem.
@@ -2087,6 +2093,16 @@ test("intro: za pierwszym razem film z podpisami, potem menu", async ({ page }, 
   expect(await knocks()).toBe(before + 2);
   await page.locator('#menu [data-key="film"]').click();
   await expect(menu).toHaveClass(/film/);
+  expect(errors).toEqual([]);
+});
+
+test("film pod własnym adresem: przycisk puszcza go z dźwiękiem i podpisami", async ({ page }, info) => {
+  const errors = collectErrors(page), video = page.locator("#reel");
+  await page.goto("./film/");
+  await page.screenshot({ path: `test-results/film-strona-${info.project.name}.png` });
+  await page.getByRole("button", { name: "Odtwórz film" }).click();
+  await expect(page.locator("#line")).toHaveText(/statki giną/, { timeout: 30_000 });
+  expect(await video.evaluate((one: HTMLVideoElement) => one.muted)).toBe(false);
   expect(errors).toEqual([]);
 });
 

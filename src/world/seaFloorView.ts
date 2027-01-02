@@ -1,3 +1,4 @@
+import { createGalleon } from "../models/galleon";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, PlaneGeometry, type Material } from "three";
 import { createRng } from "../game/rng";
 import { createBarracuda, createShark } from "../models/beasts";
@@ -190,8 +191,9 @@ export function createSeaFloorView(land: Pick<Land, "heightAt" | "shoreAt">, sea
   const hulls = new Map<string, Group>();
   const drop = (name: string) => { const hull = hulls.get(name); if (!hull) return; object.remove(hull); hull.traverse((o) => { if (o instanceof Mesh) o.geometry.dispose(); }); hulls.delete(name); };
   const film = new MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.55, side: DoubleSide, depthWrite: false });
-  const raise = ({ sea: wreck, spot, boxes, pockets }: SeaPiece) => {
-    const rng = createRng(wreck.seed + 5 + spot), hull = new Group().add(new Mesh(merge(boxes.flatMap((box) => planks(box, rng))), solid));
+  const raise = ({ sea: wreck, spot, center, boxes, pockets }: SeaPiece) => {
+    const rng = createRng(wreck.seed + 5 + spot), hull = new Group().add(new Mesh(merge(boxes.flatMap((box) => (box.unseen ? [] : planks(box, rng)))), solid));
+    if (wreck.kind === "galleon") hull.add(new Mesh(createGalleon(center.x, -wreck.depth, center.z), solid));
     // Lustro wody we włazie suchego pokoju i pod sufitem tam, gdzie zostało trochę powietrza.
     if (pockets.length) hull.add(new Mesh(merge(pockets.map(({ min, max, water, dry }) => {
       const [x, z, w, d] = dry ? [dry.hatch.x, dry.hatch.z, 1.7, 1.7] : [(min.x + max.x) / 2, (min.z + max.z) / 2, max.x - min.x, max.z - min.z];

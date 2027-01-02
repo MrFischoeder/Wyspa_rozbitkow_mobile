@@ -8,7 +8,7 @@ import { readable, translate, visit } from "../tools/i18n/texts";
 
 const root = fileURLToPath(new URL("..", import.meta.url)), read = (file: string) => readFileSync(`${root}/${file}`, "utf8");
 const files = globSync("src/**/*.ts", { cwd: root }).filter((file) => !file.endsWith("meshyData.ts")), english: Record<string, string> = words, technical = new Set(skipped);
-const pages = ["index.html", "razem/index.html", "poradnik/index.html", "poradnik/pl/index.html"];
+const pages = ["index.html", "razem/index.html", "poradnik/index.html", "poradnik/pl/index.html", "film/index.html"];
 const used = new Set<string>(), missing: string[] = [];
 for (const file of files) visit(file, read(file), ({ key, parts }) => {
   used.add(key);
