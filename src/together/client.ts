@@ -1082,7 +1082,7 @@ function play(first: ToPhone & { t: "room" }): void {
       const one = rival, sure = foe !== null, ready = sure && charged();
       action.classList.toggle("charged", ready);
       errand = () => (sure ? hit(one) : swipe(one));
-      return hud.setAction(sure ? { verb: ready ? "Mocny cios" : unaware(one) ? "Zaskocz" : state.hand && spears.has(state.hand) ? "Dźgnij" : "Uderz", detail: `${creatures[one.spawn.kind].name} ❤️ ${healthOf(one)}%` } : { verb: state.hand && spears.has(state.hand) ? "Dźgnij" : "Uderz", detail: `${creatures[one.spawn.kind].name} · ${Math.max(1, Math.round(Math.hypot(one.x - player.x, one.z - player.z)))} m` });
+      return hud.setAction(sure ? { verb: ready ? "Mocny cios" : unaware(one) ? "Zaskocz" : "Uderz", detail: `${creatures[one.spawn.kind].name} ❤️ ${healthOf(one)}%` } : { verb: "Uderz", detail: `${creatures[one.spawn.kind].name} · ${Math.max(1, Math.round(Math.hypot(one.x - player.x, one.z - player.z)))} m` });
     }
     action.classList.remove("charged");
     view.setTarget(target && isAttached(target.kind) ? null : target);

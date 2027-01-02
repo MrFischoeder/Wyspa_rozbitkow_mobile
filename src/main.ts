@@ -2418,7 +2418,6 @@ function start(): void {
     view.setFoe(lock);
   }
   /** Chwila po ostatnim ciosie. Kto jeszcze stuka w przycisk, gdy przeciwnik już padł, nie zacznie przez to ścinać drzewa. */
-  const isSpearHeld = () => { const held = weaponOf(state); return held !== null && spears.has(held); };
   const catching = () => performance.now() / 1000 - struck < FIGHT.calm;
   /** Czy obok ucieka zwierzyna. W pogoni drzewa i rośliny do cięcia nie zabierają przycisku. */
   const stalking = () => moving && (herd?.near() ?? []).some((one) => one.mood === "flee" && creatures[one.spawn.kind].game && distanceTo(one) < 8);
@@ -3536,8 +3535,8 @@ function start(): void {
     action.classList.toggle("charged", ready);
     const mark = bowMark();
     if (mark) hud.setAction({ verb: "Strzelaj", detail: `${creatures[mark.spawn.kind].name} · ${Math.max(1, Math.round(distanceTo(mark)))} m` });
-    else if (foe) hud.setAction({ verb: ready ? "Mocny cios" : unaware(foe) ? "Zaskocz" : isSpearHeld() ? "Dźgnij" : "Uderz", detail: `${creatures[foe.spawn.kind].name} ❤️ ${vigor(state, beastOf(foe))}%` });
-    else if (brawl) hud.setAction({ verb: isSpearHeld() ? "Dźgnij" : "Uderz", detail: `${creatures[brawl.spawn.kind].name} · ${Math.max(1, Math.round(distanceTo(brawl)))} m` });
+    else if (foe) hud.setAction({ verb: ready ? "Mocny cios" : unaware(foe) ? "Zaskocz" : "Uderz", detail: `${creatures[foe.spawn.kind].name} ❤️ ${vigor(state, beastOf(foe))}%` });
+    else if (brawl) hud.setAction({ verb: "Uderz", detail: `${creatures[brawl.spawn.kind].name} · ${Math.max(1, Math.round(distanceTo(brawl)))} m` });
     else if (faced) hud.setAction(boxLabel((faced as Faced).name, (faced as Faced).detail));
     else if (target?.kind === "water") hud.setAction(atSpring(state));
     else if (target && isGatherable(target.kind) && toTake(state, target.kind)) hud.setAction({ verb: "Weź do ręki", detail: items[toTake(state, target.kind)!].name });
