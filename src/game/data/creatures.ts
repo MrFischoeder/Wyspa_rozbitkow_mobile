@@ -143,6 +143,8 @@ export const SNEAK = {
 export const FIST = 7;
 /** Szarża: z ilu metrów się zaczyna, ile trwa zbieranie się, kiedy kierunek przestaje się zmieniać, jak blisko trafia, jak daleko przelatuje i ile potem sapie. */
 export const CHARGE = { from: 7, windup: 0.8, lock: 0.5, hit: 1.3, past: 3.5, winded: 1.6 };
+/** Atak z bliska: przez `lock` sekund zwierzę jeszcze się obraca, potem bije prosto przed siebie, w wycinek o połowie kąta `arc` (`near` trafia z każdej strony). Po chybieniu stoi `winded` sekund i wolno się obraca: to chwila, żeby uderzyć. */
+export const LUNGE = { lock: 0.35, arc: 0.9, near: 0.7, winded: 1.2, turn: 1.2 };
 export const FIGHT = {
   /** Tyle razy mocniej gryzą zwierzęta i potwory, niż mówią ich liczby. */
   fierce: 1.6,
@@ -166,8 +168,8 @@ export const FIGHT = {
   charge: 0.6, heavy: 1.6, heavyStamina: 20,
   /** Cios w stworzenie, które nie zauważyło gracza. */
   ambush: 2.5,
-  /** Unik: stamina, sekundy odskoku, ile razy szybszy od chodu i przez ile sekund nic nie rani. */
-  dodge: { stamina: 14, time: 0.3, speed: 3.4, safe: 0.5, weary: 0.7 },
+  /** Tyle razy mocniejszy jest cios w bok i w plecy. Z zaskoczeniem się nie mnoży, liczy się lepsze. */
+  side: 1.35, back: 1.75,
 };
 
 /** Skąd biorą się stworzenia na heksie: ile grup, ile sztuk w grupie i jak daleko od morza. */

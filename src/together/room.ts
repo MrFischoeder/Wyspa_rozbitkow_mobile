@@ -42,8 +42,7 @@ import { choreWork, doChore } from "../game/chores";
 import { WELL } from "../game/data/crops";
 import { crowdsWell } from "../game/wells";
 import { SIZE } from "../game/data/sizes";
-import { FIGHT } from "../game/data/creatures";
-import { dodge, hitCreature, sufferBite } from "../game/fight";
+import { hitCreature, sufferBite } from "../game/fight";
 import { HIDES, isCarcass } from "../game/data/carcasses";
 import { dress } from "../game/hides";
 import { createDen, createWild, pauseAfter, type Hunter, type Pack } from "./wild";
@@ -52,7 +51,7 @@ import { BUNKER_WORK, isRunning, openHatch, startGenerator } from "../game/bunke
 import { isUnlocked, unlock, UNLOCK_WORK } from "../game/locks";
 import { isAtRest } from "../game/journal";
 import { insideKey, siteAt } from "../game/data/sites";
-import type { Animal } from "../world/creatures";
+import { flankOf, type Animal } from "../world/creatures";
 import { hasLight } from "../game/effects";
 import { beforeDoor } from "../world/doors";
 import { corridorsSeen } from "../world/caveMap";
@@ -99,9 +98,9 @@ const said = (key: string, ...names: string[]): Said => {
   return { text: fill(key, names), en: fill(words[key] ?? key, names.map((name) => words[name] ?? name)) };
 };
 interface Task { text: Said; job: Job | null; /** Co je. */ food?: Meal; at: { x: number; z: number }; left: number; run: () => TurnResult; /** Co robi zaraz potem: następny krok wytwarzania. */ next?: () => void; roast?: { raw: ItemId; done: ItemId; high: boolean; now: Stove; rng: () => number; told: number }; /** Sen, a przy drzemce tyle minut do końca. */ sleep?: { lie: Lie; nap?: number }; angling?: { now: Angling; rng: () => number; pulling: boolean; told: number; sent: string } }
-/** Walka jednego gracza: od kiedy może znów uderzyć i odskoczyć, do kiedy nic go nie rani, czy się skrada, jak szybko idzie i co telefon wie o zwierzętach. */
-interface Duel { ready: number; again: number; safe: number; low: boolean; step: number; pace: number; blow: { n: number; x: number; z: number } | null; told: Map<number, string>; fresh: boolean; /** Od kiedy może znów strzelić i w którą stronę celuje. */ loaded: number; aim: number | null }
-const calm = (): Duel => ({ ready: 0, again: 0, safe: 0, low: false, step: 0, pace: 0, blow: null, told: new Map(), fresh: true, loaded: 0, aim: null });
+/** Walka jednego gracza: od kiedy może znów uderzyć, do kiedy nic go nie rani, czy się skrada, jak szybko idzie i co telefon wie o zwierzętach. */
+interface Duel { ready: number; safe: number; low: boolean; step: number; pace: number; blow: { n: number; x: number; z: number } | null; told: Map<number, string>; fresh: boolean; /** Od kiedy może znów strzelić i w którą stronę celuje. */ loaded: number; aim: number | null }
+const calm = (): Duel => ({ ready: 0, safe: 0, low: false, step: 0, pace: 0, blow: null, told: new Map(), fresh: true, loaded: 0, aim: null });
 interface Player {
   id: number;
   key: string;
@@ -163,8 +162,8 @@ const BURST = 1.2, SLACK = 1.12, STRAY = 0.9;
 const REACH_SLACK = 0.8;
 /** Jedyne, co rozbitek ma od początku przy sobie. */
 const pocket = (): GameState["inventory"] => [{ id: "hidePack", quantity: 1 }];
-/** Tyle sekund po wejściu na wyspę i po śmierci zwierzęta nie widzą gracza, zapas na opóźnienie przy uniku i odległość, od której telefon rzadziej słyszy o zwierzętach. */
-const WAKING = 6, LAG = 0.15, FAR = 32;
+/** Tyle sekund po wejściu na wyspę i po śmierci zwierzęta nie widzą gracza, i odległość, od której telefon rzadziej słyszy o zwierzętach. */
+const WAKING = 6, FAR = 32;
 /** Taka część przerwy między strzałami wystarcza, bo wiadomości nie idą równo. */
 const HASTE = 0.8;
 /** Co tyle sekund zasady liczą upływ czasu. */
@@ -440,19 +439,11 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
     state = view(one);
     duel.ready = clock + pauseAfter(state.hand);
     duel.blow = { n: (duel.blow?.n ?? 0) + 1, x: rival.x, z: rival.z };
-    const result = hitCreature(state, pack.beast(rival), { heavy, ambush: rival.mood === "calm" || rival.mood === "tired" }), failed = reject(result);
+    const ambush = rival.mood === "calm" || rival.mood === "tired", flank = flankOf(rival, here), result = hitCreature(state, pack.beast(rival), { heavy, ambush, flank }), failed = reject(result);
     accept(one, result);
     if (failed) return;
     pack.sync(common());
-    pack.herd.stagger(rival, here);
-  };
-  const evade = (one: Player): void => {
-    if (clock < one.duel.again || one.own.swimming || one.own.sailing != null) return;
-    one.duel.again = clock + FIGHT.dodge.time;
-    const state = view(one), weak = (one.own.stamina ?? 0) < FIGHT.dodge.stamina ? FIGHT.dodge.weary : 1;
-    accept(one, dodge(state));
-    one.duel.safe = clock + FIGHT.dodge.safe * weak + LAG;
-    one.budget += WALK_SPEED * FIGHT.dodge.speed * FIGHT.dodge.time * weak * SLACK;
+    pack.herd.stagger(rival, here, heavy || ambush || flank !== null);
   };
   /** Strzał albo rzut. Telefon mówi, gdzie mierzył, a tempo, siłę i lot liczy serwer. */
   const release = (one: Player, wish: Wish & { t: "shoot" }): void => {
@@ -638,7 +629,6 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
     if (wish.t === "sneak") { one.duel.low = wish.on; return; }
     if (wish.t === "aim") { one.duel.aim = wish.turn; return; }
     if (wish.t === "shoot") return one.arms || one.work ? undefined : release(one, wish);
-    if (wish.t === "dodge") return one.work ? undefined : evade(one);
     if (wish.t === "hit") return strike(one, wish.id, wish.heavy);
     if (wish.t === "lift") return takeOff(one);
     const fishing = one.work?.angling;

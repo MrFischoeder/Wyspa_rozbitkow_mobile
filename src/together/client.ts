@@ -712,7 +712,7 @@ function play(first: ToPhone & { t: "room" }): void {
         angling = { now: message.now, at: { x: message.x, z: message.z } };
         return;
       }
-      case "prowler": { const { icon, name } = creatures[message.kind]; return hud.say(`${icon} Z ciemności wychodzi ${name.toLowerCase()}! Broń się, odskocz albo uciekaj do ognia.`); }
+      case "prowler": { const { icon, name } = creatures[message.kind]; return hud.say(`${icon} Z ciemności wychodzi ${name.toLowerCase()}! Broń się, obiegnij go albo uciekaj do ognia.`); }
       case "loosed": flights.push(message.shot); if (message.shot.by !== self && (message.shot.site ?? null) === siteNow()) scape.at(message.shot.flight, { id: /arrow|bolt|harpoon/i.test(message.shot.flight.itemId) ? "bow" : "swing" }); return;
       case "landed": {
         const { n, roll } = message.shot, one = flights.findIndex((o) => o.n === n), here = (flights[one]?.site ?? null) === siteNow();
@@ -755,9 +755,9 @@ function play(first: ToPhone & { t: "room" }): void {
     }
   };
 
-  // Walka. Kto kogo dosięgnął, rozstrzyga serwer, a telefon od razu pokazuje zamach i odskok.
+  // Walka. Kto kogo dosięgnął, rozstrzyga serwer, a telefon od razu pokazuje zamach.
   const beasts = createBeasts(), blood = createBlood(), wounds = new Map<Animal, number>(), aching = new Set<string>();
-  let foe: Animal | null = null, brawl: Animal | null = null, quarrel: { one: Animal; until: number } | null = null, struck = 0, pressed = Infinity, spent = 0, sneaking = false, evade: { left: number; way: Position } | null = null, rested = 0;
+  let foe: Animal | null = null, brawl: Animal | null = null, quarrel: { one: Animal; until: number } | null = null, struck = 0, pressed = Infinity, spent = 0, sneaking = false;
   const seconds = () => performance.now() / 1000, unaware = (one: Animal) => one.mood === "calm" || one.mood === "tired", charged = () => performance.now() - pressed > FIGHT.charge * 1000;
   const healthOf = ({ spawn: { id, kind, zone } }: Animal) => vigor(state, { id, kind, ...(zone !== undefined && zone < DENS && { zone }) });
   const hit = (one: Animal, heavy = false) => {
@@ -857,16 +857,6 @@ function play(first: ToPhone & { t: "room" }): void {
   /** Zamach, gdy przeciwnik jest jeszcze za daleko na cios. */
   const letFall = () => { if (arms) { const spot = walker.storeSpot(player, inFront(), stores[arms.kind].size) ?? player; ask({ t: "setBox", x: spot.x, z: spot.z, turn: 0 }); } else if (state.carrying) ask({ t: "setDown", turn: Math.atan2(inFront().x, inFront().z) }); };
   const swipe = (one: { x: number; z: number }) => { letFall(); if (seconds() - struck < swingOf(state.hand)) return; struck = seconds(); scape.play({ id: "swing", gain: 0.7 }); view.strike(player, one); };
-  const evadeNow = () => {
-    if (state.sailing !== null || job || roast || angling || asleep || arms || afloat || ride || evade || state.status !== "playing" || seconds() < rested) return;
-    const wish = controls.direction(), rival = foeNear(beasts.near(), walker, player, 4), way = wish.x || wish.y ? view.toWorld(wish.x, wish.y) : rival ? { x: player.x - rival.x, z: player.z - rival.z } : null;
-    if (!way) return;
-    const long = Math.hypot(way.x, way.z) || 1;
-    rested = seconds() + FIGHT.dodge.time + 0.1;
-    evade = { left: FIGHT.dodge.time * (state.stamina < FIGHT.dodge.stamina ? FIGHT.dodge.weary : 1), way: { x: way.x / long, z: way.z / long } };
-    ask({ t: "dodge" });
-  };
-  element("dodge").addEventListener("click", evadeNow);
   const sneak = (on: boolean) => {
     if (sneaking === on) return;
     if (on) { runs = false; run.setAttribute("aria-pressed", "false"); }
@@ -1233,7 +1223,7 @@ function play(first: ToPhone & { t: "room" }): void {
   const run = element("run");
   run.hidden = false;
   run.addEventListener("click", () => { runs = !runs; if (runs) sneak(false); run.setAttribute("aria-pressed", String(runs)); });
-  window.addEventListener("keydown", (e) => { if (e.target instanceof HTMLInputElement) return; if (e.code.startsWith("Shift")) { shift = true; if (!e.repeat && beasts.near().some((one) => one.rival === 0 && isHunting(one))) evadeNow(); } if (e.repeat) return; if (e.code === "KeyQ") takeAim(!aiming); if (e.code === "Escape") takeAim(false); if (aiming) { if (e.code === "KeyE" || e.code === "Space") pullSince = seconds(); return; } if (e.code === "KeyE") act(); if (e.code === "KeyC") sneak(!sneaking); if (e.code === "KeyF" && foe && !job) hit(foe, true); });
+  window.addEventListener("keydown", (e) => { if (e.target instanceof HTMLInputElement) return; if (e.code.startsWith("Shift")) { shift = true; } if (e.repeat) return; if (e.code === "KeyQ") takeAim(!aiming); if (e.code === "Escape") takeAim(false); if (aiming) { if (e.code === "KeyE" || e.code === "Space") pullSince = seconds(); return; } if (e.code === "KeyE") act(); if (e.code === "KeyC") sneak(!sneaking); if (e.code === "KeyF" && foe && !job) hit(foe, true); });
   window.addEventListener("keyup", (e) => { if (e.code.startsWith("Shift")) shift = false; });
   window.addEventListener("blur", () => { shift = false; });
   const compass = createCompass(element("compass")), nameStars = createStarName(element("stars"));
@@ -1265,16 +1255,12 @@ function play(first: ToPhone & { t: "room" }): void {
     else if (!under && afloat !== floor().isAfloat(player, afloat)) { afloat = !afloat; if (afloat) { stopPlacing(); sneak(false); } }
     watchSharks();
     brace();
-    if (ride) { ride.time = Math.min(ride.seconds, ride.time + dt); const { x, z } = rideNow(ride); player = { x, z }; evade = null; }
+    if (ride) { ride.time = Math.min(ride.seconds, ride.time + dt); const { x, z } = rideNow(ride); player = { x, z }; }
     const idle = !ride && !job && !roast && !angling && !asleep && !bedside.isOpen() && !bag.isOpen() && !fencing.isOpen() && state.status === "playing" && document.body.dataset.link !== "off";
     floatShips(dt, wish, idle);
-    if (state.sailing !== null) evade = null;
+    if (state.sailing !== null) { /* Łodzią steruje się osobno. */ }
     else if (under) swimUnder(dt, wish, idle);
-    else if (evade) {
-      for (let left = Math.min(dt, evade.left); left > 0; left -= 0.05) player = floor().step(player, evade.way, Math.min(left, 0.05) * FIGHT.dodge.speed);
-      evade.left -= dt;
-      if (evade.left <= 0) evade = null;
-    } else if (idle && (wish.x !== 0 || wish.y !== 0)) {
+    else if (idle && (wish.x !== 0 || wish.y !== 0)) {
       const pace = (state.stamina <= 0 ? TIRED_SPEED : (runs || shift) && !winded && !sneaking && !afloat ? RUN.pace : 1) * (afloat && wears(state, "fins") ? DIVE.fins : 1) * (sneaking ? SNEAK.pace : 1) * (arms ? armsPace(weightOf({ ...state, stores: [arms] }, { kind: "store", index: 0 }) ?? 0, arms.kind) : 1);
       player = floor().step(player, view.toWorld(wish.x, wish.y), dt * pace, !arms);
     }
@@ -1302,7 +1288,6 @@ function play(first: ToPhone & { t: "room" }): void {
     element("aim").hidden = ride !== null || !aiming && !canAim();
     element("jab").hidden = !!job || !!roast || !!angling || !!placing || !!asleep || !!arms || bag.isOpen() || afloat || ride !== null || state.sailing !== null || !!state.carrying || !state.hand || !spears.has(state.hand) || (!aiming && (foe !== null || brawl !== null));
     const hunted = beasts.near().some((one) => one.rival === 0 && isHunting(one));
-    element("dodge").hidden = !!job || !!roast || !!angling || !!asleep || !!arms || bag.isOpen() || !hunted;
     element("sneak").hidden = !!job || !!roast || !!angling || !!placing || !!asleep || afloat || state.sailing !== null || bag.isOpen();
     run.hidden = afloat || state.sailing !== null;
     if (job || roast || angling || asleep) { foe = null; takeAim(false); }

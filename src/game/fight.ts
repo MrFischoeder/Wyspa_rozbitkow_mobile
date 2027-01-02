@@ -30,7 +30,7 @@ export const CAVE_BACK = [6, 10] as const;
 export const NEVER = 1_000_000;
 
 /** Rodzaj ciosu: `heavy` to mocny cios po przytrzymaniu, a `ambush` cios z zaskoczenia. */
-export interface Blow {
+export interface Blow { /** Cios z boku albo od tyłu. */ flank?: "side" | "back" | null;
   heavy?: boolean;
   ambush?: boolean;
   /** Trafienie z daleka: czym i z jaką częścią pełnej siły. */
@@ -39,9 +39,6 @@ export interface Blow {
 /** Co ile sekund można uderzyć i o ile dalej sięga to, co jest w ręce. */
 export const swingOf = (hand: ItemId | null) => (hand && items[hand].swing) || FIGHT.pause;
 export const lungeOf = (hand: ItemId | null) => (hand && items[hand].lunge) || 0;
-
-/** Unik: odskok, przy którym przez chwilę nic nie rani. Ruch robi świat. Kto nie ma sił, odskakuje bliżej (`weary`), ale odskoczyć może zawsze. */
-export const dodge = (state: GameState): TurnResult => takeTurn(state, { stamina: Math.min(state.stamina, FIGHT.dodge.stamina) }, () => (state.sailing !== null ? "atSea" : undefined));
 
 /** Zadaje ranę i rozlicza śmierć stworzenia. Fałsz oznacza, że nie ma już kogo ranić. */
 export function wound(turn: TurnResult, beast: Beast, strength: number): boolean {
@@ -77,7 +74,7 @@ export function wound(turn: TurnResult, beast: Beast, strength: number): boolean
 }
 
 /** Gracz uderza najsilniejszą bronią, jaką ma przy sobie, albo pięścią. Rany groźnych stworzeń goją się do rana, a pokonane na lądzie wracają po kilku dniach. */
-export function hitCreature(state: GameState, beast: Beast, { heavy = false, ambush = false, shot }: Blow = {}): TurnResult {
+export function hitCreature(state: GameState, beast: Beast, { heavy = false, ambush = false, flank, shot }: Blow = {}): TurnResult {
   // Zmęczony też się broni, tylko słabiej. Mocny cios wymaga sił.
   const threat = lifeOf(beast.kind), weary = !shot && !heavy && state.stamina < FIGHT.stamina;
   return takeTurn(state, shot ? { underwater: true } : { work: FIGHT.work, stamina: heavy ? FIGHT.heavyStamina : weary ? 0 : FIGHT.stamina, underwater: true }, (turn) => {
@@ -90,7 +87,7 @@ export function hitCreature(state: GameState, beast: Beast, { heavy = false, amb
     }
     if (!threat || hurtOf(state, beast) >= threat.health) return "alreadyGathered";
     if (!shot) drawWeapon(turn.state);
-    const next = turn.state, weapon = next.hand, power = shot ? (shot.with ? shooterFor(shot.with)!.shooter : shooters[shot.by]!).power * shot.pull * (ambush ? SHOOTING.ambush : 1) : ((weapon && items[weapon].strike) || FIST) * (weary ? FIGHT.weary : 1) * bite(heldTool(next)?.condition ?? 100) * (heavy ? FIGHT.heavy : 1) * (ambush ? FIGHT.ambush : 1);
+    const next = turn.state, weapon = next.hand, power = shot ? (shot.with ? shooterFor(shot.with)!.shooter : shooters[shot.by]!).power * shot.pull * (ambush ? SHOOTING.ambush : 1) : ((weapon && items[weapon].strike) || FIST) * (weary ? FIGHT.weary : 1) * bite(heldTool(next)?.condition ?? 100) * (heavy ? FIGHT.heavy : 1) * Math.max(ambush ? FIGHT.ambush : 1, flank ? FIGHT[flank] : 1);
     if (!shot && weapon && items[weapon].strike && items[weapon].stack === 1) useTool(turn, weapon, heavy ? 2 : 1);
     if (!shot && weapon === "sharpStick" && wearStick(turn, STICK.hit * (heavy ? 2 : 1))) spend(turn, "sharpStick", 1);
     // Kruche ostrze z muszli starcza na jeden cios.

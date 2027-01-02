@@ -48,7 +48,7 @@ import { lightning } from "./world/weatherView";
 import { climbAboard, dive, emerge, holdBreath, swim } from "./game/diving";
 import { berthOf, BERTHS, claimBed, nightRisk } from "./game/night";
 import { nightPacks } from "./game/data/animals";
-import { isCircling } from "./world/creatures";
+import { isCircling, flankOf } from "./world/creatures";
 import { items, type ItemId } from "./game/data/items";
 import { planCraft } from "./game/crafting";
 import { needsList } from "./game/parts";
@@ -2418,6 +2418,7 @@ function start(): void {
     view.setFoe(lock);
   }
   /** Chwila po ostatnim ciosie. Kto jeszcze stuka w przycisk, gdy przeciwnik już padł, nie zacznie przez to ścinać drzewa. */
+  const flankNote = (one: Animal) => { const side = flankOf(one, player); return side === "back" ? " · od tyłu" : side === "side" ? " · z boku" : ""; };
   const catching = () => performance.now() / 1000 - struck < FIGHT.calm;
   /** Czy obok ucieka zwierzyna. W pogoni drzewa i rośliny do cięcia nie zabierają przycisku. */
   const stalking = () => moving && (herd?.near() ?? []).some((one) => one.mood === "flee" && creatures[one.spawn.kind].game && distanceTo(one) < 8);
@@ -2771,7 +2772,8 @@ function start(): void {
     view.strike(player, rival);
     quarrel = { one: rival, until: now + FIGHT.quarrel };
     sheathed ??= { hand: state.hand, since: 0 };
-    if (apply(hitCreature(state, beastOf(rival), { heavy, ambush: unaware(rival) }))) herd?.stagger(rival, player);
+    const flank = flankOf(rival, player), ambush = unaware(rival);
+    if (apply(hitCreature(state, beastOf(rival), { heavy, ambush, flank }))) herd?.stagger(rival, player, heavy || ambush || flank !== null);
   }
   /** Kogo widać w tej klatce. */
   const inSight = (time: number): readonly Animal[] => (world.field.place === "land" ? [...herd!.near(), ...seaLife.near(), ...(visitors?.at(time) ?? [])] : herd?.near() ?? []);
@@ -3535,7 +3537,7 @@ function start(): void {
     action.classList.toggle("charged", ready);
     const mark = bowMark();
     if (mark) hud.setAction({ verb: "Strzelaj", detail: `${creatures[mark.spawn.kind].name} · ${Math.max(1, Math.round(distanceTo(mark)))} m` });
-    else if (foe) hud.setAction({ verb: ready ? "Mocny cios" : unaware(foe) ? "Zaskocz" : "Uderz", detail: `${creatures[foe.spawn.kind].name} ❤️ ${vigor(state, beastOf(foe))}%` });
+    else if (foe) hud.setAction({ verb: ready ? "Mocny cios" : unaware(foe) ? "Zaskocz" : "Uderz", detail: `${creatures[foe.spawn.kind].name} ❤️ ${vigor(state, beastOf(foe))}%${unaware(foe) ? "" : flankNote(foe)}` });
     else if (brawl) hud.setAction({ verb: "Uderz", detail: `${creatures[brawl.spawn.kind].name} · ${Math.max(1, Math.round(distanceTo(brawl)))} m` });
     else if (faced) hud.setAction(boxLabel((faced as Faced).name, (faced as Faced).detail));
     else if (target?.kind === "water") hud.setAction(atSpring(state));

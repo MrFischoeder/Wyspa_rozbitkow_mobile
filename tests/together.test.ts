@@ -17,7 +17,7 @@ import { createDepths } from "../src/together/depths";
 import { createRoom, type Room } from "../src/together/room";
 import { isMurky, placeIslands, zones, zoneCenter, zoneUnder } from "../src/game/data/zones";
 import { afterEach } from "vitest";
-import { creatures, FIGHT } from "../src/game/data/creatures";
+import { creatures } from "../src/game/data/creatures";
 import { spawnLand } from "../src/world/creatures";
 import { rollOf } from "../src/together/shots";
 import type { Row } from "../src/together/wild";
@@ -718,12 +718,9 @@ describe("zwierzęta na wspólnej wyspie", () => {
     expect(room.view(0).inventory.some(({ id }) => id === "rawHide")).toBe(true);
     expect(room.view(1).dropped.some(({ itemId }) => itemId === "boarCarcass")).toBe(false);
   });
-  it("unik kosztuje siły i przez chwilę chroni, a skradanie widzi druga osoba", () => {
+  it("skradanie widzi druga osoba", () => {
     const { room, heard } = meet();
     run(room, 1);
-    const before = room.view(0).stamina;
-    room.wish(0, { t: "dodge" });
-    expect(before - room.view(0).stamina).toBeCloseTo(FIGHT.dodge.stamina, 0);
     room.wish(0, { t: "sneak", on: true });
     run(room, 1);
     expect(heard[1]!.filter((m) => m.t === "mates").at(-1)).toMatchObject({ list: [{ id: 0, low: true }] });
@@ -732,7 +729,6 @@ describe("zwierzęta na wspólnej wyspie", () => {
   it("życzenia walki muszą mieć poprawny kształt", () => {
     expect(readWish('{"t":"hit","id":100003,"heavy":true}')).toEqual({ t: "hit", id: 100003, heavy: true });
     for (const bad of ['{"t":"hit","id":-1,"heavy":true}', '{"t":"hit","id":1}', '{"t":"sneak","on":1}']) expect(readWish(bad)).toBeNull();
-    expect(readWish('{"t":"dodge"}')).toEqual({ t: "dodge" });
   });
 });
 

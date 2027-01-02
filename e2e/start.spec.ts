@@ -234,6 +234,7 @@ test("bez staminy trzeba odpocząć przed ciężką pracą", async ({ page }) =>
   const tree = createWalker(field, lying), palm = items.find((o) => o.kind === "palm" && tree.nearest({ x: o.x, z: o.z + 1.6 })?.id === o.id)!;
   await resume(page, { position: { x: palm.x, z: palm.z + 1.6 }, stamina: 0, hand: "axe", inventory: [{ id: "axe", quantity: 1 }] });
   await expect(page.locator("#stamina")).toHaveClass("low");
+  await expect(page.locator("#action")).toContainText("Rąb");
   await page.locator("#action").click();
   await expect(page.locator("#log")).toContainText("Brak tchu");
   await carries(page, "wood", 0);
@@ -3798,6 +3799,10 @@ test("włócznią dźga się z kółka, a po zwierzęciu od razu można oprawia�
   await action.click();
   // Żółw leży dalej niż na wyciągnięcie ręki, a przycisk i tak przechodzi na oprawianie.
   await expect(action).toContainText(/Weź do ręki|Oprawiaj/, { timeout: 30_000 });
+  // Po walce do ręki wraca nóż, więc włócznię bierze się z powrotem z paska.
+  const quick = page.getByRole("navigation", { name: "Szybki dostęp" });
+  await expect(quick.getByRole("button", { name: "Nóż" })).toHaveAttribute("aria-pressed", "true", { timeout: 60_000 });
+  await quick.getByRole("button", { name: "Włócznia" }).click();
   await expect(jab).toBeVisible();
   expect((await jab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await jab.click();

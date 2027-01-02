@@ -1,7 +1,7 @@
 import type { FolkJob } from "../models/folkMoves";
 import { RUN } from "../game/data/balance";
 import { FARM, isBird, isFarmAnimal } from "../game/data/farm";
-import { COILED, CROCODILES, creatures, DRINKERS, LURKERS, dwellers, feathered, CHARGE, FIGHT, habitats, HERDS, HUNT, JAGUARS, moreHens, PACK, prowlers, nesting, PARROTS, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
+import { COILED, CROCODILES, creatures, DRINKERS, LURKERS, dwellers, feathered, CHARGE, FIGHT, habitats, HERDS, HUNT, JAGUARS, LUNGE, moreHens, PACK, prowlers, nesting, PARROTS, SNEAK, strays, VIPERS, type CreatureId } from "../game/data/creatures";
 import { zoneAt } from "../game/data/zones";
 import { createRng } from "../game/rng";
 import type { Position } from "../game/state";
@@ -110,8 +110,12 @@ export function swingShare({ spawn, time }: Pick<Animal, "spawn" | "time">): num
   if (!creatures[spawn.kind].threat?.charge) return time / PACE.lunge;
   return time < CHARGE.windup ? (time / CHARGE.windup) * 0.55 : 0.75;
 }
-export const PACE = { alert: 0.9, lunge: 0.45, retreat: 1.5, tired: 7, dead: 2.6 };
+export const PACE = { alert: 0.9, lunge: 0.75, retreat: 1.5, tired: 7, dead: 2.6 };
 const FLY = 6;
+/** Kąt między tym, dokąd patrzy stworzenie, a kierunkiem do punktu: 0 to na wprost, π to za ogonem. */
+const offNose = (one: Animal, at: Point) => { const turn = Math.atan2(at.x - one.x, at.z - one.z) - one.heading; return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))); };
+/** Czy cios z tego miejsca trafia w bok albo w plecy. */
+export const flankOf = (one: Animal, from: Point): "side" | "back" | null => { const off = offNose(one, from); return off > (Math.PI * 3) / 4 ? "back" : off > Math.PI / 3 ? "side" : null; };
 /** Z tylu metrów stworzenia słyszą, że coś upadło. */
 const NOISE = 9;
 
@@ -125,7 +129,8 @@ export interface Herd {
   /** Czy ktoś właśnie goni gracza. */
   hunters(): number;
   /** Cios odrzuca stworzenie od gracza. */
-  stagger(animal: Animal, from: Point): void;
+  /** `breaks`: cios przerywa zamach. Lekki cios od przodu tego nie robi. */
+  stagger(animal: Animal, from: Point, breaks?: boolean): void;
   /** Ogień: stworzenie odpuszcza i wraca do siebie. */
   frighten(animal: Animal): void;
   /** Coś upadło: płochliwe uciekają, a groźne odwracają się w tamtą stronę. */
@@ -322,7 +327,7 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
         if (sees) one.goal = { x: player.x, z: player.z };
         if (safe || one.stamina <= 0 || (astray > LEASH && !one.spawn.stalker)) { enter(one, "tired"); return false; }
         // Po chybionej szarży sapie w miejscu: to chwila, żeby uderzyć.
-        if (one.winded && one.winded > 0) { one.winded -= dt; turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 2); return false; }
+        if (one.winded && one.winded > 0) { one.winded -= dt; turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * LUNGE.turn); return false; }
         if (sees && away < (threat.charge ? CHARGE.from : threat.reach * 0.85)) {
           if (crowded(one)) turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 5);
           else enter(one, "lunge");
@@ -348,11 +353,13 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
           if (!running) { enter(one, "chase"); one.winded = CHARGE.winded; }
           return false;
         }
-        turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 4);
+        // Obraca się tylko na początku zamachu, więc kto potem obiegnie je bokiem, tego nie dosięgnie.
+        if (one.time < LUNGE.lock) turnTo(one, Math.atan2(player.x - one.x, player.z - one.z), dt * 7);
         if (one.time < PACE.lunge) return false;
-        enter(one, "retreat");
-        // Kto w porę odskoczył, tego nie dosięgnie.
-        return !safe && level && away < threat.reach;
+        if (!safe && level && away < threat.reach && (away < LUNGE.near || offNose(one, player) < LUNGE.arc)) { enter(one, "retreat"); return true; }
+        enter(one, "chase");
+        one.winded = LUNGE.winded;
+        return false;
       case "retreat":
         if (one.time < PACE.retreat) go(one, { x: one.x * 2 - player.x, z: one.z * 2 - player.z }, pace * 1.3, dt, around, true);
         else enter(one, sees ? "chase" : "calm");
@@ -388,9 +395,11 @@ export function createHerd(walker: Walker, dry: (p: Point) => boolean, seed: num
     },
     foe: (player, further = 0, hunting = 0) => foeNear(near, walker, player, further, hunting),
     hunters: () => near.filter(isHunting).length,
-    stagger(one, from) {
+    stagger(one, from, breaks = true) {
       // Ostatni cios: pokonany już nie wstaje.
       if (one.mood === "dead") return;
+      // Rozpędzonego albo zziajanego lekki cios nie rusza z miejsca: trzeba zejść mu z drogi.
+      if (!breaks && creatures[one.spawn.kind].threat && (one.mood === "lunge" || (one.winded ?? 0) > 0)) { one.hurt = one.aware = 1; return; }
       const away = Math.max(0.1, distance(one, from)), to = { x: (one.x - from.x) / away, z: (one.z - from.z) / away };
       const next = walker.step({ x: one.x, z: one.z }, to, 0.6 / WALK_SPEED);
       if (dry(next)) Object.assign(one, { x: next.x, z: next.z });

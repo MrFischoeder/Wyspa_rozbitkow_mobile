@@ -1,6 +1,10 @@
 /** Lista zmian pod przyciskiem „Co nowego”. Każdą publikację dopisuj na górze, z tym samym numerem co w `package.json`. */
 export const news: readonly { version: string; name: string; changes: readonly string[] }[] = [
   {
+    version: "0.64.0", name: "Okrążanie",
+    changes: ["Ataki zwierząt i potworów lecą prosto, a czerwone pole na ziemi pokazuje dokąd: wybiegnij z niego i obiegnij przeciwnika.", "Po chybieniu przeciwnik chwilę stoi. Ciosy w bok i w plecy są mocniejsze.", "Lekki cios od przodu nie przerywa już ataku. Na wspólnej wyspie nie ma przycisku „Unik”."],
+  },
+  {
     version: "0.63.0", name: "Łowienie i polowanie",
     changes: ["„Łów ryby” jest teraz na dużym przycisku.", "Po upolowaniu zwierzęcia „Oprawiaj” pojawia się od razu, bez podchodzenia.", "Włócznią można teraz dźgać w każdej chwili: kółko „Dźgnij” obok „Celuj”.", "Po dużym zwierzęciu zostaje jedno ciało: samo zwierzę nie zapada się już obok tuszy."],
   },

@@ -1,5 +1,6 @@
-import { BufferAttribute, CircleGeometry, Color, Frustum, Matrix4, OctahedronGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, Sphere, type Camera } from "three";
-import { creatures, PARROTS, type CreatureId } from "../game/data/creatures";
+import type { Position } from "../game/state";
+import { PlaneGeometry, DoubleSide, BufferAttribute, CircleGeometry, Color, Frustum, Matrix4, OctahedronGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, MeshBasicMaterial, MeshLambertMaterial, Object3D, Sphere, type Camera } from "three";
+import { creatures, PARROTS, type CreatureId, CHARGE, LUNGE } from "../game/data/creatures";
 import { creatureModels, isPerson, personLooks } from "../models/creatures";
 import { isRigged, type RiggedKind } from "../models/rigs";
 import { createStrides } from "../models/strides";
@@ -99,7 +100,7 @@ export interface CreatureView {
   /** Pieńki i kozły, przy których ktoś teraz pracuje. */
   benches(): Bench[];
   object: Group;
-  update(animals: readonly Animal[], now: number, heightOf: (animal: Animal) => number, still: boolean, camera: Camera): void;
+  update(animals: readonly Animal[], now: number, heightOf: (at: Position) => number, still: boolean, camera: Camera): void;
 }
 
 export function createCreatureView(): CreatureView {
@@ -116,6 +117,30 @@ export function createCreatureView(): CreatureView {
   signs.instanceMatrix.setUsage(DynamicDrawUsage);
   signs.setColorAt(0, calm);
   object.add(signs);
+  // Czerwone pole na ziemi pokazuje, dokąd uderzy atak, który właśnie się zaczął: wystarczy z niego wybiec.
+  const danger = () => new MeshBasicMaterial({ color: 0xff2414, transparent: true, opacity: 0.48, depthWrite: false, side: DoubleSide });
+  const sectors = new InstancedMesh(new CircleGeometry(1, 14, -Math.PI / 2 - LUNGE.arc, 2 * LUNGE.arc).rotateX(-Math.PI / 2), danger(), 12), lanes = new InstancedMesh(new PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), danger(), 96);
+  for (const marks of [sectors, lanes]) { marks.frustumCulled = false; marks.instanceMatrix.setUsage(DynamicDrawUsage); marks.count = 0; marks.visible = false; object.add(marks); }
+  // Pas szarży składa się z metrowych kawałków, z których każdy leży na swojej wysokości, więc nie ginie pod nierównym gruntem.
+  const warn = (one: Animal, ground: number, heightOf: (at: Position) => number) => {
+    const { threat } = creatures[one.spawn.kind];
+    if (one.mood !== "lunge" || !threat || one.y !== undefined) return;
+    const put = (marks: InstancedMesh, x: number, y: number, z: number, wide: number, long: number) => {
+      if (marks.count >= marks.instanceMatrix.count) return;
+      helper.position.set(x, y + 0.18, z);
+      helper.rotation.set(0, one.heading, 0);
+      helper.scale.set(wide, 1, long);
+      helper.updateMatrix();
+      marks.setMatrixAt(marks.count++, helper.matrix);
+    };
+    if (!threat.charge) return put(sectors, one.x, ground, one.z, threat.reach, threat.reach);
+    if (!one.goal) return;
+    const length = Math.hypot(one.goal.x - one.x, one.goal.z - one.z) + 0.6, step = length / Math.ceil(length);
+    for (let from = 0; from < length - 0.01; from += step) {
+      const x = one.x + Math.sin(one.heading) * from, z = one.z + Math.cos(one.heading) * from;
+      put(lanes, x, heightOf({ x: x + Math.sin(one.heading) * step / 2, z: z + Math.cos(one.heading) * step / 2 }), z, CHARGE.hit * 1.4, step);
+    }
+  };
   /** Jak ciasno zwinięty jest teraz każdy wąż: 1 to kłębek, 0 to pełznięcie. */
   const curls = new Map<Animal, number>();
   let before = 0;
@@ -187,7 +212,7 @@ export function createCreatureView(): CreatureView {
       seen.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       for (const { mesh } of flocks.values()) mesh.count = 0;
       for (const flock of rigged.values()) flock.clear();
-      shade.count = signs.count = benches.length = 0;
+      shade.count = signs.count = sectors.count = lanes.count = benches.length = 0;
       for (const one of animals) {
         if (one.hidden) continue;
         const ground = one.y ?? heightOf(one);
@@ -238,6 +263,7 @@ export function createCreatureView(): CreatureView {
           }
           mesh.count++;
         }
+        warn(one, ground, heightOf);
         if (one.aware > 0.02 && one.mood !== "dead" && one.y === undefined && signs.count < 40) {
           helper.position.set(one.x, ground + one.lift + (kind === "skeleton" || kind === "zombie" || kind === "mummy" || creatures[kind].folk || one.spawn.raider !== undefined ? 2.35 : crawls ? (one.lift > 1 ? 0.75 : 1.15) : 1.65), one.z);
           helper.rotation.set(0, now * 2, 0);
@@ -261,6 +287,7 @@ export function createCreatureView(): CreatureView {
         if (folk) folk.pose.needsUpdate = folk.turn.needsUpdate = folk.cross.needsUpdate = true;
       }
       for (const flock of rigged.values()) flock.done();
+      for (const marks of [sectors, lanes]) { marks.visible = marks.count > 0; marks.instanceMatrix.needsUpdate = true; }
       signs.instanceMatrix.needsUpdate = signs.instanceColor!.needsUpdate = true;
       signs.visible = signs.count > 0;
       shade.instanceMatrix.needsUpdate = true;

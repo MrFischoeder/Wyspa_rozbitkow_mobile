@@ -137,9 +137,8 @@ export type Wish =
   /** Rozbija trzymaną muszlę o skałę. */
   | { t: "crack" }
   | { t: "scoop" }
-  /** Cios w zwierzę o tym numerze (`Row` w `wild.ts`), unik i skradanie się. */
+  /** Cios w zwierzę o tym numerze (`Row` w `wild.ts`), i skradanie się. */
   | { t: "hit"; id: number; heavy: boolean }
-  | { t: "dodge" }
   | { t: "sneak"; on: boolean }
   /** Celuje w tę stronę, a null kończy. Tylko po to, żeby druga osoba to widziała. */
   | { t: "aim"; turn: number | null }
@@ -314,7 +313,7 @@ export function readWish(text: string): ToServer | null {
       return { t, x, y, z, draw, ...((what === "beast" || what === "nut" || what === "sea") && isIndex(id) && { what, id }) };
     }
     case "sneak": return typeof on === "boolean" ? { t, on } : null;
-    case "dodge": case "dress":
+    case "dress":
     case "stop": case "shut": case "lift": case "crack": case "scoop": case "strike": return { t };
     case "cast": return isNumber(turn, 100) ? { t, turn } : null;
     case "pull": return typeof on === "boolean" ? { t, on } : null;

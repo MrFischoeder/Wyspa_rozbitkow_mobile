@@ -3,7 +3,7 @@ import type { Sound } from "../audio/sound";
 // Przyciski wciskają się pod palcem, rozjaśniają i stukają jak drewno (życzenie właściciela).
 
 /** Te przyciski sterują postacią i mają własne dźwięki czynności. */
-const quiet = "#action, #dodge, #aim, #fish, #run, #sneak, #haul, #lift, #kindle, #fold, #raze, #stick";
+const quiet = "#action, #aim, #fish, #run, #sneak, #haul, #lift, #kindle, #fold, #raze, #stick";
 /** Tyle milisekund menu czeka, zanim zmieni ekran, żeby było widać wciśnięty przycisk. */
 export const PRESS = 130;
 const buttonAt = (event: Event) => { const at = event.target instanceof Element ? event.target.closest<HTMLElement>(":is(button,a.entry,a.wide)") : null; return at && !at.matches(":disabled") ? at : null; };

@@ -7,17 +7,17 @@ import type { Point } from "../src/world/hex";
 
 import { gather, wait } from "../src/game/actions";
 import { SLOTS } from "../src/game/data/balance";
-import { creatures, dwellers, nesting, FIGHT, HUNT as PACKHUNT, lifeOf, SNEAK, type CreatureId } from "../src/game/data/creatures";
+import { creatures, dwellers, nesting, FIGHT, LUNGE, HUNT as PACKHUNT, lifeOf, SNEAK, type CreatureId } from "../src/game/data/creatures";
 import { items } from "../src/game/data/items";
 import { hulks } from "../src/game/data/hulks";
 import { gatherNodes, type NodeKind } from "../src/game/data/nodes";
 import { sites } from "../src/game/data/sites";
 import { zoneAt, zones } from "../src/game/data/zones";
 import { ignores, weaponOf } from "../src/game/hands";
-import { dodge, hitCreature, hurtOf, isSlain, lungeOf, sufferBite, swingOf, vigor } from "../src/game/fight";
+import { hitCreature, hurtOf, isSlain, lungeOf, sufferBite, swingOf, vigor } from "../src/game/fight";
 import { loadGame, saveGame } from "../src/game/save";
 import type { GameState, Position } from "../src/game/state";
-import { CREEP, isCircling, createHerd, wake, PACE, spawnInside, spawnLand, type Animal, type Spawn, type Surroundings } from "../src/world/creatures";
+import { CREEP, flankOf, isCircling, createHerd, wake, PACE, spawnInside, spawnLand, type Animal, type Spawn, type Surroundings } from "../src/world/creatures";
 import { isSnake } from "../src/world/snakes";
 import { ENTRANCE } from "../src/world/field";
 import { createInterior, furnish, TILE } from "../src/world/interior";
@@ -125,12 +125,6 @@ describe("walka", () => {
     expect(swingOf("knife")).toBeLessThan(swingOf(null));
     expect(swingOf("axe")).toBeGreaterThan(swingOf("spear"));
     expect(lungeOf("spear")).toBeGreaterThan(lungeOf("knife"));
-  });
-  it("unik kosztuje staminę i nie działa na tratwie", () => {
-    expect(dodge(game()).state.stamina).toBe(100 - FIGHT.dodge.stamina);
-    // Bez sił też da się odskoczyć, tylko bliżej.
-    expect([rejection(dodge(game({ stamina: 5 }))), dodge(game({ stamina: 5 })).state.stamina]).toEqual([undefined, 0]);
-    expect(rejection(dodge(game({ sailing: 0 })))).toBe("atSea");
   });
   it("broń w ręce osłabia ranę, a każda rana mieści się w granicach", () => {
     for (const kind of hostile) for (const rng of seeds(20)) {
@@ -306,6 +300,41 @@ describe("ruch", () => {
     const bites = run(herd, 12, () => around()).length;
     expect(bites).toBeGreaterThan(1);
     expect(bites).toBeLessThan(12 / (PACE.lunge + PACE.retreat) + 1);
+  });
+  // Podchodzi do gracza, aż się zamachnie.
+  const swing = (kind: CreatureId) => {
+    const herd = meet(kind, 2);
+    for (let i = 0; i < 400 && herd.near()[0]?.mood !== "lunge"; i++) run(herd, 0.05, () => around());
+    const one = herd.near()[0]!;
+    expect(one.mood).toBe("lunge");
+    return { herd, one };
+  };
+  const behind = (one: Animal) => ({ x: one.x - Math.sin(one.heading) * 1.5, z: one.z - Math.cos(one.heading) * 1.5 });
+  it("kto w porę obiegnie zwierzę, tego cios mija, a ono stoi i daje się zaskoczyć z boku", () => {
+    const { herd, one } = swing("hyena");
+    run(herd, LUNGE.lock + 0.05, () => around());
+    const heading = one.heading, safe = behind(one);
+    const bites: Animal[] = [];
+    for (let i = 0; i < 40 && one.mood === "lunge"; i++) bites.push(...run(herd, 0.05, () => around({ player: safe })));
+    expect(bites).toEqual([]);
+    expect([one.heading, one.mood, (one.winded ?? 0) > 0]).toEqual([heading, "chase", true]);
+    expect([flankOf(one, safe), flankOf(one, { x: one.x * 2 - safe.x, z: one.z * 2 - safe.z }), flankOf(one, { x: one.x + Math.cos(heading), z: one.z - Math.sin(heading) })]).toEqual(["back", null, "side"]);
+  });
+  it("kto stoi na wprost, tego cios dosięga", () => {
+    const { herd } = swing("hyena");
+    expect(run(herd, PACE.lunge + 0.1, () => around())).toHaveLength(1);
+  });
+  it("lekki cios od przodu nie przerywa zamachu, a mocny tak", () => {
+    const { herd, one } = swing("jaguar");
+    herd.stagger(one, start, false);
+    expect([one.mood, one.hurt]).toEqual(["lunge", 1]);
+    herd.stagger(one, start, true);
+    expect(one.mood).toBe("retreat");
+  });
+  it("cios w bok i w plecy jest mocniejszy", () => {
+    const deal = (flank: "side" | "back" | null) => hurtOf(hitCreature(game({ hand: "spear", inventory: [{ id: "spear", quantity: 1 }] }), boar, { flank }).state, boar);
+    expect(deal("side") / deal(null)).toBeCloseTo(FIGHT.side, 1);
+    expect(deal("back") / deal(null)).toBeCloseTo(FIGHT.back, 1);
   });
   it("stado rusza razem, ale gryzie najwyżej dwoje naraz, a samotnik nikogo nie woła", () => {
     const pack = (kind: CreatureId) => createHerd(walker, dry, 1, [0, 1, 2, 3].map((id) => ({ id, kind, x: start.x + (id ? 12 + id : 3.4), z: start.z + id, zone: 1 })));
