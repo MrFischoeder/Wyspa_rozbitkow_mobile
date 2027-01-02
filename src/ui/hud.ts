@@ -1,3 +1,4 @@
+import { WELL } from "../game/data/crops";
 import { edged } from "../game/data/upkeep";
 import { recipeName } from "../game/steps";
 import { isSearched } from "../game/remains";
@@ -53,6 +54,7 @@ export const rejections: Partial<Record<Rejection, string>> = {
   needsCampfire: "Stań przy ognisku.",
   needsRing: "Do tego trzeba ogniska w kamieniach. Obłóż ognisko sześcioma kamieniami.",
   needsSpit: "Do tego trzeba rusztu. Dostaw stojaki do ogniska w kamieniach.",
+  nearWell: `Za blisko innej studni. Studnie muszą dzielić co najmniej ${WELL.apart} m.`,
   needsSkewer: "Nabij jedzenie na zaostrzony patyk.",
   needsFlame: "Podejdź tuż do ognia. Gdy zgasł, najpierw go rozpal.",
   noKettle: "Nad ogniem nie ma garnka. Przenieś go tu z plecaka.",

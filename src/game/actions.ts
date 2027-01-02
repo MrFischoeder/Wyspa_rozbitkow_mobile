@@ -21,7 +21,7 @@ import { takeHint, takeKey } from "./locks";
 import { knows } from "./milestones";
 import { DIVE, HEARTH, JUMP, DRINK_THIRST, PADDLE, WORK, STAMINA, HEAL, BUNK } from "./data/balance";
 import { WELLS } from "./data/crops";
-import { isWell } from "./wells";
+import { isWell, crowdsWell } from "./wells";
 import { BOTTLED, CUPS, husks, vessels, waters } from "./data/liquids";
 import { isTrap, traps } from "./data/traps";
 import { hazards, PIRANHA, type HazardKind } from "./data/hazards";
@@ -457,6 +457,7 @@ export function craft(state: GameState, recipeId: RecipeId, spot?: Spot, times =
     if (plan.tools.length > 0) return "missingTools";
     if (plan.steps.some(({ id }) => recipes[id].sea) && !isCoastal(state.zone)) return "needsSeaWater";
     if (needsList(plan.missing).length > 0) return "missingMaterials";
+    if (result.kind === "building" && result.id === "waterHole" && !upgrades && crowdsWell(state.buildings, placeFor(state, spot))) return "nearWell";
     const no = payFor(turn, plan, feet);
     if (no) return no;
     if (result.kind === "building" && upgrades) {

@@ -40,6 +40,7 @@ import { planCraft } from "../game/crafting";
 import { craftSteps, handworkOf, recipeName, type CraftStep } from "../game/steps";
 import { choreWork, doChore } from "../game/chores";
 import { WELL } from "../game/data/crops";
+import { crowdsWell } from "../game/wells";
 import { SIZE } from "../game/data/sizes";
 import { FIGHT } from "../game/data/creatures";
 import { dodge, hitCreature, sufferBite } from "../game/fight";
@@ -732,6 +733,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
         const at = place();
         // Zbyt blisko morza woda w dołku byłaby słona.
         if (recipe === "waterHole" && at && isle.land.shoreAt(at.x, at.z) < WELL.inland) return void one.send?.({ t: "cramped", salty: true });
+        if (recipe === "waterHole" && at && crowdsWell(common().buildings, at)) return void one.send?.({ t: "cramped", near: true });
         if (at === null) return void one.send?.({ t: "cramped", ...(recipe === "pier" && { pier: true as const }) });
         const steps = craftSteps(now(), recipe, 1, set, at, underfoot(one)), last = steps.at(-1)!, all = steps.length;
         // Najpierw półprodukty, każdy osobno, a dopiero z nich zlecona rzecz.
@@ -749,6 +751,7 @@ export function createRoom(code: string, seed: number, newKey: () => string, wid
         const { x, z, turn } = wish;
         if (isFence(thing.id) ? Math.hypot(x - here().x, z - here().z) > radius + PLACING.reach || !isle.fitsFence(now(), { x, z, turn }, wish.index) : !free({ x, z }, radius, wish.index)) return void one.send?.({ t: "cramped" });
         if (thing.id === "waterHole" && isle.land.shoreAt(x, z) < WELL.inland) return void one.send?.({ t: "cramped", salty: true });
+        if (thing.id === "waterHole" && crowdsWell(common().buildings.filter((other) => other !== thing), { x, z })) return void one.send?.({ t: "cramped", near: true });
         return begin(one, said("Rozstawiasz: {0}", buildings[thing.id].name), foldWork(thing.id), "hammer", { x, z }, () => setUp(now(), same(), { x, z, turn }));
       }
       case "house": return atHouse(one, wish);

@@ -1,6 +1,10 @@
 /** Lista zmian pod przyciskiem „Co nowego”. Każdą publikację dopisuj na górze, z tym samym numerem co w `package.json`. */
 export const news: readonly { version: string; name: string; changes: readonly string[] }[] = [
   {
+    version: "0.61.0", name: "Studnie",
+    changes: ["Studnie muszą dzielić co najmniej 200 m. Te, które już stoją, zostają."],
+  },
+  {
     version: "0.60.0", name: "Nocni łowcy",
     changes: [
       "W nocy nikt nie wyskakuje już znikąd: tropi cię wataha albo drapieżnik, krąży coraz bliżej i dopiero potem atakuje.",

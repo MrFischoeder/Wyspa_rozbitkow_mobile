@@ -35,7 +35,7 @@ export const isCrop = (id: ItemId | string): id is CropId => Object.hasOwn(crops
 /** Wzrost na dobę: na podlanej ziemi, na suchej i premia za kompost. */
 export const GROWTH = { wet: 1, dry: 0.4, compost: 0.5 };
 /** Studnie: zasady wspólne dla wszystkich trzech. */
-export const WELL = { /** W deszcz woda podchodzi tyle razy szybciej. */ rain: 2, /** Wysiłek: czerpanie z dołka i spuszczenie wiadra na dno. */ scoop: 5, bucket: 14, /** Tyle metrów od morza woda nie jest słona. */ inland: 35 };
+export const WELL = { /** W deszcz woda podchodzi tyle razy szybciej. */ rain: 2, /** Wysiłek: czerpanie z dołka i spuszczenie wiadra na dno. */ scoop: 5, bucket: 14, /** Tyle metrów od morza woda nie jest słona. */ inland: 35, /** Tyle metrów musi dzielić dwie studnie. */ apart: 200 };
 /** Ile porcji mieści każda studnia, ile ma od razu i w ile minut zegara napełniają się od zera. */
 export const WELLS = { waterHole: { holds: 2, start: 1, fills: 8 * 60 }, dugWell: { holds: 5, start: 2, fills: 12 * 60 }, well: { holds: 14, start: 7, fills: 14 * 60 }, /** Zbiornik pompy napełnia wiatr, a kamienny zbiornik akwedukt. Same z ziemi się nie napełniają. */ windPump: { holds: 20, start: 0, fills: Infinity }, basin: { holds: 24, start: 0, fills: Infinity } } as const;
 /** Rynienki: najdłuższy odcinek w metrach, porcje wody na grządkę dziennie, szansa w procentach, że burza zatka je liśćmi, materiał i wysiłek. */

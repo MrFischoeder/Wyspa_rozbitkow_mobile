@@ -203,7 +203,7 @@ export type ToPhone =
   /** Zacięcie za wcześnie. */
   | { t: "early" }
   /** Nie ma tu miejsca na budowę. */
-  | { t: "cramped"; /** Dołek na wodę za blisko morza. */ salty?: true; /** Pomost nie ma tu od czego się zacząć. */ pier?: true }
+  | { t: "cramped"; /** Dołek na wodę za blisko morza. */ salty?: true; /** Inna studnia stoi za blisko. */ near?: true; /** Pomost nie ma tu od czego się zacząć. */ pier?: true }
   /** Serwer nie zgadza się z miejscem gracza i podaje właściwe. */
   | { t: "pull"; x: number; z: number; /** Pod wodą. Bez niego głowa jest nad wodą. */ y?: number; /** Piętro domu. */ level?: Level; /** Podziemia. Bez nich jest to miejsce na wyspie. */ site?: number }
   /** Gracz jedzie windą albo schodzi po drabinie. Kiedy dojedzie, mówi `pull`. */

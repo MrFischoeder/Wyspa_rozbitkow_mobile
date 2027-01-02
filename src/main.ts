@@ -20,6 +20,7 @@ import { hone, mend } from "./game/upkeep";
 import { UPKEEP } from "./game/data/upkeep";
 import "./ui/style.css";
 import { crops, sown, WELL, WELLS } from "./game/data/crops";
+import { crowdsWell } from "./game/wells";
 import { emptyBed, plantable } from "./game/garden";
 import { daysLeft, isRipe } from "./game/growth";
 import { nibble, chooseWeapon, consume, openerOf, craft, drink, canCatchRain, catchRain, drop, enterSite, enterZone, enterWater, gather, hold, jump, leaveSite, scoopBog, paddle, stepOn, wait, walk } from "./game/actions";
@@ -1847,6 +1848,8 @@ function start(): void {
         const blocked = sea || fence ? null : furnishing ? world.walker.storeProblem(player, place, reach(), box && { w: box[0], d: box[1], turn: place.turn }) : world.walker.spotProblem(place, radius);
         if (blocked) return blocked;
         if ((made.id === "waterHole" || made.id === "windPump") && isles.shoreAt(place.x, place.z) < WELL.inland) return "salty";
+        // Przenoszona studnia sama sobie nie przeszkadza.
+        if (made.id === "waterHole" && crowdsWell(state.buildings.filter((one) => !folded || one.id !== folded.id || one.x !== folded.x || one.z !== folded.z), place)) return "nearWell";
         return ready(place) ? null : "apart";
       },
       settle: (place) => settle(made.kind === "store" && player.level ? { ...place, level: player.level } : place),

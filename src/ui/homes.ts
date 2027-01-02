@@ -1,3 +1,4 @@
+import { WELL } from "../game/data/crops";
 import type { Point } from "../world/hex";
 import { houseCost, houseNearby, missingPieces, nextPieces } from "../game/house";
 import { ownedNow } from "../game/crafting";
@@ -16,9 +17,9 @@ import { duration } from "./hud";
 
 // Domy na ekranie: co proponuje duży przycisk i co widać w księdze. To samo w zwykłej grze i na wspólnej wyspie.
 
-export type SpotProblem = SiteProblem | ShoreProblem | "salty" | "apart";
+export type SpotProblem = SiteProblem | ShoreProblem | "salty" | "nearWell" | "apart";
 /** Dlaczego nie da się tu czegoś postawić. */
-export const siteProblems: Record<SpotProblem, string> = { thing: "Coś tu leży albo rośnie. Zbierz to albo przejdź dalej.", indoors: "Tu się nie zmieści. Ustaw to na wolnej podłodze.", doorway: "Za blisko drzwi.", salty: "Za blisko morza, woda byłaby słona. Odejdź w głąb wyspy.", apart: "Za daleko od rzeczy albo stanowiska, których do tego potrzebujesz.", farFromSea: "Za daleko od wody.", deep: "Za głęboko.", steep: "Za stromo.", water: "Za blisko wody.", edge: "Za blisko skraju mapy.", tree: "Drzewo przeszkadza. Zetnij je albo przejdź dalej.", rock: "Skała przeszkadza.", building: "Coś już tu stoi." };
+export const siteProblems: Record<SpotProblem, string> = { thing: "Coś tu leży albo rośnie. Zbierz to albo przejdź dalej.", indoors: "Tu się nie zmieści. Ustaw to na wolnej podłodze.", doorway: "Za blisko drzwi.", salty: "Za blisko morza, woda byłaby słona. Odejdź w głąb wyspy.", nearWell: `Za blisko innej studni. Studnie muszą dzielić co najmniej ${WELL.apart} m.`, apart: "Za daleko od rzeczy albo stanowiska, których do tego potrzebujesz.", farFromSea: "Za daleko od wody.", deep: "Za głęboko.", steep: "Za stromo.", water: "Za blisko wody.", edge: "Za blisko skraju mapy.", tree: "Drzewo przeszkadza. Zetnij je albo przejdź dalej.", rock: "Skała przeszkadza.", building: "Coś już tu stoi." };
 /** Następne części domu, przy którym stoi gracz. Null, gdy nie ma czego albo z czego budować. */
 export function houseOffer(state: GameState): { index: number; house: House; effort: number; detail: string } | null {
   const index = houseNearby(state), house = state.houses[index], pieces = house ? nextPieces(state, house) : [];

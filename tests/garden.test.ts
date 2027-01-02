@@ -1,3 +1,4 @@
+import { crowdsWell } from "../src/game/wells";
 import type { GameState } from "../src/game/state";
 import { hoursToDrink, portionsIn, seep } from "../src/game/wells";
 import { craftSeconds } from "../src/game/turn";
@@ -208,5 +209,16 @@ describe("świat i zapis", () => {
       expect(eventsOf(waterBeds(state), "bedsWatered")).toEqual([{ type: "bedsWatered", count: 1 }]);
       expect(state).toEqual(before);
     }
+  });
+});
+
+describe("odstęp między studniami", () => {
+  const with1 = (id: "waterHole" | "dugWell" | "well", x: number) => game({ buildings: [{ ...nearby(id), x }], inventory: [{ id: "shovel", quantity: 1 }, { id: "stone", quantity: 3 }] });
+  it("drugiego dołka nie da się wykopać bliżej niż 200 m od studni", () => {
+    for (const id of ["waterHole", "dugWell", "well"] as const) expect(craft(with1(id, 150), "waterHole", { x: 0, z: 0, turn: 0 }).events).toContainEqual({ type: "actionRejected", reason: "nearWell" });
+  });
+  it("dalej niż 200 m wolno", () => {
+    expect(craft(with1("well", 250), "waterHole", { x: 0, z: 0, turn: 0 }).state.buildings).toHaveLength(2);
+    expect(crowdsWell([{ ...nearby("basin"), x: 0, z: 0 }], { x: 0, z: 0 })).toBe(false);
   });
 });

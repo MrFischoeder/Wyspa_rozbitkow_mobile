@@ -105,6 +105,7 @@ import { keyOf } from "./key";
 import { SIZE } from "../game/data/sizes";
 import { isTribal } from "../game/data/tribe";
 import { WELL } from "../game/data/crops";
+import { crowdsWell } from "../game/wells";
 import { digOffer, gardenOffer, millOffer, rackOffer, pileOffer, filterOffer, rainOffer, trapOffer, wellOffer, type Offer } from "../game/chores";
 import { berthOf, BERTHS } from "../game/night";
 import { createBedside } from "../ui/bed";
@@ -473,6 +474,7 @@ function play(first: ToPhone & { t: "room" }): void {
     };
   };
   const SALTY = "Za blisko morza, woda byłaby słona. Odejdź w głąb wyspy.", salty = (id: string, { x, z }: { x: number; z: number }) => id === "waterHole" && land.shoreAt(x, z) < WELL.inland;
+  const NEAR_WELL = `Za blisko innej studni. Studnie muszą dzielić co najmniej ${WELL.apart} m.`, crowded = (id: string, at: { x: number; z: number }, skip?: number) => id === "waterHole" && crowdsWell(state.buildings.filter((_, i) => i !== skip), at);
   const aimShade = () => {
     if (placing!.house) return aimHouse();
     if (placing!.raft) return aimRaft();
@@ -486,7 +488,7 @@ function play(first: ToPhone & { t: "room" }): void {
     }
     const box = id in stores, place = { zone: 0, x: player.x + way.x * away, z: player.z + way.z * away, turn: Math.atan2(-way.x, -way.z) + (quarter * Math.PI) / 4, ...(box && player.level && { level: player.level }) }, index = moved ? state.buildings.findIndex(isMoved) : undefined;
     if (index === -1) return stopPlacing();
-    placing = { ...placing!, place, ok: (box ? isle.isRoom(player, place, radius) : isle.isFree(state, place, radius, index)) && !salty(id, place) };
+    placing = { ...placing!, place, ok: (box ? isle.isRoom(player, place, radius) : isle.isFree(state, place, radius, index)) && !salty(id, place) && !crowded(id, place, index) };
     showShade(index);
   };
   const showShade = (index: number | undefined) => {
@@ -497,7 +499,7 @@ function play(first: ToPhone & { t: "room" }): void {
     hud.setAction({ verb: moved ? "Rozstaw tu" : "Postaw tu", detail: free ? (id in stores ? stores[id as StoreKind] : buildings[id as BuildingId]).name : "Tu się nie da" });
     errand = () => {
       const { wish, place: { x, z, turn }, ok } = placing!;
-      if (!ok) return hud.say(salty(id, placing!.place) ? SALTY : "Tu się nie zmieści. Znajdź miejsce, w którym cień jest zielony.");
+      if (!ok) return hud.say(salty(id, placing!.place) ? SALTY : crowded(id, placing!.place, placing!.moved ? state.buildings.findIndex(isMoved) : undefined) ? NEAR_WELL : "Tu się nie zmieści. Znajdź miejsce, w którym cień jest zielony.");
       stopPlacing();
       ask(wish ? { ...wish, x, z, turn: Math.atan2(Math.sin(turn), Math.cos(turn)) } : { t: "place", index: index!, x, z, turn: Math.atan2(Math.sin(turn), Math.cos(turn)) });
     };
@@ -737,7 +739,7 @@ function play(first: ToPhone & { t: "room" }): void {
         view.setLugging(state.carrying, arms?.kind ?? null);
         return bag.update({ ...state, position: player });
       }
-      case "cramped": return hud.say(message.salty ? SALTY : message.pier ? "Stań na plaży, blisko wody, albo na końcu pomostu." : "Za ciasno na budowę. Znajdź równe, wolne miejsce.");
+      case "cramped": return hud.say(message.salty ? SALTY : message.near ? NEAR_WELL : message.pier ? "Stań na plaży, blisko wody, albo na końcu pomostu." : "Za ciasno na budowę. Znajdź równe, wolne miejsce.");
       case "ride": if (cellar) { bag.close(); takeAim(false); ride = startRide(cellar, player, message.lift); } return;
       case "pull": {
         ride = null;

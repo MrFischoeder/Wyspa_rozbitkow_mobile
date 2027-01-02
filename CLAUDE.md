@@ -281,6 +281,8 @@ Przeglądarkowa gra survivalowa 3D low-poly. Pełny plan, zasady gry i etapy: `P
 
 - Przycisk plecaka leży na dole, między joystickiem a dużym przyciskiem (oba rozsunięte do brzegów). Przy skrzyni duży przycisk od razu ją otwiera, a `box-carry` („Podnieś”) i `box-stow` to kółka nad nim (`showBox`). Noża się nie ostrzy (nie ma go w `edged`), tylko naprawia w warsztacie.
 
+- Studnie kopane (dołek, studzienka, studnia) dzieli co najmniej `WELL.apart` metrów (`crowdsWell` w `wells.ts`). Dawne, stojące bliżej, zostają.
+
 ## Sprawdzanie
 
 - `npm test`: testy zasad. `BALANCE=1 npx vitest run tests/playthrough.test.ts --silent=false --reporter=verbose` pokazuje, jak często i jak szybko wygrywa bot
